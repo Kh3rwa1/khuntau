@@ -46,6 +46,9 @@ const COLS = [
   ['share.score', 'Shared score'], ['open.challenge', 'Challenge opens'], ['share.room', 'Room invites'], ['open.room', 'Invite opens'],
   ['vil.ask', 'Asked village'], ['vil.set', 'Chose village'], ['vil.tab', 'Village tab'], ['share.vil', 'Village shares'],
   ['room.create', 'Rooms made'], ['room.ask', 'Asked to join'], ['online.play', 'Online rounds'], ['open.app', 'From app'],
+  // counted once per phone (12 Dec): people, not page loads
+  ['here', 'Players today'], ['u.day', 'Phones today'], ['did', 'Visits that finished something'], ['did.d0', 'New phones that did'], ['u.d1', 'Phones back d1'], ['u.d1p', 'of them had played'], ['u.d3', 'd3'], ['u.d7', 'd7'],
+  ['win.lt60', 'First win <60s'], ['win.60_120', '1-2 min'], ['win.120_300', '2-5 min'], ['win.gt300', '>5 min'],
 ];
 const pct = (a, b) => b ? Math.round(a / b * 100) : null;
 async function load() {
@@ -58,7 +61,10 @@ async function load() {
     ['Finished a round', sum('round_end'), pct(sum('round_end'), sum('play')), 'of rounds started'],
     ['Shared a score', sum('share.score'), pct(sum('share.score'), sum('round_end')), 'of finished rounds'],
     ['Challenge links opened', sum('open.challenge'), pct(sum('open.challenge'), sum('share.score')), 'per share'],
-    ['Came back next day', sum('ret.d1'), pct(sum('ret.d1'), sum('open.new')), 'of new players'],
+    // phones, once each (u.d1), since 12 Dec; before that only page loads were counted (ret.d1: five loads the day after = 5)
+    sum('u.day') ? ['Came back next day', sum('u.d1'), pct(sum('u.d1'), sum('open.new')), 'of new phones'] : ['Loads the day after', sum('ret.d1'), pct(sum('ret.d1'), sum('open.new')), 'of new players (loads, not people)'],
+    ['Finished a round or a story step', sum('did'), pct(sum('did'), sum('open')), 'of visits'],
+    ['First win within a minute', sum('win.lt60'), pct(sum('win.lt60'), sum('win.lt60') + sum('win.60_120') + sum('win.120_300') + sum('win.gt300')), 'of new phones that won'],
     ['Ready in under 6 s', sum('ready.lt3') + sum('ready.3_6'), pct(sum('ready.lt3') + sum('ready.3_6'), sum('open')), 'of visits'],
   ];
   document.getElementById('funnel').innerHTML = steps.map(([name, n, p, of]) =>
