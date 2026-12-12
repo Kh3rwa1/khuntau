@@ -1610,7 +1610,11 @@ function noise(t, dur, vol, ftype, freq, q = 1, out = audio.master) {
   s.connect(f); f.connect(g); g.connect(out); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
 }
 /* recorded music (yours) and sound effects (Openverse / Freesound) */
-const music = { intro: new Audio('audio/intro.mp3'), game: new Audio('audio/khuntau.mp3'), cur: null };
+// The two tracks are not asked for when the page starts (12 Dec): on a slow link they were in the way of the models PLAY waits for
+// (about 2 s on fast 3G). They are asked for at the first touch, when music is first wanted, or when the village is ready.
+const MUSIC_SRC = { intro: 'audio/intro.mp3', game: 'audio/khuntau.mp3' };
+const music = { intro: new Audio(), game: new Audio(), cur: null };
+function musicLoad() { for (const k in MUSIC_SRC) if (!music[k].getAttribute('src')) music[k].src = MUSIC_SRC[k]; }
 for (const el of [music.intro, music.game]) { el.loop = true; el.preload = 'auto'; el.playsInline = true; }
 // The music is a quiet bed, not the star: Dulor wants the game's own sounds (claps, people talking, steps, animals,
 // the cleaver) to carry it. BED: how loud the Khuntau track plays in the village and in the ring.
@@ -1629,7 +1633,7 @@ function refreshMusicVol(tc = 0.25) {
   const t = audio.ctx.currentTime; el._g.gain.cancelScheduledValues(t); el._g.gain.setTargetAtTime(musicVol(music.cur), t, tc);
 }
 function setMusic(which) {
-  if (!audio.ctx || music.cur === which) return;
+  if (!audio.ctx || music.cur === which) return; musicLoad();
   const t = audio.ctx.currentTime; music.cur = which; if (which === 'game') { bedCycle.t0 = performance.now(); bedCycle.open = true; }
   for (const k of ['intro', 'game']) {
     const el = k === 'intro' ? music.intro : music.game; if (!el._g) continue;
@@ -1667,7 +1671,7 @@ function gallop(on) {
   }
 }
 function firstGesture() {
-  initAudio(); if (!audio.ctx) return;
+  musicLoad(); initAudio(); if (!audio.ctx) return;
   // unlock both tracks inside a real tap (iPhone), then start the intro on menus
   if (music.cur !== 'game') music.game.play().then(() => { if (music.cur !== 'game') music.game.pause(); }).catch(() => {});
   if (['menu', 'lobby', 'over'].includes(game.mode)) setMusic('intro');
@@ -2393,7 +2397,6 @@ function onCrowdLoaded() {
     tint(girl, { Skin: 0x704428, Hair: 0x120c08, Sari: 0xc0397a, SariBorder: 0xe8c547, Pallu: 0xc0397a, Shirt: 0xe8c547, Pants: 0xc0397a, Necklace: 0xf2b134, Bangles: 0x2f7a46 });
     for (const a of [boy, girl]) { scene.add(a.wrap); a.play('Idle'); a.actions.Idle.time = rand(0, 2); }
     market.couple = { boy, girl, x: cx, z: cz, tan, out: [Math.cos(ang), Math.sin(ang)], k: 0, away: 9, seenBy: false }; }
-  setTimeout(registerSW, 1500);
   import('./talk.js').then(m => { talk = m.initTalk({ $, meta, game, track, sfx, spot: talkSpot, story: () => story, project: toScreen, named: n => { if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; } }); }).catch(e => console.error(e)); // village talk
   import('./album.js').then(m => { album = m.initAlbum({ $, track, story: () => story, pause: () => openPause() }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
@@ -2402,7 +2405,7 @@ function onCrowdLoaded() {
     const row = $('langRow'), mark = v => row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === v)); mark(l || 'en');
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); }); }
-  import('./story.js').then(m => {
+  (storyModP || importStory()).then(m => {
     story = m.initStory({ hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
@@ -2419,8 +2422,11 @@ function onCrowdLoaded() {
       toMenu: () => { if (net.village && net.ws) { leaveSharedVillage(); showLobby(); return; } /* quitting the shared village goes back to the room */ game.mode = 'menu'; resetGame(); $('startScreen').hidden = false; renderBestLine(); renderToday(); applyShirt(); setMusic('intro'); renderStoryBtn(); },
     });
     $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn();
+    musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
-  }).catch(err => { console.error(err); $('playSub').textContent = ''; $('quickBtn').disabled = false; });
+  }).catch(err => { console.error(err); $('playSub').textContent = ''; $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); musicLoad(); setTimeout(registerSW, 2500);
+    // the village could not be loaded (asked for twice): PLAY must not wait for ever. It starts a round at the khunt, which needs nothing more
+    if (villageWanted && !$('startScreen').hidden) { villageWanted = false; $('startBtn').textContent = 'Play'; enterVillage(); } });
 }
 // Models ship as glTF JSON with the binary embedded. The artifact frame blocks fetching data: URLs,
 // so decode the buffer here and hand GLTFLoader an in-memory GLB instead.
@@ -2450,7 +2456,11 @@ function loadSet(keys) {
 }
 function appReady() { try { window.SohraiApp && window.SohraiApp.ready(); } catch (e) {} } // the Android app holds its splash art until this
 const loadFail = (err) => { console.error(err); appReady(); $('startBtn').classList.add('wrap'); $('startBtn').textContent = 'Could not load. Refresh to retry'; $('loadErr').textContent = String(err && err.message || err).slice(0, 140); };
-loadSet(['bull', 'man']).then(() => { coreDone = true; onCoreLoaded(); return loadSet(['woman', 'worker']); })
+// story.js is asked for as soon as PLAY is ready, beside the two villager models, not after them and four other files (12 Dec): a tap on PLAY
+// opens the village when the last of them is in. A failed fetch is tried once more under another address (a failed import() is remembered).
+let storyModP = null, storyFailed = false;
+const importStory = () => import('./story.js').catch(() => new Promise(r => setTimeout(r, 1500)).then(() => import('./story.js?again')));
+loadSet(['bull', 'man']).then(() => { coreDone = true; onCoreLoaded(); storyModP = importStory(); storyModP.catch(() => {}); if (document.hidden) track('open.bg'); return loadSet(['woman', 'worker']); })
   .then(() => { crowdDone = true; onCrowdLoaded(); }).catch(loadFail);
 
 /* ---------- game state ---------- */
@@ -2478,19 +2488,39 @@ renderBestLine();
 const istDay = (off = 0) => new Date(Date.now() + 5.5 * 3600e3 + off * 86400e3).toISOString().slice(0, 10);
 /* ---------- counting (anonymous, no ids, no cookies): each step once per visit, sent in small batches. See /stats.html ---------- */
 const seenEv = new Set(), evQ = []; let evT = 0;
-function track(k) { if (seenEv.has(k)) return; seenEv.add(k); evQ.push(k); clearTimeout(evT); evT = setTimeout(flushEv, 5000); }
+function track(k) { if (seenEv.has(k)) return; seenEv.add(k); evQ.push(k); clearTimeout(evT); evT = setTimeout(flushEv, 5000); if (DID.test(k)) didSomething(); }
+/* Counts a person, not a page load (12 Dec; design/numbers.md): each of these is sent once per phone, kept in localStorage.
+   u.day: this phone came today. u.d1 / u.d3 / u.d7: it came 1 / 3 / 7 days after its first day (u.d1p: and had done something on that first day).
+   did: this visit finished a round, a lesson, a story step, a festival day or a daily thing. did.d0: a new phone did so on its first day.
+   win.*: seconds from that phone's first tap on PLAY (kept on the phone, so a second visit that day does not start the clock again) to the first
+   such thing, first day only; time with the game in the background counts too. A phone that keeps nothing is not counted here.
+   New = the phone had no trace of the game when it first loaded this code (khuntau-new holds that day); a player from before never is. */
+const DID = /^(round_end|coach\.done|ch\.[1-5]|fest\.[1-5]|daily\.)/; let playT = 0, day0 = false;
+function lsOnce(key, val = '1') { try { if (localStorage.getItem(key) === val) return false; localStorage.setItem(key, val); return localStorage.getItem(key) === val; } catch (e) { return false; } }
+function playTap() { if (playT) return; playT = Date.now(); if (day0) try { const t = +localStorage.getItem('khuntau-play0'); if (t > 0 && t <= playT) playT = t; else localStorage.setItem('khuntau-play0', playT); } catch (e) {} }
+function didSomething() { track('did'); if (!day0 || !lsOnce('khuntau-did0')) return; track('did.d0');
+  if (playT) { const s = (Date.now() - playT) / 1000; track('win.' + (s < 60 ? 'lt60' : s < 120 ? '60_120' : s < 300 ? '120_300' : 'gt300')); } }
 function flushEv() {
   clearTimeout(evT); if (!evQ.length || !navigator.onLine) return; const body = JSON.stringify({ k: evQ.splice(0, 30) });
   try { if (!(navigator.sendBeacon && navigator.sendBeacon('/api/ev', new Blob([body], { type: 'application/json' })))) fetch('/api/ev', { method: 'POST', body, keepalive: true }).catch(() => {}); } catch (e) {}
 }
-addEventListener('pagehide', flushEv); document.addEventListener('visibilitychange', () => { if (document.hidden) flushEv(); });
+addEventListener('pagehide', flushEv); addEventListener('online', flushEv); /* steps taken with no network go when it is back, if the page is still open */ document.addEventListener('visibilitychange', () => { if (document.hidden) flushEv(); });
 { // where this visit came from, and whether the player came back
   const q = new URLSearchParams(location.search); track('open');
+  // what a visit that starts nothing was (12 Dec; at least 36% of loads reached a working PLAY and started nothing): a reload, a page opened in the
+  // background (open.bg), nobody touching the home screen (open minus home.tap), a tap on something else (home.other), or a tap on PLAY that had to wait (play.wait)
+  try { if ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload') track('open.reload'); } catch (e) {}
+  addEventListener('pointerdown', e => { const h = $('startScreen'); if (!h || h.hidden || !h.contains(e.target)) return; track('home.tap');
+    const b = e.target.closest && e.target.closest('button, a, [role="button"], select, input'); if (b && b.id !== 'startBtn' && b.id !== 'quickBtn' && !b.closest('#langRow')) track('home.other'); }, true);
   if (q.has('beat')) track('open.challenge'); if (q.has('k')) track('keep.open'); /* came from a shared festival card */ if (q.has('room')) track('open.room'); if (q.get('src') === 'app') track('open.app'); if (q.get('src') === 'wa') track('open.wa'); if (q.get('src') === 'photo') track('open.photo'); /* came through the link sent with a photo (photo.js) */ /* came through the link under a WhatsApp poster (promo/posters) */
   let first = null, old = false; try { first = localStorage.getItem('khuntau-first'); old = !!localStorage.getItem('khuntau-played'); if (!first) localStorage.setItem('khuntau-first', istDay()); } catch (e) {}
+  const d = first ? Math.round((Date.parse(istDay()) - Date.parse(first)) / 864e5) : -1;
+  let born = null; try { if (!first && !old) localStorage.setItem('khuntau-new', istDay()); born = localStorage.getItem('khuntau-new'); } catch (e) {}
+  const nd = born ? Math.round((Date.parse(istDay()) - Date.parse(born)) / 864e5) : -1; day0 = nd === 0; // days since this phone was new; -1: a player from before, or a phone that keeps nothing
   if (!first && !old) track('open.new');
-  else { track('open.return'); const d = first ? Math.round((Date.parse(istDay()) - Date.parse(first)) / 864e5) : -1;
-    if (d === 1) track('ret.d1'); else if (d === 2 || d === 3) track('ret.d2_3'); else if (d >= 7 && d <= 9) track('ret.d7'); }
+  else { track('open.return'); if (d === 1) track('ret.d1'); else if (d === 2 || d === 3) track('ret.d2_3'); else if (d >= 7 && d <= 9) track('ret.d7'); }
+  if (lsOnce('khuntau-uday', istDay())) { track('u.day'); let did0 = false; try { did0 = !!localStorage.getItem('khuntau-did0'); } catch (e) {}
+    if (nd === 1) { track('u.d1'); if (did0) track('u.d1p'); } else if (nd === 3) track('u.d3'); else if (nd === 7) track('u.d7'); }
 }
 const meta = (() => { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} 
   if (!/^[a-z0-9]{10,24}$/.test(m.pid || '')) m.pid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16);
@@ -2995,9 +3025,11 @@ $('shareScoreBtn').addEventListener('click', () => { track('share.score'); share
 const directRing = !!challenge;
 let villageWanted = false;
 let villageAt = 0;
-function enterVillage() { if (performance.now() - villageAt < 1500) return; if (!story || game.online) { villageWanted = true; $('startBtn').textContent = 'Opening the village…'; return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
-$('startBtn').addEventListener('click', () => { if (directRing) { track('play'); track('play.link'); game.storyRun = game.villageRun = false; startGame(); } else enterVillage(); });
-$('quickBtn').addEventListener('click', () => { track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); });
+function enterVillage() { playTap(); if (performance.now() - villageAt < 1500) return;
+  if (!story && storyFailed && !game.online) { track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); return; }
+  if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = 'Opening the village…'; return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
+$('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if (directRing) { track('play'); track('play.link'); game.storyRun = game.villageRun = false; startGame(); } else enterVillage(); });
+$('quickBtn').addEventListener('click', () => { playTap(); track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); });
 $('friendsBtn').addEventListener('click', () => { const box = $('onlineBox'); box.hidden = !box.hidden; if (!box.hidden) $('nameIn').focus(); });
 $('creditsBtn').addEventListener('click', () => { $('credits').hidden = !$('credits').hidden; });
 try { if (window.SohraiApp && window.SohraiApp.info) $('credits').append(' App ' + window.SohraiApp.info() + '.'); } catch (e) {} // which app build and which game files this phone is running
@@ -3757,7 +3789,7 @@ function onNet(m) {
 }
 function onNetEvent(m) {
   switch (m.e) {
-    case 'start': { if (story && story.active()) story.stop(); net.village = false; track('online.play'); game.storyRun = game.villageRun = false; ringLabels();
+    case 'start': { if (story && story.active()) story.stop(); net.village = false; playTap(); track('online.play'); game.storyRun = game.villageRun = false; ringLabels();
       resetGame(); game.mode = 'play'; game.online = true; MUSIC_VOL.game = BED.ring; refreshMusicVol(); setMusic('game'); setTimeout(() => sfx.bellow(), 300);
       const sp = m.spawn.find(s => s[0] === net.id);
       const inRound = !!sp;
@@ -3794,7 +3826,7 @@ function onNetEvent(m) {
     case 'over': if (game.mode === 'lobby') { const w = m.results && m.results[0]; toast(w ? (w.id === net.id ? 'You won the round!' : w.name + ' won the round') : 'Round over', 2200); renderLobby(); } else showResults(m); break;
   }
 }
-function showResults(m) {
+function showResults(m) { didSomething(); // a finished room round is a thing done too (round_end counts solo rounds only)
   game.mode = 'over'; game.menuOpen = false; $('pauseScreen').hidden = true; $('hint').classList.remove('show');
   setTimeout(() => { setMusic('intro'); sfx.cheer(); }, 1400);
   const top = m.results[0];
@@ -3831,7 +3863,7 @@ $('hostStartBtn').addEventListener('click', () => netSend({ t: 'start' }));
 // The shared village: friends in a room walk the village together between rounds. Each keeps their own festival day and
 // progress; they see each other (name tags, walking, what they are doing), hear each other's drum, and the host can
 // start the khunt round for everyone from the khunt itself. The round ends back in the lobby, one tap from the village.
-function enterSharedVillage() { if (!story || !net.ws) return; net.village = true; game.online = false; /* the village runs on the solo paths; the room stays connected */
+function enterSharedVillage() { if (!story || !net.ws) return; playTap(); net.village = true; game.online = false; /* the village runs on the solo paths; the room stays connected */
   ['lobbyScreen', 'overScreen', 'board', 'timerChip'].forEach(id => $(id).hidden = true); track('village.shared'); initAudio(); game.storyRun = game.villageRun = false; story.start();
   setTimeout(() => { if (net.village) hint(L(net.roster.length > 1 ? 'Your friends are in the village with you.' : 'Friends who join the room appear here.'), 2600); }, 2500); }
 function leaveSharedVillage() { if (!net.village) return; net.village = false; netSend({ t: 'p', x: 0, z: 8, yaw: 0, a: 'Idle', st: 'free', v: 0 }); }

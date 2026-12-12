@@ -33,7 +33,7 @@
 <body>
 <main>
   <h1>Sohrai numbers</h1>
-  <p class="sub">Anonymous counts, one per visit per step (India time). <select id="range"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></p>
+  <p class="sub">Anonymous counts, one per visit per step (India time); the last columns, from 12 Dec, are one per phone. <select id="range"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></p>
   <div class="funnel" id="funnel"></div>
   <div class="wrap"><table id="tbl"></table></div>
   <p class="note">Ready = seconds from opening the link until PLAY works. Return = came back on a later day (d1 = the next day). Challenge = opened a "beat my score" link. Counts start on the day this page went live. From 21 Nov the home PLAY opens the village; "Rounds started" counts scored ring rounds (from the khunt, the quick link or a challenge link).</p>
@@ -46,19 +46,28 @@ const COLS = [
   ['share.score', 'Shared score'], ['open.challenge', 'Challenge opens'], ['share.room', 'Room invites'], ['open.room', 'Invite opens'],
   ['vil.ask', 'Asked village'], ['vil.set', 'Chose village'], ['vil.tab', 'Village tab'], ['share.vil', 'Village shares'],
   ['room.create', 'Rooms made'], ['room.ask', 'Asked to join'], ['online.play', 'Online rounds'], ['open.app', 'From app'],
+  ['home.tap', 'Touched the home screen'], ['tap.play', 'Tapped PLAY'], ['play.wait', 'PLAY had to wait'], ['home.other', 'Tapped something else'], ['open.reload', 'Reloads'], ['open.bg', 'Opened in background'], ['fail.story', 'Village failed to load'],
+  // counted once per phone (12 Dec): people, not page loads
+  ['here', 'Players today'], ['u.day', 'Phones today'], ['did', 'Visits that finished something'], ['did.d0', 'New phones that did'], ['u.d1', 'Phones back d1'], ['u.d1p', 'of them had played'], ['u.d3', 'd3'], ['u.d7', 'd7'],
+  ['win.lt60', 'First win <60s'], ['win.60_120', '1-2 min'], ['win.120_300', '2-5 min'], ['win.gt300', '>5 min'],
 ];
 const pct = (a, b) => b ? Math.round(a / b * 100) : null;
 async function load() {
   const days = document.getElementById('range').value;
   let d = {}; try { d = (await (await fetch('/api/stats?days=' + days)).json()).days || {}; } catch (e) {}
   const dates = Object.keys(d).sort().reverse(), sum = k => dates.reduce((a, day) => a + (d[day][k] || 0), 0);
+  const ud = dates.filter(day => d[day]['u.day']), sumOn = (ds, k) => ds.reduce((a, day) => a + (d[day][k] || 0), 0); // newest first
   const steps = [
     ['Visits', sum('open'), null, ''],
     ['Started a round', sum('play'), pct(sum('play'), sum('open')), 'of visits'],
     ['Finished a round', sum('round_end'), pct(sum('round_end'), sum('play')), 'of rounds started'],
     ['Shared a score', sum('share.score'), pct(sum('share.score'), sum('round_end')), 'of finished rounds'],
     ['Challenge links opened', sum('open.challenge'), pct(sum('open.challenge'), sum('share.score')), 'per share'],
-    ['Came back next day', sum('ret.d1'), pct(sum('ret.d1'), sum('open.new')), 'of new players'],
+    // phones, once each (u.d1), since 12 Dec; before that only page loads were counted (ret.d1: five loads the day after = 5)
+    // only over the days that have the new counts; a phone back on day N+1 is set against the new phones of day N
+    ud.length > 1 ? ['Came back next day', sumOn(ud.slice(0, -1), 'u.d1'), pct(sumOn(ud.slice(0, -1), 'u.d1'), sumOn(ud.slice(1), 'open.new')), 'of new phones'] : ['Loads the day after', sum('ret.d1'), pct(sum('ret.d1'), sum('open.new')), 'of new players (loads, not people)'],
+    ['Finished a round or a story step', sumOn(ud, 'did'), pct(sumOn(ud, 'did'), sumOn(ud, 'open')), 'of visits since 12 Dec'],
+    ['First win within a minute', sum('win.lt60'), pct(sum('win.lt60'), sum('win.lt60') + sum('win.60_120') + sum('win.120_300') + sum('win.gt300')), 'of new phones that won'],
     ['Ready in under 6 s', sum('ready.lt3') + sum('ready.3_6'), pct(sum('ready.lt3') + sum('ready.3_6'), sum('open')), 'of visits'],
   ];
   document.getElementById('funnel').innerHTML = steps.map(([name, n, p, of]) =>

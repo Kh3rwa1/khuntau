@@ -81,7 +81,16 @@ const setV = (p, name, dist = 'Dumka') => j('/api/village', { pid: p, name, dist
   const NEW = ['jump', 'cut.grass', 'cut.paddy', 'cut.load', 'set.look', 'set.snd', 'set.mus', 'how.open', 'photo.open', 'photo.shot', 'photo.share', 'open.photo'];
   await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...NEW, 'cut.tree', 'set.', 'photo.steal'] }) });
   const t3 = (await j('/api/stats?days=1')).d.days[today] || {};
-  check(NEW.every(k => t3[k] >= 1) && !('cut.tree' in t3) && !('set.' in t3) && !('photo.steal' in t3), 'the jump, the sickle, the settings and the photo steps are counted (' + NEW.filter(k => !(t3[k] >= 1)).join(' ') + '), and nothing else under their names'); }
+  check(NEW.every(k => t3[k] >= 1) && !('cut.tree' in t3) && !('set.' in t3) && !('photo.steal' in t3), 'the jump, the sickle, the settings and the photo steps are counted (' + NEW.filter(k => !(t3[k] >= 1)).join(' ') + '), and nothing else under their names');
+  // 12 Dec: the counts that are sent once per phone (people, not page loads), and the day's players kept with them
+  const PPL = ['u.day', 'u.d1', 'u.d1p', 'u.d3', 'u.d7', 'did', 'did.d0', 'win.lt60', 'win.60_120', 'win.120_300', 'win.gt300', 'tap.play', 'play.wait', 'home.tap', 'home.other', 'open.reload', 'open.bg', 'fail.story'], hereWas = t3.here || 0;
+  await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...PPL, 'here', 'u.d2', 'win.', 'did.d1'] }) });
+  const t4 = (await j('/api/stats?days=1')).d.days[today] || {};
+  check(PPL.every(k => t4[k] >= 1) && !('u.d2' in t4) && !('win.' in t4) && !('did.d1' in t4), 'the once-per-phone counts are accepted (' + PPL.filter(k => !(t4[k] >= 1)).join(' ') + '), and nothing else under their names');
+  check((t4.here || 0) === hereWas, 'no client can add to the day\'s count of players');
+  const pa = rid(), pb = rid(); await j('/api/here?pid=' + pa); await j('/api/here?pid=' + pa); await j('/api/here?pid=' + pb);
+  const t5 = (await j('/api/stats?days=1')).d.days[today] || {};
+  check(t5.here === hereWas + 2, 'the day\'s players are kept with the counts: two players, three heartbeats, +2 (' + hereWas + ' -> ' + t5.here + ')'); }
 
 // ---------- abuse limits (per IP; Cloudflare sets cf-connecting-ip, the local run trusts the header) ----------
 const jip = async (ip, path, body) => (await fetch(BASE + path, { method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify(body) })).status;
