@@ -1,5 +1,5 @@
 {
- "v": "64955b05ac",
+ "v": "c9c390f325",
  "files": {
   "album.js": "7986ac39f59b240c778cc027bac03c33e94805db0987afcc94b2420f95256003",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -71,7 +71,7 @@
   "icon-192.png": "fdace877920dbf16eb5dbf88222f2be24dc0acadada1f801abe322a369d83c44",
   "icon-512.png": "6cb783592cc5ac41153eba360c73dcffc1e40c7203012c190a4ac546d6610283",
   "icon-maskable-512.png": "721ffb7fa1f80b53d67c2a7b60685b21472b5f5bb0499f87d0902e788d3c89de",
-  "index.html": "a23d3cffff73fbb57ac8a236cac282f6bfd165315c80ba9edc9db7b0fb1e36c9",
+  "index.html": "a4cf1984b44e992f85aad85ff4e792c11787993cf29dc8b803d6a9cf7e7df483",
   "life.js": "dbc9aac62a2125808ed03c01acfb1aed245c7c19275371456cf298728d315ac1",
   "manifest.webmanifest": "d5e9e5fd7851940bd2d4a4bca38887f2ca362884775d99014314d928557baad6",
   "models/bull.json": "2e113ce4e4fb204e1971e8ec087dec2682ec31fb54cefbfe7948bf4ec8f361e9",
@@ -83,8 +83,8 @@
   "photo.js": "13dbf6c07d07045e6b35e734949e015fd64fa35ef57a175c35e1597b6cf7dd8a",
   "privacy.html": "9ab1c476a21ffb1d84fbd44d7a88355dc2333f13fa2a4085328a0110450fcf74",
   "stats.html": "49bb30d806196588b1edcfdccecc59dc051fdd4c9c4357b15d7f0c54a97e65c1",
-  "story.js": "da3c05db7babdc996a7171b89b3184dced010d2cbeecebb52aedacb4d50c2d54",
-  "talk.js": "978a3a1cb2bb6864bb365f204f8166e61a521bf3b5ad6c7c4c1445cf087076f5",
+  "story.js": "ec75cb672943a1f9e304430e577089594e72790cab632efa02a1b7197458d9ce",
+  "talk.js": "b0f26f9f0da4c8e66dc04fb1313de8c3a2f929d74be1f825732bbbe21c6989d9",
   "vendor/three/LICENSE": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
   "vendor/three/build/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
   "vendor/three/examples/jsm/loaders/GLTFLoader.js": "45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44",

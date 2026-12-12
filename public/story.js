@@ -52,7 +52,7 @@ export function initStory(C) {
       else { C.addXp(20, 'Sohrai day done'); banner(tr('Day ' + d + ' done: ' + FEST[d - 1][0]), tr('Day ' + (d + 1) + ' (' + FEST[d][0] + ') opens tomorrow'), OLD[d - 1]); } }, d === 3 ? 6500 : 2600); }
   // A free world: nothing is locked. But do a thing on the wrong day and the Majhi or a village elder tells you off first
   // (once a day per thing), then lets you get on with it. Only the right day's part moves the festival on.
-  const scolded = {};
+  const scolded = F.sc || (F.sc = {}); /* kept with the save: a reload must not bring the same scolding again the same day */
   function rebuke(day, what, go) { const d = festDay(); if (!GATED || F.fin || d === day || scolded[what] === dateKey()) return go();
     scolded[what] = dateKey(); F.reb = (F.reb || 0) + 1; persist(); if (C.track) C.track('rebuke'); const hi = LANG === 'hi', elder = F.reb % 2 === 0, tail = TAILS[(F.reb >> 1) % TAILS.length];
     if (C.sfx.chatter) { C.sfx.chatter(1.4); setTimeout(() => C.sfx.chatter(1.2), 500); }
@@ -86,7 +86,7 @@ export function initStory(C) {
     majhi2: [['Majhi', 'Now oil the horns, then put on the garland and the paddy sheaves. Gently.']],
     majhi3: [['Majhi', 'A fine animal. The godet and I will lead it to the khunt.'], ['Majhi', 'You wake the village. The tamak is waiting at the akhra.']],
     majhiIdle: [['Majhi', 'When the tamak speaks, nobody in this village can stand still.']],
-    drumHow: [['Majhi', 'Hit when the note lands on the drum. Tamak on the left, tumdak on the right.']],
+    drumHow: [['Majhi', 'Hit when the ball reaches the ring. Tamak on the left, tumdak on the right.']],
     drumWin: [['Majhi', 'Listen to that! The whole village is dancing.'], ['Majhi', 'Now the khunt. Snatch three pitha, and mind the horns.']],
     ringLose: [['Majhi', 'It got you this time. Dust yourself off and go again.']],
     ringWin: [['Gogo', 'Three pitha! And you can still walk. I am proud of you.'], ['Majhi', 'Sohrai is blessed this year. Johar!']],
@@ -102,7 +102,7 @@ export function initStory(C) {
     majhi2: [['माझी', 'अब सींगों पर तेल लगाओ, फिर माला और धान की बालियाँ पहनाओ। आराम से।']],
     majhi3: [['माझी', 'बढ़िया जानवर है। गोडेत और मैं इसे खूँटे तक ले चलेंगे।'], ['माझी', 'तुम गाँव को जगाओ। अखड़ा में तामाक तुम्हारा इंतज़ार कर रहा है।']],
     majhiIdle: [['माझी', 'जब तामाक बोलता है, तो इस गाँव में कोई चुप नहीं बैठ सकता।']],
-    drumHow: [['माझी', 'जब गोला ढोल पर पहुँचे, तभी मारो। बाएँ तामाक, दाएँ तुमदाक।']],
+    drumHow: [['माझी', 'जब गोला घेरे में पहुँचे, तभी मारो। बाएँ तामाक, दाएँ तुमदाक।']],
     drumWin: [['माझी', 'सुनो! पूरा गाँव नाच रहा है।'], ['माझी', 'अब खूँटा। तीन पीठा छीनो, और सींगों से बचना।']],
     ringLose: [['माझी', 'इस बार उसने तुम्हें पकड़ लिया। धूल झाड़ो और फिर जाओ।']],
     ringWin: [['गोगो', 'तीन पीठा! और तुम अब भी चल पा रहे हो। मुझे तुम पर गर्व है।'], ['माझी', 'इस साल सोहराय शुभ है। जोहार!']],
@@ -117,7 +117,7 @@ export function initStory(C) {
     'Handi!': 'हँड़िया!', 'You feel strong': 'ताक़त आ गई', 'The plate is empty. Gogo will make more tomorrow.': 'थाली खाली है। गोगो कल और बनाएगी।', 'Pitha!': 'पीठा!', 'Sweet rice cake': 'चावल की मीठी रोटी', 'You rest a while': 'थोड़ा आराम किया',
     'One more to paint': 'एक और रंगना है', '# more to paint': '# और रंगने हैं', 'Oiled': 'तेल लग गया', 'The horns shine': 'सींग चमक रहे हैं', 'Garlanded': 'माला पहना दी', 'Marigolds and paddy sheaves': 'गेंदे के फूल और धान की बालियाँ',
     'Play anything. The village follows your hands.': 'कुछ भी बजाओ। गाँव तुम्हारे हाथों के पीछे चलता है।', 'The village is dancing!': 'गाँव नाच रहा है!', 'The beat is yours': 'ताल तुम्हारी है', 'Need #. Try again': '# चाहिए। फिर कोशिश करो',
-    'Sohrai Day complete': 'सोहराय का दिन पूरा', 'Johar!': 'जोहार!', 'Three more pitha': 'तीन और पीठा', 'Perfect': 'वाह', 'Good': 'ठीक', 'Early': 'जल्दी', 'Miss': 'चूक', 'Again': 'फिर से',
+    'Sohrai Day complete': 'सोहराय का दिन पूरा', 'Johar!': 'जोहार!', 'Three more pitha': 'तीन और पीठा', 'When the ball sits in the ring, tap TAMAK': 'गोला घेरे में बैठे तो तामाक मारो', 'When the ball sits in the ring, press F': 'गोला घेरे में बैठे तो F दबाओ', 'Now the other drum: tap TUMDAK': 'अब दूसरा ढोल: तुमदाक मारो', 'Now the other drum: press J': 'अब दूसरा ढोल: J दबाओ', 'Now with the beat. # hits and the beat is yours': 'अब ताल के साथ। # चोट लगीं तो ताल तुम्हारी', 'Again. # is enough now': 'फिर से। अब # काफ़ी हैं', 'At the drums: hit TAMAK or TUMDAK when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो तामाक या तुमदाक मारो', 'At the drums: F and J, when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो F और J', 'Perfect': 'वाह', 'Good': 'ठीक', 'Early': 'जल्दी', 'Miss': 'चूक', 'Again': 'फिर से',
     'Tap on the green': 'हरे पर दबाओ', 'Drag to aim, let go to shoot': 'खींचकर निशाना लगाओ, छोड़कर तीर चलाओ', 'Drag to aim, let go to shoot. Or arrow keys and Space': 'खींचकर निशाना लगाओ, छोड़कर तीर चलाओ। या तीर वाली कुंजियाँ और Space', 'Hit!': 'लगा!', 'Bullseye!': 'बीचोंबीच!', 'Missed': 'चूक गया', 'Sharp eye': 'पक्की नज़र', 'Archery contest': 'तीरंदाज़ी',
     'Tap to cast': 'काँटा डालने के लिए दबाओ', 'Wait for the bite…': 'मछली का इंतज़ार…', 'PULL!': 'खींचो!', 'Too early': 'बहुत जल्दी', 'It got away': 'निकल गई', 'Got one!': 'पकड़ ली!', '# fish': '# मछली', 'A good catch': 'अच्छा शिकार', 'Fishing': 'मछली पकड़ना',
     'Listen…': 'सुनो…', 'Your turn': 'अब तुम', 'The women sing it back': 'औरतें गीत दोहराती हैं', 'The road dances with you': 'पूरी सड़क तुम्हारे साथ नाचती है', 'The song goes down the road': 'गीत सड़क पर आगे बढ़ता है', 'Sarpa enej sung': 'सरपा एनेज गा लिया', 'Tamak played': 'तामाक बजा लिया',
@@ -814,7 +814,7 @@ export function initStory(C) {
     const pl = C.player(), bull = C.bull(); game.p.yaw = Math.atan2(game.b.pos.x - game.p.pos.x, game.b.pos.z - game.p.pos.z);
     pl.play('PickUp', { once: true, fade: 0.1, ts: 1.1 }); S.lock = 1.1;
     setTimeout(() => {
-      save.oiled = 1; persist(); C.tint(bull, { Horns: 0xc8301c }); C.play('bells', { vol: 0.5, rate: 1.3 }); pop('Oiled', 'The horns shine');
+      save.oiled = 1; persist(); festCheck(); /* day 1's part ends here: say so now, before the button offers the garland (it used to say so only after the garland and a scolding) */ C.tint(bull, { Horns: 0xc8301c }); C.play('bells', { vol: 0.5, rate: 1.3 }); pop('Oiled', 'The horns shine');
       const hp = bull.head ? bull.head.getWorldPosition(V()) : game.b.pos.clone().setY(1.5);
       for (let i = 0; i < 10; i++) C.emit(C.sparkPool, hp, { life: 0.7, vel: V(rand(-1, 1), rand(0.5, 2), rand(-1, 1)), size: 0.24, grow: -0.2, grav: 3, color: i % 2 ? 0xffd27a : 0xffffff });
       bull.play('Idle_HitReact1', { once: true, fade: 0.1 }); S.bullReact = 0.9;
@@ -842,13 +842,19 @@ export function initStory(C) {
   }
 
   /* ---------- tamak and tumdak ---------- */
-  const BEAT = 0.62, TRAVEL = 1.5, WIN = C.isTouch ? 0.23 : 0.2, LAG = C.isTouch ? 0.045 : 0; // a finger lands a little after the ear expects it
+  const BEAT = 0.62, TRAVEL = 1.5, WIN = C.isTouch ? 0.3 : 0.2, LAG = C.isTouch ? 0.045 : 0; // a finger lands a little after the ear expects it
   // each phone learns its own timing: after a chart, the median of how late (or early) the hits landed nudges this
   let calib = 0; try { calib = clamp(+localStorage.getItem('khuntau-drumlag') || 0, -0.1, 0.15); } catch (e) {}
   const off = () => LAG + calib; // judged time = when the finger landed minus this
   const evTime = (e) => { const t = e && e.timeStamp / 1000; return t > 0 && Math.abs(now() - t) < 0.5 ? t : now(); }; // when the touch really happened, not when the busy frame got to it
   const CHART = [['T', 0], ['U', 1], ['U', 1.5], ['T', 2], ['U', 3], ['T', 4], ['U', 5], ['U', 5.5], ['T', 6], ['U', 7], ['T', 8], ['T', 8.5], ['U', 9], ['T', 10], ['U', 11], ['U', 11.5], ['T', 12], ['U', 13], ['T', 14], ['T', 14.5], ['U', 15], ['T', 16]];
   const NEED = 13;
+  // The story's first chart (chapter 3) is a welcome, not an exam: 10 of 22 wins it and each fail lowers the bar (8, then 6). The daily chart keeps 13.
+  const need = () => save.ch === 3 ? Math.max(6, 10 - 2 * (save.df || 0)) : NEED;
+  const DRUM_TEACH = !/[?&]debug\b/.test(location.search) || /[?&]coach\b/.test(location.search); /* off under plain ?debug, like the ring's lessons: older tests play the chart straight */
+  const LESSON = [['When the ball sits in the ring, tap TAMAK', 'When the ball sits in the ring, press F'], ['Now the other drum: tap TUMDAK', 'Now the other drum: press J']];
+  const dtrack = (k) => { if (C.track) C.track('drum.' + k); };
+  const goal = () => { const el = $('drumGoal'); if (!el) return; const n = need(); el.textContent = drum.free || drum.lesson ? '' : drum.hits + ' / ' + n; el.classList.toggle('ok', drum.hits >= n); };
   const drum = { free: false, t0: 0, notes: [], hits: 0, end: 0, click: -4, lo: false, done: false };
   function drumStart(free) {
     const pl = C.player(), p = game.p;
@@ -856,9 +862,20 @@ export function initStory(C) {
     p.pos.copy(W.drumStand); p.yaw = Math.atan2(W.aIn.x, W.aIn.z); p.vel.set(0, 0, 0);
     S.camYaw = Math.atan2(-W.aIn.x, -W.aIn.z); S.lookT = now() + 999;
     giveSticks(pl); showSticks(true); pl.play('Idle', { fade: 0.15 });
-    C.musicLevel(0.0); $('pads').hidden = false; $('padDone').hidden = !free; $('beatCount').textContent = '';
+    C.musicLevel(0.0); $('pads').hidden = false; $('beatCount').textContent = '';
     $('laneT').textContent = ''; $('laneU').textContent = '';
+    clearTimeout(drum.again); drum.lesson = 0; drum.story = !free && save.ch === 3; drum.live = !free; $('padDone').textContent = tr(free ? 'Done' : 'Leave'); $('padDone').hidden = false; goal();
     if (free) { hint('Play anything. The village follows your hands.', 2400); return; }
+    drum.runs = (drum.runs || 0) + 1; dtrack(drum.runs > 1 ? 'retry' : 'start'); drum.laneH = $('laneT').clientHeight;
+    if (drum.story && DRUM_TEACH && !save.dl) { lessonStep(1); return; } /* first time: two notes that wait for you, one on each drum */
+    chartBegin();
+  }
+  function lessonStep(n) { drum.lesson = n; drum.lessonT = now(); const lane = n === 1 ? 'T' : 'U'; $('laneT').textContent = ''; $('laneU').textContent = '';
+    const el = document.createElement('div'); el.className = 'note'; $(lane === 'T' ? 'laneT' : 'laneU').appendChild(el); drum.lessonEl = el;
+    goal(); $('padT').classList.toggle('coach-on', n === 1); $('padU').classList.toggle('coach-on', n === 2); C.hintHold(tr(LESSON[n - 1][C.isTouch ? 0 : 1])); }
+  function lessonEnd() { if (!drum.lesson) return; drum.lesson = 0; drum.lessonEl = null; $('padT').classList.remove('coach-on'); $('padU').classList.remove('coach-on'); C.hintOff(); }
+  function chartBegin() {
+    drum.done = false; drum.hits = 0; drum.notes = []; drum.errs = []; drum.sched = -4; drum.lastTn = null; $('laneT').textContent = ''; $('laneU').textContent = ''; goal();
     drum.t0 = now() + BEAT * 4 + 0.3; drum.click = -4;
     // The whole click track is booked on the audio clock now, at the start: no frame, however late (a slow phone, a
     // loading hitch), can make a click play off the beat. It goes through its own gain so stopping the chart cuts it.
@@ -869,11 +886,12 @@ export function initStory(C) {
     drum.end = drum.t0 + CHART[CHART.length - 1][1] * BEAT + 0.7; drum.laneH = $('laneT').clientHeight;
   }
   function drumStop() {
+    clearTimeout(drum.again); lessonEnd(); if (drum.live) { drum.live = false; dtrack('quit'); } /* left a scored chart before winning it */
     if (drum.bus) { try { drum.bus.disconnect(); } catch (e) {} drum.bus = null; }
     S.mode = 'walk'; $('pads').hidden = true; showSticks(false); C.musicLevel(C.BED.village); S.lookT = -9;
-    $('laneT').textContent = ''; $('laneU').textContent = ''; drum.notes = [];
+    $('laneT').textContent = ''; $('laneU').textContent = ''; drum.notes = []; $('beatCount').textContent = ''; if ($('drumGoal')) $('drumGoal').textContent = '';
   }
-  function judge(lane, text) { const el = $(lane === 'T' ? 'judgeT' : 'judgeU'); el.textContent = tr(text); el.classList.add('show'); void el.offsetWidth; setTimeout(() => el.classList.remove('show'), 60); }
+  function judge(lane, text) { const el = $(lane === 'T' ? 'judgeT' : 'judgeU'); el.textContent = tr(text); el.classList.add('show'); void el.offsetWidth; clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 380); } /* was 60 ms: nobody could read it */
   function drumSound(lane, quiet) {
     const pl = C.player(), ctx = C.audio.ctx;
     if (ctx && !C.audio.muted) { const t = ctx.currentTime;
@@ -893,10 +911,14 @@ export function initStory(C) {
     const dp = (lane === 'T' ? W.tamak.position : W.tumdak.position).clone(); dp.y = lane === 'T' ? 0.62 : 0.6;
     C.emit(C.dustPool, dp, { life: 0.35, vel: V(0, 1.4, 0), size: 0.25, grow: 0.7 });
     let power = 1;
-    if (!drum.free) {
+    if (drum.lesson) { power = 0.45; const want = drum.lesson === 1 ? 'T' : drum.lesson === 2 ? 'U' : ''; /* the lesson: the ball waits in the ring until its drum is hit */
+      if (lane === want && now() - drum.lessonT > 0.45) { power = 1; judge(lane, 'Perfect'); if (drum.lessonEl) drum.lessonEl.classList.add('done');
+        if (drum.lesson === 1) { const n = drum.lesson; drum.lesson = -1; setTimeout(() => { if (S.mode === 'drum' && drum.lesson === -1) lessonStep(n + 1); }, 450); }
+        else { lessonEnd(); save.dl = 1; persist(); dtrack('taught'); hint('Now with the beat. ' + need() + ' hits and the beat is yours', 2700); chartBegin(); } } }
+    else if (!drum.free) {
       power = 0.45; let best = null;
       for (const n of drum.notes) if (n.lane === lane && n.state === 0 && Math.abs(n.time - tn) <= WIN && (!best || n.time < best.time)) best = n; // oldest open note, so a late tap can't steal the next one
-      if (best) { best.state = 1; best.el.classList.add('done'); drum.hits++; drum.errs.push(tn - best.time); power = 1; judge(lane, Math.abs(best.time - tn) < 0.085 ? 'Perfect' : 'Good'); }
+      if (best) { best.state = 1; best.el.classList.add('done'); drum.hits++; goal(); drum.errs.push(tn - best.time); power = 1; judge(lane, Math.abs(best.time - tn) < 0.085 ? 'Perfect' : 'Good'); }
       else if (drum.notes.some(n => n.lane === lane && n.state === 0 && n.time - tn > WIN && n.time - tn < 0.5)) judge(lane, 'Early');
     }
     pulse(power, lane === 'T');
@@ -911,7 +933,9 @@ export function initStory(C) {
   }
   for (const [id, lane] of [['padT', 'T'], ['padU', 'U']]) $(id).addEventListener('pointerdown', (e) => { e.preventDefault(); strike(lane, evTime(e)); });
   $('padDone').addEventListener('click', drumStop);
+  addEventListener('pagehide', () => { if (S.mode === 'drum' && drum.live) { drum.live = false; dtrack('quit'); if (C.flushEv) C.flushEv(); } }); /* closing the game in the middle of the chart is the commonest way to give up */
   function drumUpdate(tn) {
+    if (drum.lesson) { const el = drum.lessonEl, f = Math.min(1, (tn - drum.lessonT) / 0.7); if (el && drum.lesson > 0) { el.style.opacity = 1; el.style.transform = `translate3d(0,${(f * (drum.laneH || 200)).toFixed(1)}px,0) scale(${el.classList.contains('done') ? 1.5 : 1})`; } return; }
     if (drum.free || drum.done) return;
     // count-in and a soft stick click on every beat. Clicks are booked on the audio clock a little ahead, minus the
     // speaker's own delay, so you hear each one exactly when its note reaches the line (not up to a frame late).
@@ -934,9 +958,13 @@ export function initStory(C) {
       if (show) n.el.style.transform = `translate3d(0,${(Math.min(f, 1.04) * hgt).toFixed(1)}px,0) scale(${n.state === 1 ? 1.5 : 1})`;
     }
     if (tj > drum.end) {
-      drum.done = true; const ok = drum.hits >= NEED;
+      drum.done = true; const nd = need(), ok = drum.hits >= nd;
       if (drum.errs.length >= 6) { const e = drum.errs.slice().sort((a, b) => a - b), m = e[e.length >> 1]; calib = clamp(calib + m * 0.7, -0.1, 0.15); try { localStorage.setItem('khuntau-drumlag', calib.toFixed(3)); } catch (x) {} }
-      pop(drum.hits + '/' + CHART.length, ok ? 'The beat is yours' : 'Need ' + NEED + '. Try again');
+      dtrack(ok ? 'win' : 'fail'); if (!ok && drum.hits < 6) dtrack('low'); /* low: did not understand, as opposed to a near miss */
+      if (!ok && drum.story) { save.df = (save.df || 0) + 1; persist(); const n2 = need(); /* the story's chart starts again by itself, with a lower bar: you used to be dropped back to walking with 'Need 13' for one second */
+        pop(drum.hits + '/' + CHART.length, n2 < nd ? 'Again. ' + n2 + ' is enough now' : 'Need ' + n2 + '. Try again'); dtrack('retry');
+        drum.again = setTimeout(() => { if (S.mode === 'drum' && drum.live) chartBegin(); }, 2300); return; }
+      drum.live = false; pop(drum.hits + '/' + CHART.length, ok ? 'The beat is yours' : 'Need ' + nd + '. Try again');
       if (ok) { C.crowdCheer(0.9); C.buzz([30, 40, 60]); dance.energy = 1.5; for (const c of dancers) c.play('Victory', { once: true, fade: 0.2 }); S.sat = 1.6;
         const out = V(Math.cos(AA), 0, Math.sin(AA)), tan = V(-Math.sin(AA), 0, Math.cos(AA)), base = out.clone().multiplyScalar(15.4), half = Math.max(1.5, (dancers.length - 1) * 0.6);
         cinema({ dur: 1.45, at(t, P, L) { const u = -half + (t / 1.45) * 2 * half; P.copy(base).addScaledVector(tan, u).addScaledVector(out, 3.0).setY(1.15); L.copy(base).addScaledVector(tan, u + 0.9).setY(1.05); return { snap: 0.0015, zoom: 0.8 }; } }); }
@@ -1531,6 +1559,6 @@ export function initStory(C) {
         sights: SIGHTS.map(([id, name, clue]) => ({ id, name: tr(name), clue: tr(clue), seen: !!seen[id] })) }; },
     dayOl: () => GATED && !F.fin && !festWaiting() ? OLD[festDay() - 1] : '', // the festival day's name in Ol Chiki, for the home screen
     label: () => GATED && !F.fin ? (festWaiting() ? `Into the village · Day ${F.day + 1} opens tomorrow` : `Into the village · Sohrai Day ${festDay()} of 5: ${FEST[festDay() - 1][0]}`) : save.done ? `Into the village · ${doneToday()}/4 done today` : save.ch > 0 ? `Into the village · Sohrai Day ${save.ch}/5` : 'Into the village · Sohrai Day',
-    debug: { fences, collide, VILLAGE_R, SHEAF, enterHouse, leaveHouse, dayCard, SIGHTS, sightAt, seenUi, ringHelp, villageRound, rebuke, scolded, fest: F, festDay, festWaiting, festCheck, FEST, GATED, calib: () => calib, S, save, dance, drum, W, arch, fish, echo, today, strike, setChapter, persist, placeAnimal, snapCam, say },
+    debug: { need, oilHorns, fences, collide, VILLAGE_R, SHEAF, enterHouse, leaveHouse, dayCard, SIGHTS, sightAt, seenUi, ringHelp, villageRound, rebuke, scolded, fest: F, festDay, festWaiting, festCheck, FEST, GATED, calib: () => calib, S, save, dance, drum, W, arch, fish, echo, today, strike, setChapter, persist, placeAnimal, snapCam, say },
   };
 }
