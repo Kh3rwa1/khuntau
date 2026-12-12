@@ -40,7 +40,7 @@ const WIN = ['win.lt60', 'win.60_120', 'win.120_300', 'win.gt300'];
   await P.round(); s = await P.sent();
   check(has(s, 'did') && none(s, 'did.d0', ...WIN), 'a second round that day: did for the visit, no second first-day count');
   // the next day
-  await P.set({ 'khuntau-first': ist(-1), 'khuntau-uday': ist(-1) }); await P.load(); s = await P.sent();
+  await P.set({ 'khuntau-first': ist(-1), 'khuntau-new': ist(-1), 'khuntau-uday': ist(-1) }); await P.load(); s = await P.sent();
   check(has(s, 'u.day', 'u.d1', 'u.d1p', 'ret.d1'), 'the next day: came back, and had played on the first day (' + s.join(' ') + ')');
   await P.load(); const s2 = await P.sent(); await P.load(); const s3 = await P.sent();
   check(has(s2, 'ret.d1') && has(s3, 'ret.d1') && none(s2, 'u.day', 'u.d1', 'u.d1p') && none(s3, 'u.day', 'u.d1', 'u.d1p'), 'two more loads that day: the old ret.d1 counts each, u.d1 does not');
@@ -48,17 +48,26 @@ const WIN = ['win.lt60', 'win.60_120', 'win.120_300', 'win.gt300'];
   await P.close(); }
 
 { // came back the next day without having done anything on the first
-  const P = await phone({ 'khuntau-first': ist(-1) }), s = await P.sent();
+  const P = await phone({ 'khuntau-first': ist(-1), 'khuntau-new': ist(-1) }), s = await P.sent();
   check(has(s, 'u.day', 'u.d1') && none(s, 'u.d1p', 'open.new'), 'back the next day, nothing done on the first: u.d1 without u.d1p (' + s.join(' ') + ')'); await P.close(); }
 
 for (const [off, want] of [[-3, 'u.d3'], [-7, 'u.d7'], [-2, ''], [-8, ''], [-30, '']]) {
-  const P = await phone({ 'khuntau-first': ist(off), 'khuntau-did0': '1' }), s = await P.sent(), got = s.filter(k => /^u\.d\d/.test(k));
+  const P = await phone({ 'khuntau-first': ist(off), 'khuntau-new': ist(off), 'khuntau-did0': '1' }), s = await P.sent(), got = s.filter(k => /^u\.d\d/.test(k));
   check(has(s, 'u.day') && got.join() === (want ? [want].join() : ''), `first came ${-off} days ago: ${want || 'no return bucket'} (${got.join(' ') || 'none'})`); await P.close(); }
 
 { // a player from before these counters: has played, no first day written
   const P = await phone({ 'khuntau-played': '1' }); let s = await P.sent();
   check(has(s, 'open.return', 'u.day') && none(s, 'open.new', 'u.d1'), 'a player from before: come today, not new');
-  await P.round(); s = await P.sent(); check(has(s, 'did') && none(s, 'did.d0', ...WIN), 'their round is not a new phone\'s first win'); await P.close(); }
+  await P.round(); s = await P.sent(); check(has(s, 'did') && none(s, 'did.d0', ...WIN), 'their round is not a new phone\'s first win');
+  await P.load(); await P.round(); s = await P.sent(); check(has(s, 'did') && none(s, 'did.d0', 'u.day', ...WIN), 'nor on a second load that day (the first load wrote their first day)');
+  await P.set({ 'khuntau-first': ist(-1), 'khuntau-uday': ist(-1) }); await P.load(); s = await P.sent();
+  check(has(s, 'u.day', 'ret.d1') && none(s, 'u.d1', 'u.d1p'), 'and the day after they are not a new phone come back (' + s.join(' ') + ')'); await P.close(); }
+
+{ // the clock for the first win starts at the phone's first PLAY, not at this visit's
+  const P = await phone(); await P.page.evaluate(() => document.getElementById('quickBtn').click()); await P.page.waitForFunction(() => __k.game.mode === 'play', { timeout: 60000 });
+  await P.page.evaluate(() => localStorage.setItem('khuntau-play0', Date.now() - 200000)); // that first tap was 200 s ago, and nothing came of it
+  await P.load(); await P.round(); const s = await P.sent();
+  check(has(s, 'did.d0', 'win.120_300') && none(s, 'win.lt60'), 'gave up, came back the same day and won in seconds: timed from the first PLAY (' + s.filter(k => /win/.test(k)).join(' ') + ')'); await P.close(); }
 
 { // a phone that keeps nothing (storage refused): the game runs, and it is not counted as a new person on every load
   const P = await phone({}, true); let s = await P.sent();

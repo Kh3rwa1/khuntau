@@ -110,10 +110,32 @@ Sent once per phone, kept in the phone's storage; still no ids. Test: `tests/cou
 - `win.lt60`, `win.60_120`, `win.120_300`, `win.gt300`: seconds from that phone's first tap on PLAY to the first such
   thing, first day only.
 
+- `here` is phones with the game open and the village talk reachable, not people: the same person in the browser and
+  in the app is two, and made-up player ids sent to `/api/here` would add to it.
+- New means: the phone had no trace of the game when it first loaded this code. Phones that first came before 12 Dec
+  are never counted as new, so the return figures start clean from 13 Dec.
+
+What a visit that starts nothing was (also 12 Dec, once per load): `home.tap` (anybody touched the home screen at all;
+`open` minus this = nobody did), `tap.play`, `play.wait` (PLAY was tapped before the village could open), `home.other`
+(a tap on the board, the album, the talk...), `open.reload`, `open.bg` (opened in a background tab), `fail.story` (the
+village could not be loaded).
+
 Readings: target 1 = `win.lt60` / all `win.*`; target 2 = `did` / `open`; target 3 = `u.d1` / `open.new` of the day
 before (and `u.d1p` / `did.d0` for players who actually played); target 8 = `here` per day.
 Still loads, not people: every older name. Still unknown: days are IST calendar days (a first open at 23:50 and a
 reload at 00:10 is a "next day"), a phone with a wrong clock lands in the wrong bucket, cleared storage is a new phone.
+
+## Changed on 12 Dec for the home screen and speed (step 2)
+
+- The two music tracks are no longer asked for when the page starts; they come at the first touch or when the village
+  is ready.
+- `story.js` is asked for when PLAY is ready, beside the villager models, not after them and four other files.
+- The offline copy starts when the village is ready, not while it is still loading.
+- If `story.js` cannot be loaded (asked for twice), PLAY starts a round at the khunt. Before, it said "Opening the
+  village…" for ever.
+- Test: `tests/loadorder.mjs`. Not yet measured on the live site: do the Fast 4G run again after the deploy.
+- Not done, on purpose: hiding the today panel from new players, cutting Gogo's first line, a new line under PLAY.
+  These change what a player sees; wait for `home.tap` / `tap.play` / `play.wait` to say which of them is needed.
 
 ## Phases, reordered by these numbers
 

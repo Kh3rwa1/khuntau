@@ -83,7 +83,7 @@ const setV = (p, name, dist = 'Dumka') => j('/api/village', { pid: p, name, dist
   const t3 = (await j('/api/stats?days=1')).d.days[today] || {};
   check(NEW.every(k => t3[k] >= 1) && !('cut.tree' in t3) && !('set.' in t3) && !('photo.steal' in t3), 'the jump, the sickle, the settings and the photo steps are counted (' + NEW.filter(k => !(t3[k] >= 1)).join(' ') + '), and nothing else under their names');
   // 12 Dec: the counts that are sent once per phone (people, not page loads), and the day's players kept with them
-  const PPL = ['u.day', 'u.d1', 'u.d1p', 'u.d3', 'u.d7', 'did', 'did.d0', 'win.lt60', 'win.60_120', 'win.120_300', 'win.gt300'], hereWas = t3.here || 0;
+  const PPL = ['u.day', 'u.d1', 'u.d1p', 'u.d3', 'u.d7', 'did', 'did.d0', 'win.lt60', 'win.60_120', 'win.120_300', 'win.gt300', 'tap.play', 'play.wait', 'home.tap', 'home.other', 'open.reload', 'open.bg', 'fail.story'], hereWas = t3.here || 0;
   await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...PPL, 'here', 'u.d2', 'win.', 'did.d1'] }) });
   const t4 = (await j('/api/stats?days=1')).d.days[today] || {};
   check(PPL.every(k => t4[k] >= 1) && !('u.d2' in t4) && !('win.' in t4) && !('did.d1' in t4), 'the once-per-phone counts are accepted (' + PPL.filter(k => !(t4[k] >= 1)).join(' ') + '), and nothing else under their names');
