@@ -119,6 +119,7 @@ export function initTalk(C) {
   };
   async function beat() { // every half minute: am I here, who else is, is there anything new
     if (doc.hidden || !meta.pid) return;
+    if (window.__noCount) return; // a machine's visit (?test): not a player who is here
     let r; try { r = await api('/api/here?pid=' + meta.pid); } catch (e) { return; }
     if (r.s !== 200) { if (r.s === 404 || r.d.on === 0) setOn(false); return; }
     if (r.d.on === 1) { T.now = r.d.now; T.today = r.d.today; if (r.d.p && !T.hide.has(r.d.p.a) && (!T.newest || r.d.p.id > T.newest.id)) T.newest = r.d.p; } // before the row is shown: it must never show empty counts first

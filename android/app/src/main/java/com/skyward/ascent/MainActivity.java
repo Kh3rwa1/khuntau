@@ -52,6 +52,7 @@ import java.util.Map;
 public class MainActivity extends Activity {
     static final String HOST = "khuntau.dulalkisku0.workers.dev";
     static final String START = "https://" + HOST + "/?src=app";
+    boolean testRun; // a debug build started by CI's emulator test
     static final String TAG = "SohraiJS";
     static final int MIC = 7;
 
@@ -76,7 +77,7 @@ public class MainActivity extends Activity {
         // Over-the-air updates: use the newest complete set of game files this phone holds (see Ota).
         String from = "https://" + HOST;
         String alt = getIntent() == null ? null : getIntent().getStringExtra("ota"); // debug builds: CI's emulator test serves an update itself
-        if (alt != null && (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) from = alt;
+        if (alt != null && (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) { from = alt; testRun = true; }
         ota = new Ota(this, from);
         ota.start(appVersion());
         setVolumeControlStream(AudioManager.STREAM_MUSIC); // the volume keys turn the game up and down, not the ringer
@@ -140,7 +141,8 @@ public class MainActivity extends Activity {
         ota.check();
         if (state != null && web.restoreState(state) != null) return;
         Uri link = getIntent() == null ? null : getIntent().getData();
-        web.loadUrl(link != null && HOST.equals(link.getHost()) ? link.toString() : START);
+        // CI's emulator is not a player: its launches were counted as visits on the live site (two of four opens on 12 Dec). `&test` tells the page to count nothing
+        web.loadUrl(link != null && HOST.equals(link.getHost()) ? link.toString() : START + (testRun ? "&test" : ""));
     }
 
     @Override

@@ -74,5 +74,15 @@ for (const [off, want] of [[-3, 'u.d3'], [-7, 'u.d7'], [-2, ''], [-8, ''], [-30,
   check(has(s, 'open') && none(s, 'u.day', 'u.d1'), 'storage refused: the game starts, and no per-phone count is sent (' + s.join(' ') + ')');
   await P.round(); s = await P.sent(); check(has(s, 'round_end', 'did') && none(s, 'did.d0', ...WIN), 'storage refused: the round counts for the visit only'); await P.close(); }
 
+{ // a machine's visit (the app build's emulator opens the page with &test): nothing is counted
+  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.on('pageerror', e => logs.push(e.message)); let here = 0;
+  await page.setRequestInterception(true); page.on('request', r => { if (/\/api\/here/.test(r.url())) here++; r.continue(); });
+  await page.evaluateOnNewDocument(() => { window.__sent = []; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; b.text().then(t => window.__sent.push(...JSON.parse(t).k)); return true; }; });
+  await page.goto(URL0.replace('?debug', '?src=app&test&debug'), { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => !document.getElementById('quickBtn').disabled && window.__k, { timeout: 120000 });
+  await page.evaluate(() => document.getElementById('quickBtn').click()); await page.waitForFunction(() => __k.game.mode === 'play', { timeout: 60000 }); await page.evaluate(() => __k.gameOver());
+  await sleep(1500); await page.evaluate(() => dispatchEvent(new Event('pagehide'))); await sleep(300);
+  const s = await page.evaluate(() => window.__sent.slice());
+  check(s.length === 0 && here === 0, '?test (the emulator of the app build): no step is sent and it is not counted as here (' + (s.join(' ') || 'nothing') + ', ' + here + ' heartbeats)'); await ctx.close(); }
+
 check(realErrors(logs).filter(l => !/storage is off/.test(l)).length === 0, 'no page errors' + (realErrors(logs).length ? ': ' + realErrors(logs).slice(0, 3).join(' | ') : ''));
 await finish(browser);

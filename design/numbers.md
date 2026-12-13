@@ -45,8 +45,8 @@ New players (first load on a phone). These are not one strict group, see the not
 Notes: `coach.*` also counts returning players and quick rounds, so only lesson 1 -> first pitha (26 -> 19) is a true
 sequence. `fest.N` are different days and partly different people.
 
-Story steps over all 22 days (`ch.1` to `ch.5`): 172 -> 130 -> 102 -> 37 -> 20. Players do these in one sitting (a
-scolding lets them go on), so this is a real funnel. **The cliff is `ch.3` -> `ch.4`: the drum chart loses 64%.**
+Story steps over all 22 days (`ch.1` to `ch.5`): 172 -> 130 -> 102 -> 37 -> 20. **Corrected 12 Dec, after walking the path: this is not a one-sitting funnel, and the 64% is mostly not the drum
+chart.** See "The drum chart, diagnosed" below.
 
 ## What it shows
 
@@ -57,7 +57,8 @@ scolding lets them go on), so this is a real funnel. **The cliff is `ch.3` -> `c
    bots cannot be told without ids.
 3. **The first minute works.** 27 of 28 walked, 26 drank, 24 of 26 reached the last lesson. The plan's Phase 1 says
    the ring is behind five chores: it is not (a khunt round is offered from the first visit, a taught round exists).
-4. **The drum chart is where the story dies** (102 -> 37), then day 1 (26 first steps, 10 days finished).
+4. **The story stops at `ch.3` -> `ch.4`** (102 -> 37). First read as the drum chart; mostly a festival bug (below).
+   Then day 1 (26 first steps, 10 days finished).
 5. **Next-day return is about nothing.** `ret.d1` in 14 days: 2 loads, both on 4 Dec, against 48 first opens.
 6. **Loading in the field is slower than in the lab.** Buckets for 14 days: under 3 s 7, 3-6 s 45, 6-10 s 42,
    10-20 s 13, over 20 s 6 (54% over 6 s). App launches (files on the phone) and returning visits (cached) are in
@@ -133,9 +134,47 @@ reload at 00:10 is a "next day"), a phone with a wrong clock lands in the wrong 
 - The offline copy starts when the village is ready, not while it is still loading.
 - If `story.js` cannot be loaded (asked for twice), PLAY starts a round at the khunt. Before, it said "Opening the
   village…" for ever.
-- Test: `tests/loadorder.mjs`. Not yet measured on the live site: do the Fast 4G run again after the deploy.
+- Test: `tests/loadorder.mjs`.
+- Measured again on the live site after the deploy (sw 84127f713a, same method, 6 runs each):
+
+| Condition | PLAY ready, before -> after | Tap opens the village, before -> after | PLAY to village |
+|---|---|---|---|
+| Fast 4G | 2.38 -> 2.65 s (inside the noise: not a change) | 4.18 -> 3.51 s (real) | 1.82 -> 0.89 s (real) |
+| Fast 4G, CPU 4x slower | 3.94 -> 4.27 s (not proven either way) | 5.91 -> 5.41 s (borderline) | 2.04 -> 1.19 s (real) |
+| Fast 3G (after only) | 7.10 s | 11.46 s | |
+
+  So: the village opens about 0.7 s sooner and the wait after PLAY is halved. Time to PLAY itself did not get better.
+  On fast 3G the game still takes 7 s to offer PLAY: the 833 KB before PLAY is the next thing to cut.
 - Not done, on purpose: hiding the today panel from new players, cutting Gogo's first line, a new line under PLAY.
   These change what a player sees; wait for `home.tap` / `tap.play` / `play.wait` to say which of them is needed.
+
+## The drum chart, diagnosed (12 Dec) and fixed
+
+Three checks (a simulation of players, a walk of the real path with the festival on, a robot on slow frames), each
+re-checked by a second pass. What they found:
+
+1. **Most of the `ch.3` -> `ch.4` loss is a festival bug, not the chart.** Day 1's part is "oil the horns", but
+   oiling never closed the day. The button went on to GARLAND; one scolding later the garland counted `ch.3` and, in
+   the same call, closed day 1: "Day 1 done. Day 2 opens tomorrow". The drums were first pointed at two calendar days
+   later. So `ch.3` -> `ch.4` mostly measured "came back two days later". How many of the 65 lost that is: unknown,
+   nothing counted a chart start.
+2. **The chart taught nothing.** No line before the notes, no mark where to hit, the pad (and the thumb) covered the
+   ball 0.1 to 0.6 s before its time, "13 needed" was said only after failing, for about a second, and a fail dropped
+   you back to walking. A player on one pad could not win at all (11 notes on a pad, 13 needed).
+3. **Timing was not the problem** for anyone who understood the task: taps centred on the click with 100 ms of
+   scatter won every simulated chart. The simulated personas are assumptions, not measurements.
+
+Fixed the same day (`tests/drumteach.mjs`, 33 checks):
+- Oiling closes day 1 at once; a scolding is saved, so a reload does not repeat it.
+- First story chart: two balls that wait for you, one per drum, with a held line (EN + HI) and a ring on the pad.
+- A ring above each pad is the hit point; the ball stays in view to the end. Judge words stay 0.4 s (were 0.06 s).
+- The goal is on screen ("3 / 10") and turns green. Story chart: 10 of 22, then 8, then 6 after each fail, and it
+  starts again by itself. The daily chart keeps 13. Touch window 0.23 -> 0.30 s. A Leave button.
+- Counted: `drum.start`, `drum.taught`, `drum.fail`, `drum.low` (under 6 hits), `drum.retry`, `drum.win`, `drum.quit`.
+
+**How to read the next numbers:** `ch.3` will fall (it now means "garlanded on Khuntau day"); that is honesty, not a
+regression. `drum.start` against `drum.win` is the chart's real loss. Not proven: that a real first-timer understands
+the lesson; that anyone comes back on day 3 at all (`fest.1` 10 -> `fest.3` 6 in 14 days says few do).
 
 ## Phases, reordered by these numbers
 
@@ -144,7 +183,7 @@ reload at 00:10 is a "next day"), a phone with a wrong clock lands in the wrong 
    loading before PLAY; make the tap open the village sooner on a slow phone.
 3. **Getting players** (was Phase 4): the largest gap. Already built: link preview, the packed Android app
    (`com.skyward.ascent`, not a TWA). Left: the Play upload (Dulor), posts (Dulor), share links that open into a round.
-4. **A reason to come back** (was Phase 3), with the drum chart cliff added. Already built: one day per real day,
+4. **A reason to come back** (was Phase 3), with the drum chart and the day-1 fault (both fixed 12 Dec). Already built: one day per real day,
    the 6 pm push (it does not name the day), a rolling 7-day village leader (no declared winner or banner).
 5. **Trust and polish** (was Phase 5): blocked on people. The plan's "Santali" strength is wrong: names only.
 6. **The first minute** (was Phase 1): dropped. Already built, and the numbers say it works.
