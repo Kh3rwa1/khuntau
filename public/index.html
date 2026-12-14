@@ -801,9 +801,9 @@ const HAZE = new THREE.Color(0xe6cfaa); let skyMesh;
   const g = new THREE.SphereGeometry(220, 32, 16);
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { sun: { value: sunDir }, clouds: { value: cloudTex }, haze: { value: HAZE } },
+    uniforms: { sun: { value: sunDir }, clouds: { value: cloudTex }, haze: { value: HAZE }, pano: { value: null }, panoK: { value: 0 }, trees: { value: null }, treesK: { value: 0 } },
     vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `varying vec3 vP; uniform vec3 sun; uniform vec3 haze; uniform sampler2D clouds;
+    fragmentShader: `varying vec3 vP; uniform vec3 sun; uniform vec3 haze; uniform sampler2D clouds; uniform sampler2D pano; uniform float panoK; uniform sampler2D trees; uniform float treesK;
       void main(){
         vec3 d = normalize(vP); float h = clamp(d.y, -0.2, 1.0);
         float s = max(dot(d, sun), 0.0);
@@ -815,8 +815,18 @@ const HAZE = new THREE.Color(0xe6cfaa); let skyMesh;
           float cl = texture2D(clouds, uv).a * smoothstep(0.02, 0.1, h) * (1.0 - smoothstep(0.3, 0.42, h));
           vec3 cc = mix(vec3(0.95,0.94,0.96), vec3(1.0,0.84,0.62), pow(s, 2.0)) * (0.98 + 0.2 * h);   /* white, lit gold on the sun side */
           c = mix(c, cc, clamp(cl * 1.6, 0.0, 0.92)); }
+        if (panoK > 0.0 && h > -0.02) { /* the painted sky (Nano Banana), once it has loaded: its warm side faces the sun and it is mirrored at the sun and
+             opposite it, so it needs no seam; it covers the sky up to about 45 degrees and its top colour carries on above */
+          float az = atan(d.x, d.z) - atan(sun.x, sun.z); vec2 uv = vec2(az / 3.14159, clamp(max(h, 0.0) / 0.7, 0.002, 0.998));
+          vec3 pc = texture2D(pano, uv).rgb; pc = mix(vec3(dot(pc, vec3(0.3, 0.55, 0.15))), pc, 1.25) * 1.62; /* tone mapping greys and darkens it: brighter and a little richer to look as painted */ pc = mix(pc, pc * vec3(0.86, 0.92, 1.08), smoothstep(0.7, 1.0, h));
+          pc = mix(pc, vec3(1.0,0.80,0.55), pow(s, 3.0) * 0.18 * (1.0 - smoothstep(0.0, 0.5, h)));
+          c = mix(c, pc, panoK * smoothstep(-0.02, 0.03, h)); }
         c += vec3(1.0,0.82,0.55) * pow(s, 14.0) * 0.4 + vec3(1.0,0.95,0.82) * pow(s, 1100.0) * 3.5;
-        if (h < 0.0) c = haze;
+        if (h < 0.0) c = mix(haze, c, panoK * smoothstep(-0.02, 0.0, h));
+        if (treesK > 0.0 && h < 0.07) { /* the far horizon (Nano Banana): sal forest, palms and low hills, deep in the haze, along the line where the land ends */
+          float az2 = atan(d.x, d.z); vec4 tc = texture2D(trees, vec2(az2 / 3.14159 * 3.0, clamp((h + 0.012) / 0.07, 0.0, 1.0)));
+          vec3 far = mix(tc.rgb * 1.15, haze, 0.5 + 0.2 * pow(s, 2.0));
+          c = mix(c, far, tc.a * treesK * (h < -0.012 ? 0.0 : 1.0)); }
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -843,6 +853,7 @@ fill.position.set(10, 4, 12);
 scene.add(fill);
 
 /* ---------- procedural textures ---------- */
+const NB_TEX = {}; // textures drawn here at boot that a painted image (art/nb/, made with Nano Banana) replaces once the village is up
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
@@ -1261,6 +1272,7 @@ const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sh
     c.fillStyle = '#b39a66'; c.fillRect(256, 0, 256, h); // cut stubble in rows
     for (let y = 4; y < h; y += 9) for (let x = 258; x < w; x += rand(3, 6)) { c.fillStyle = Math.random() < 0.5 ? '#8a7040' : '#d8c08a'; c.fillRect(x, y + rand(-1, 1), 1.5, 3); }
     for (let i = 0; i < 160; i++) { c.strokeStyle = '#e6cf8c'; c.lineWidth = 1; const x = rand(258, w), y = rand(0, h); c.beginPath(); c.moveTo(x, y); c.lineTo(x + rand(-6, 6), y + rand(-3, 3)); c.stroke(); } });
+  NB_TEX.fields = fieldTex;
   const pos = [], uv = [], idx = [], gA = (g) => 0.35 + (2 * Math.PI / 9) * g, BUND = 0.5;
   for (const gc of [1.0, 4.0, 7.0]) { const a0 = gA(gc) - 0.54, a1 = gA(gc) + 0.54;
     for (let r = 36; r < 99; r += 9) { const n = Math.max(3, Math.round((r + 4.5) * (a1 - a0) / 11)), da = (a1 - a0) / n;
@@ -1272,9 +1284,9 @@ const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sh
   const fields = new THREE.Mesh(fg, Mat({ map: fieldTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); fields.receiveShadow = true; scene.add(fields); paddyFields.mesh = fields;
   const inPlot = (pl, pad = 0.6) => { const rr = rand(pl.r0 + pad, pl.r1 - pad), a = rand(pl.a0 + pad / rr, pl.a1 - pad / rr); return [Math.cos(a) * rr, Math.sin(a) * rr, a]; };
   // standing paddy near the village edge, where you see it up close: golden stalks with drooping heads (one draw)
-  const tuftTex = canvasTex(64, 64, (c, w, h) => { for (let i = 0; i < 26; i++) { const x = rand(8, 56), lean = rand(-10, 10); c.strokeStyle = ['#c9a23a', '#a8822a', '#dcb850'][i % 3]; c.lineWidth = 2; c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x + lean * 0.3, h * 0.45, x + lean, rand(10, 22)); c.stroke();
+  const tuftTex = canvasTex(128, 64, (c, w, h) => { for (let i = 0; i < 52; i++) { const x = rand(8, 56) + (i & 1) * 64, lean = rand(-10, 10); c.strokeStyle = ['#c9a23a', '#a8822a', '#dcb850'][i % 3]; c.lineWidth = 2; c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x + lean * 0.3, h * 0.45, x + lean, rand(10, 22)); c.stroke();
     c.fillStyle = '#e8c45a'; c.beginPath(); c.ellipse(x + lean * 1.1, rand(12, 24), 2.2, 5, lean * 0.04, 0, 6.28); c.fill(); } });
-  const tg1 = new THREE.PlaneGeometry(0.9, 0.85); tg1.translate(0, 0.42, 0); const tg = mergeGeometries([tg1, tg1.clone().rotateY(Math.PI / 2)]); { const nr = tg.attributes.normal; for (let i = 0; i < nr.count; i++) nr.setXYZ(i, 0, 1, 0); } /* lit like the ground: side-on cards came out dull brown */
+  NB_TEX.paddy = tuftTex; const tg1 = new THREE.PlaneGeometry(0.9, 0.85); tg1.translate(0, 0.42, 0); const tg2 = tg1.clone().rotateY(Math.PI / 2), halfU = (g, o) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * 0.5 + o); }; halfU(tg1, 0); halfU(tg2, 0.5); /* each card shows its own clump */ const tg = mergeGeometries([tg1, tg2]); { const nr = tg.attributes.normal; for (let i = 0; i < nr.count; i++) nr.setXYZ(i, 0, 1, 0); } /* lit like the ground: side-on cards came out dull brown */
   // Where you can walk (the first ring of plots, since 25 Nov) the paddy stands in planted rows, close enough to wade
   // through and to cut; further out a thinner scatter, seen only from a distance.
   const tufts = [], SP = [1.05, 0.8, 0.7][QUALITY], FAR = [220, 520, 900][QUALITY];
@@ -1333,6 +1345,28 @@ function muralPlane(c, w, h, flip) { const g = new THREE.PlaneGeometry(w, h), uv
   for (let j = 0; j < uv.count; j++) { const u = uv.getX(j); uv.setXY(j, c.u0 + (flip ? 1 - u : u) * (c.u1 - c.u0), c.v0 + uv.getY(j) * (c.v1 - c.v0)); }
   return g; }
 const muralMat = (tex, offset = -2) => shade(Mat({ map: tex, transparent: true, depthWrite: false, roughness: 0.95, polygonOffset: true, polygonOffsetFactor: offset }), { eave: true });
+// The painted textures (art/nb/, made with Nano Banana from prompts, cut and made seamless by tools/nbart.py) replace
+// what the game drew in code at boot. They load once the village is up, so they cost nothing before PLAY; each one only
+// swaps the picture inside a texture the scene already uses: no new materials, no draw calls. If one cannot load, the
+// drawn one stays. ?nonb keeps all of them out (for comparing).
+const nbArt = { done: [], after: {
+  // the painted paddy is already lit gold: the drawn cards' strong glow (there so their backs were not black) washed it
+  // flat. With edge smoothing on, the thin stems and drooping heads stay instead of being cut to blobs far off.
+  paddy: () => { const m = paddyFields.tufts && paddyFields.tufts.material; if (!m) return; m.emissiveIntensity = 0.28; if (QUALITY >= 1) { m.alphaToCoverage = true; m.needsUpdate = true; } } } };
+function loadNbArt() {
+  if (/[?&]nonb\b/.test(location.search)) return;
+  NB_TEX.grass = grassTex; NB_TEX.thatch = thatchTex; if (leafCoat.tex) NB_TEX.leaves = leafCoat.tex;
+  const swap = (name) => new Promise(res => { const img = new Image(); img.decoding = 'async';
+    img.onload = () => { const t = NB_TEX[name]; if (t) { t.dispose(); /* the GPU copy was made at the drawn texture's size: a bigger picture squeezed into it came out blurred */ t.image = img; t.needsUpdate = true; nbArt.done.push(name); if (nbArt.after[name]) nbArt.after[name](); } res(); };
+    img.onerror = () => res(); img.src = 'art/nb/' + name + '.webp'; });
+  const sky = new THREE.TextureLoader().loadAsync('art/nb/sky.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.anisotropy = 4;
+    const u = skyMesh.material.uniforms; u.pano.value = t; const t0 = performance.now(); nbArt.done.push('sky');
+    (function fade() { u.panoK.value = Math.min(1, (performance.now() - t0) / 1200); if (u.panoK.value < 1) requestAnimationFrame(fade); })(); }).catch(() => {});
+  new THREE.TextureLoader().loadAsync('art/nb/treeline.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.anisotropy = 4;
+    const u = skyMesh.material.uniforms; u.trees.value = t; u.treesK.value = 1; nbArt.done.push('treeline'); }).catch(() => {});
+  // one after another, the ones seen most first: a budget phone should not decode all of them in the same frame
+  nbArt.p = ['grass', 'fields', 'paddy', 'thatch', 'hills', 'leaves'].filter(n => NB_TEX[n]).reduce((p, n) => p.then(() => swap(n)), sky);
+}
 function loadMurals() {
   return fetch('art/murals.json').then(r => r.json()).then(spec => new THREE.TextureLoader().loadAsync('art/' + spec.image).then(tex => {
     tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -1488,7 +1522,7 @@ const grassWind = { value: 0 };
   const hillTex = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#5f7446'; c.fillRect(0, 0, w, h);
     blotches(c, w, h, 150, ['#3f5a2f', '#4c6a37', '#35502a', '#6f8450'], 6, 20, 0.75); blotches(c, w, h, 26, ['#8b8f5c', '#9a9468'], 10, 28, 0.4); /* tree crowns, then a few bare slopes */
     speckle(c, w, h, 2500, ['#2f4826', '#5a7440', '#44603a'], 3); }, 1);
-  hillTex.repeat.set(5, 2);
+  hillTex.repeat.set(5, 2); NB_TEX.hills = hillTex;
   const hm = shade(Mat({ map: hillTex, roughness: 1 }), { ao: 0 }); /* smooth shading; no contact shading (their feet are under the ground) */
   const hills = [];
   for (let i = 0; i < 14; i++) {
@@ -2404,6 +2438,7 @@ function onCrowdLoaded() {
     market.couple = { boy, girl, x: cx, z: cz, tan, out: [Math.cos(ang), Math.sin(ang)], k: 0, away: 9, seenBy: false }; }
   import('./talk.js').then(m => { talk = m.initTalk({ $, meta, game, track, sfx, spot: talkSpot, story: () => story, project: toScreen, named: n => { if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; } }); }).catch(e => console.error(e)); // village talk
   import('./album.js').then(m => { album = m.initAlbum({ $, track, story: () => story, pause: () => openPause() }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
+  loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
   import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
   { let l = null; try { l = localStorage.getItem('khuntau-lang'); if (!l && /^hi\b/i.test(navigator.language || '')) { l = 'hi'; localStorage.setItem('khuntau-lang', l); } } catch (e) {} // before the story loads: it reads the saved language
@@ -4083,7 +4118,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
