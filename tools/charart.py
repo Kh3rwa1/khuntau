@@ -82,10 +82,11 @@ def detail(kind, view, src=None):
     L[~known] = mean
     # fine detail: against a blur of itself (hair strokes, folds, skin creases)
     k = S / 1024
-    hp = L / blur(L, 9 * k)
-    # broad shading (a zebu's grey hump and neck, darker knees): against the whole body's brightness, softened
-    lo = np.clip(blur(L, 28 * k) / mean, 0.6, 1.25) ** 0.7
-    d = np.clip(hp, 0.55, 1.6) ** 1.15 * lo
+    hp = L / blur(L, 6 * k)
+    # broad shading (a zebu's grey hump and neck, darker knees): against the whole body's brightness, only a little of
+    # it: at full strength the painting's folds and patches read as dirt on the hide (Dulor, 14 Dec: 'wtf is on the skin')
+    lo = np.clip(blur(L, 28 * k) / mean, 0.8, 1.1) ** 0.35
+    d = np.clip(hp, 0.8, 1.25) ** 0.7 * lo
     # where the body is not (and a margin round it, for slightly different outlines and mipmaps): no change
     near = np.asarray(Image.fromarray(gm.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))) > 0
     d = np.where(near, d, 1.0)
