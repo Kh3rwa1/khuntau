@@ -55,8 +55,9 @@ const pair = (page, who, dx, dy, dz, ty) => page.evaluate((who, dx, dy, dz, ty) 
   const db = await pair(page, 'bull', 3.4, 1.0, 1.6, 0.85), dm = await pair(page, 'player', 0.5, 1.45, 2.2, 1.05);
   check(db.changed > 0.01, `the bull looks different with the painting (${(db.changed * 100).toFixed(1)}% of the picture changed, mean ${db.mean.toFixed(2)})`);
   check(dm.changed > 0.005, `a person looks different with the painting (${(dm.changed * 100).toFixed(1)}% changed, mean ${dm.mean.toFixed(2)})`);
-  const calls = await page.evaluate(async () => { const f = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), n = () => __k.renderer.info.render.calls;
-    __k.skinU.skinOn.value = 1; await f(); const a = n(); __k.skinU.skinOn.value = 0; await f(); const b = n(); __k.skinU.skinOn.value = 1; return [a, b]; });
+  // the same frame drawn twice (game frames in between move people across the culling line)
+  const calls = await page.evaluate(() => { const R = __k.renderer, n = on => { __k.skinU.skinOn.value = on; R.info.reset(); R.render(__k.scene, __k.camera); return R.info.render.calls; };
+    const r = [n(1), n(0)]; __k.skinU.skinOn.value = 1; return r; });
   check(calls[0] === calls[1], `no draw calls added (${calls[0]} with, ${calls[1]} without)`);
   check(!logs.length, 'no page errors ' + logs.join(' | '));
   await page.close();
