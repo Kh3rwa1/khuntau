@@ -60,6 +60,28 @@ def bbox(m):
     return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
 
 
+def eyes(g, gm):
+    """0..1, where a person's eyes and brows are. Their eyes and brows are geometry, left unpainted; Nano Banana paints
+    big round eyes of its own, which on the skin round the model's slits read as a second pair. Found from the guide's
+    eye whites (the only white on a face), sized by the distance between the eyes."""
+    S = g.shape[0]
+    mn, mx = g.min(-1), g.max(-1)
+    white = gm & (mn > 165) & (mx - mn < 45)
+    white[int(S * 0.75):] = False
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
+    c = []
+    for half in (xx < S / 2, xx >= S / 2):
+        m = white & half
+        if m.sum() < 12: return np.zeros((S, S), np.float32)
+        c.append((xx[m].mean(), yy[m].mean()))
+    dist = abs(c[1][0] - c[0][0])
+    out = np.zeros((S, S), np.float32)
+    for cx, cy in c:
+        e = ((xx - cx) / (0.36 * dist)) ** 2 + ((yy - cy + 0.04 * dist) / (0.34 * dist)) ** 2
+        out = np.maximum(out, np.clip((1.25 - e) / 0.5, 0, 1))
+    return blur(out, max(1, dist * 0.03))
+
+
 def detail(kind, view, src=None):
     """The painting, moved onto its guide's outline, as lighter/darker than its surroundings. None if not painted yet."""
     p = os.path.join(SRC, f'{src or kind}-{view}.png')
@@ -92,6 +114,7 @@ def detail(kind, view, src=None):
     d = np.where(near, d, 1.0)
     edge = blur(near.astype(np.float32), 3)
     d = 1 + (d - 1) * edge
+    if kind != 'bull': d = 1 + (d - 1) * (1 - eyes(g, gm))
     return Image.fromarray(np.clip(d * 128, 0, 255).astype(np.uint8), 'L').resize((CELL, CELL), Image.LANCZOS)
 
 
