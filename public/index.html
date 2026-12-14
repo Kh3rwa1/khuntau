@@ -682,10 +682,31 @@ const Mat = (p = {}) => shade(CHEAP ? new THREE.MeshLambertMaterial(stripPbr(p))
 //  rim   warm backlight on the edges of people and animals (the low sun behind them)
 // The house interior lives 40 m under the ground; heights there are taken from its own floor.
 const rimU = { rimDir: { value: new THREE.Vector3() }, rimCol: { value: new THREE.Color(0xffc68a).multiplyScalar(0.6) } };
+//  skin  painted detail on people and animals (art/chars.webp, Nano Banana 3, see tools/charart.py): the bodies have no
+//        UVs, so the picture is projected from four sides of the rest pose (attribute bp: the vertex in its rest-pose
+//        box, 0..1) and blended by the rest-pose normal; it holds how much lighter or darker each spot is, so every
+//        coat and shirt colour keeps its own colour. bk = (colour channel, strength, face rect + 1). Off until it loads.
+const skinU = { skinTex: { value: null }, skinOn: { value: 0 }, skinFace: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } };
 function shade(m, o) {
   const fx = m.userData.fx = Object.assign({}, m.userData.fx, o), key = JSON.stringify(fx);
   m.onBeforeCompile = sh => {
     if (fx.rim) Object.assign(sh.uniforms, rimU);
+    if (fx.skin) { Object.assign(sh.uniforms, skinU);
+      sh.vertexShader = 'attribute vec3 bp; attribute vec3 bk; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBp = bp; vBn = normal; vBk = bk;');
+      sh.fragmentShader = `uniform sampler2D skinTex; uniform float skinOn; uniform vec4 skinFace[4]; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk;
+      float skinAt(vec2 cell, vec2 uv, vec4 sel) { return dot(texture2D(skinTex, cell + clamp(uv, 0.003, 0.997) * 0.5), sel); }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+      { vec3 n = normalize(vBn); vec3 w = n * n; w *= w; w /= w.x + w.y + w.z;
+        float ch = floor(vBk.x + 0.5), fi = floor(vBk.z + 0.5); bool animal = ch < 0.5;
+        vec4 sel = vec4(float(ch < 0.5), float(abs(ch - 1.0) < 0.5), float(ch > 1.5), 0.0);
+        vec4 fr = fi < 1.5 ? skinFace[0] : fi < 2.5 ? skinFace[1] : fi < 3.5 ? skinFace[2] : skinFace[3];
+        vec2 fu = (vBp.xy - fr.xy) / max(fr.z, 1e-4) + 0.5;
+        float s = skinAt(vec2(0.0, 0.5), vec2(1.0 - vBp.z, vBp.y), sel);
+        float f = skinAt(n.z > 0.0 ? vec2(0.5, 0.5) : vec2(0.0), vec2(n.z > 0.0 ? vBp.x : 1.0 - vBp.x, vBp.y), sel);
+        float q = skinAt(vec2(0.5, 0.0), animal ? vec2(1.0 - vBp.x, vBp.z) : fu, sel);
+        float wf = animal || fi < 0.5 ? 0.0 : clamp(n.z * 3.0, 0.0, 1.0) * smoothstep(0.0, 0.1, fu.x) * smoothstep(1.0, 0.9, fu.x) * smoothstep(0.0, 0.1, fu.y) * smoothstep(1.0, 0.9, fu.y);
+        f = mix(f, q, wf);
+        float d = s * w.x + (animal ? (n.y > 0.0 ? q : s) : f) * w.y + f * w.z;
+        diffuseColor.rgb *= mix(1.0, 2.0 * d, skinOn * vBk.y); }`); }
     sh.vertexShader = 'varying float vAoY;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 aw = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
@@ -1364,6 +1385,9 @@ function loadNbArt() {
     (function fade() { u.panoK.value = Math.min(1, (performance.now() - t0) / 1200); if (u.panoK.value < 1) requestAnimationFrame(fade); })(); }).catch(() => {});
   new THREE.TextureLoader().loadAsync('art/nb/treeline.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.anisotropy = 4;
     const u = skyMesh.material.uniforms; u.trees.value = t; u.treesK.value = 1; nbArt.done.push('treeline'); }).catch(() => {});
+  // the people's and animals' painted detail: one 1024 px picture for all of them (see skinU)
+  new THREE.TextureLoader().loadAsync('art/chars.webp').then(t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; skinU.skinTex.value = t; const t0 = performance.now(); nbArt.done.push('chars');
+    (function fade() { skinU.skinOn.value = Math.min(1, (performance.now() - t0) / 1200); if (skinU.skinOn.value < 1) requestAnimationFrame(fade); })(); }).catch(() => {});
   // one after another, the ones seen most first: a budget phone should not decode all of them in the same frame
   nbArt.p = ['grass', 'fields', 'paddy', 'thatch', 'hills', 'leaves'].filter(n => NB_TEX[n]).reduce((p, n) => p.then(() => swap(n)), sky);
 }
@@ -1882,7 +1906,7 @@ const loaded = {}; let loadedCount = 0;
 let charMat = Mat({ vertexColors: true, roughness: 0.8 });
 // rim light: the low sun behind people and animals outlines their edges in warm light (golden-hour backlight), so they
 // lift off the ground and the crowd instead of reading as dark cut-outs. Their feet darken less than a wall's base.
-shade(charMat, { rim: true, ao: 0.74 });
+shade(charMat, { rim: true, ao: 0.74, skin: true });
 // accessories folded into a person's skinned mesh at load: no extra draw calls, each item rides its bone and is
 // coloured per person through tint(). Everyone of a kind wears them (the player too, on the man model).
 const ACC = {
@@ -2038,7 +2062,29 @@ function mergeChar(gltf, kind) {
     for (const m of meshes.slice(1)) m.parent.remove(m);
     if (ZEBU[kind]) { fitModel(gltf); zebu(merged, ZEBU[kind]); gltf.userData.zebu = true; }
     else if (ACC[kind] && kind !== 'bull') { fitModel(gltf); person(merged, meshes[0], gltf); } /* measured before reshaping, so the hump and horns do not shrink the animal */
+    skinAttrs(merged, kind, meshes[0]);
   }
+}
+// where each vertex sits for the painted detail (see skinU): its place in the rest-pose box (the same box the guide
+// pictures in design/chars were rendered in: centred, the longest side plus 6%), which colour channel holds its kind's
+// painting, how strongly (eyes, the stock face shapes and beads get none; muzzle, hooves and horns less), and for
+// people the box round the head that the face painting covers
+const SKIN = { bull: [0, 0], cow: [0, 0], man: [1, 1], woman: [2, 2], worker: [2, 3] };
+const SKIN_K = { Eye_Black: 0, Eye_White: 0, Sindur: 0, Face: 0, Necklace: 0, Bangles: 0, Muzzle: 0.6, Hooves: 0.5, Horns: 0.8 };
+function skinAttrs(g, kind, mesh) {
+  const sk = SKIN[kind]; if (!sk) return;
+  g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), h = Math.max(z.x, z.y, z.z) / 2 * 1.06;
+  const P = g.attributes.position, n = P.count, bp = new Float32Array(n * 3), bk = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { bp[i * 3] = (P.getX(i) - c.x) / (2 * h) + 0.5; bp[i * 3 + 1] = (P.getY(i) - c.y) / (2 * h) + 0.5; bp[i * 3 + 2] = (P.getZ(i) - c.z) / (2 * h) + 0.5; bk[i * 3] = sk[0]; bk[i * 3 + 1] = 1; bk[i * 3 + 2] = sk[1] ? sk[1] + 1 : 0; }
+  for (const p of g.userData.parts || []) { const k = SKIN_K[p.name]; if (k === undefined) continue; for (let i = p.start; i < p.start + p.count; i++) bk[i * 3 + 1] = k; }
+  if (sk[1]) { // the head: every point the Head bone carries, as a square round the face in the front view
+    const hi = mesh.skeleton.bones.findIndex(bn => bn.name === 'Head'), si = g.attributes.skinIndex, sw = g.attributes.skinWeight; let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    const face = (g.userData.parts || []).filter(p => p.name === 'Skin' || p.name === 'Face'); /* skin and the face shapes: not the hair (a long plait made it the whole upper body) */
+    for (const p of face) for (let i = p.start; i < p.start + p.count; i++) { let w = 0; for (let j = 0; j < 4; j++) if (si.getComponent(i, j) === hi) w += sw.getComponent(i, j); if (w < 0.5) continue;
+      x0 = Math.min(x0, bp[i * 3]); x1 = Math.max(x1, bp[i * 3]); y0 = Math.min(y0, bp[i * 3 + 1]); y1 = Math.max(y1, bp[i * 3 + 1]); }
+    if (x1 > x0) skinU.skinFace.value[sk[1]].set((x0 + x1) / 2, (y0 + y1) / 2, Math.max(x1 - x0, y1 - y0) * 1.08, 0); }
+  g.setAttribute('bp', new THREE.BufferAttribute(bp, 3)); g.setAttribute('bk', new THREE.BufferAttribute(bk, 3));
+  g.userData.skinBox = { c: c.toArray(), h };
 }
 // The stock model is a European-looking box of a cow. Santal cattle are zebu: a hump over the shoulders, a dewlap
 // hanging from throat to chest, horns that sweep out and up. Reshape the bind pose (bones and weights unchanged,
@@ -2142,9 +2188,9 @@ function actor(gltf, height, clone) {
     if (!parts) { if (clone) o.material = o.material.clone(); a.mats[o.material.name] = o.material; return; }
     // share the heavy data, keep a private copy of the colours so each person can wear their own
     const src = o.geometry, g = new THREE.BufferGeometry();
-    for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(k, src.attributes[k]);
+    for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'bp', 'bk']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
     g.setIndex(src.index); g.setAttribute('color', new THREE.BufferAttribute(src.attributes.color.array.slice(), 3));
-    g.userData.parts = parts; // so copies made from this one (the player is built from the original) still know their parts
+    g.userData.skinBox = src.userData.skinBox; g.userData.parts = parts; // so copies made from this one (the player is built from the original) still know their parts
     o.geometry = g; o.material = charMat; a.body = o;
     for (const p of parts) a.mats[p.name] = { part: p };
   });
@@ -4118,7 +4164,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
