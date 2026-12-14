@@ -19,6 +19,8 @@ from PIL import Image, ImageFilter
 SRC, OUT, CELL = 'design/chars', 'public/art/chars.webp', 512
 CHANNEL = {'bull': 0, 'man': 1, 'woman': 2}
 # grid position of each view: (column, row from the top)
+# fine detail: blur radius it is measured against (px at 1024), clip, exponent
+TUNE = {'bull': (8, 0.76, 1.3, 0.95), 'people': (16, 0.7, 1.35, 1.0), 'face': (16, 0.6, 1.45, 1.4)}
 GRID = {'side': (0, 0), 'front': (1, 0), 'back': (0, 1), 'top': (1, 1), 'face': (1, 1)}
 
 
@@ -104,11 +106,13 @@ def detail(kind, view, src=None):
     L[~known] = mean
     # fine detail: against a blur of itself (hair strokes, folds, skin creases)
     k = S / 1024
-    hp = L / blur(L, 6 * k)
+    # people: a wider band, so a nose, lips and shirt folds come through as shapes, not outlines
+    r, c0, c1, ex = TUNE['bull' if kind == 'bull' else 'face' if view == 'face' else 'people']
+    hp = L / blur(L, r * k)
     # broad shading (a zebu's grey hump and neck, darker knees): against the whole body's brightness, only a little of
     # it: at full strength the painting's folds and patches read as dirt on the hide (Dulor, 14 Dec: 'wtf is on the skin')
     lo = np.clip(blur(L, 28 * k) / mean, 0.8, 1.1) ** 0.35
-    d = np.clip(hp, 0.8, 1.25) ** 0.7 * lo
+    d = np.clip(hp, c0, c1) ** ex * lo
     # where the body is not (and a margin round it, for slightly different outlines and mipmaps): no change
     near = np.asarray(Image.fromarray(gm.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(9))) > 0
     d = np.where(near, d, 1.0)
