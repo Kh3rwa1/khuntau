@@ -89,6 +89,22 @@ def thatch(): save(tone(seamless(load('thatch.jpg'), 256), (156, 134, 88), 1.1),
 def hills(): save(tone(seamless(load('hills.jpg'), 256), (86, 110, 64)), 'hills.webp')
 
 
+def earth(): save(tone(seamless(load('earth.jpg'), 512), (150, 128, 98), 1.1), 'earth.webp')  # ring, akhra, roads, yards: redrawn under the game's own marks
+def tiles(): save(tone(seamless(load('tiles.jpg'), 256), (132, 66, 42), 1.0), 'tiles.webp')  # the drawn clay tiles' red-brown
+def floor(): save(tone(seamless(load('floor.jpg'), 512), (118, 96, 68), 1.15), 'floor.webp')  # inside the house: browner than the painting
+
+
+def plaster():
+    # not a colour: how much lighter or darker the hand-smoothed plaster is than its surroundings, grey round 128, laid
+    # over the walls' own design (Dulor's photos) with a soft-light blend, so the band, scallops and murals stay as they are
+    from PIL import ImageFilter
+    L = np.asarray(seamless(load('plaster.jpg'), 512).convert('L')).astype(np.float32)
+    big = np.asarray(Image.fromarray(L.astype(np.uint8)).filter(ImageFilter.GaussianBlur(24))).astype(np.float32)
+    L = np.asarray(Image.fromarray(L.astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))).astype(np.float32)  # the broad hand strokes, not grit
+    d = np.clip(128 + (L - big) * 2.2, 40, 216)
+    save(Image.fromarray(d.astype(np.uint8)).convert('RGB'), 'plaster.webp', 80)
+
+
 def fields():
     # ripe paddy on the left half, cut stubble on the right (the plots' UVs pick a half)
     a, b = tone(seamless(load('fieldripe.jpg'), 256), (206, 158, 56)), tone(seamless(load('fieldcut.jpg'), 256), (180, 156, 106))
@@ -156,7 +172,7 @@ def treeline():
     save(band, 'treeline.webp', 85)
 
 
-JOBS = dict(treeline=treeline, sky=sky, grass=grass, thatch=thatch, hills=hills, fields=fields, paddy=paddy, leaves=leaves)
+JOBS = dict(earth=earth, tiles=tiles, floor=floor, plaster=plaster, treeline=treeline, sky=sky, grass=grass, thatch=thatch, hills=hills, fields=fields, paddy=paddy, leaves=leaves)
 if __name__ == '__main__':
     for n in sys.argv[1:] or JOBS:
         if all(os.path.exists(os.path.join(SRC, f)) for f in ({'fields': ['fieldripe.jpg', 'fieldcut.jpg']}.get(n) or [n + '.jpg'])):
