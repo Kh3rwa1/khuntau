@@ -21,14 +21,15 @@ async function open(q, block) {
   const { page, logs, asked } = await open('&q=mid');
   await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
   check(!asked.length || await page.evaluate(() => document.getElementById('startBtn').dataset.village === 'ready'), 'nothing of the art is asked for before the village is ready');
-  const before = await page.evaluate(() => ({ grass: __k.NB_TEX.grass.image.width, paddy: __k.NB_TEX.paddy.image.width, users: (window.__users = () => { const out = {}; __k.scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const [n, t] of Object.entries(__k.NB_TEX)) if (m.map === t) (out[n] = out[n] || new Set()).add(m.uuid); }); return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort().join()])); })() }));
+  const before = await page.evaluate(() => ({ early: __k.nbArt.done.slice(), grass: __k.NB_TEX.grass.image.width, paddy: __k.NB_TEX.paddy.image.width, users: (window.__users = () => { const out = {}; __k.scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const [n, t] of Object.entries(__k.NB_TEX)) if (m.map === t) (out[n] = out[n] || new Set()).add(m.uuid); }); return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort().join()])); })() }));
   await page.evaluate(() => document.getElementById('startBtn').click());
   check(await page.waitForFunction(n => __k.nbArt.done.length >= n, { timeout: 90000 }, ALL.length).then(() => true, () => false), `all ${ALL.length} painted textures arrive (the people and animals too)`);
   const r = await page.evaluate(() => ({ done: __k.nbArt.done.slice().sort(), grass: __k.NB_TEX.grass.image, paddy: __k.NB_TEX.paddy.image, users: window.__users() }));
   const info = await page.evaluate(() => ({ grass: [__k.NB_TEX.grass.image.width, __k.NB_TEX.grass.image.tagName], paddy: [__k.NB_TEX.paddy.image.width, __k.NB_TEX.paddy.image.tagName], k: __k.sky.material.uniforms.panoK.value, tk: __k.sky.material.uniforms.treesK.value, pano: !!__k.sky.material.uniforms.pano.value }));
   check(JSON.stringify(r.done) === JSON.stringify(ALL.slice().sort()), 'the swapped ones: ' + r.done.join(', '));
   check(info.grass[1] === 'IMG' && info.grass[0] === 512 && before.grass === 512, `grass is the painted image now (${info.grass.join(' ')})`);
-  check(info.paddy[1] === 'IMG' && info.paddy[0] === 2 * 256 && before.paddy === 128, `paddy: two painted clumps side by side (${info.paddy.join(' ')}; drawn one was ${before.paddy} wide)`);
+  // the art starts loading when the village is ready, the same moment this test looks: on a fast runner the paddy was already swapped (CI, 14 Dec)
+  check(info.paddy[1] === 'IMG' && info.paddy[0] === 2 * 256 && (before.paddy === 128 || before.early.includes('paddy')), `paddy: two painted clumps side by side (${info.paddy.join(' ')}; drawn one was ${before.paddy} wide)`);
   await sleep(1600);
   check(await page.evaluate(() => __k.sky.material.uniforms.panoK.value === 1 && !!__k.sky.material.uniforms.pano.value && __k.sky.material.uniforms.treesK.value === 1), 'the painted sky has faded in, the far treeline is on');
   check(Object.keys(before.users).every(k => before.users[k].split(',').every(u => (r.users[k] || '').includes(u))), 'every material that used a swapped texture still uses it (the picture changed, not the material; the goda roof built later shares the thatch)');
