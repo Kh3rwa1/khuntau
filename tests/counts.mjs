@@ -16,12 +16,12 @@ async function phone(pre = {}, block = false) {
   await page.evaluateOnNewDocument((pre, block) => {
     if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const k in pre) localStorage.setItem(k, pre[k]); } // only the first load: later loads keep what the game wrote
     if (block) Storage.prototype.setItem = function () { throw new Error('storage is off'); };
-    window.__sent = []; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; b.text().then(t => window.__sent.push(...JSON.parse(t).k)); return true; };
+    window.__sent = []; window.__pend = 0; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; window.__pend++; b.text().then(t => { window.__sent.push(...JSON.parse(t).k); window.__pend--; }); return true; };
   }, pre, block);
   const P = { page, close: () => ctx.close(), set: kv => page.evaluate(kv => { for (const k in kv) localStorage.setItem(k, kv[k]); }, kv) };
   P.load = async () => { await page.goto(URL0, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => !document.getElementById('quickBtn').disabled && window.__k, { timeout: 120000 }); };
   // what this visit has sent, after making the page send what it holds
-  P.sent = async () => { await page.evaluate(() => dispatchEvent(new Event('pagehide'))); await sleep(250); return page.evaluate(() => window.__sent.slice()); };
+  P.sent = async () => { await page.evaluate(() => dispatchEvent(new Event('pagehide'))); /* a beacon's body is read asynchronously: wait for all of them (a fixed 250 ms read nothing on a slow CI runner, 15 Dec) */ await page.waitForFunction(() => !window.__pend, { timeout: 15000, polling: 50 }).catch(() => {}); return page.evaluate(() => window.__sent.slice()); };
   P.round = async () => { await page.evaluate(() => document.getElementById('quickBtn').click()); await page.waitForFunction(() => __k.game.mode === 'play', { timeout: 60000 });
     await page.evaluate(() => __k.gameOver()); await page.waitForFunction(() => __k.game.mode === 'over', { timeout: 20000 }); };
   await P.load(); return P;
@@ -77,7 +77,7 @@ for (const [off, want] of [[-3, 'u.d3'], [-7, 'u.d7'], [-2, ''], [-8, ''], [-30,
 { // a machine's visit (the app build's emulator opens the page with &test): nothing is counted
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.on('pageerror', e => logs.push(e.message)); let here = 0;
   await page.setRequestInterception(true); page.on('request', r => { if (/\/api\/here/.test(r.url())) here++; r.continue(); });
-  await page.evaluateOnNewDocument(() => { window.__sent = []; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; b.text().then(t => window.__sent.push(...JSON.parse(t).k)); return true; }; });
+  await page.evaluateOnNewDocument(() => { window.__sent = []; window.__pend = 0; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; window.__pend++; b.text().then(t => { window.__sent.push(...JSON.parse(t).k); window.__pend--; }); return true; }; });
   await page.goto(URL0.replace('?debug', '?src=app&test&debug'), { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => !document.getElementById('quickBtn').disabled && window.__k, { timeout: 120000 });
   await page.evaluate(() => document.getElementById('quickBtn').click()); await page.waitForFunction(() => __k.game.mode === 'play', { timeout: 60000 }); await page.evaluate(() => __k.gameOver());
   await sleep(1500); await page.evaluate(() => dispatchEvent(new Event('pagehide'))); await sleep(300);

@@ -138,8 +138,8 @@ for (const [w, h, tag] of [[780, 390, 'landscape'], [1280, 720, 'laptop'], [360,
 
 { // ---- someone opens a shared card's link: it is counted ----
   const P = await open({ query: 'debug&fest&q=low&k=3', save: {} });
-  await P.ev(() => dispatchEvent(new Event('pagehide'))); await sleep(400);
-  check(await P.ev(() => (window.__beacons || []).some(b => /\/api\/ev/.test(b) && /"keep\.open"/.test(b))), 'a visit through a shared card is counted (keep.open)');
+  await P.ev(() => dispatchEvent(new Event('pagehide'))); // the beacon's body is read asynchronously: wait for it, a slow runner took more than 400 ms (CI, 15 Dec)
+  check(await P.until(() => (window.__beacons || []).some(b => /\/api\/ev/.test(b) && /"keep\.open"/.test(b)), 8000), 'a visit through a shared card is counted (keep.open)');
   await P.ctx.close();
 }
 { // ---- album.js could not be fetched (a bad connection on the first visit): the game must not care ----

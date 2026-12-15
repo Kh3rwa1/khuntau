@@ -10,7 +10,7 @@ async function open({ w = 390, h = 780, q = '?debug&coach&q=low', save, lang }) 
   const page = await browser.newPage(); page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   await page.evaluateOnNewDocument((save, lang) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-lang', lang); }
-    window.__sent = []; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; b.text().then(t => window.__sent.push(...JSON.parse(t).k)); return true; }; }, save, lang || 'en');
+    window.__sent = []; window.__pend = 0; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; window.__pend++; b.text().then(t => { window.__sent.push(...JSON.parse(t).k); window.__pend--; }); return true; }; }, save, lang || 'en');
   await page.goto('http://127.0.0.1:8791/' + q, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
   await page.evaluate(() => document.getElementById('startBtn').click()); await sleep(2500);
@@ -24,7 +24,7 @@ async function open({ w = 390, h = 780, q = '?debug&coach&q=low', save, lang }) 
   const play = (src) => ev((src) => new Promise(done => { const d = __k.story.debug, pick = eval(src);
     d.drum.notes.forEach((n, i) => { if (!pick(i)) return; const at = n.time + 0.045 + d.calib(); setTimeout(() => d.strike(n.lane, at), (at - performance.now() / 1000) * 1000); });
     const iv = setInterval(() => { if (d.drum.done) { clearInterval(iv); done(d.drum.hits); } }, 40); }), src);
-  const sent = async () => { await sleep(200); await ev(() => dispatchEvent(new Event('pagehide'))); await sleep(300); return ev(() => window.__sent.slice()); };
+  const sent = async () => { await sleep(200); await ev(() => dispatchEvent(new Event('pagehide'))); await page.waitForFunction(() => !window.__pend, { timeout: 15000, polling: 50 }).catch(() => {}); return ev(() => window.__sent.slice()); };
   return { page, ev, until, beat, tap, play, sent, shot: (n) => page.screenshot({ path: `tests/out/drumteach-${n}.jpg`, type: 'jpeg', quality: 80 }) };
 }
 const CH3 = { ch: 3, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1, w: 1, kh: 1 };
