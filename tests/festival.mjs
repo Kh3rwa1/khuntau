@@ -14,6 +14,8 @@ await page.waitForFunction(() => document.getElementById('startBtn').dataset.vil
 const ev = (f, ...a) => page.evaluate(f, ...a);
 const until = (f, ms = 20000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 50 }, ...a).then(() => true, () => false);
 const obj = () => page.$eval('#objText', e => e.textContent);
+// the objective is redrawn on the story's next tick: wait for the line instead of a fixed 400 ms (a slow CI runner read the old day, 15 Dec)
+const objIs = re => until(src => new RegExp(src).test(document.getElementById('objText').textContent), 15000, re.source);
 const nearLabels = async (x, z, want) => { await ev((x, z) => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; __k.game.p.pos.set(x, 0, z); }, x, z); /* slow runners draw a frame or two a second: wait for the button, do not sleep */
   if (want) await page.waitForFunction((w) => { const n = __k.story.debug.S.near; return !!n && n.label === w; }, { timeout: 20000, polling: 100 }, want).catch(() => {}); else await sleep(1500); return ev(() => { const n = __k.story.debug.S.near; return n ? n.label : ''; }); };
 const tomorrow = () => ev(() => { const d = __k.story.debug; d.fest.on = '2000-1-1'; d.festDay(); d.S.objKey = ''; });
@@ -51,8 +53,8 @@ check(await ev(() => { let ran = 0; __k.story.debug.rebuke(3, 'the garland', () 
 check(await ev(() => { const d = __k.story.debug; return d.fest.day === 1 && d.festWaiting() && d.fest.reb === 1; }), 'and it does not move the festival on: still day 1');
 // day 2 (Dakay Din): the alpana before the door
 await sleep(6000); await ev(() => { const d = __k.story.debug; d.S.dlg = null; d.S.focus = null; document.getElementById('dlg').hidden = true; }); /* let the garland's shot and the Majhi's words finish */
-await tomorrow(); await sleep(400);
-check(await ev(() => __k.story.debug.fest.day === 2 && !__k.story.debug.festWaiting()) && /Dakay Din: draw the alpana/.test(await obj()), `the next calendar day opens Day 2 (${await obj()})`);
+await tomorrow();
+check(await objIs(/Dakay Din: draw the alpana/) && await ev(() => __k.story.debug.fest.day === 2 && !__k.story.debug.festWaiting()), `the next calendar day opens Day 2 (${await obj()})`);
 await page.waitForFunction(() => document.getElementById('objText').textContent.includes('alpana'));
 check(await ev(async () => { const d = __k.story.debug; /* walk to the objective marker */ const m = d.W.marker.position; __k.game.p.pos.set(m.x, 0, m.z); await new Promise(r => setTimeout(r, 600)); return [d.S.near && d.S.near.label, d.S.mode, !!d.S.dlg, d.save.ch].join(' '); }).then(v => (console.log('   near/mode/dlg/ch:', v), v.startsWith('DRAW'))), 'at your door the button says DRAW');
 await ev(() => document.getElementById('actBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
@@ -69,18 +71,18 @@ await ev(() => { const d = __k.story.debug; d.setChapter(4); });
 check((await nearLabels(0, 6, 'START')) === 'START', 'Day 3: the khunt offers the Khuntau finale');
 await ev(() => { const d = __k.story.debug; d.save.done = 1; d.setChapter(5); });
 check(await ev(() => __k.story.debug.festWaiting() && __k.story.debug.fest.day === 3), 'day 3 ends with the Khuntau won');
-await tomorrow(); await sleep(400);
-check(/Day 4, Jale/.test(await obj()), `Day 4 sends you to the Sarpa enej (${await obj()})`);
+await tomorrow();
+check(await objIs(/Day 4, Jale/), `Day 4 sends you to the Sarpa enej (${await obj()})`);
 await ev(() => { const d = __k.story.debug, t = d.today(); t.jv = [1, 1, 1]; t.jale = 1; d.persist(); d.festCheck(); });
 check(await ev(() => __k.story.debug.festWaiting() && __k.story.debug.fest.day === 4), 'day 4 ends when all three houses are sung');
-await tomorrow(); await sleep(400);
-check(/Day 5, Hako Katkom/.test(await obj()), `Day 5 sends you fishing (${await obj()})`);
+await tomorrow();
+check(await objIs(/Day 5, Hako Katkom/), `Day 5 sends you fishing (${await obj()})`);
 const xp0 = await ev(() => __k.meta.xp);
 await ev(() => { const d = __k.story.debug, t = d.today(); t.fish = 1; d.persist(); d.festCheck(); });
 check(await ev(() => __k.story.debug.fest.fin === 1), 'day 5 done: the festival is complete');
 check(await until(() => /Sohrai complete/.test(document.getElementById('stageBanner').textContent), 8000) && await until((x) => __k.meta.xp >= x + 100, 8000, xp0), 'a banner and +100 XP for living all five days');
 await page.screenshot({ path: 'tests/out/fest-5-complete.jpg', type: 'jpeg', quality: 70 });
-await sleep(300); check(/Today:|All done today/.test(await obj()), `afterwards the daily round is back (${await obj()})`);
+check(await objIs(/Today:|All done today/), `afterwards the daily round is back (${await obj()})`);
 // it is remembered
 check(await ev(() => { const s = JSON.parse(localStorage.getItem('khuntau-story')); return s.fest && s.fest.fin === 1 && s.fest.day === 5; }), 'the festival progress is saved on the phone');
 check(!realErrors(logs).length, 'no page errors ' + realErrors(logs).join(' | ')); await finish(browser);
