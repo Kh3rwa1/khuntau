@@ -875,6 +875,16 @@ scene.add(fill);
 
 /* ---------- procedural textures ---------- */
 const NB_TEX = {}; // textures drawn here at boot that a painted image (art/nb/, made with Nano Banana) replaces once the village is up
+/* painted images that are drawn into a texture together with the game's own marks instead of replacing it (the ring's
+   churned track, the road ruts, the walls' design from Dulor's photos): name -> functions given the image when it arrives */
+const NB_USE = {}, nbImg = {};
+const nbApply = (name, fn, img) => { fn(img); nbArt.used[name] = (nbArt.used[name] || 0) + 1; };
+function nbUse(name, fn) { (NB_USE[name] = NB_USE[name] || []).push(fn); if (nbImg[name]) nbApply(name, fn, nbImg[name]); }
+const nbPat = (c, img, k) => { const p = c.createPattern(img, 'repeat'); if (k !== 1) p.setTransform(new DOMMatrix().scale(k)); return p; };
+function redraw(t, draw, w, h) { // draw a canvas texture again on a fresh canvas (w x h, or its own size) and upload it
+  const c = document.createElement('canvas'); c.width = w || t.image.width; c.height = h || t.image.height;
+  draw(c.getContext('2d'), c.width, c.height); t.dispose(); t.image = c; t.needsUpdate = true;
+  for (const k of t.userData.kids || []) k.needsUpdate = true; } // clones share the picture but upload their own copy
 function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
@@ -903,10 +913,11 @@ const grassTex = canvasTex(512, 512, (ctx, w, h) => {
   for (let i = 0; i < 14000; i++) { ctx.strokeStyle = ['#4e6328', '#87974b', '#6f8238', '#a3a160'][i % 4]; ctx.globalAlpha = rand(0.3, 0.8); const x = Math.random() * w, y = Math.random() * h; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rand(-1.5, 1.5), y - rand(2, 6)); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }, 40);
-const dirtTex = canvasTex(1024, 1024, (ctx, w, h) => {
-  ctx.fillStyle = '#9a8466'; ctx.fillRect(0, 0, w, h);
-  blotches(ctx, w, h, 90, ['#86704f', '#a8937a', '#7b6a52', '#b09a78'], 40, 140, 0.55);
-  speckle(ctx, w, h, 22000, ['#6f5d45', '#b8a687', '#5e4f3b', '#c9b99a'], 3);
+const drawDirt = (ctx, w, h, img) => { // img: the painted earth, laid under the marks below (one tile = 19 m, 2 x 2 across the ring)
+  if (img) { ctx.fillStyle = nbPat(ctx, img, 1); ctx.fillRect(0, 0, w, h); blotches(ctx, w, h, 50, ['#86704f', '#a8937a', '#7b6a52', '#b09a78'], 60, 160, 0.25); } // big soft patches hide the repeat
+  else { ctx.fillStyle = '#9a8466'; ctx.fillRect(0, 0, w, h);
+    blotches(ctx, w, h, 90, ['#86704f', '#a8937a', '#7b6a52', '#b09a78'], 40, 140, 0.55);
+    speckle(ctx, w, h, 22000, ['#6f5d45', '#b8a687', '#5e4f3b', '#c9b99a'], 3); }
   { const pm = w / 38, c = w / 2; for (let i = 0; i < 380; i++) { const a = rand(0, Math.PI * 2), r = (ARENA_R + 0.7 + (rand(-1, 1) + rand(-1, 1)) * 0.5) * pm; ctx.fillStyle = ['#ff8a1c', '#ffc21c', '#ffa21c', '#e8661a'][i % 4]; ctx.globalAlpha = rand(0.35, 0.7); ctx.beginPath(); ctx.ellipse(c + Math.cos(a) * r, c + Math.sin(a) * r, rand(0.8, 1.4), rand(1.2, 2), rand(0, 3), 0, 6.28); ctx.fill(); } ctx.globalAlpha = 1; } // marigold petals in the dust round the diyas
   { // the ground remembers the bull: a dark churned track where he runs at the end of his rope, pocked with hoof
     // holes; a pale scuffed patch round the post where people dart in for the pitha; faint arcs swept by the rope
@@ -925,7 +936,9 @@ const dirtTex = canvasTex(1024, 1024, (ctx, w, h) => {
   const g = ctx.createRadialGradient(w / 2, h / 2, w * 0.36, w / 2, h / 2, w * 0.5);
   g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h); ctx.globalCompositeOperation = 'source-over';
-});
+};
+const dirtTex = canvasTex(1024, 1024, (c, w, h) => drawDirt(c, w, h));
+nbUse('earth', img => redraw(dirtTex, (c, w, h) => drawDirt(c, w, h, img)));
 
 // rice-paste alpana around the post: grab ring, rope-reach ring, hoof motifs
 const alpanaTex = canvasTex(1024, 1024, (ctx, w) => {
@@ -952,7 +965,7 @@ const alpanaTex = canvasTex(1024, 1024, (ctx, w) => {
 });
 alpanaTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
-const wallTex = canvasTex(256, 128, (ctx, w, h) => {
+const drawWall = (ctx, w, h) => {
   ctx.fillStyle = '#ddd3bf'; ctx.fillRect(0, 0, w, h);
   ctx.fillStyle = '#9a5a3f'; ctx.fillRect(0, h * 0.38, w, h * 0.2);
   ctx.fillStyle = '#2b2925'; ctx.fillRect(0, h * 0.58, w, h * 0.42);
@@ -962,7 +975,18 @@ const wallTex = canvasTex(256, 128, (ctx, w, h) => {
   ctx.fillStyle = '#ddd3bf';
   for (let x = 8; x < w; x += 32) { ctx.beginPath(); ctx.arc(x, h * 0.48, 4, 0, 7); ctx.fill(); }
   speckle(ctx, w, h, 1600, ['#000', '#fff', '#7a6a55'], 2);
-});
+};
+const wallTex = canvasTex(256, 128, drawWall); wallTex.userData.kids = [];
+/* the hand-smoothed plaster (a map of lighter and darker round grey 128) multiplied into both walls' own design: the
+   bands, scallops and murals stay where and what they are. (A soft-light blend barely touched the white lime.) */
+const plasterOn = (c, w, h, img, k) => { const t = document.createElement('canvas'); t.width = w; t.height = h; const tc = t.getContext('2d');
+  tc.fillStyle = nbPat(tc, img, k); tc.fillRect(0, 0, w, h);
+  const d = c.getImageData(0, 0, w, h), p = tc.getImageData(0, 0, w, h).data, a = d.data;
+  for (let i = 0; i < a.length; i += 4) { const f = 1 + (p[i] - 128) * 0.0038; a[i] *= f; a[i + 1] *= f; a[i + 2] *= f; } // about +-5% on most of the wall (in sRGB: stronger once lit)
+  c.putImageData(d, 0, 0); };
+nbUse('plaster', img => {
+  redraw(wallTex, (c, w, h) => { c.scale(2, 2); drawWall(c, 256, 128); c.setTransform(1, 0, 0, 1, 0, 0); plasterOn(c, w, h, img, 0.5); }, 512, 256);
+  const old = houseWallTex.image; redraw(houseWallTex, (c, w, h) => { c.drawImage(old, 0, 0); plasterOn(c, w, h, img, 0.5); }); }); // 0.5: two whole tiles across, so the wall's repeat stays seamless
 /* Outside walls, from Dulor's photos of a Santal house (24 Nov): white lime on top, a charcoal-black painted band
    in the middle edged with pink scallops, red ochre at the foot. Canvas height = the 2.6 m wall (top of the canvas
    at the eave); the band runs 0.74-2.06 m so the story's wall motifs sit inside it. Everything repeats every 512 px
@@ -1111,6 +1135,7 @@ const vc = (geo, hex) => { const c = new THREE.Color(hex), n = geo.attributes.po
 const tileTex = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#7a3a22'; c.fillRect(0, 0, w, h); // overlapping rows of half-round clay tiles
   for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -8 : 0; x < w; x += 16) { const g = c.createLinearGradient(x, 0, x + 16, 0); g.addColorStop(0, '#5e2a18'); g.addColorStop(0.5, '#b0583a'); g.addColorStop(1, '#5e2a18'); c.fillStyle = g; c.fillRect(x + 1, y, 14, 15); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x, y + 14, 16, 2); } }, 4);
 const thatchMat = shade(Mat({ map: thatchTex, roughness: 1, side: THREE.DoubleSide }), { under: true }); /* one material for every thatch roof (each house made its own) */
+NB_TEX.tiles = tileTex;
 const tileMat = shade(Mat({ map: tileTex, roughness: 0.85, side: THREE.DoubleSide }), { under: true });
 function house(x, z, rot, w = 5, d = 4, tiles = false) {
   const g = new THREE.Group();
@@ -1156,10 +1181,11 @@ const villageProps = [], villageFences = [], market = { people: [] }; // market:
   const put = (geo, hex, x, y, z, ry = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(vc(geo, hex), houseVC); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); scene.add(m); houseWood.push(m); return m; };
   // roads and swept yards share one textured mesh (one draw): the left quarter of the atlas is a worn road (cart ruts,
   // footprints, hoof prints, ragged grassy edges), the top right a swept, smoothed earth patch with broom marks
-  const groundGeos = [], groundTex = canvasTex(512, 1024, (c, w, h) => {
+  const drawGround = (c, w, h, img) => { // img: the painted earth under the ruts and prints (a road 1.7 m wide is 128 px: a tile is about 4 m)
     const RW = 128; // road strip
-    c.fillStyle = '#9a7a55'; c.fillRect(0, 0, RW, h);
-    for (let i = 0; i < 260; i++) { const y = rand(0, h), x = rand(10, RW - 10); c.fillStyle = ['rgba(120,96,64,.4)', 'rgba(176,152,112,.35)', 'rgba(90,72,48,.35)'][i % 3]; c.beginPath(); c.ellipse(x, y, rand(4, 14), rand(6, 22), 0, 0, 6.28); c.fill(); }
+    c.fillStyle = img ? nbPat(c, img, 0.6) : '#9a7a55'; c.fillRect(0, 0, RW, h);
+    if (img) { c.globalCompositeOperation = 'multiply'; c.fillStyle = '#fff0dc'; c.fillRect(0, 0, RW, h); c.globalCompositeOperation = 'source-over'; } // a little redder than the square
+    if (!img) for (let i = 0; i < 260; i++) { const y = rand(0, h), x = rand(10, RW - 10); c.fillStyle = ['rgba(120,96,64,.4)', 'rgba(176,152,112,.35)', 'rgba(90,72,48,.35)'][i % 3]; c.beginPath(); c.ellipse(x, y, rand(4, 14), rand(6, 22), 0, 0, 6.28); c.fill(); }
     for (const x of [RW * 0.3, RW * 0.7]) { c.strokeStyle = 'rgba(78,60,40,.45)'; c.lineWidth = 7; c.beginPath(); c.moveTo(x, 0); for (let y = 0; y <= h; y += 32) c.lineTo(x + Math.sin(y * 0.01) * 4, y); c.stroke(); } // cart ruts
     for (let y = 8; y < h; y += 22) { const x = RW * 0.5 + Math.sin(y * 0.05) * 10 + ((y / 22) % 2 ? 7 : -7); c.fillStyle = 'rgba(70,52,34,.35)'; c.beginPath(); c.ellipse(x, y, 3.2, 6, 0, 0, 6.28); c.fill(); } // footprints
     for (let y = 30; y < h; y += 70) for (const s2 of [-1, 1]) { const x = RW * 0.42 + s2 * 6; c.fillStyle = 'rgba(64,48,30,.4)'; c.beginPath(); c.ellipse(x, y, 3, 5, s2 * 0.3, 0, 6.28); c.fill(); } // hoof prints
@@ -1170,8 +1196,11 @@ const villageProps = [], villageFences = [], market = { people: [] }; // market:
     // swept yard patch (top right, 384 x 384)
     const cx = RW + 192, cy = 192; c.save(); c.beginPath(); c.ellipse(cx, cy, 186, 186, 0, 0, 6.28); c.clip();
     const g = c.createRadialGradient(cx, cy, 20, cx, cy, 190); g.addColorStop(0, 'rgba(184,160,120,1)'); g.addColorStop(0.75, 'rgba(170,146,108,.95)'); g.addColorStop(1, 'rgba(160,136,100,0)'); c.fillStyle = g; c.fillRect(RW, 0, 384, 384);
+    if (img) { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.55; c.fillStyle = nbPat(c, img, 0.6); c.fillRect(RW, 0, 384, 384); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } // swept smoother than the road: the earth only half shows
     c.lineWidth = 1.4; for (let f = 0; f < 26; f++) { const x = cx + rand(-130, 130), y = cy + rand(-130, 130), a0 = rand(0, 6.28); for (let k = 0; k < 6; k++) { c.strokeStyle = k % 2 ? 'rgba(128,104,72,.3)' : 'rgba(214,194,156,.35)'; c.beginPath(); c.arc(x, y, 16 + k * 3, a0, a0 + 0.8); c.stroke(); } }
-    c.restore(); });
+    c.restore(); };
+  const groundTex = canvasTex(512, 1024, (c, w, h) => drawGround(c, w, h)), groundGeos = [];
+  nbUse('earth', img => redraw(groundTex, (c, w, h) => drawGround(c, w, h, img)));
   // worn dirt paths from the ring to each door
   for (const h of houses) { const fx = -Math.sin(h.rot + Math.PI), fz = -Math.cos(h.rot + Math.PI); // the door side faces the ring
     const door = [h.x + Math.sin(h.rot) * (h.d / 2 + 0.8), h.z + Math.cos(h.rot) * (h.d / 2 + 0.8)], len = Math.max(0, Math.hypot(...door) - 13.2);
@@ -1370,7 +1399,7 @@ const muralMat = (tex, offset = -2) => shade(Mat({ map: tex, transparent: true, 
 // what the game drew in code at boot. They load once the village is up, so they cost nothing before PLAY; each one only
 // swaps the picture inside a texture the scene already uses: no new materials, no draw calls. If one cannot load, the
 // drawn one stays. ?nonb keeps all of them out (for comparing).
-const nbArt = { done: [], after: {
+const nbArt = { done: [], used: {}, after: {
   // the painted paddy is already lit gold: the drawn cards' strong glow (there so their backs were not black) washed it
   // flat. With edge smoothing on, the thin stems and drooping heads stay instead of being cut to blobs far off.
   paddy: () => { const m = paddyFields.tufts && paddyFields.tufts.material; if (!m) return; m.emissiveIntensity = 0.28; if (QUALITY >= 1) { m.alphaToCoverage = true; m.needsUpdate = true; } } } };
@@ -1378,7 +1407,9 @@ function loadNbArt() {
   if (/[?&]nonb\b/.test(location.search)) return;
   NB_TEX.grass = grassTex; NB_TEX.thatch = thatchTex; if (leafCoat.tex) NB_TEX.leaves = leafCoat.tex;
   const swap = (name) => new Promise(res => { const img = new Image(); img.decoding = 'async';
-    img.onload = () => { const t = NB_TEX[name]; if (t) { t.dispose(); /* the GPU copy was made at the drawn texture's size: a bigger picture squeezed into it came out blurred */ t.image = img; t.needsUpdate = true; nbArt.done.push(name); if (nbArt.after[name]) nbArt.after[name](); } res(); };
+    img.onload = () => { nbImg[name] = img; for (const f of NB_USE[name] || []) nbApply(name, f, img); // a later nbUse (the story's floor) gets it at once
+      const t = NB_TEX[name]; if (t) { t.dispose(); /* the GPU copy was made at the drawn texture's size: a bigger picture squeezed into it came out blurred */ t.image = img; t.needsUpdate = true; }
+      nbArt.done.push(name); if (nbArt.after[name]) nbArt.after[name](); res(); };
     img.onerror = () => res(); img.src = 'art/nb/' + name + '.webp'; });
   const sky = new THREE.TextureLoader().loadAsync('art/nb/sky.webp').then(t => { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.MirroredRepeatWrapping; t.anisotropy = 4;
     const u = skyMesh.material.uniforms; u.pano.value = t; const t0 = performance.now(); nbArt.done.push('sky');
@@ -1389,7 +1420,8 @@ function loadNbArt() {
   new THREE.TextureLoader().loadAsync('art/chars.webp').then(t => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; skinU.skinTex.value = t; const t0 = performance.now(); nbArt.done.push('chars');
     (function fade() { skinU.skinOn.value = Math.min(1, (performance.now() - t0) / 1200); if (skinU.skinOn.value < 1) requestAnimationFrame(fade); })(); }).catch(() => {});
   // one after another, the ones seen most first: a budget phone should not decode all of them in the same frame
-  nbArt.p = ['grass', 'fields', 'paddy', 'thatch', 'hills', 'leaves'].filter(n => NB_TEX[n]).reduce((p, n) => p.then(() => swap(n)), sky);
+  // floor and walls first: a new player wakes up inside the house; the story registers the floor (and the akhra's earth) with nbUse
+  nbArt.p = ['floor', 'plaster', 'earth', 'grass', 'fields', 'paddy', 'thatch', 'tiles', 'hills', 'leaves'].filter(n => NB_TEX[n] || NB_USE[n] || (n === 'floor' && !storyFailed)).reduce((p, n) => p.then(() => swap(n)), sky);
 }
 function loadMurals() {
   return fetch('art/murals.json').then(r => r.json()).then(spec => new THREE.TextureLoader().loadAsync('art/' + spec.image).then(tex => {
@@ -2492,7 +2524,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -4164,7 +4196,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {

@@ -305,8 +305,9 @@ export function initStory(C) {
       c.fillStyle = '#7d6247'; c.fillRect(0, 0, w, w); c.strokeStyle = 'rgba(60,44,30,.35)'; c.lineWidth = 3;
       for (let y = 0; y < w + 40; y += 26) for (let x = -20; x < w + 40; x += 52) { c.beginPath(); c.arc(x + (y / 26 % 2) * 26, y, 24, Math.PI, 0); c.stroke(); }
     }, 3);
+    if (C.nbUse) C.nbUse('floor', img => { floorTex.dispose(); floorTex.image = img; floorTex.needsUpdate = true; }); // the painted floor (Nano Banana), once the village is up
     mesh(new THREE.PlaneGeometry(RW, RD).rotateX(-Math.PI / 2), Mat({ map: floorTex, roughness: 1 }), 0, 0, 0, g);
-    const wt = C.wallTex.clone(); wt.needsUpdate = true; wt.wrapS = THREE.RepeatWrapping; wt.repeat.set(3, 1);
+    const wt = C.wallTex.clone(); wt.needsUpdate = true; wt.wrapS = THREE.RepeatWrapping; wt.repeat.set(3, 1); if (C.wallTex.userData.kids) C.wallTex.userData.kids.push(wt); // gets the plaster when it comes
     const wallM = Mat({ map: wt, roughness: 0.95 });
     mesh(new THREE.PlaneGeometry(RW, RH), wallM, 0, RH / 2, -RD / 2, g);
     mesh(new THREE.PlaneGeometry(RD, RH).rotateY(Math.PI / 2), wallM, -RW / 2, RH / 2, 0, g);
@@ -413,9 +414,10 @@ export function initStory(C) {
     { // the swept dance floor remembers its use: broom strokes, a worn band where the dancers' line shuffles, a trodden
       // patch where the drummer stands. Painted from the real positions (dancers stand on r = 15.4, see placeCrowd).
       const AC = AKHRA.clone().addScaledVector(W.aIn, 1.6), AR = 4.2;
-      const floorTex = C.canvasTex(512, 512, (c, w) => {
+      const drawA = (c, w, img) => { // img: the painted earth (Nano Banana) under the marks, once the village is up; a tile is 5 m
         const px = (x, z) => [(0.5 + (x - AC.x) / (2 * AR)) * w, (0.5 + (z - AC.z) / (2 * AR)) * w], m = w / (2 * AR);
-        c.fillStyle = '#a58a66'; c.fillRect(0, 0, w, w);
+        c.fillStyle = img ? C.nbPat(c, img, 0.6) : '#a58a66'; c.fillRect(0, 0, w, w);
+        if (img) { c.fillStyle = 'rgba(196,170,130,.22)'; c.fillRect(0, 0, w, w); } // swept: paler than the ring
         for (let i = 0; i < 40; i++) { const x = rand(0, w), y = rand(0, w), r = rand(20, 70), g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, i % 2 ? 'rgba(130,104,74,.35)' : 'rgba(190,168,132,.35)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); }
         // broom strokes: fans of short curved lines
         c.lineWidth = 1.2; for (let f = 0; f < 34; f++) { const x = rand(0, w), y = rand(0, w), a0 = rand(0, 6.28); for (let k = 0; k < 7; k++) { c.strokeStyle = k % 2 ? 'rgba(120,96,68,.35)' : 'rgba(200,180,146,.4)'; c.beginPath(); c.arc(x, y, 18 + k * 3, a0, a0 + rand(0.5, 0.9)); c.stroke(); } }
@@ -427,7 +429,9 @@ export function initStory(C) {
         // soft edge into the grass
         const e = c.createRadialGradient(w / 2, w / 2, w * 0.38, w / 2, w / 2, w * 0.5); e.addColorStop(0, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)');
         c.globalCompositeOperation = 'destination-in'; c.fillStyle = e; c.fillRect(0, 0, w, w); c.globalCompositeOperation = 'source-over';
-      });
+      };
+      const floorTex = C.canvasTex(512, 512, (c, w) => drawA(c, w));
+      if (C.nbUse) C.nbUse('earth', img => C.redraw(floorTex, (c, w) => drawA(c, w, img)));
       mesh(new THREE.CircleGeometry(AR, 32).rotateX(-Math.PI / 2), Mat({ map: floorTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), AC.x, 0.015, AC.z, scene);
       // things at the edge of the akhra, in one vertex-coloured draw: the tumdak's cradle, the drummers' water pot and
       // brass lota, spare sticks, an elders' log bench and a rope cot at the sides, a big shade tree beside it
