@@ -13,13 +13,13 @@ async function phone({ fail = 0, q = '?q=low' } = {}) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.setDefaultNavigationTimeout(90000);
   page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
-  await page.evaluateOnNewDocument(() => { window.__sent = []; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; b.text().then(t => window.__sent.push(...JSON.parse(t).k)); return true; }; });
+  await page.evaluateOnNewDocument(() => { window.__sent = []; window.__pend = 0; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; window.__pend++; b.text().then(t => { window.__sent.push(...JSON.parse(t).k); window.__pend--; }); return true; }; });
   const req = [], t0 = Date.now(); let refused = 0;
   await page.setRequestInterception(true);
   page.on('request', r => { const u = new URL(r.url()); req.push({ p: u.pathname, t: Date.now() - t0 });
     if (u.pathname === '/story.js' && refused < fail) { refused++; return r.abort(); } r.continue(); });
   const P = { page, req, close: () => ctx.close(), at: () => Date.now() - t0, asked: re => req.filter(r => re.test(r.p)) };
-  P.sent = async () => { await page.evaluate(() => dispatchEvent(new Event('pagehide'))); await sleep(250); return page.evaluate(() => window.__sent.slice()); };
+  P.sent = async () => { await page.evaluate(() => dispatchEvent(new Event('pagehide'))); /* a beacon's body is read asynchronously: wait for all of them (a fixed 250 ms read nothing on a slow CI runner, 15 Dec) */ await page.waitForFunction(() => !window.__pend, { timeout: 15000, polling: 50 }).catch(() => {}); return page.evaluate(() => window.__sent.slice()); };
   P.until = (f, ms = 90000) => page.waitForFunction(f, { timeout: ms, polling: 50 }).then(() => true, () => false);
   await page.goto(BASE + '/' + q, { waitUntil: 'domcontentloaded' }); return P;
 }
