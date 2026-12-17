@@ -4437,6 +4437,7 @@ function frame() {
     updateParty(dt);
     bull.mixer.update(dt); bullDetail(dt); player.mixer.update(dt);
     localToss.updateToss(game.p);
+    if (inStory) story.riderPose?.();
     perf.odd = !perf.odd; perf.cdt = (perf.cdt || 0) + dt;
     // villagers and drummers the camera can't see are neither animated nor drawn
     _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);

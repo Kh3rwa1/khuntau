@@ -1,3 +1,4 @@
+import { rides } from './rides.js';
 import { courtyard } from './courtyard.js';
 // Khuntau · Sohrai Day: a small village story wrapped around the ring game.
 // Walk the village, go into the mud house, drink handi, paint the wall, dress the animal,
@@ -111,6 +112,10 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    'MOTO':'बाइक', 'CYCLE':'साइकिल', 'PARK':'उतरो', 'BRAKE':'ब्रेक',
+    'Ride the motorcycle':'बाइक चलाओ', 'Ride the bicycle':'साइकिल चलाओ', 'Get off here':'यहाँ उतरो',
+    'Stick to ride · BRAKE to stop':'स्टिक से चलाओ · ब्रेक से रोको',
+    'WASD to ride · Space to brake · E to park':'WASD से चलाओ · Space से रोको · E से उतरो',
     'DANCE': 'नाचो', 'Join the dancers': 'साथ में नाचो',
     "BOWL": "फेंको",
     "Roll the ball · step sideways to aim": "गेंद लुढ़काओ · निशाने के लिए बगल में चलो",
@@ -227,7 +232,8 @@ export function initStory(C) {
   function applyLang() {
     $('pickOk').textContent = tr('Tie this one to the khunt'); $('padDone').textContent = tr('Done'); $('tapQuit').textContent = tr('Leave');
     $('padT').firstElementChild.firstChild.nodeValue = tr('TAMAK'); $('padU').firstElementChild.firstChild.nodeValue = tr('TUMDAK');
-    if ($('jumpBtn')) $('jumpBtn').textContent = tr('JUMP');
+    if (W.rides) W.rides.brakeLabel(!!W.rides.current);
+    else if ($('jumpBtn')) $('jumpBtn').textContent = tr('JUMP');
     $('langBtn').textContent = langName(LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]); document.documentElement.classList.toggle('lang-sat', LANG === 'sat'); S.objKey = ''; S.label = '\u0000';
   }
   $('langBtn').addEventListener('click', () => { LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); });
@@ -296,6 +302,7 @@ export function initStory(C) {
 
   function build() {
     if (S.built) return; S.built = true;
+    W.rides = rides(C, S, {collide,homeW,hint,tr});
     W.court = courtyard(C, AA, { hint, toast, pop });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
@@ -817,6 +824,7 @@ export function initStory(C) {
   }
 
   function interactions() {
+    if (W.rides.current) return W.rides.action(game.p.pos);
     const p = game.p.pos, list = [];
     const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, label, text, go }); };
     if (S.inside) {
@@ -845,9 +853,13 @@ export function initStory(C) {
       { const d = Math.hypot(p.x, p.z); if (d < 10.6) list.push(save.ch === 4 ? { d: 0.5, label: 'START', text: 'Start the Khuntau', go: () => rebuke(3, 'the Khuntau', startRing) } // the story's finale: 3 pitha
         : { d: 0.5, label: 'RING', text: 'Play a round at the khunt', go: villageRound }); } // any other time: a normal scored round
     }
-    // Story and festival actions always win over free play.
+    // A parked ride can be recovered even at the ring. Step back to use the landmark.
+    if (!S.inside && !S.dayCard && !(S.jy > 0)) {
+      const parked = W.rides.action(p, .78);
+      if (parked) return parked;
+    }
     if (!list.length && !S.inside && !S.dayCard && !(S.jy > 0)) {
-      const play = W.court.action(p) || villageAction(p);
+      const play = W.rides.action(p) || W.court.action(p) || villageAction(p);
       if (play) return play;
     }
     // nothing else to do here, and grass or standing paddy in front of you: the sickle
@@ -1267,6 +1279,7 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    W.rides?.stop();
     if (S.rest) { S.rest = null; C.player().wrap.rotation.set(0, 0, 0); }
     S.on = false; S.dlg = null; S.focus = null; pick.on = false; if (S.mode === 'drum') drumStop(); if (S.mode === 'echo') echoStop(); if (S.mode === 'aim' || S.mode === 'fish') tapStop(); S.mode = 'walk';
     $('tapzone').hidden = true; $('langBtn').hidden = true; if (!keepUi) C.tint(C.bull(), C.animal().tint);
@@ -1425,17 +1438,19 @@ export function initStory(C) {
     if (!free) mag = 0;
     // a hop, high enough to clear a garden fence (JUMP on a phone, Space on a laptop)
     { const can = free && !S.inside && !S.rest; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
-      if (S.jumpAsk) { S.jumpAsk = false; if (can && !(S.jy > 0)) { S.jy = 0.001; S.jvy = JUMP_V; pl.play('Jump', { once: true, fade: 0.06, ts: 1.3 }); if (C.sfx.hop) C.sfx.hop(); if (C.track) C.track('jump'); } }
+      if (S.jumpAsk && !W.rides.current) { S.jumpAsk = false; if (can && !(S.jy > 0)) { S.jy = 0.001; S.jvy = JUMP_V; pl.play('Jump', { once: true, fade: 0.06, ts: 1.3 }); if (C.sfx.hop) C.sfx.hop(); if (C.track) C.track('jump'); } }
       if (S.jy > 0) { S.jvy -= JUMP_G * dt; S.jy += S.jvy * dt; if (S.jy <= 0) { S.jy = 0; S.jvy = 0; C.sfx.step(1, false); pl.play(mag > 0.08 ? (mag > 0.55 ? 'Run' : 'Walk') : 'Idle', { fade: 0.1 }); } } }
     const air = S.jy > 0;
-    if (mag > 0.08) {
+    W.rides.show(!S.inside);
+    if (W.rides.current) W.rides.drive(dt,free);
+    else if (mag > 0.08) {
       const sp = (S.inside ? 3.4 : 5.4) * mag * (S.boost > 0 ? 1.15 : 1);
       p.vel.copy(mv).setLength(sp); p.yaw = C.turnTo(p.yaw, Math.atan2(mv.x, mv.z), 11, dt);
       S.stepD = (S.stepD || 0) + sp * dt; if (!air && S.stepD > (mag > 0.55 ? 0.95 : 0.7)) { S.stepD = 0; C.sfx.step(S.inside ? 0.6 : 0.9, S.inside); }
       if (!air) pl.play(mag > 0.55 ? 'Run' : 'Walk', { ts: (mag > 0.55 ? 1 : 1.2) * (S.inside ? 0.8 : 1) });
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
-    collide(p.pos, p.vel, dt);
+    if (!W.rides.current) collide(p.pos, p.vel, dt);
     pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = true;
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling
       const r = S.rest; r.t += dt; const a = W.inside.restAt;
@@ -1666,10 +1681,11 @@ export function initStory(C) {
     if (S.mode === 'aim' || S.mode === 'fish') { if (e.repeat) return; if (k === 'Space' || k === 'Enter' || k === 'KeyE') { e.preventDefault(); S.tap = true; } return; }
     if (S.mode === 'drum' || S.mode === 'echo') { if (e.repeat) return; if (k === 'KeyF' || k === 'KeyD' || k === 'ArrowLeft') strike('T', evTime(e)); else if (k === 'KeyJ' || k === 'KeyK' || k === 'ArrowRight') strike('U', evTime(e)); else if (drum.free && (k === 'Enter' || k === 'KeyE')) drumStop(); return; }
     if (k === 'Space') { e.preventDefault(); if (!e.repeat) S.jumpAsk = true; return; } // Space did what E does; since 25 Nov it jumps
-    if (k === 'KeyE' || k === 'Enter') { e.preventDefault(); S.act = true; }
+    if (k === 'KeyE' || k === 'Enter') { e.preventDefault(); if (!e.repeat) S.act = true; }
   }
 
   return {
+    riderPose: () => W.rides?.pose(),
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
