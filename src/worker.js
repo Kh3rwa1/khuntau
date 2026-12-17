@@ -1,3 +1,4 @@
+import { impact } from "../public/impacts.js";
 import { DurableObject } from "cloudflare:workers";
 
 // Khuntau online: one Durable Object per room code runs the bull and keeps score.
@@ -79,6 +80,7 @@ export class Room extends DurableObject {
   }
 
   resetRound() {
+    this.charges = [];
     this.bull = { x: 0, z: -3.5, yaw: 0, state: "watch", t: 0, dur: 2.5, dx: 0, dz: 1, dist: 0, speed: 0, target: null, circle: 1 };
     this.pithaReady = true; this.pithaTimer = 0; this.total = 0; this.timeLeft = ROUND_SECS;
     this.handi = { on: false, x: 0, z: 0, life: 0, next: 12 };
@@ -188,9 +190,17 @@ export class Room extends DurableObject {
         }
         break;
       case "hit":
-        if (this.phase === "play" && p.alive) {
+        if (this.phase === "play" && p.inRound && p.alive) {
+          // Older cached clients send only "hit". New clients identify the
+          // charge so a repeated report cannot take two lamps.
+          const charge = this.charges.find(c => c.id === m.charge);
+          if (m.charge != null && (!charge || charge.id <= (p.lastCharge || 0) || Date.now() - charge.at > 5000)) break;
+          if (charge) p.lastCharge = charge.id;
+          const yaw = charge && Number.isFinite(m.yaw) && Math.cos(m.yaw - charge.yaw) > 0 ? m.yaw : this.bull.yaw;
+          const facing = Number.isFinite(m.facing) ? m.facing : p.yaw - yaw;
+          const hit = impact(charge?.speed || this.bull.speed, m.offset, facing, p.lives === 1, charge?.id);
           p.lives--; if (p.lives <= 0) { p.lives = 0; p.alive = false; }
-          this.broadcast({ t: "ev", e: "hit", id: p.id, lives: p.lives, yaw: this.bull.yaw,
+          this.broadcast({ t: "ev", e: "hit", id: p.id, lives: p.lives, yaw, impact: hit,
             ts: Date.now() - (this.t0 || (this.t0 = Date.now())) });
           this.checkEnd();
         }
@@ -347,6 +357,10 @@ export class Room extends DurableObject {
           b.feinted = false;
           const l = Math.hypot(tx, tz) || 1; b.dx = tx / l; b.dz = tz / l; b.yaw = Math.atan2(b.dx, b.dz);
           b.speed = lerp(8.5, 13, d); b.dist = Math.max(distP + 2.5, 5);
+          // Keep the previous charge for clients rendering delayed snapshots.
+          b.charge = (this.chargeSeq = (this.chargeSeq || 0) + 1);
+          this.charges.unshift({ id: b.charge, speed: b.speed, yaw: b.yaw, at: Date.now() });
+          this.charges.length = Math.min(2, this.charges.length);
           this.setBull("charge", 3);
         }
         break;
@@ -375,7 +389,7 @@ export class Room extends DurableObject {
     const st = b.state === "watch" && b.walking ? 5 : BULL_STATES.indexOf(b.state);
     this.broadcast({
       t: "s", ts: Date.now() - (this.t0 || (this.t0 = Date.now())), ph: this.phase, h: this.phase === "play" && this.handi && this.handi.on ? [this.handi.x, this.handi.z] : 0, tl: Math.max(0, Math.ceil(this.timeLeft)), pr: this.pithaReady ? 1 : 0, d: +this.difficulty().toFixed(2),
-      b: [+b.x.toFixed(2), +b.z.toFixed(2), +b.yaw.toFixed(3), st, b.target || 0],
+      b: [+b.x.toFixed(2), +b.z.toFixed(2), +b.yaw.toFixed(3), st, b.target || 0, b.speed, b.charge || 0],
       ps: [...this.players.values()].map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.a, p.lives, p.score, p.alive ? 1 : 0, p.inRound ? 1 : 0, p.v || 0]),
     });
   }
