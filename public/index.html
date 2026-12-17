@@ -2445,6 +2445,7 @@ function onCoreLoaded() {
 
   player = actor(loaded.man, 1.72, false);
   tint(player, { Skin: 0x7a5038, Shirt: 0xf3ede2, Pants: 0x2f6b3a, Belt: 0xc8372d, Hair: 0x15100c, Gamchha: 0xc8372d });
+  player.wrap.add(toss); toss.add(player.root);
   shadows(player); scene.add(player.wrap); giveHide(player); applyShirt();
 
   applyStage(START_STAGE);
@@ -3344,8 +3345,48 @@ function closeCall(b, p) {
   else award(1, 'Close call!');
   crowdCheer(0.45, 1.15, 0, 'clap'); buzz(20);
 }
+// The ring simulation stays planar. Only the skinned actor lifts, never its
+// shadow, collision point, camera target or network coordinates.
+const toss = new THREE.Group(), tossAxis = new THREE.Vector3(), tossV = new THREE.Vector3();
+toss.name = 'hornToss';
+let airborne = false, landed = false;
+function startToss(p, dir) {
+  if (reduceMotion) return;
+  const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+  // Rotate about an axis perpendicular to the charge, in player space.
+  tossAxis.set(c * dir.z + s * dir.x, 0, s * dir.z - c * dir.x).normalize();
+  if (!tossAxis.lengthSq()) tossAxis.set(1, 0, 0);
+  airborne = true;
+  landed = false;
+}
+function updateToss(p) {
+  if (!airborne) return;
+  if (game.mode !== 'play' || (p.state !== 'hit' && p.state !== 'dead') || p.t >= 0.78) {
+    toss.position.set(0, 0, 0);
+    toss.quaternion.identity();
+    airborne = false;
+    return;
+  }
+  const u = Math.min(1, p.t / 0.56), v = Math.max(0, (p.t - 0.56) / 0.22);
+  const arc = 4 * u * (1 - u), bounce = 4 * v * (1 - v);
+  const last = p.state === 'dead';
+  const height = (last ? 1.06 : 0.82) * arc + 0.09 * bounce;
+  // Pivot at the waist, with a slight counter-lean on the rebound.
+  toss.quaternion.setFromAxisAngle(tossAxis, (last ? 0.52 : 0.83) * arc - 0.10 * bounce);
+  toss.position.set(0, -0.82, 0).applyQuaternion(toss.quaternion);
+  toss.position.y += 0.82 + height;
+  if (!landed && u === 1) {
+    landed = true;
+    for (let i = 0; i < 6; i++) {
+      const a = i * Math.PI / 3;
+      emit(dustPool, tmpV2.copy(p.pos).setY(0.08), { life: 0.38, size: 0.26, grow: 0.9,
+        vel: tossV.set(Math.cos(a) * 1.8, 0.42, Math.sin(a) * 1.8) });
+    }
+  }
+}
 function hitPlayer() {
   const p = game.p, b = game.b;
+  startToss(p, b.dir);
   if (game.coach) { // being taught: knocked over, no lamp lost, and the lesson starts again at HIDE
     sfx.hit(); game.shake = 0.5; cineR.kick = 1; buzz([40, 30, 40]); crowdReact('groan'); p.vel.copy(b.dir).multiplyScalar(7).setY(0); p.state = 'hit'; p.t = 0; p.invuln = 2.4;
     player.play('RecieveHit', { once: true, fade: 0.06 }); track('coach.hit'); coachStep(2, 'hit'); return; }
@@ -4330,6 +4371,7 @@ function frame() {
     netFrame(dt);
     updateParty(dt);
     bull.mixer.update(dt); bullDetail(dt); player.mixer.update(dt);
+    updateToss(game.p);
     perf.odd = !perf.odd; perf.cdt = (perf.cdt || 0) + dt;
     // villagers and drummers the camera can't see are neither animated nor drawn
     _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
