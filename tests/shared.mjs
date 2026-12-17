@@ -49,6 +49,23 @@ check(await A.until(() => { const r = [...__k.net.remotes.values()][0]; return !
 await B.ev(() => { __k.story.debug.S.inside = false; }); await A.until(() => [...__k.net.remotes.values()][0].a.wrap.visible);
 // One friend rolls, the other stands the pot back up.
 const interact = P => P.ev(() => document.getElementById('actBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+// Each friend has their own ride. An arriving snapshot must also restore
+// an already mounted friend without a separate mount event.
+for (const [P,i] of [[A,0],[B,1]]) {
+  await P.ev(i=>{const d=__k.story.debug;__k.game.p.pos.copy(d.W.rides.fleet[i].mesh.position);},i);
+  check(await P.until(i=>__k.story.debug.S.label===(i?'MOTO':'CYCLE'),20000,i),'own ride is available');
+  await interact(P);
+  check(await P.until(()=>__k.story.debug.S.label==='PARK'),'mounted in shared village');
+}
+for(const [P,motor] of [[A,true],[B,false]]) {
+  check(await P.until(m=>[...__k.net.remotes.values()][0]?.bike?.motor===m,20000,motor),'friend sees the correct vehicle');
+  check(await P.ev(()=>!document.getElementById('friendGuide').hidden),'friend guide visible');
+}
+await A.ev(()=>{const r=[...__k.net.remotes.values()][0],p=r.bike.mesh.position,d=__k.story.debug;
+  __k.game.p.pos.set(p.x+2,0,p.z+2);d.S.camYaw=Math.PI/4;d.snapCam();});
+await A.shot('riding');
+for(const P of [A,B]) await interact(P);
+for(const P of [A,B]) check(await P.until(()=>![...__k.net.remotes.values()][0].bike && !__k.story.debug.W.rides.current),'parking clears both rides');
 await A.ev(() => __k.game.p.pos.copy(__k.story.debug.W.court.state.marks[1]));
 check(await A.until(() => __k.story.debug.S.near?.label === 'BOWL'), 'host can roll at the akhra');
 await interact(A);

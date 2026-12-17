@@ -80,6 +80,7 @@ export class Room extends DurableObject {
   }
 
   resetRound() {
+    this.metres = 0; this.nextRideSample = 0;
     this.charges = [];
     this.bull = { x: 0, z: -3.5, yaw: 0, state: "watch", t: 0, dur: 2.5, dx: 0, dz: 1, dist: 0, speed: 0, target: null, circle: 1 };
     this.pithaReady = true; this.pithaTimer = 0; this.total = 0; this.timeLeft = ROUND_SECS;
@@ -163,6 +164,11 @@ export class Room extends DurableObject {
         p.lastP = Date.now();
         if (typeof m.x === "number" && typeof m.z === "number") {
           p.v = this.phase === "play" ? 0 : (m.v | 0) & 3;
+          const ride = p.v === 1 && (m.ride === 1 || m.ride === 2) ? m.ride : 0;
+          if (p.ride !== ride) p.prevRide = null;
+          p.ride = ride;
+          p.speed = ride ? clamp(m.speed | 0,-26,ride === 2 ? 130 : 80) : 0;
+          p.lean = ride ? clamp(m.lean | 0,-30,30) : 0;
           const lim = p.v ? VILLAGE_R : ARENA_R, r = Math.hypot(m.x, m.z), k = r > lim ? lim / r : 1;
           p.x = m.x * k; p.z = m.z * k;
         }
@@ -243,7 +249,7 @@ export class Room extends DurableObject {
     let i = 0; const n = this.players.size;
     for (const p of this.players.values()) {
       const a = Math.PI / 2 + (i - (n - 1) / 2) * 0.5; i++;
-      Object.assign(p, { lives: 3, score: 0, alive: true, inRound: true, lastP: Date.now(), x: Math.cos(a) * 8, z: Math.sin(a) * 8, v: 0 });
+      Object.assign(p, { lives: 3, score: 0, alive: true, inRound: true, ride: 0, prevRide: null, lastP: Date.now(), x: Math.cos(a) * 8, z: Math.sin(a) * 8, v: 0 });
     }
     this.broadcast({ t: "ev", e: "start", spawn: [...this.players.values()].map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2)]) });
     this.broadcastRoster();
@@ -384,13 +390,41 @@ export class Room extends DurableObject {
     if (r > ROPE_L) { b.x *= ROPE_L / r; b.z *= ROPE_L / r; }
   }
 
+  // One room goal, no leaderboard or XP. Sample actual ground travel, never
+  // a client distance or speed. Count at most one pair per interval.
+  teamRide(now) {
+    if (this.phase === "play") return 0;
+    if (now < (this.nextRideSample || 0)) return Math.floor(this.metres || 0);
+    this.nextRideSample = now + 350;
+    const moving = [];
+    let mounted = 0;
+    for (const p of this.players.values()) {
+      if (!p.ride || p.v !== 1 || now - p.lastP > 1500) { p.prevRide = null; continue; }
+      mounted++;
+      const old = p.prevRide;
+      p.prevRide = { x:p.x, z:p.z, at:now };
+      if (!old) continue;
+      const dx = p.x-old.x, dz = p.z-old.z, d = Math.hypot(dx,dz);
+      if (d > .12 && d <= (p.ride === 2 ? 13 : 8) * ((now-old.at)/1000 + .18))
+        moving.push({p,dx,dz,d});
+    }
+    let best = 0;
+    for (const a of moving) for (const b of moving) {
+      if (a === b || Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z) > 8) continue;
+      if (a.dx*b.dx+a.dz*b.dz > .5*a.d*b.d) best = Math.max(best,Math.min(a.d,b.d));
+    }
+    this.metres = mounted ? Math.min(25,(this.metres || 0)+best) : 0;
+    return Math.floor(this.metres);
+  }
+
   broadcastSnapshot() {
     const b = this.bull;
     const st = b.state === "watch" && b.walking ? 5 : BULL_STATES.indexOf(b.state);
     this.broadcast({
       t: "s", ts: Date.now() - (this.t0 || (this.t0 = Date.now())), ph: this.phase, h: this.phase === "play" && this.handi && this.handi.on ? [this.handi.x, this.handi.z] : 0, tl: Math.max(0, Math.ceil(this.timeLeft)), pr: this.pithaReady ? 1 : 0, d: +this.difficulty().toFixed(2),
       b: [+b.x.toFixed(2), +b.z.toFixed(2), +b.yaw.toFixed(3), st, b.target || 0, b.speed, b.charge || 0],
-      ps: [...this.players.values()].map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.a, p.lives, p.score, p.alive ? 1 : 0, p.inRound ? 1 : 0, p.v || 0]),
+      metres: this.teamRide(Date.now()),
+      ps: [...this.players.values()].map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.a, p.lives, p.score, p.alive ? 1 : 0, p.inRound ? 1 : 0, p.v || 0, ...(p.ride && p.v === 1 ? [p.ride,p.speed,p.lean] : [])]),
     });
   }
 
