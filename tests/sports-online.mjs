@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { finish } from './check.mjs';
 const WS=(process.argv[2]||'http://127.0.0.1:8787').replace(/^http/,'ws'), code='CUP5';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function player(name, url = `${WS}/ws/${code}`) {
@@ -36,3 +37,7 @@ await sleep(500);
 assert.equal(B.snap.ph,'play');
 A.ws.close();B.ws.close();
 console.log('ok   host permissions, shared state, movement, authoritative scoring and return to ring');
+// Let both close frames flush, then finish like tests/online.mjs. Node 22 can
+// otherwise keep the test process alive after the last WebSocket assertion.
+await sleep(300);
+await finish();
