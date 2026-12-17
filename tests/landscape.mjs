@@ -18,6 +18,7 @@ try {
     await page.setViewport(screenSize(390,780));
     await page.evaluateOnNewDocument(deny => {
       localStorage.setItem('khuntau-played','1');
+      if (deny) localStorage.setItem('khuntau-lang','hi');
       window.requests = [];
       Object.defineProperty(document,'fullscreenEnabled',{value:true});
       Element.prototype.requestFullscreen = async () => { requests.push('fullscreen'); };
@@ -42,10 +43,18 @@ try {
       }
       await page.setViewport(screenSize(390,780));
     }
+    if (denied) await page.evaluate(() => {
+      const toast = document.getElementById('toast');
+      window.hints = [];
+      new MutationObserver(records => {
+        for (const record of records) for (const node of record.addedNodes) hints.push(node.textContent);
+      }).observe(toast,{childList:true});
+    });
     await page.tap('#quickBtn');
     await wait(() => __k.game.mode === 'play');
     assert.deepEqual(await page.evaluate(()=>requests),['fullscreen','landscape']);
-    if (!denied) await page.setViewport(screenSize(780,390));
+    if (denied) assert((await page.evaluate(()=>hints)).includes('खेलने के लिए फ़ोन को आड़ा करें'), 'Hindi orientation hint before entering story mode');
+    else await page.setViewport(screenSize(780,390));
     await wait(() => Math.abs(__k.camera.aspect-innerWidth/innerHeight)<.02);
     await wait(() => !document.getElementById('controls').hidden);
     await page.screenshot({path:'tests/out/ring-'+(denied?'portrait':'landscape')+'.jpg'});
