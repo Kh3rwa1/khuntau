@@ -190,7 +190,8 @@ export class Room extends DurableObject {
       case "hit":
         if (this.phase === "play" && p.alive) {
           p.lives--; if (p.lives <= 0) { p.lives = 0; p.alive = false; }
-          this.broadcast({ t: "ev", e: "hit", id: p.id, lives: p.lives });
+          this.broadcast({ t: "ev", e: "hit", id: p.id, lives: p.lives, yaw: this.bull.yaw,
+            ts: Date.now() - (this.t0 || (this.t0 = Date.now())) });
           this.checkEnd();
         }
         break;

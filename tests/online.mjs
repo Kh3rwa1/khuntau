@@ -194,6 +194,8 @@ if (hs) { B.send({ t: 'hit' }); await sleep(150); B.x = hs[0]; B.z = hs[1];
   const h = await A.wait(m => m.t === 'ev' && m.e === 'handi', 3000); check(!!h && h.id === B.id && h.lives === 3, 'walking onto the handi gives a life back, everyone sees it'); }
 // both lose all lives: round over, results, room score goes to the board
 for (let i = 0; i < 3; i++) { A.send({ t: 'hit' }); B.send({ t: 'hit' }); await sleep(80); }
+const hit = A.msgs.find(m => m.t === "ev" && m.e === "hit" && m.id === B.id);
+check(Number.isFinite(hit?.ts) && Number.isFinite(hit?.yaw), "other player receives timed bull direction");
 const ov = await A.wait(m => m.t === 'ev' && m.e === 'over', 4000);
 check(!!ov && ov.why === 'horned' && ov.results[0].id === A.id, 'all lamps out ends the round; Asha (1 pitha) is first');
 clearInterval(keep); await sleep(400);
