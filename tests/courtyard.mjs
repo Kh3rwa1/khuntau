@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import puppeteer from 'puppeteer';
-import { SW } from './check.mjs';
+import { SW, phoneViewport } from './check.mjs';
 import { lanes, aim, rollingBall, rollStep } from '../public/courtyard.js';
 for (const fps of [20,30,60,120]) {
   for (const [i,z] of lanes.entries()) {
@@ -29,7 +29,7 @@ const act = async (label,touch=false) => {
 };
 try {
   fs.mkdirSync('tests/out',{recursive:true});
-  await page.setViewport(mobile ? {width:390,height:780,isMobile:true,hasTouch:true} : {width:1100,height:700});
+  await page.setViewport(mobile ? phoneViewport : {width:1100,height:700});
   await page.evaluateOnNewDocument(() => {
     localStorage.setItem('khuntau-seen-tips','1');
     localStorage.setItem('khuntau-story', JSON.stringify({ch:3,kh:1,w:1,painted:[1,1,1],chosen:1,oiled:1,garland:1}));

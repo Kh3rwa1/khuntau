@@ -16,7 +16,25 @@ sleep 4
 adb exec-out screencap -p > out/0-offline-launch.png
 sleep 85
 adb exec-out screencap -p > out/1-offline-home.png
-adb shell input tap 540 765
+# Find Play by its accessible label. A fixed portrait tap misses the landscape button.
+adb shell uiautomator dump /sdcard/home.xml
+adb exec-out cat /sdcard/home.xml > out/home.xml
+XY=$(python3 - <<'PYTHON'
+import re, struct, xml.etree.ElementTree as ET
+with open('out/1-offline-home.png', 'rb') as screen:
+    width, height = struct.unpack('>II', screen.read(24)[16:])
+if width <= height:
+    raise SystemExit('Expected the Android phone to launch in landscape')
+for item in ET.parse('out/home.xml').iter('node'):
+    if 'play' in (item.get('text','').strip().lower(), item.get('content-desc','').strip().lower()):
+        x, y, right, bottom = map(int, re.findall(r'\d+', item.get('bounds','')))
+        print((x + right)//2, (y + bottom)//2)
+        break
+else:
+    raise SystemExit('Play button missing from the accessibility tree')
+PYTHON
+) || exit 1
+adb shell input tap $XY
 sleep 70
 adb exec-out screencap -p > out/2-offline-after-play.png
 adb shell input keyevent KEYCODE_BACK
