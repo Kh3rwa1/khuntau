@@ -47,6 +47,19 @@ check(await A.until(() => { const r = [...__k.net.remotes.values()][0]; return M
 await B.ev(() => { __k.story.debug.S.inside = true; });
 check(await A.until(() => { const r = [...__k.net.remotes.values()][0]; return !r.a.wrap.visible; }), 'a friend who goes into the house is not drawn outside');
 await B.ev(() => { __k.story.debug.S.inside = false; }); await A.until(() => [...__k.net.remotes.values()][0].a.wrap.visible);
+// One friend rolls, the other stands the pot back up.
+const interact = P => P.ev(() => document.getElementById('actBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+await A.ev(() => __k.game.p.pos.copy(__k.story.debug.W.court.state.marks[1]));
+check(await A.until(() => __k.story.debug.S.near?.label === 'BOWL'), 'host can roll at the akhra');
+await interact(A);
+for (const P of [A,B]) check(await P.until(() => {
+  const yard = __k.story.debug.W.court.state;
+  return yard.down === 2 && !yard.ball;
+}, 45000), 'the middle pot falls on ' + (P === A ? 'host' : 'guest'));
+await B.ev(() => __k.game.p.pos.copy(__k.story.debug.W.court.state.pots[1]));
+check(await B.until(() => __k.story.debug.S.near?.label === 'LIFT'), 'guest can stand the pot up');
+await interact(B);
+check(await A.until(() => !__k.story.debug.W.court.state.down), 'host sees the guest reset the pot');
 // B drums: A hears it
 await A.ev(() => { window.__sfxLog.length = 0; window.__e0 = __k.story.energy(); const d = __k.story.debug; __k.game.p.pos.copy(d.W.drumStand); });
 await B.ev(() => { const d = __k.story.debug; __k.game.p.pos.copy(d.W.drumStand); document.getElementById('actBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
