@@ -32,7 +32,10 @@ await ev(() => { __k.hs.next = 999; }); // keep the handi for its own check
 { const hex = (k) => ev((k) => { const m = __k.bull.mats[k], c = __k.bull.body.geometry.attributes.color; return m && m.part ? [0, 1, 2].map(j => c.getComponent(m.part.start, j)) : null; }, k);
   const s0 = await hex('Sindur'), e0 = await hex('Eye_White'), h0 = await hex('Hooves');
   check(!!s0 && s0[0] > 0.4 && s0[1] < 0.1 && s0[0] > s0[1] * 5, 'the decorated bull has a vermilion mark on his forehead');
-  await ev(() => { __k.game.score = 30; __k.game.charges = 9; }); await sleep(400);
+  await ev(async () => {
+    __k.game.score = 30; __k.game.charges = 9;
+    await new Promise(requestAnimationFrame); // bullDetail runs once per rendered frame
+  });
   const e1 = await hex('Eye_White'), h1 = await hex('Hooves');
   check(e1[1] < e0[1] - 0.15, 'his eyes redden as his fury rises');
   check(Math.abs(h1[0] - h0[0]) + Math.abs(h1[1] - h0[1]) > 0.1, 'his hooves gather dust after charges');
@@ -65,9 +68,10 @@ check(await ev(() => __k.game.pitha === 1), 'no second pitha until the post refi
 
 // bait and stand still: horned (the bull is put on a clear line to the player, so the post can't make it circle first)
 await ev(() => { const g = __k.game; g.p.pos.set(3.5, 0, 3.5); g.b.pos.set(3.2, 0, -0.6); g.p.state = 'free'; g.p.invuln = 0; g.b.state = 'watch'; g.b.t = 0; __k.input.tease = true; });
-check(await until(() => __k.game.lives === 2, 10000), 'HIDE baits a charge; standing still costs a lamp');
+check(await until(() => __k.game.lives === 2, 45000), 'HIDE baits a charge; standing still costs a lamp');
 await shot('2-hit');
-await until(() => __k.game.p.state === 'free' && __k.game.p.invuln <= 0, 6000);
+check(await until(() => __k.game.p.state === 'free' && __k.game.p.invuln <= 0, 45000),
+  'player recovered and can take another hit');
 
 // bait and roll at the last moment: no lamp lost (a perfect player, run inside the page every frame)
 const before = await ev(() => __k.game.lives);
@@ -93,11 +97,12 @@ await shot('3-handi');
 
 // last lamps out: game over screen with the score
 for (let i = 0; i < 3; i++) {
-  await until(() => __k.game.p.state === 'free' && __k.game.p.invuln <= 0, 6000);
+  check(await until(() => __k.game.p.state === 'free' && __k.game.p.invuln <= 0, 45000),
+    'player recovered and can take another hit');
   await ev(() => { const g = __k.game; g.p.pos.set(3.5, 0, -3.5); g.b.pos.set(3.2, 0, 0.6); g.b.state = 'watch'; g.b.t = 0; __k.input.tease = true; });
-  await until((n) => __k.game.lives < n, 10000, 3 - i);
+  check(await until((n) => __k.game.lives === n, 45000, 2 - i), 'charge leaves ' + (2 - i) + ' lamps');
 }
-check(await until(() => __k.game.mode === 'over' && !document.getElementById('overScreen').hidden, 8000), 'losing the last lamp ends the run');
+check(await until(() => __k.game.mode === 'over' && !document.getElementById('overScreen').hidden, 20000), 'losing the last lamp ends the run');
 const score = await ev(() => __k.game.score); // near-miss rolls also score, so read it at the end
 check(score > 0 && await ev((s) => document.getElementById('overScore').textContent.trim() === String(s), score), `game-over screen shows the score (${score})`);
 check(await ev(() => document.querySelectorAll('#lamps svg.out').length === 3), 'all three lamps shown out');

@@ -187,10 +187,24 @@ A.x = 0.5; A.z = 0.4; await sleep(300); A.send({ t: 'grab' });
 const g = await B.wait(m => m.t === 'ev' && m.e === 'grab'); check(!!g && g.id === A.id && g.score === 1, 'grab at the post scores, and the other player sees it');
 B.x = 7; B.z = 0; await sleep(200); B.send({ t: 'grab' }); await sleep(300);
 check(!B.msgs.some(m => m.t === 'ev' && m.e === 'grab' && m.id === B.id), 'grab far from the post is ignored');
+// Use a live charge, independent of the random number of feints before the pot.
+{
+  const until = Date.now() + 9500;
+  while (B.snap?.b[3] !== 2 && Date.now() < until) await sleep(40);
+  const charge = B.snap.b[6];
+  check(charge > 0 && B.snap.b[5] > 0, 'room snapshots identify the charge and speed');
+  const report = { t: 'hit', charge, offset: -.8, facing: Math.PI, yaw: B.snap.b[2] };
+  B.send(report); B.send(report);
+  const seen = await A.wait(m => m.e === 'hit' && m.id === B.id);
+  check(seen?.impact?.reaction === 'side' && seen.impact.sign === -1 && seen.impact.seed === charge, 'room shares the signed reaction with the guest');
+  await sleep(150);
+  check(A.msgs.filter(m => m.e === 'hit' && m.id === B.id).length === 1, 'one lamp per charge even on duplicate reports');
+}
 // handi turns up after ~12 s; walk onto it
 const hs = await (async () => { const t = Date.now(); while (Date.now() - t < 16000) { if (A.snap && A.snap.h) return A.snap.h; await sleep(100); } return null; })();
 check(!!hs, 'a handi pot appears during the round');
-if (hs) { B.send({ t: 'hit' }); await sleep(150); B.x = hs[0]; B.z = hs[1];
+if (hs) {
+  B.x = hs[0]; B.z = hs[1];
   const h = await A.wait(m => m.t === 'ev' && m.e === 'handi', 3000); check(!!h && h.id === B.id && h.lives === 3, 'walking onto the handi gives a life back, everyone sees it'); }
 // both lose all lives: round over, results, room score goes to the board
 for (let i = 0; i < 3; i++) { A.send({ t: 'hit' }); B.send({ t: 'hit' }); await sleep(80); }
