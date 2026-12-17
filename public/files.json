@@ -1,5 +1,5 @@
 {
- "v": "fac7b08389",
+ "v": "f160338bfb",
  "files": {
   "album.js": "7986ac39f59b240c778cc027bac03c33e94805db0987afcc94b2420f95256003",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -87,7 +87,7 @@
   "icon-512.png": "6cb783592cc5ac41153eba360c73dcffc1e40c7203012c190a4ac546d6610283",
   "icon-maskable-512.png": "721ffb7fa1f80b53d67c2a7b60685b21472b5f5bb0499f87d0902e788d3c89de",
   "impacts.js": "de027f59e804da97924e17b593c02a33fb4af4084129a7d595544172d70251c6",
-  "index.html": "b3201f5f812b1d276d3fa902872107fc7560e086389b1fe8e14566efa4b55353",
+  "index.html": "2c8447895cdf1a5a1a3d1ac6dcd4c51b7e1c83be639ea31859594534689ff8ac",
   "life.js": "ce3c1e75f835c304ae1d4112a230bbbaae6157e8f8c7af9184a47765d16a4791",
   "manifest.webmanifest": "d5e9e5fd7851940bd2d4a4bca38887f2ca362884775d99014314d928557baad6",
   "models/bull.json": "2e113ce4e4fb204e1971e8ec087dec2682ec31fb54cefbfe7948bf4ec8f361e9",
@@ -101,13 +101,14 @@
   "rides.js": "c6138847c04b6987078b71a0010c5d85a3323a5447048071866b386c34e7c35d",
   "sports.js": "107b794b9d68806c4ac6c621c5473a30804546432453fba820c011982b91c0fb",
   "stats.html": "49bb30d806196588b1edcfdccecc59dc051fdd4c9c4357b15d7f0c54a97e65c1",
-  "story.js": "ad7135af92661dd50f369ffcf190c4ededcf357cf0413f16426a589e77af6274",
+  "story.js": "cf74086ca220dc01d167bfada83438c04fd95d81c2f5fb5f7aa0f77117cc65fa",
   "talk.js": "b0f26f9f0da4c8e66dc04fb1313de8c3a2f929d74be1f825732bbbe21c6989d9",
   "toss.js": "80bbd00601a29184cbbff12b49db0a8af9f9e5484bb76fa229989b5cd332d31f",
   "vendor/three/LICENSE": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
   "vendor/three/build/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
   "vendor/three/examples/jsm/loaders/GLTFLoader.js": "45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44",
   "vendor/three/examples/jsm/utils/BufferGeometryUtils.js": "c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6",
-  "vendor/three/examples/jsm/utils/SkeletonUtils.js": "ee412be1aa05f3051c2bda8ea89612c1ba70c5c87de62b56040282120d5eb991"
+  "vendor/three/examples/jsm/utils/SkeletonUtils.js": "ee412be1aa05f3051c2bda8ea89612c1ba70c5c87de62b56040282120d5eb991",
+  "weather.js": "cbaa89c7eef3f35eeb0da94e84638b0240a3664328bdceb56451f24aadafee98"
  }
 }
