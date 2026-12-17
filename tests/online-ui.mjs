@@ -39,6 +39,15 @@ check(await B.ev(() => document.getElementById('hostStartBtn').hidden), 'guest h
 await A.click('hostStartBtn');
 const both = await Promise.all([A, B].map(P => P.page.waitForFunction(() => __k.game.mode === 'play', { timeout: 15000 }).then(() => true, () => false)));
 check(both.every(Boolean), 'host starts: both phones are in the ring');
+if (both.every(Boolean)) {
+  await B.ev(() => { const r = [...__k.net.remotes.values()][0]; window.sawFlight = false;
+    const until = performance.now() + 8000;
+    function watch() { if (r.fx.toss.position.y > 0.03) window.sawFlight = true;
+      else if (performance.now() < until) requestAnimationFrame(watch); } watch(); });
+  await A.ev(() => __k.hitPlayer());
+  check(await B.page.waitForFunction(() => window.sawFlight, { timeout: 10000 }).then(() => true, () => false), "guest sees the host airborne");
+  check(await B.page.waitForFunction(() => [...__k.net.remotes.values()][0].fx.toss.position.length() === 0, { timeout: 10000 }).then(() => true, () => false), "guest sees the host land");
+}
 await sleep(2500); await A.shot('3-play'); await B.shot('3-play');
 // the guest sees the host's character, positioned from the network
 const remote = await B.ev(() => { const n = __k.net; return n && n.others ? Object.keys(n.others).length : (n && n.remotes ? n.remotes.size : -1); });
