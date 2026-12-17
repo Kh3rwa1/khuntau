@@ -370,7 +370,9 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 #tapScore { position: absolute; left: 50%; top: calc(62px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); font-family: var(--font-display); font-size: 26px; color: var(--saffron); pointer-events: none; }
 #tapScore:empty { display: none; }
 #tapQuit { position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(60px + env(safe-area-inset-top, 0px)); min-width: 0; }
-.storyrow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+/* The late web font must not push Village Cup onto a second line after first paint. */
+.storyrow { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; }
+.home .storyrow .linkbtn { font-size: clamp(12px,3.9vw,15px); padding-inline: 2px; }
 /* The home screen holds still while it loads: on a slow phone it is on screen for many seconds before the game's script,
    the fonts, story.js and album.js arrive, and every row that moved put an early tap on the wrong row (the rows moved
    up to 107 px in all). tests/homeshift.mjs fails if any row moves more than 1 px after the first paint. What keeps it so:
@@ -633,6 +635,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
       <label class="set" for="setLook"><span id="setLookL">Look speed</span><input type="range" id="setLook" min="-10" max="10" step="1" value="0"><b id="setLookV">100%</b></label>
       <label class="set" for="setSnd"><span id="setSndL">Sound</span><input type="range" id="setSnd" min="0" max="100" step="5" value="100"><b id="setSndV">100%</b></label>
       <label class="set" for="setMus"><span id="setMusL">Music</span><input type="range" id="setMus" min="0" max="200" step="10" value="100"><b id="setMusV">100%</b></label>
+      <label class="set" for="skyMode"><span id="skyLabel">Weather</span><select class="setchip" id="skyMode" style="background:#304037"></select></label>
       <div class="set" id="langRow2" hidden><span id="setLangL">Language</span><button class="setchip" id="langBtn" type="button" hidden>हिन्दी</button></div>
       <div class="set" id="fsRow" hidden><span id="setFsL">Full screen</span><button class="setchip" id="fsBtn2" type="button" hidden>Full screen</button></div>
     </div>
@@ -849,9 +852,9 @@ const HAZE = new THREE.Color(0xe6cfaa); let skyMesh;
   const g = new THREE.SphereGeometry(220, 32, 16);
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
-    uniforms: { sun: { value: sunDir }, clouds: { value: cloudTex }, haze: { value: HAZE }, pano: { value: null }, panoK: { value: 0 }, trees: { value: null }, treesK: { value: 0 } },
+    uniforms: { skyCycle: { value: new THREE.Vector4(0,0,0,0) }, sun: { value: sunDir }, clouds: { value: cloudTex }, haze: { value: HAZE }, pano: { value: null }, panoK: { value: 0 }, trees: { value: null }, treesK: { value: 0 } },
     vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-    fragmentShader: `varying vec3 vP; uniform vec3 sun; uniform vec3 haze; uniform sampler2D clouds; uniform sampler2D pano; uniform float panoK; uniform sampler2D trees; uniform float treesK;
+    fragmentShader: `varying vec3 vP; uniform vec3 sun; uniform vec3 haze; uniform sampler2D clouds; uniform sampler2D pano; uniform float panoK; uniform sampler2D trees; uniform float treesK; uniform vec4 skyCycle;
       void main(){
         vec3 d = normalize(vP); float h = clamp(d.y, -0.2, 1.0);
         float s = max(dot(d, sun), 0.0);
@@ -875,6 +878,27 @@ const HAZE = new THREE.Color(0xe6cfaa); let skyMesh;
           float az2 = atan(d.x, d.z); vec4 tc = texture2D(trees, vec2(az2 / 3.14159 * 3.0, clamp((h + 0.012) / 0.07, 0.0, 1.0)));
           vec3 far = mix(tc.rgb * 1.15, haze, 0.5 + 0.2 * pow(s, 2.0));
           c = mix(c, far, tc.a * treesK * (h < -0.012 ? 0.0 : 1.0)); }
+        float night = skyCycle.x, dusk = skyCycle.y, rain = skyCycle.z;
+        c = mix(c, c * vec3(1.2,0.43,0.38) + vec3(0.08,0.012,0.025), dusk);
+        if (night > 0.0) {
+          vec3 blue = mix(vec3(0.032,0.073,0.16), vec3(0.004,0.011,0.048),smoothstep(0.0,0.55,h));
+          vec2 grid = vec2(atan(d.x,d.z), h)*110.0;
+          float seed = fract(sin(dot(floor(grid),vec2(37.13,91.67)))*15631.7);
+          float stars = step(0.987,seed)*(1.0-smoothstep(0.0,0.15,length(fract(grid)-0.5)));
+          blue += vec3(0.75,0.84,1.0)*(stars*smoothstep(0.07,0.2,h) + 0.23*pow(s,140.0) + 1.6*smoothstep(0.9991,0.9994,s));
+          c = mix(c,blue,night);
+        }
+        if (rain > 0.0) {
+          float bank = texture2D(clouds,vec2(atan(d.x,d.z)/6.2832 + 0.5,clamp(h,0.0,0.98))).a;
+          vec3 grey = mix(vec3(0.25,0.34,0.42),vec3(0.06,0.098,0.16),smoothstep(0.0,0.6,h));
+          c = mix(c,grey*(1.0-0.45*bank),rain) + skyCycle.w*vec3(0.32,0.36,0.46);
+          if (skyCycle.w > 0.0 && h > 0.02 && h < 0.55) {
+            float fork = d.x + 0.27 - h*0.28 + sin(h*57.0)*0.014 + sin(h*179.0)*0.004;
+            float branch = abs(fork - (0.24-h)*0.5 + sin(h*124.0)*0.006);
+            float bolt = min(abs(fork),branch + step(0.24,h));
+            c += vec3(0.78,0.87,1.0)*skyCycle.w*(1.0-smoothstep(0.001,0.005,bolt))*smoothstep(0.02,0.12,h);
+          }
+        }
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -882,7 +906,7 @@ const HAZE = new THREE.Color(0xe6cfaa); let skyMesh;
   });
   skyMesh = new THREE.Mesh(g, m); scene.add(skyMesh);
 }
-scene.add(new THREE.HemisphereLight(0xa9c4ea, 0x7a5a36, 0.85)); /* cool sky in the shadows, warm earth bounce from below */
+const hemi = new THREE.HemisphereLight(0xa9c4ea, 0x7a5a36, 0.85); scene.add(hemi); /* cool sky in the shadows, warm earth bounce from below */
 const sun = new THREE.DirectionalLight(0xffcf96, 3.5);
 sun.position.copy(sunDir).multiplyScalar(35);
 sun.castShadow = !CHEAP;
@@ -1708,10 +1732,12 @@ function bendRope(len, y0, y1, dt) {
 // (village, ring) and the archery crosshair move for a drag, 1 = as before; snd = overall volume; mus = the music's
 // own level on top of that (1 = as before, up to 2).
 const SET = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('khuntau-set') || '{}') || {}; } catch (e) {} const n = (v, a, b, d) => (typeof v === 'number' && v >= a && v <= b ? v : d);
-  return { look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1) }; })();
+  return { sky: skies.includes(o.sky) ? o.sky : "Auto", look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1) }; })();
 const saveSet = () => { try { localStorage.setItem('khuntau-set', JSON.stringify(SET)); } catch (e) {} };
 const masterVol = () => (audio.muted ? 0 : 0.8 * SET.snd);
 const audio = { ctx: null, master: null, muted: false, intensity: 0, next: 0, step: 0, noise: null };
+import {weatherSystem,skies} from './weather.js';
+const weather = weatherSystem(THREE, scene, camera, skyMesh, sun, hemi, fill, audio, CHEAP, reduceMotion);
 function initAudio() {
   if (audio.ctx) { audio.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -4377,7 +4403,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -4419,7 +4445,11 @@ const HOW = { // what the buttons do, for the place you paused in
 function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.muted ? 0 : SET.snd;
   $('setLook').value = Math.round(Math.log(SET.look) / Math.log(2.5) * 10); $('setLookV').textContent = pc(SET.look); $('setSnd').value = Math.round(snd * 100); $('setSndV').textContent = pc(snd); $('setMus').value = Math.round(SET.mus * 100); $('setMusV').textContent = pc(SET.mus);
   for (const id of ['setLook', 'setSnd', 'setMus']) { const el = $(id); el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); } }
+$('skyMode').onchange = e => { SET.sky = e.target.value; saveSet(); };
 function pauseText() {
+  $('skyLabel').textContent = T2('Weather');
+  $('skyMode').replaceChildren(...skies.map(s => new Option(T2(s), s)));
+  $('skyMode').value = SET.sky;
   $('pauseTitle').textContent = T2('Paused'); $('resumeBtn').textContent = T2('Resume'); $('pauseNote').textContent = T2('Online rounds keep going while this menu is open.');
   $('setLookL').textContent = T2('Look speed'); $('setSndL').textContent = T2('Sound'); $('setMusL').textContent = T2('Music'); $('setLangL').textContent = T2('Language'); $('setFsL').textContent = T2('Full screen');
   $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
@@ -4514,6 +4544,8 @@ function frame() {
   const rawDt = Math.min(clock.getDelta(), 0.05);
   if (game.slow > 0) game.slow -= rawDt;
   const dt = game.slow > 0 && !game.online ? rawDt * 0.3 : rawDt; // a breath of slow motion on the best moments
+  const pausedSky = game.mode === 'paused', skyView = pausedSky ? game.pausedFrom : game.mode;
+  weather.update(skyView === 'story' || skyView === 'play', skyView === 'story' && story?.debugInside(), net.village || game.online, pausedSky, SET.sky);
   if (game.mode === 'paused') { if (photo) photo.cam(); draw(); requestAnimationFrame(frame); return; }
   game.t += dt;
   if (bull && player) {
