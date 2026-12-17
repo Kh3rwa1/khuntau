@@ -1,13 +1,13 @@
 import puppeteer from 'puppeteer';
-import {check,finish,SW,realErrors} from './check.mjs';
+import {check,finish,SW,realErrors,phoneViewport} from './check.mjs';
 const browser=await puppeteer.launch({args:[...SW,'--no-sandbox','--mute-audio']});
 const p=await browser.newPage(),errors=[];
 p.on('pageerror',e=>{errors.push(e.message);console.log(e.message);});
-await p.setViewport({width:390,height:780,isMobile:true,hasTouch:true});
+await p.setViewport(phoneViewport);
 await p.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
 await p.waitForSelector("#sports",{timeout:90000});
 await p.waitForSelector('#gamesBtn',{visible:true,timeout:90000});
-for(const event of ['cup','cycle','moto']){
+for(const event of ['cup','football','cycle','moto']){
   await p.tap('#gamesBtn');
   await p.waitForSelector('#sport-'+event,{visible:true});
   await p.tap('#sport-'+event);

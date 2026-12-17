@@ -1,13 +1,13 @@
 // Real mixer, input, crowd, props and camera. Observe game frames instead of
 // sampling after a wall-clock delay on software WebGL.
 import puppeteer from 'puppeteer';
-import { check, finish, realErrors, SW } from './check.mjs';
+import { check, finish, realErrors, SW, phoneViewport } from './check.mjs';
 const base = process.argv[2] || 'http://127.0.0.1:8791';
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 for (const reduced of [false, true]) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
-  await page.setViewport({ width: 390, height: 780, isMobile: true, hasTouch: true });
+  await page.setViewport(phoneViewport);
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }]);
   await page.evaluateOnNewDocument(() => localStorage.setItem('khuntau-played', '1'));
   await page.goto(base + '/?debug&q=low', { waitUntil: 'domcontentloaded', timeout: 90000 });
@@ -29,6 +29,7 @@ for (const reduced of [false, true]) {
     handi.position.copy(out).multiplyScalar(10.5);
     handi.position.x += out.z * 1.9;
     handi.position.z -= out.x * 1.9;
+    const normalFov = camera.fov;
     hitPlayer();
     const obs = { flip: p.impact.flip, rise: 0, jump: false, wobble: false, zoom: false };
     for (let frame = 0; frame < 240; frame++) {
@@ -36,7 +37,7 @@ for (const reduced of [false, true]) {
       obs.rise = Math.max(obs.rise, toss.position.y);
       obs.jump ||= !!c.reaction?.jump && c.root.position.y > home.y;
       obs.wobble ||= Math.abs(handi.rotation.z) > .001;
-      obs.zoom ||= camera.fov < 61.99;
+      obs.zoom ||= camera.fov < normalFov - .01;
       if (p.state === 'free' && p.t > 1.45) break;
     }
     obs.recovered = p.state === 'free' && game.lives === 2 && !c.reaction &&

@@ -29,6 +29,11 @@ export async function watchLatin(page) {
 }
 export const latinSeen = (page) => page.evaluate(() => [...window.__latin]);
 // Chrome flags for machines without a GPU (CI): SWGL=1 renders WebGL in software.
+// Keep portrait fallback coverage and allow the same scenarios in landscape.
+export const phoneViewport = {
+  ...(process.env.LANDSCAPE === '1' ? {width:780,height:390,isLandscape:true} : {width:390,height:780}),
+  isMobile:true,hasTouch:true,deviceScaleFactor:1
+};
 export const SW = process.env.SWGL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [];
 // Archery like a player: drag on the screen to put the crosshair on (tu, tv) metres from the bull, wait for the sway
 // to bring it close, let go. Real pointer events on #tapzone. Returns the aim error at release, in metres.

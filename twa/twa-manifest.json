@@ -4,7 +4,7 @@
   "name": "Sohrai: the Santal festival game",
   "launcherName": "Sohrai",
   "display": "fullscreen",
-  "orientation": "default",
+  "orientation": "landscape",
   "themeColor": "#2A140C",
   "navigationColor": "#2A140C",
   "navigationColorDark": "#2A140C",

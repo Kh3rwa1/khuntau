@@ -370,7 +370,9 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 #tapScore { position: absolute; left: 50%; top: calc(62px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); font-family: var(--font-display); font-size: 26px; color: var(--saffron); pointer-events: none; }
 #tapScore:empty { display: none; }
 #tapQuit { position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(60px + env(safe-area-inset-top, 0px)); min-width: 0; }
-.storyrow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+/* The late web font must not push Village Cup onto a second line after first paint. */
+.storyrow { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; }
+.home .storyrow .linkbtn { font-size: clamp(12px,3.9vw,15px); padding-inline: 2px; }
 /* The home screen holds still while it loads: on a slow phone it is on screen for many seconds before the game's script,
    the fonts, story.js and album.js arrive, and every row that moved put an early tap on the wrong row (the rows moved
    up to 107 px in all). tests/homeshift.mjs fails if any row moves more than 1 px after the first paint. What keeps it so:
@@ -419,6 +421,26 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
    score as well. Below 760 px it sits under the pause button (the village's talk button uses that place, never in a round). */
 #rivalName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 @media (max-width: 760px) { #rivalChip { position: fixed; top: calc(58px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); max-width: 64vw; box-sizing: border-box; } }
+/* Keep both ways to play alongside the daily panel on short phone screens. */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 519px) and (pointer: coarse) {
+  #startScreen { padding-block: 10px; }
+  .card.home { width: min(920px,100%); grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 18px; }
+  .home-a, .home-r, .home-b { display: grid; justify-items: center; width: 100%; min-width: 0; gap: 6px; }
+  .home-a, .home-b { grid-column: 1; }
+  .home-a { align-self: end; }
+  .home-b { align-self: start; }
+  .home-r { grid-column: 2; grid-row: 1 / 3; align-self: start; }
+  .home h1 { font-size: clamp(48px,16vh,76px); }
+  .home .tag { font-size: 15px; }
+  .home .btn.play { min-width: 200px; padding: 8px 30px; margin-top: 3px; }
+  .home .langrow button { padding-inline: 8px; }
+  .home .today, .home .online-box { box-sizing: border-box; max-width: 100%; }
+  #controls { height: 58%; }
+  #sports #sportMenu { display: grid; width: min(92%,620px); grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px; }
+  #sportMenu :is(h2,p,small) { grid-column: 1 / -1; margin: 0; }
+  #sports #sportMenu button { margin: 0; }
+  .home .storyrow .linkbtn { font-size: 14px; padding-inline: 2px; }
+}
 </style>
 
 </head>
@@ -4479,6 +4501,26 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && (ga
 const fsRoot = document.documentElement;
 const fsSupported = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 const inFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+// Android and installed web apps declare landscape in their manifests.
+// Browser tabs usually need a user gesture and fullscreen before a lock is legal.
+const phoneDisplay = () => isTouch && Math.min(screen.width, screen.height) <= 600;
+let triedLandscape = false;
+async function preferLandscape() {
+  if (triedLandscape || !phoneDisplay()) return;
+  triedLandscape = true;
+  try {
+    if (screen.orientation?.lock) {
+      if (!inFs() && document.fullscreenEnabled && !matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches)
+        await fsRoot.requestFullscreen({ navigationUI: 'hide' });
+      await screen.orientation.lock('landscape');
+      return;
+    }
+  } catch { /* Some browsers only allow rotation by hand. Keep gameplay available. */ }
+  if (innerHeight > innerWidth) toast('Turn your phone sideways to play in landscape', 3200);
+}
+for (const id of ['startBtn','quickBtn','gamesBtn','hostGamesBtn','walkBtn','hostStartBtn','createBtn','joinBtn']) {
+  $(id).addEventListener('click', e => { if (e.isTrusted) preferLandscape(); }, true);
+}
 function toggleFs() {
   try {
     if (inFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);

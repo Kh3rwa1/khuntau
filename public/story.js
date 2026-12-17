@@ -119,6 +119,7 @@ export function initStory(C) {
     'WASD to ride · Space to brake · E to park':'WASD से चलाओ · Space से रोको · E से उतरो',
     'DANCE': 'नाचो', 'Join the dancers': 'साथ में नाचो',
     "BOWL": "फेंको",
+    "Turn your phone sideways to play in landscape": "खेलने के लिए फ़ोन को आड़ा करें",
     "Roll the ball · step sideways to aim": "गेंद लुढ़काओ · निशाने के लिए बगल में चलो",
     "LIFT": "उठाओ",
     "Stand the pot up": "घड़ा सीधा करो",

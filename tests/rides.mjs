@@ -1,13 +1,13 @@
 // Both rides on the phone preset, using the real action button and keys.
 import puppeteer from 'puppeteer';
 import fs from 'node:fs';
-import { check, finish, SW } from './check.mjs';
+import { check, finish, SW, phoneViewport } from './check.mjs';
 fs.mkdirSync('tests/out', {recursive:true});
 const browser = await puppeteer.launch({protocolTimeout:180000, args:[...SW,'--no-sandbox','--mute-audio']});
 const page = await browser.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('console', m => { if (m.type() === 'error' && !m.text().includes('404')) console.log(m.text().slice(0,250)); });
-await page.setViewport({width:390,height:780,isMobile:true,hasTouch:true,deviceScaleFactor:1});
+await page.setViewport(phoneViewport);
 await page.evaluateOnNewDocument(() => {
   localStorage.setItem('khuntau-story', JSON.stringify({ch:3, w:1, kh:1, painted:[1,1,1], chosen:1, oiled:1, garland:1}));
   localStorage.setItem('khuntau-seen-tips','1');

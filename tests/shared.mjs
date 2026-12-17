@@ -3,14 +3,14 @@
 // Needs: npx wrangler dev --local --port 8787 --ip 127.0.0.1    then: node tests/shared.mjs
 import puppeteer from 'puppeteer';
 import fs from 'fs'; fs.mkdirSync('tests/out', { recursive: true });
-import { check, finish, realErrors, SW } from './check.mjs';
+import { check, finish, realErrors, SW, phoneViewport } from './check.mjs';
 const BASE = process.argv[2] || 'http://127.0.0.1:8787';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 async function phone(tag, name) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = [];
   page.on('pageerror', e => logs.push(e.message));
-  await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
+  await page.emulate({ viewport: phoneViewport, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   await page.evaluateOnNewDocument((n) => { localStorage.setItem('khuntau-name', n); localStorage.setItem('khuntau-tutorial', '1'); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); }, name);
   await page.goto(BASE + '/?debug&q=low', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => !document.getElementById('createBtn').disabled && document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
