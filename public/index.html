@@ -496,7 +496,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <p class="playsub" id="playSub"></p>
     <div class="langrow" id="langRow" aria-label="Language"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="hi" lang="hi">हिन्दी</button></div>
     <p class="olchiki day" id="dayOl" lang="sat" hidden></p>
-    <div class="storyrow"><button class="linkbtn" id="quickBtn" type="button" disabled>Quick round at the khunt</button></div>
+    <div class="storyrow"><button class="linkbtn" id="quickBtn" type="button" disabled>Quick round at the khunt</button><button class="linkbtn" id="gamesBtn" type="button">Village Cup</button></div>
     <p class="bestline" id="bestLine" hidden></p>
     </div>
     <div class="home-r">
@@ -549,6 +549,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <ul class="plist" id="plist"></ul>
     <button class="btn ghost small" id="openBtn" type="button" hidden>Join requests: on</button>
     <button class="btn" id="hostStartBtn" hidden>Start round</button>
+    <button class="btn ghost" id="hostGamesBtn" type="button" hidden>Village Cup</button>
     <button class="btn ghost" id="walkBtn" type="button">Walk in the village together</button>
     <p class="lede" id="lobbyNote">Waiting for the host to start the round…</p>
     <button class="btn ghost small" id="leaveBtn">Leave room</button>
@@ -2877,7 +2878,7 @@ $('boardNameBtn').addEventListener('click', async () => { const n = $('boardName
   try { localStorage.setItem('khuntau-name', n); } catch (e) {} if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; $('nameRow').hidden = true;
   if (game.online) netSend({ t: 'hello', name: n });
   const d = runTicket ? await postScore(Math.max(0, game.score | 0)) : await loadBoard(); if (d && d.me) toast(`Saved. You are #${d.me.rank} today`, 1600); else toast('Saved. Your next run goes on the board', 1600); });
-function sendMe() { const sh = SHIRTS[meta.shirt] || SHIRTS[0], lvl = levelOf(meta.xp); netSend({ t: 'me', pid: meta.pid, lvl, col: meta.shirt > 0 && lvl >= sh[0] ? '#' + sh[1].toString(16).padStart(6, '0') : null }); }
+function sendMe() { const sh = SHIRTS[meta.shirt] || SHIRTS[0], lvl = levelOf(meta.xp); netSend({ t: 'me', village: meta.vil?.v || '', pid: meta.pid, lvl, col: meta.shirt > 0 && lvl >= sh[0] ? '#' + sh[1].toString(16).padStart(6, '0') : null }); }
 // progress is also kept on the server under a short code, so a new phone or a cleared browser can get it back
 let backupT = 0;
 async function backupProgress() { clearTimeout(backupT); backupT = setTimeout(async () => {
@@ -3847,6 +3848,8 @@ function updateDecor(dt) {
 
 /* ---------- online play ---------- */
 const net = { ws: null, id: 0, code: '', host: 0, roster: [], phase: 'lobby', snaps: [], pr: 1, d: 0, tl: 120, sendT: 0, pingT: 0, bstate: -1, remotes: new Map(), wantClose: false };
+import { villageGames } from './games.js';
+const cup = villageGames($,net,netSend,myName,()=>meta.vil?.v||'',()=>leaveOnline(false));
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let savedName = ''; try { savedName = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
 $('nameIn').value = savedName;
@@ -3864,7 +3867,7 @@ function connect(code, isRetry) {
   ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onNet(m); };
   ws.onclose = () => {
     if (net.ws !== ws) return;
-    net.ws = null;
+    cup.close(); net.ws = null;
     if (net.village) {
       clearBikes(); net.snaps = [];
       for (const r of net.remotes.values()) r.a.wrap.visible = false;
@@ -3884,6 +3887,7 @@ function clearBikes() {
   for (const r of net.remotes.values()) if (r.bike) story.dropBike(r);
 }
 function leaveOnline(keepCode) {
+  cup.close();
   if (net.village && story?.active()) story.stop();
   clearBikes(); net.village = false;
   stopVoice();
@@ -3915,7 +3919,7 @@ function renderLobby() {
     ul.appendChild(li);
   }
   const amHost = net.host === net.id;
-  $('hostStartBtn').hidden = !amHost;
+  $('hostGamesBtn').hidden = $('hostStartBtn').hidden = !amHost;
   $('openBtn').hidden = !amHost; $('openBtn').textContent = net.open ? 'Shown on home screens: on' : 'Shown on home screens: off';
   $('hostStartBtn').textContent = net.roster.length < 2 ? 'Start round (solo)' : `Start round · ${net.roster.length} players`;
   $('lobbyNote').textContent = amHost ? 'Share the code. Start when everyone is in.' : 'Waiting for the host to start the round…';
@@ -3980,6 +3984,9 @@ function syncRemotes() {
 
 function onNet(m) {
   switch (m.t) {
+    case 'games': cup.receive(m.state); break;
+    case 'gamesEnd': cup.close(); break;
+    case 'gamesNote': cup.close(); toast(m.message, 2500); break;
     case 'full': $('netNote').textContent = 'That room is full (6 players).'; net.wantClose = true; break;
     case 'welcome':
       net.id = m.id; net.phase = m.phase;
@@ -4453,6 +4460,7 @@ const clock = new THREE.Clock();
 const controlsEl = document.getElementById('controls');
 const _pm = new THREE.Matrix4(), _fr = new THREE.Frustum(), _sp = new THREE.Sphere(new THREE.Vector3(), 2.4);
 function frame() {
+  if (cup.frame()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   const inStory = game.mode === 'story' && story;
   const showCtl = inStory ? story.wantsControls() && !game.menuOpen : game.mode === 'play' && !game.spectator && game.p.state !== 'dead' && !game.menuOpen;
   if (controlsEl.hidden === showCtl) controlsEl.hidden = !showCtl;

@@ -37,6 +37,10 @@ check(await page.evaluate(async () => { const c = await caches.open((await cache
 await down();
 await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
 check(await boot(), 'offline: game boots from the phone');
+await page.evaluate(() => { document.getElementById('gamesBtn').click(); document.getElementById('sport-cup').click(); });
+await page.waitForSelector('#sportField', { visible: true });
+check(await page.evaluate(() => document.getElementById('sportTitle').textContent.includes('Football')), 'offline: the Village Cup kicks off');
+await page.evaluate(() => document.getElementById('sportExit').click());
 await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => window.__k?.game.mode === 'story' && !!window.__k.story?.debug.W.rides, { timeout: 60000 });
 check(await page.evaluate(() => __k.game.mode === 'story' && !!__k.story), 'offline: story mode starts (story.js from the saved copy)');
 check(await page.evaluate(async () => (await __k.setAnimal('redcow')).id === 'redcow'), 'offline: picking the cow loads its model (setAnimal keeps the old animal if the load fails)');
