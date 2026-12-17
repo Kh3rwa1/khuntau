@@ -17,24 +17,42 @@ adb exec-out screencap -p > out/0-offline-launch.png
 sleep 85
 adb exec-out screencap -p > out/1-offline-home.png
 # Find Play by its accessible label. A fixed portrait tap misses the landscape button.
-adb shell uiautomator dump /sdcard/home.xml
-adb exec-out cat /sdcard/home.xml > out/home.xml
-XY=$(python3 - <<'PYTHON'
+# The first accessibility request can return just the WebView while Android
+# activates its accessibility bridge. Wait for a populated tree as on API 36.
+find_play() {
+  python3 - <<'PYTHON'
 import re, struct, xml.etree.ElementTree as ET
 with open('out/1-offline-home.png', 'rb') as screen:
     width, height = struct.unpack('>II', screen.read(24)[16:])
 if width <= height:
     raise SystemExit('Expected the Android phone to launch in landscape')
-for item in ET.parse('out/home.xml').iter('node'):
+try:
+    tree = ET.parse('out/home.xml')
+except ET.ParseError:
+    raise SystemExit('Waiting for a valid WebView accessibility dump')
+for item in tree.iter('node'):
     if 'play' in (item.get('text','').strip().lower(), item.get('content-desc','').strip().lower()):
-        x, y, right, bottom = map(int, re.findall(r'\d+', item.get('bounds','')))
+        bounds = list(map(int, re.findall(r'-?\d+', item.get('bounds',''))))
+        if len(bounds) != 4 or item.get('enabled') == 'false':
+            continue
+        x, y, right, bottom = bounds
+        if not (0 <= x < right <= width and 0 <= y < bottom <= height):
+            continue
         print((x + right)//2, (y + bottom)//2)
         break
 else:
-    raise SystemExit('Play button missing from the accessibility tree')
+    raise SystemExit('Waiting for an accessible Play button')
 PYTHON
-) || exit 1
-adb shell input tap $XY
+}
+XY=
+for attempt in 1 2 3 4; do
+  if timeout 30 adb shell uiautomator dump /sdcard/home.xml &&
+     timeout 15 adb exec-out cat /sdcard/home.xml > out/home.xml &&
+     XY=$(find_play); then break; fi
+  sleep 3
+done
+[ -n "$XY" ] || { echo 'Play never appeared in the accessibility tree' >&2; exit 1; }
+adb shell input tap $XY || exit 1
 sleep 70
 adb exec-out screencap -p > out/2-offline-after-play.png
 adb shell input keyevent KEYCODE_BACK
