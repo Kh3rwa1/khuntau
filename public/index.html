@@ -4516,7 +4516,8 @@ async function preferLandscape() {
       return;
     }
   } catch { /* Some browsers only allow rotation by hand. Keep gameplay available. */ }
-  if (innerHeight > innerWidth) toast('Turn your phone sideways to play in landscape', 3200);
+  // The tap can precede story mode, so translate with the menu language.
+  if (innerHeight > innerWidth && story) toast(T2('Turn your phone sideways to play in landscape'), 3200);
 }
 for (const id of ['startBtn','quickBtn','gamesBtn','hostGamesBtn','walkBtn','hostStartBtn','createBtn','joinBtn']) {
   $(id).addEventListener('click', e => { if (e.isTrusted) preferLandscape(); }, true);
