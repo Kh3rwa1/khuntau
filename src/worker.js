@@ -1,3 +1,4 @@
+import {startSports,inputFor,sportsTick} from '../public/sports.js';
 import { impact } from "../public/impacts.js";
 import { DurableObject } from "cloudflare:workers";
 
@@ -145,6 +146,12 @@ export class Room extends DurableObject {
   leave(p) {
     if (!this.players.has(p.id)) return;
     this.players.delete(p.id);
+    if(this.games){
+      this.controls.delete(p.id);
+      const gone=this.games.players.find(r=>r.id===p.id);
+      if(gone){gone.bot=true;gone.name='Substitute';gone.village='';}
+      if(!this.games.players.some(r=>!r.bot))this.closeGames();
+    }
     if (this.hostId === p.id) { this.hostId = this.players.size ? this.players.keys().next().value : null; for (const kid of [...this.knocks.keys()]) this.answerKnock(kid, false, "closed"); }
     if (this.bull.target === p.id) this.bull.target = null;
     this.broadcastRoster();
@@ -155,6 +162,25 @@ export class Room extends DurableObject {
   onMessage(p, raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }
     p.seen = Date.now();
+    if (m.t === 'games') {
+      if (p.id !== this.hostId || this.phase === 'play' || this.games) return;
+      const players = [...this.players.values()];
+      if (players.some(q=>q.v)) return this.send(p,{t:'gamesNote',message:'Ask everyone to return to the lobby first.'});
+      this.games = startSports(m.mode,players);
+      if (!this.games) return;
+      this.controls = new Map(); this.resultTicks = 0;
+      this.broadcast({t:'games',state:this.games});
+      return;
+    }
+    if (this.games) {
+      if (m.t === 'controls') {
+        const u=inputFor(this.games,p.id,m);
+        if(u)this.controls.set(p.id,{...u,at:Date.now()});
+        return;
+      }
+      if (m.t === 'endGames' && p.id===this.hostId) { this.closeGames(); return; }
+      if (!['ping','hello','rtc','voice','me','admit','open'].includes(m.t)) return;
+    }
     switch (m.t) {
       case "hello":
         p.name = String(m.name || "").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 14) || p.name;
@@ -180,6 +206,7 @@ export class Room extends DurableObject {
       case "admit": if (p.id === this.hostId) this.answerKnock(m.kid | 0, !!m.ok, "no"); break;
       case "me": { // who this player is on the daily board, and the shirt they unlocked
         if (typeof m.pid === "string" && /^[a-z0-9]{10,24}$/.test(m.pid)) p.pid = m.pid;
+        p.village = typeof m.village === "string" && m.village ? cleanName(m.village) : "";
         p.lvl = clamp(Math.floor(Number(m.lvl)) || 1, 1, 99);
         if (SHIRT_COLORS.includes(m.col) && p.col !== m.col && ![...this.players.values()].some(q => q !== p && q.col === m.col)) { p.col = m.col; this.broadcastRoster(); } // first come, first served, so every player stays tellable apart
         break;
@@ -244,6 +271,11 @@ export class Room extends DurableObject {
     }
   }
 
+  closeGames(){
+    this.games=null; this.controls?.clear();
+    this.broadcast({t:'gamesEnd'});
+    this.broadcastRoster();
+  }
   startRound() {
     this.resetRound(); this.phase = "play";
     let i = 0; const n = this.players.size;
@@ -286,6 +318,18 @@ export class Room extends DurableObject {
     // drop silent connections
     const now = Date.now();
     for (const p of this.players.values()) if (now - p.seen > 90000) { try { p.ws.close(1000, "idle"); } catch {} this.leave(p); }
+    if (++this.tickN % 300 === 0) {
+      this.report();
+      for (const [kid,k] of this.knocks) if (now-k.at > 30000) this.answerKnock(kid,false,"noanswer");
+    }
+    if(this.games){
+      for(const [id,u] of this.controls)if(now-u.at>550)this.controls.delete(id);
+      sportsTick(this.games,this.controls);
+      if(this.games.phase==='done' && ++this.resultTicks>400){this.closeGames();return;}
+      if(this.games.phase!=='done' || this.resultTicks===1 || this.resultTicks%20===0)
+        this.broadcast({t:'games',state:this.games});
+      return;
+    }
     if (this.phase === "play") {
       this.timeLeft -= dt;
       if (!this.pithaReady) { this.pithaTimer += dt; if (this.pithaTimer > 1.1) this.pithaReady = true; }
@@ -302,8 +346,6 @@ export class Room extends DurableObject {
       // idle bull grazes in the lobby
       this.bull.yaw += dt * 0.15; this.bull.state = "watch";
     }
-    this.tickN++;
-    if (this.tickN % 300 === 0) { this.report(); const t = Date.now(); for (const [kid, k] of this.knocks) if (t - k.at > 30000) this.answerKnock(kid, false, "noanswer"); }
     this.broadcastSnapshot(); // 20 Hz snapshots, each stamped with server time
   }
 
