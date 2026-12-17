@@ -172,7 +172,9 @@ async function boot({ w = 390, h = 780, touch = true, q = 'low', lang = 'en' } =
 /* ---------- laptop: Space jumps, E cuts; Hindi ---------- */
 { const { page, ev, until, place, fr, stroke } = await boot({ w: 1280, h: 720, touch: false, q: 'low', lang: 'hi' });
   check(await ev(() => getComputedStyle(document.getElementById('jumpBtn')).display === 'none'), 'laptop: no JUMP button on the screen');
-  await place(0, 14, 0); await page.keyboard.press('Space');
+  await place(0, 14, 0);
+  check(await until(() => __k.story.debug.S.jumpShown), 'laptop: jump is available after the village entry lock');
+  await page.keyboard.press('Space');
   check(await until(() => __k.story.debug.S.jy > 0.3, 20000), 'laptop: Space jumps'); await until(() => !(__k.story.debug.S.jy > 0), 20000);
   const g = await ev(() => { const k = __k, c = k.cutWorld.plants.find(q => !q.kind && !q.cut && Math.hypot(q.x, q.z) > 31 && Math.hypot(q.x, q.z) < 34.5 && !k.villageProps.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 4) && Math.hypot(q.x - k.market.couple.x, q.z - k.market.couple.z) > 9); return [c.x, c.z]; }), a = Math.atan2(g[1], g[0]);
   await place(g[0] - Math.cos(a) * 0.7, g[1] - Math.sin(a) * 0.7, Math.atan2(Math.cos(a), Math.sin(a))); await fr(5);

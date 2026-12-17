@@ -1,3 +1,4 @@
+import { courtyard } from './courtyard.js';
 // Khuntau · Sohrai Day: a small village story wrapped around the ring game.
 // Walk the village, go into the mud house, drink handi, paint the wall, dress the animal,
 // beat the tamak so the village dances, then face the animal at the khunt.
@@ -110,6 +111,28 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    'DANCE': 'नाचो', 'Join the dancers': 'साथ में नाचो',
+    "BOWL": "फेंको",
+    "Roll the ball · step sideways to aim": "गेंद लुढ़काओ · निशाने के लिए बगल में चलो",
+    "LIFT": "उठाओ",
+    "Stand the pot up": "घड़ा सीधा करो",
+    "Ready for another roll": "फिर से खेलो",
+    "Knock down three pots. Move sideways behind the ball to aim.": "तीन घड़े गिराओ। निशाना लगाने के लिए गेंद के पीछे दाएँ या बाएँ चलो।",
+    "All three down!": "तीनों गिर गए!",
+    "Try the other side": "दूसरी तरफ़ आज़माओ",
+    "PUMP": "चलाओ",
+    "Fill the bucket": "बाल्टी भरो",
+    "SPLASH": "छींटे",
+    "Splash the water": "पानी उछालो",
+    "Bucket full": "बाल्टी भर गई",
+    "FEED": "खिलाओ",
+    "Give grass to the goat": "बकरी को घास खिलाओ",
+    "Grass for a goat": "बकरी के लिए घास",
+    "The goat is following you": "बकरी तुम्हारे पीछे चल रही है",
+    "PET": "दुलारो",
+    "Pet the goat": "बकरी को दुलारो",
+    "Cut some grass to feed the goat": "बकरी को खिलाने के लिए घास काटो",
+
     'ENTER': 'अंदर', 'DRINK': 'पियो', 'EAT': 'खाओ', 'REST': 'आराम', 'TALK': 'बात', 'GO OUT': 'बाहर', 'RING': 'खेलो', 'Play a round at the khunt': 'खूँटे पर एक दौर खेलो', 'PAINT': 'रंगो', 'CHOOSE': 'चुनो', 'OIL': 'तेल', 'GARLAND': 'माला', 'BEAT': 'बजाओ', 'START': 'शुरू', 'SHOOT': 'तीर', 'FISH': 'मछली', 'SING': 'गाओ',
     'Go into the house': 'घर के अंदर जाओ', 'Drink the handi': 'हँड़िया पियो', 'Eat a pitha': 'पीठा खाओ', 'Rest on the khatia': 'खटिया पर आराम करो', 'Talk to Gogo': 'गोगो से बात करो', 'Go outside': 'बाहर जाओ', 'Paint the wall': 'दीवार रंगो', 'Talk to the Majhi': 'माझी से बात करो',
     'Choose the animal': 'जानवर चुनो', 'Oil the horns': 'सींगों पर तेल लगाओ', 'Garland and paddy sheaves': 'माला और धान की बालियाँ पहनाओ', 'Beat the tamak': 'तामाक बजाओ', 'Drum freely': 'मन से बजाओ', 'Start the Khuntau': 'खुंटाउ शुरू करो',
@@ -273,6 +296,7 @@ export function initStory(C) {
 
   function build() {
     if (S.built) return; S.built = true;
+    W.court = courtyard(C, AA, { hint, toast, pop });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
     const potGeo = C.handi.children[0].geometry, cakeGeo = C.pitha.userData.disc.geometry, cakeMat = C.pitha.userData.disc.material;
@@ -701,6 +725,7 @@ export function initStory(C) {
     g.rotation.set(0, p.yaw + 1.2 - c.t * 5, -0.9); // the blade sweeps across in front of you
     if (!c.done && c.t > 0.17) { c.done = true; const x = p.pos.x + Math.sin(p.yaw) * CUT_FWD, z = p.pos.z + Math.cos(p.yaw) * CUT_FWD, r = C.cut.cut(x, z, CUT_R), n = r.grass + r.paddy;
       if (C.sfx.sickle) C.sfx.sickle(); if (n) { C.buzz(18); for (let k = 0; k < Math.min(7, 2 + n); k++) C.emit(C.dustPool, V(x + rand(-0.5, 0.5), 0.25, z + rand(-0.5, 0.5)), { life: 0.4, vel: V(rand(-0.6, 0.6), rand(0.5, 1.3), rand(-0.6, 0.6)), size: 0.16, grow: 0.5 }); }
+      if (r.grass && !S.grass) { S.grass = true; if (!r.paddy) toast('Grass for a goat',1200); }
       if (r.paddy) { const td = today(); td.reap = (td.reap || 0) + r.paddy; const before = Math.floor((td.reap - r.paddy) / SHEAF), now2 = Math.floor(td.reap / SHEAF);
         for (let k = before; k < now2; k++) { C.cut.sheaf(p.pos.x - Math.sin(p.yaw) * 0.5 + rand(-0.4, 0.4), p.pos.z - Math.cos(p.yaw) * 0.5 + rand(-0.4, 0.4), rand(0, 3.1)); if (k < 25) C.addXp(1, 'Paddy cut'); }
         if (now2 > before) { hint('Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
@@ -709,6 +734,88 @@ export function initStory(C) {
     if (c.t > 0.46) { S.cut = null; g.visible = false; if (pl.curName === 'PickUp') pl.play('Idle', { fade: 0.12 }); } }
 
   /* ---------- things you can do ---------- */
+  let pumpTime = 0, filled = false;
+  function usePump(empty, remote = false) {
+    if (pumpTime > 0) return;
+    filled = !empty;
+    pumpTime = empty ? .55 : 1.2;
+    const pos = C.pump.base.position;
+    if (!remote) {
+      C.netVev('pump',empty ? 1 : 0);
+      S.lock = .45; C.buzz(18);
+      C.player().play('PickUp',{once:true,fade:.12,ts:1.8});
+    }
+    if (pos.distanceTo(game.p.pos) < 10) {
+      C.sfx.splash();
+      if (empty && !C.reduceMotion) {
+        const source = C.pump.water.getWorldPosition(V());
+        for (let i = 0; i < 12; i++) C.emit(C.sparkPool,source,{ life:.6, grav:8, size:.09,
+          vel:V(rand(-1.7,1.7),rand(1.2,3),rand(-1.7,1.7)),color:0x82dcfa });
+      }
+    }
+  }
+  function pumpFrame(dt) {
+    const pump = C.pump;
+    pump.base.visible = !dt || (!S.inside && game.p.pos.distanceToSquared(pump.base.position) < 28 ** 2);
+    if (!pumpTime && dt) return;
+    pumpTime = Math.max(0,pumpTime - dt);
+    const k = filled ? 1 - pumpTime / 1.2 : pumpTime / .55;
+    pump.water.position.y = .17 + .19 * k;
+    pump.stream.visible = filled && pumpTime > 0 && !C.reduceMotion;
+    pump.handle.rotation.z = -.35 + (pump.stream.visible ? .55 * Math.sin(k * Math.PI * 3) ** 2 : 0);
+    if (!pumpTime && filled && game.p.pos.distanceTo(pump.base.position) < 2.3) toast('Bucket full',900);
+  }
+  function joinDance(remote) {
+    if (S.dlg || S.mode !== 'walk' || S.inside) return;
+    if (!remote) {
+      S.join = 2.4; C.netVev('dance',0);
+      C.player().play('Walk',{ts:1.2,fade:.15});
+    }
+    S.steps = 4; S.beat = 0;
+  }
+  function stepDance(dt, free, moving, pl) {
+    if (S.steps > 0 && free && !S.inside) {
+      S.beat -= dt;
+      if (S.beat <= 0) {
+        S.beat += .55;
+        pulse(1.7, S.steps % 2 === 0);
+        if (game.p.pos.distanceTo(AKHRA) < 12) drumSound(S.steps % 2 ? 'U' : 'T', true);
+        S.steps--;
+      }
+    } else S.steps = 0;
+    if (!S.join) return;
+    S.join = moving || !free || S.inside ? 0 : Math.max(0,S.join - dt);
+    if (!S.join) {
+      S.steps = 0;
+      pl.wrap.rotation.z = 0;
+      if (!moving && pl.curName === 'Walk') pl.play('Idle',{fade:.18});
+    } else {
+      pl.play('Walk',{ts:1.2,fade:.15});
+      if (!C.reduceMotion) {
+        pl.wrap.rotation.z = .09 * Math.cos(dance.phase);
+        pl.wrap.position.y += .12 * Math.max(0,Math.sin(S.join * Math.PI / .55));
+      }
+    }
+  }
+  function villageAction(p) {
+    if (!S.join && dancers.some(c => c.wrap.visible && c.wrap.position.distanceToSquared(p) < 1.5 ** 2))
+      return { label:'DANCE', text:'Join the dancers', go:() => joinDance(false) };
+    if (p.distanceTo(C.pump.base.position) < 2 && !pumpTime)
+      return { label: filled ? 'SPLASH' : 'PUMP', text: filled ? 'Splash the water' : 'Fill the bucket', go: () => usePump(filled) };
+    const life = C.life();
+    if (!life) return null;
+    const goat = life.goats.find(g => !(g.friend > 0) && g.p.distanceToSquared(p) < 2.4);
+    if (!goat) return null;
+    return { label: S.grass ? 'FEED' : 'PET', text: S.grass ? 'Give grass to the goat' : 'Pet the goat', go() {
+      S.lock = .6;
+      C.player().play('PickUp',{once:true,fade:.1,ts:1.5});
+      goat.yaw = Math.atan2(p.x - goat.p.x,p.z - goat.p.z);
+      if (!S.grass) { goat.w = 2; C.sfx.bleat(.7); hint('Cut some grass to feed the goat',2100); return; }
+      S.grass = false; life.feed(goat); C.sfx.munch(3);
+      toast('The goat is following you',1500);
+    } };
+  }
+
   function interactions() {
     const p = game.p.pos, list = [];
     const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, label, text, go }); };
@@ -737,6 +844,11 @@ export function initStory(C) {
       }
       { const d = Math.hypot(p.x, p.z); if (d < 10.6) list.push(save.ch === 4 ? { d: 0.5, label: 'START', text: 'Start the Khuntau', go: () => rebuke(3, 'the Khuntau', startRing) } // the story's finale: 3 pitha
         : { d: 0.5, label: 'RING', text: 'Play a round at the khunt', go: villageRound }); } // any other time: a normal scored round
+    }
+    // Story and festival actions always win over free play.
+    if (!list.length && !S.inside && !S.dayCard && !(S.jy > 0)) {
+      const play = W.court.action(p) || villageAction(p);
+      if (play) return play;
     }
     // nothing else to do here, and grass or standing paddy in front of you: the sickle
     if (!list.length && !S.inside && C.cut && C.cut.reach && !(S.jy > 0)) { const r = C.cut.reach(p.x + Math.sin(game.p.yaw) * CUT_FWD, p.z + Math.cos(game.p.yaw) * CUT_FWD, CUT_R);
@@ -1162,6 +1274,8 @@ export function initStory(C) {
     for (const id of ['hudStory', 'pads', 'pick', 'dlg', 'prompt']) $(id).hidden = true;
     if (W.room) W.room.visible = false; S.inside = false; if (W.marker) W.marker.visible = false;
     const pl = C.player(); if (pl.hide) pl.hide.visible = true; showSticks(false); pl.wrap.rotation.z = 0;
+    S.steps = S.join = 0; W.court.reset(); C.life()?.forget(); S.grass = false;
+    pumpTime = 0; filled = false; pumpFrame(0);
     releaseCrowd(); C.rope.visible = true; C.garland.visible = true; C.pitha.visible = true; C.musicLevel(C.BED.ring);
     dance.energy = 0; camera.rotation.z = 0; S.label = '';
     if (!keepUi) { game.b.pos.copy(RING_SPOT); game.b.yaw = 0; }
@@ -1320,7 +1434,7 @@ export function initStory(C) {
       S.stepD = (S.stepD || 0) + sp * dt; if (!air && S.stepD > (mag > 0.55 ? 0.95 : 0.7)) { S.stepD = 0; C.sfx.step(S.inside ? 0.6 : 0.9, S.inside); }
       if (!air) pl.play(mag > 0.55 ? 'Run' : 'Walk', { ts: (mag > 0.55 ? 1 : 1.2) * (S.inside ? 0.8 : 1) });
       p.pos.addScaledVector(p.vel, dt);
-    } else { p.vel.set(0, 0, 0); if (free && !air && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
+    } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
     collide(p.pos, p.vel, dt);
     pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = true;
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling
@@ -1332,7 +1446,10 @@ export function initStory(C) {
     }
     input.roll = input.grab = input.tease = false;
 
+    stepDance(dt, free, air || mag > .08, pl);
     cutUpdate(dt);
+    W.court.update(dt,!S.inside,free && !S.dayCard);
+    pumpFrame(dt);
     // the nearest thing to do
     const it = free ? interactions() : null; S.near = it;
     const label = it ? it.label : '';
@@ -1390,6 +1507,8 @@ export function initStory(C) {
       c.wrap.position.copy(c.sBase).addScaledVector(c.sTan, sway * 0.55); c.wrap.position.y = hop * 0.17 * amp;
       c.wrap.rotation.y = c.sYaw + sway * 0.3; c.wrap.rotation.z = Math.cos(dance.phase) * 0.1 * amp;
       if (S.sat > 0) continue;
+      if (amp < .12 && free && !S.inside && W.court.react(c,dt)) continue;
+      c.yardYaw = null;
       if (amp > 0.18) c.play('Walk', { ts: 0.5 + amp * 0.9, fade: 0.25 }); else c.play('Idle', { fade: 0.4 });
     }
     if (amp > 0.3) { // the Majhi turns to the sound and claps along
@@ -1458,7 +1577,12 @@ export function initStory(C) {
     const drumming = S.mode === 'drum';
     // a third-person camera you can swing (yaw), tilt (pitch) and zoom: lower and closer by default than the old high
     // view, so the village is seen from about head height with the horizon in frame
-    const dist = (portrait ? 6.8 : 5.9) * (drumming ? 1 : S.camZoom || 1), el = clamp(drumming ? 0.42 : (S.camPitch ?? camPitchDef(portrait)), 0.08, 1.05);
+    const dist = (portrait ? 6.8 : 5.9) * (drumming ? 1 : S.camZoom || 1);
+    let el = clamp(drumming ? 0.42 : (S.camPitch ?? camPitchDef(portrait)), 0.08, 1.05);
+    // Look over the player's head while lining up. A manual camera drag takes priority.
+    const court = W.court?.state;
+    if (!C.reduceMotion && court && (S.label === 'BOWL' || (court.ball && !court.ball.remote)) &&
+        p.distanceToSquared(court.origin) < 1.85 ** 2 && now() - S.lookT > 1.4) el = Math.max(el,.96);
     const back = dist * Math.cos(el), up = 1.25 + dist * Math.sin(el);
     // pull the camera in until nothing stands between it and you: a house (walls and roof), a straw stack, a tree trunk
     // or canopy. Checking only the camera's own spot let it land beyond a house with the whole house in the way.
@@ -1549,7 +1673,12 @@ export function initStory(C) {
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
-    peer: (k, n, r) => { if (!S.on || S.inside) return; if (k === 'drum') { dance.peer = (dance.peer || 0) + 1; dance.peerT = now(); const ctx = C.audio.ctx, v = C.sfx.near(W.drumStand, 30); if (ctx && !C.audio.muted && v > 0) { const t = ctx.currentTime; if (n === 0) C.sfx.dhamsa(t); else C.sfx.madalHi(t); } dance.energy = Math.min(1.5, dance.energy + 0.12); } },
+    peer: (k, n, r) => { if (!S.on) return;
+      if (k === 'bowls' || k === 'potup') { W.court.peer(k,n); return; }
+      if (S.inside) return;
+      if (k === 'dance') { joinDance(true); return; }
+      if (k === 'pump') { usePump(n === 1,true); return; }
+      if (k === 'drum') { dance.peer = (dance.peer || 0) + 1; dance.peerT = now(); const ctx = C.audio.ctx, v = C.sfx.near(W.drumStand, 30); if (ctx && !C.audio.muted && v > 0) { const t = ctx.currentTime; if (n === 0) C.sfx.dhamsa(t); else C.sfx.madalHi(t); } dance.energy = Math.min(1.5, dance.energy + 0.12); } },
     toMenu: C.toMenu, active: () => S.on, energy: () => dance.energy,
     langs: () => LANGS.slice(), lang: () => LANG, tr, // the home screen offers the language before PLAY
     setLang: (l) => { if (!LANGS.includes(l) || l === LANG) return; LANG = l; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); },

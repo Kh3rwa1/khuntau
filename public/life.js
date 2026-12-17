@@ -67,6 +67,16 @@ export function initLife(C) {
   const goats = herd(goatGeo, nGoat, [0x4a3a2e, 0xf1ead9, 0x8a5a2b, 0x2a2420, 0xbfa27a]);
   const herdG = []; for (let i = 0; i < nGoat; i++) { const p = spot(1.4); herdG.push({ p, t: near(p, 4, 1.4), yaw: rand(0, 6.28), w: rand(1, 6), graze: rand(0, 6) }); }
 
+  // A handful of grass earns a short visit. Use the same walkable ground
+  // test as grazing, and never drag a goat into a house or a ring round.
+  function feed(g) {
+    forget();
+    g.friend = 12; g.w = 0;
+  }
+  function forget() { for (const g of herdG) if (g.friend) {
+    g.friend = 0; g.w = 2; g.t = near(g.p, 3, 1.4);
+  } }
+
   /* ---------- birds circling high over the village ---------- */
   const birdGeo = build([
     part(new THREE.BoxGeometry(0.5, 0.02, 0.12), 0x2a2420, -0.24, 0, 0, 1, 1, 1, 0, 0, 0.25),
@@ -196,7 +206,19 @@ export function initLife(C) {
     chicks.instanceMatrix.needsUpdate = true;
     if (C.sfx && Math.random() < dt * 0.5) { const c = flock[(Math.random() * flock.length) | 0], v = c ? C.sfx.near(c.p, 8) : 0; if (v > 0.05) C.sfx.cluck(v); } /* clucking when you are near */
     // goats
-    herdG.forEach((g, i) => { if ((g.w -= dt) < 0) { if (step(g, 0.35, dt)) { g.w = rand(3, 9); g.t = near(g.p, 4, 1.4); } }
+    herdG.forEach((g, i) => {
+      if (g.friend > 0) {
+        const p = game.p.pos;
+        if (game.mode !== 'story' || p.y < -1 || g.friend <= dt || g.p.distanceToSquared(p) > 100) forget();
+        else {
+          g.friend -= dt;
+          const d = g.p.distanceTo(p);
+          g.yaw = Math.atan2(p.x - g.p.x,p.z - g.p.z);
+          if (g.friend < 10.6 && d > 1.25) {
+            g.t.copy(p); step(g, 2.9, dt); g.w = 0;
+          } else g.w = 1;
+        }
+      } else if ((g.w -= dt) < 0) { if (step(g, 0.35, dt)) { g.w = rand(3, 9); g.t = near(g.p, 4, 1.4); } }
       const head = g.w > 0 ? Math.max(0, Math.sin(t * 1.3 + g.graze)) * 0.35 : 0;
       E.set(head * 0.6, g.yaw, 0); Q.setFromEuler(E); M.compose(P3.set(g.p.x, 0, g.p.z), Q, S3.set(1, 1, 1)); goats.setMatrixAt(i, M); });
     goats.instanceMatrix.needsUpdate = true;
@@ -215,5 +237,5 @@ export function initLife(C) {
   }
   update(0);
   const active = () => ({ prints: prints.visible, breath: breath.visible, petals: petals.visible });
-  return { update, fx, active, dogs, dogPos, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
+  return { update, fx, active, dogs, dogPos, goats: herdG, feed, forget, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
 }
