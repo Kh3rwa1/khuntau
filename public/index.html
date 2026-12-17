@@ -605,6 +605,11 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <button class="btn ghost small" id="photoBtn" type="button" hidden>Photo</button>
         <button class="btn ghost small" id="seenBtn" type="button" hidden></button>
       </div>
+      <div id="farmGuide" hidden style="text-align:center">
+        <b id="farmBalance" style="color:#ffce70"></b>
+        <button class="linkbtn" id="farmGo0" type="button">My farm</button>
+        <button class="linkbtn" id="farmGo1" type="button">Produce market</button>
+      </div>
       <button class="linkbtn" id="howBtn" type="button">How to play</button>
       <ul class="seenlist" id="howList" hidden></ul>
       <ul class="seenlist" id="seenList" hidden></ul>
@@ -1205,6 +1210,10 @@ for (let i = 0; i < 9; i++) {
 // villageProps, which the story's collision and the animals' wandering both respect.
 const talkSpot = { x: 0, z: 0, a: 0 }; // the talking place: the log seat between your house and the next (village talk, talk.js)
 const pump = {};
+function nearFarm(x,z) {
+  const [fx,fz]=market.farm, [mx,mz]=market.produce;
+  return Math.hypot(x-fx,z-fz)<4.2 || Math.hypot(x-mx,z-mz)<2.6;
+}
 const villageProps = [], villageFences = [], market = { people: [] }; // market: the backyard pork stall (props here, people once the villagers load)
 {
   const gapA = (i) => 0.35 + (2 * Math.PI / 9) * i, P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
@@ -1263,6 +1272,8 @@ const villageProps = [], villageFences = [], market = { people: [] }; // market:
   // on sal-leaf plates on a low bamboo table, a bamboo tripod with a hanging balance scale, and the singed pig on leaves.
   { const h = houses[7], c = Math.cos(h.rot), sn = Math.sin(h.rot), B = (lx, lb) => { const z = h.d / 2 + lb; return [h.x + lx * c - z * sn, h.z - lx * sn - z * c]; };
     const at = (lx, lb, y, geo, hex, ry = 0, rx = 0, rz = 0) => { const [x, z] = B(lx, lb); return put(geo, hex, x, y, z, h.rot + ry, rx, rz); };
+    market.farm = [30,13]; market.produce = B(4.4,4.8);
+    for (const dx of [-1,0,1]) { const [x,z] = B(4.4+dx,5.54); villageProps.push({x,z,r:.52,top:1.2}); }
     market.spot = B(0, 2.6); market.rot = h.rot; market.B = B; const LB = 2.6;
     at(0, LB, 0.3, new THREE.CylinderGeometry(0.34, 0.38, 0.6, 12), 0x6e5238); at(0, LB, 0.605, new THREE.CylinderGeometry(0.33, 0.33, 0.012, 12), 0x8a3a2a); // block, stained top
     at(0.02, LB + 0.05, 0.645, new THREE.BoxGeometry(0.34, 0.06, 0.22), 0xb0564a, 0.2); at(0.02, LB + 0.05, 0.68, new THREE.BoxGeometry(0.32, 0.018, 0.2), 0xe2c6ad, 0.2); // a slab of pork on the block, fat on top
@@ -1523,6 +1534,7 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
   const trunks = [], leaves = [[], [], []], trunkG = (r0, r1, h, s) => vc(new THREE.CylinderGeometry(r0, r1, h, s).toNonIndexed(), 0x4a3f33);
   for (let i = 0; i < 24; i++) {
     const a = rand(0, Math.PI * 2), r = rand(31, 55), g = new THREE.Group();
+    if (nearFarm(Math.cos(a)*r, Math.sin(a)*r)) continue;
     const h = rand(3, 5);
     const t = new THREE.Mesh(trunkG(0.18, 0.3, h, 6), treeM); t.position.y = h / 2; t.castShadow = QUALITY >= 1; g.add(t); trunks.push(t);
     for (let k = 0; k < 6; k++) { const f = new THREE.Mesh(leafG(rand(1.3, 2.2), k), treeM); f.position.set(rand(-1, 1), h + rand(0, 1.6), rand(-1, 1)); f.castShadow = QUALITY >= 1; g.add(f); leaves[k % 3].push(f); }
@@ -1582,7 +1594,7 @@ const grassWind = { value: 0 };
   m.customProgramCacheKey = () => key0 + '|grass';
   const want = [560, 3300, 11000][QUALITY], gA = (g) => 0.35 + (2 * Math.PI / 9) * g, im = new THREE.InstancedMesh(clump, m, want); // 450 / 2600 / 9000 before the land grew to 46 m
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), col = new THREE.Color();
-  const clear = (x, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); if (r < ARENA_R + 5.2) return false;
+  const clear = (x, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); if (r < ARENA_R + 5.2 || nearFarm(x,z)) return false;
     if (r > 35.5) for (const pl of paddyFields.plots) { if (r < pl.r0 + 0.3 || r > pl.r1 - 0.3) continue; let d = a - (pl.a0 + pl.a1) / 2; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < (pl.a1 - pl.a0) / 2 - 0.3 / r) return false; } /* not in a paddy plot; the bunds between them stay grassy */
     for (const gp of [1.5, 3.5, 4.5, 6.5]) { let d = a - gA(gp); d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) < 0.24 && r < 28) return false; } /* archery, goda, pond, akhra */
     for (const h of houses) { const dx = x - h.x, dz = z - h.z, c = Math.cos(h.rot), sn = Math.sin(h.rot), lx = dx * c - dz * sn, lz = dx * sn + dz * c; if (Math.abs(lx) < h.w / 2 + 1.2 && lz > -h.d / 2 - 1.0 && lz < h.d / 2 + 5.2) return false; /* the house and its swept yard */
@@ -2620,7 +2632,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ market, meta, saveMeta, backupProgress, closePause, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -4425,6 +4437,8 @@ function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.mut
   for (const id of ['setLook', 'setSnd', 'setMus']) { const el = $(id); el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); } }
 $('skyMode').onchange = e => { SET.sky = e.target.value; saveSet(); };
 function pauseText() {
+  $('farmGuide').hidden = true;
+  if (game.pausedFrom === 'story') story?.farmLabels();
   $('skyLabel').textContent = T2('Weather');
   $('skyMode').replaceChildren(...skies.map(s => new Option(T2(s), s)));
   $('skyMode').value = SET.sky;
@@ -4450,7 +4464,7 @@ function openPhoto() { if (game.mode !== 'paused') return; photoP = photoP || im
   photoP.then(ph => { if (game.mode === 'paused' && game.menuOpen) { $('pauseScreen').hidden = true; ph.open(); } }).catch(e => { console.error(e); photoP = null; }); }
 $('photoBtn').addEventListener('click', openPhoto);
 // the Android app's back button: pause or resume; false tells the app there was nothing to close, so it may leave
-window.__appBack = () => { if (photo && photo.isOpen()) return photo.back(); if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
+window.__appBack = () => { if (story?.farmBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' && e.code !== 'KeyP') return;
   if (document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'range') return;

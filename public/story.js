@@ -1,3 +1,4 @@
+import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
 import { courtyard } from './courtyard.js';
 // Khuntau · Sohrai Day: a small village story wrapped around the ring game.
@@ -152,6 +153,7 @@ export function initStory(C) {
     'Today: archery contest': 'आज: तीरंदाज़ी', 'Today: catch fish at the pond': 'आज: तालाब में मछली पकड़ो', 'Today: Sarpa enej on the village road (#/#)': 'आज: गाँव की सड़क पर सरपा एनेज (#/#)', 'Today: beat the tamak': 'आज: तामाक बजाओ', 'All done today. Come back tomorrow': 'आज का सब पूरा। कल फिर आना',
     'Tie this one to the khunt': 'इसे खूँटे से बाँधो', 'Paused': 'रुका हुआ', 'Resume': 'खेल जारी रखो', 'Online rounds keep going while this menu is open.': 'यह मेन्यू खुला रहने पर भी ऑनलाइन खेल चलता रहता है।', 'Look speed': 'देखने की गति', 'Sound': 'आवाज़', 'Music': 'संगीत', 'Language': 'भाषा', 'Full screen': 'पूरी स्क्रीन', 'On': 'चालू', 'Off': 'बंद',
     'Weather': 'मौसम', 'Auto': 'अपने आप', 'Daylight': 'दिन', 'Rain': 'बारिश', 'Thunderstorm': 'गरज और बारिश', 'Night': 'रात',
+    'My farm': 'मेरा खेत', 'Produce market': 'फ़सल बाज़ार', 'FARM': 'खेती', 'TRADE': 'बाज़ार', 'Paddy': 'धान', 'Maize': 'मक्का', 'Pumpkin': 'कद्दू', 'Water': 'पानी दें', 'Watered': 'पानी दिया', 'Planted': 'बो दिया', 'Harvest': 'काटें', 'Basket': 'टोकरी', 'Seeds': 'बीज', 'Buy seed': 'बीज खरीदें', 'Sell all': 'सब बेचें', 'Unlock plot': 'नई क्यारी', 'Plot': 'क्यारी', 'Plant seed': 'बीज बोएँ', 'Stored in your basket': 'टोकरी में रखा', 'Free': 'मुफ़्त', 'coins': 'सिक्के', 'sec': 'सेकंड', 'Close': 'बंद करें', 'Water once to grow faster. Rain waters your plots too.': 'जल्दी उगाने के लिए एक बार पानी दें। बारिश से भी सिंचाई होती है।', 'Sell your harvest or buy seed for one plot.': 'फ़सल बेचें या एक क्यारी के लिए बीज खरीदें।',
     'How to play': 'कैसे खेलें', 'Photo': 'फ़ोटो', 'Quit to menu': 'मेन्यू पर लौटो', 'Leave room': 'कमरा छोड़ो',
     'Drag the left side to walk, the right side to look around': 'चलने के लिए बायाँ हिस्सा खींचो, चारों ओर देखने के लिए दायाँ', 'Pinch with two fingers to zoom': 'पास या दूर देखने के लिए दो उँगलियों से चुटकी लो', 'JUMP hops over a garden fence': 'कूदो: बाड़ी की बाड़ फाँदो',
     'The big button does what is near: talk, drink, paint, cut grass and paddy': 'बड़ा बटन पास का काम करता है: बात करो, पियो, रँगो, घास और धान काटो',
@@ -304,6 +306,7 @@ export function initStory(C) {
   function build() {
     if (S.built) return; S.built = true;
     W.rides = rides(C, S, {collide,homeW,hint,tr});
+    W.farm = villageFarm(C,S,tr);
     W.court = courtyard(C, AA, { hint, toast, pop });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
@@ -736,7 +739,7 @@ export function initStory(C) {
       if (r.grass && !S.grass) { S.grass = true; if (!r.paddy) toast('Grass for a goat',1200); }
       if (r.paddy) { const td = today(); td.reap = (td.reap || 0) + r.paddy; const before = Math.floor((td.reap - r.paddy) / SHEAF), now2 = Math.floor(td.reap / SHEAF);
         for (let k = before; k < now2; k++) { C.cut.sheaf(p.pos.x - Math.sin(p.yaw) * 0.5 + rand(-0.4, 0.4), p.pos.z - Math.cos(p.yaw) * 0.5 + rand(-0.4, 0.4), rand(0, 3.1)); if (k < 25) C.addXp(1, 'Paddy cut'); }
-        if (now2 > before) { hint('Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
+        if (now2 > before) { W.farm.sheaves(now2-before); hint('Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
         if (r.plots.length) setTimeout(() => hint('This plot is reaped', 2600), 1400); persist(); }
       if (n && C.track) C.track(r.paddy ? 'cut.paddy' : 'cut.grass'); }
     if (c.t > 0.46) { S.cut = null; g.visible = false; if (pl.curName === 'PickUp') pl.play('Idle', { fade: 0.12 }); } }
@@ -860,7 +863,7 @@ export function initStory(C) {
       if (parked) return parked;
     }
     if (!list.length && !S.inside && !S.dayCard && !(S.jy > 0)) {
-      const play = W.rides.action(p) || W.court.action(p) || villageAction(p);
+      const play = W.rides.action(p) || W.court.action(p) || W.farm.action(p) || villageAction(p);
       if (play) return play;
     }
     // nothing else to do here, and grass or standing paddy in front of you: the sickle
@@ -1280,6 +1283,7 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    W.farm?.stop();
     W.rides?.stop();
     if (S.rest) { S.rest = null; C.player().wrap.rotation.set(0, 0, 0); }
     S.on = false; S.dlg = null; S.focus = null; pick.on = false; if (S.mode === 'drum') drumStop(); if (S.mode === 'echo') echoStop(); if (S.mode === 'aim' || S.mode === 'fish') tapStop(); S.mode = 'walk';
@@ -1442,6 +1446,7 @@ export function initStory(C) {
       if (S.jumpAsk && !W.rides.current) { S.jumpAsk = false; if (can && !(S.jy > 0)) { S.jy = 0.001; S.jvy = JUMP_V; pl.play('Jump', { once: true, fade: 0.06, ts: 1.3 }); if (C.sfx.hop) C.sfx.hop(); if (C.track) C.track('jump'); } }
       if (S.jy > 0) { S.jvy -= JUMP_G * dt; S.jy += S.jvy * dt; if (S.jy <= 0) { S.jy = 0; S.jvy = 0; C.sfx.step(1, false); pl.play(mag > 0.08 ? (mag > 0.55 ? 'Run' : 'Walk') : 'Idle', { fade: 0.1 }); } } }
     const air = S.jy > 0;
+    W.farm.update();
     W.rides.show(!S.inside);
     if (W.rides.current) W.rides.drive(dt,free);
     else if (mag > 0.08) {
@@ -1567,6 +1572,8 @@ export function initStory(C) {
       if (!td.arch) { target = ARCH; text = tr('Today: archery contest'); } else if (!td.fish) { target = FSTAND; text = tr('Today: catch fish at the pond'); }
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
+    const farmTarget = W.farm.target();
+    if (farmTarget && !S.inside) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
     W.marker.visible = show && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
@@ -1691,6 +1698,8 @@ export function initStory(C) {
     dropBike: r => W.rides?.drop(r),
     riderPose: () => W.rides?.pose(),
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
+    farmLabels: () => W.farm?.labels(),
+    farmBack: () => { if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on) return;
