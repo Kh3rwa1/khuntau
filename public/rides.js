@@ -117,7 +117,7 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
       S.lock=.25;
     }
     pl.wrap.position.copy(p.pos);
-    C.pose(pl,['Abdomen','UpperArmR','UpperArmL','LowerArmR','LowerArmL','UpperLegL','UpperLegR','LowerLegL','LowerLegR'].map(b=>[b,'x',0]));
+    C.pose(pl,resetPose);
   }
   function action(p,range=1.85){
     if(ride)return {label:'PARK',text:'Get off here',go:park};
@@ -166,14 +166,45 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     v.mesh.rotation.z+=(lean-v.mesh.rotation.z)*Math.min(1,dt*8);
     if(travelled){v.angle+=travelled/v.radius;v.spin(v.angle);}
   }
+  const resetPose=['Abdomen','UpperArmR','UpperArmL','LowerArmR','LowerArmL','UpperLegL','UpperLegR','LowerLegL','LowerLegR'].map(b=>[b,'x',0]);
+  // Keep one geometry per mounted friend. Position and heading come from
+  // the interpolated actor. The rider offset never feeds back into physics.
+  function drop(r) {
+    if (!r.bike) return;
+    const mesh = r.bike.mesh;
+    scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose();
+    r.bike = null;
+    const a = r.a;
+    a.wrap.rotation.z = 0;
+    a.wrap.rotation.order = 'XYZ';
+    C.pose(a,resetPose);
+  }
+  function sync(r,kind,speed,lean,dt) {
+    if (kind !== 1 && kind !== 2) { drop(r); return; }
+    if (r.bike && r.bike.motor !== (kind === 2)) drop(r);
+    const v = r.bike || (r.bike = build(kind === 2));
+    const wrap = r.a.wrap, yaw = wrap.rotation.y;
+    v.mesh.visible = wrap.visible;
+    v.mesh.position.copy(wrap.position);
+    v.mesh.rotation.y = yaw;
+    v.mesh.rotation.z = C.reduceMotion ? 0 : lean / 100;
+    if (speed) { v.angle += speed * dt / (10*v.radius); v.spin(v.angle); }
+    seat(v,r.a,v.mesh.position,yaw);
+  }
+  function packet() {
+    return ride ? { ride:ride.motor ? 2 : 1, speed:Math.round(ride.speed*10), lean:Math.round(ride.mesh.rotation.z*100) } : {};
+  }
   function pose(){
     if(!ride)return;
-    const v=ride,pl=C.player(),k=v.motor?0:.38*Math.sin(v.angle*.55);
+    seat(ride,C.player(),game.p.pos,game.p.yaw);
+  }
+  function seat(v,pl,position,yaw){
+    const k=v.motor?0:.38*Math.sin(v.angle*.55);
     pl.wrap.rotation.order='YXZ';pl.wrap.rotation.z=v.mesh.rotation.z;
-    pl.wrap.position.copy(game.p.pos);
+    pl.wrap.position.copy(position);
     pl.wrap.position.y+=.345;
-    pl.wrap.position.x-=Math.sin(game.p.yaw)*.2;
-    pl.wrap.position.z-=Math.cos(game.p.yaw)*.2;
+    pl.wrap.position.x-=Math.sin(yaw)*.2;
+    pl.wrap.position.z-=Math.cos(yaw)*.2;
     C.pose(pl,[['Abdomen','x',.23],['UpperArmR','z',1.27],['UpperArmL','z',-1.27],
       ['LowerArmR','z',.24],['LowerArmL','z',-.24],['UpperLegL','x',-1.14+k],['UpperLegR','x',-1.14-k],
       ['LowerLegL','x',1.05-k],['LowerLegR','x',1.05+k]]);
@@ -181,5 +212,5 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   function show(outside){
     for(const v of fleet)v.mesh.visible=outside && (ride===v || v.mesh.position.distanceToSquared(game.p.pos)<15**2);
   }
-  return {fleet,action,drive,pose,show,brakeLabel,get current(){return ride;},stop(){park(false);show(false);}};
+  return {packet,sync,drop,fleet,action,drive,pose,show,brakeLabel,get current(){return ride;},stop(){park(false);show(false);}};
 }

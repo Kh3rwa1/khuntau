@@ -180,6 +180,23 @@ if (listed) {
 { const B2 = player('Sneak'); await B2.open; B2.send({ t: 'start' }); await sleep(300); check(!B2.msgs.some(m => m.t === 'ev' && m.e === 'start'), 'only the host can start'); B2.ws.close(); await sleep(300); }
 
 // round
+// Shared rides use outdoor movement and never alter a ring score.
+{
+  const move = (who, x, z, ride, v=1) => who.send({t:'p',x,z,ride,v,speed:999,lean:-999,yaw:1.57,a:'Idle'});
+  const get = (who, other) => who.snap?.ps.find(row=>row[0]===other.id);
+  move(A, -20, 15, 7); move(B, -20, 17, 2, 2);
+  await sleep(450);
+  check(!get(A,B)?.[10] && !get(B,A)?.[10], 'indoors and unknown ride types are ignored');
+  for(let i=0;i<=55;i++){
+    move(A,-20+i*.7,15,1); move(B,-20+i*.7,17,2);
+    await sleep(100);
+  }
+  const cycle=get(B,A), moto=get(A,B);
+  check(cycle?.[10]===1 && cycle[11]===80 && cycle[12]===-30 && moto?.[10]===2 && moto[11]===130,'room bounds bicycle and motorcycle state');
+  check(A.snap?.metres===25 && B.snap?.metres===25,'both friends complete the same 25 m ride');
+  move(A,18,15,0); move(B,18,17,0); await sleep(600);
+  check(A.snap?.metres===0 && !get(A,B)?.[10], 'parking resets the group ride');
+}
 A.send({ t: 'start' });
 const st = await A.wait(m => m.t === 'ev' && m.e === 'start'); check(!!st && st.spawn.length === 2, 'host starts the round for both');
 const keep = setInterval(() => { for (const P of [A, B]) P.send({ t: 'p', x: P.x ?? 0.5, z: P.z ?? 8, yaw: 0, a: 'Idle', st: 'free' }); }, 100);

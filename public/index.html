@@ -17,7 +17,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}</style>
+<style>:root{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0}#friendGuide { position:fixed; z-index:4; top:calc(64px + env(safe-area-inset-top,0px)); left:12px; max-width:calc(100vw - 48px); padding:7px 12px; border-radius:14px; background:rgba(30,22,18,.85); color:#fff6de; font-size:14px; pointer-events:none; }
+#friendArrow { display:inline-block; color:var(--saffron); font-weight:bold; margin-right:7px }
+#friendGoal { display:block; font-size:12px; color:#ffd995 }
+#friendBar:not([hidden]) { display:block; accent-color:#ffb347; width:100%; height:6px }
+</style>
 <title>Sohrai</title>
 <script>
 // Before the first paint. The home screen must not move while the game loads (an early tap has to land on the row it
@@ -3861,6 +3865,10 @@ function connect(code, isRetry) {
   ws.onclose = () => {
     if (net.ws !== ws) return;
     net.ws = null;
+    if (net.village) {
+      clearBikes(); net.snaps = [];
+      for (const r of net.remotes.values()) r.a.wrap.visible = false;
+    }
     if (!net.wantClose && net.retries < 4) { // brief network blip: rejoin the same room
       net.retries++; toast('Reconnecting…', 1200);
       setTimeout(() => { if (!net.wantClose) connect(net.code, true); }, 800 * net.retries);
@@ -3871,7 +3879,13 @@ function connect(code, isRetry) {
   };
   ws.onerror = () => { $('netNote').textContent = 'Could not reach the room. Check your internet and try again.'; };
 }
+function clearBikes() {
+  $('friendGuide').hidden = true;
+  for (const r of net.remotes.values()) if (r.bike) story.dropBike(r);
+}
 function leaveOnline(keepCode) {
+  if (net.village && story?.active()) story.stop();
+  clearBikes(); net.village = false;
   stopVoice();
   game.menuOpen = false; $('pauseScreen').hidden = true;
   net.wantClose = true; if (net.ws) { try { net.ws.close(); } catch (e) {} net.ws = null; }
@@ -3943,7 +3957,7 @@ function crowdBudget() {
 }
 function syncRemotes() {
   const ids = new Set(net.roster.map(p => p.id));
-  for (const [id, r] of net.remotes) if (!ids.has(id)) { scene.remove(r.a.wrap); net.remotes.delete(id); }
+  for (const [id, r] of net.remotes) if (!ids.has(id)) { if (r.bike) story.dropBike(r); scene.remove(r.a.wrap); net.remotes.delete(id); }
   for (const p of net.roster) {
     const ex = net.remotes.get(p.id);
     if (ex && ex.col !== p.col) { tint(ex.a, { Shirt: p.col }); ex.col = p.col; ex.name = null; } // they picked a shirt
@@ -3989,7 +4003,7 @@ function onNet(m) {
         const now = performance.now(), ts = typeof m.ts === 'number' ? m.ts : now, off = now - ts;
         if (net.off === undefined || off < net.off || Math.abs(off - net.off) > 2000) net.off = off; else net.off += 0.02; // follow the fastest path, drift up slowly
         const late = off - net.off; net.jit = net.jit === undefined ? late : net.jit * 0.9 + late * 0.1;
-        net.snaps.push({ t: ts, b: m.b, ps: m.ps });
+        net.snaps.push({ t: ts, b: m.b, ps: m.ps, metres: m.metres });
       }
       if (net.snaps.length > 40) net.snaps.shift();
       if (game.mode === 'play') {
@@ -4006,7 +4020,7 @@ function onNet(m) {
 }
 function onNetEvent(m) {
   switch (m.e) {
-    case 'start': { if (story && story.active()) story.stop(); net.village = false; playTap(); track('online.play'); game.storyRun = game.villageRun = false; ringLabels();
+    case 'start': { clearBikes(); if (story && story.active()) story.stop(); net.village = false; playTap(); track('online.play'); game.storyRun = game.villageRun = false; ringLabels();
       for (const r of net.remotes.values()) { r.fx.stop(); r.impact = null; r.lastHit = undefined; }
       resetGame(); game.mode = 'play'; game.online = true; MUSIC_VOL.game = BED.ring; refreshMusicVol(); setMusic('game'); setTimeout(() => sfx.bellow(), 300);
       const sp = m.spawn.find(s => s[0] === net.id);
@@ -4087,7 +4101,7 @@ $('hostStartBtn').addEventListener('click', () => netSend({ t: 'start' }));
 function enterSharedVillage() { if (!story || !net.ws) return; playTap(); net.village = true; game.online = false; /* the village runs on the solo paths; the room stays connected */
   ['lobbyScreen', 'overScreen', 'board', 'timerChip'].forEach(id => $(id).hidden = true); track('village.shared'); initAudio(); game.storyRun = game.villageRun = false; story.start();
   setTimeout(() => { if (net.village) hint(L(net.roster.length > 1 ? 'Your friends are in the village with you.' : 'Friends who join the room appear here.'), 2600); }, 2500); }
-function leaveSharedVillage() { if (!net.village) return; net.village = false; netSend({ t: 'p', x: 0, z: 8, yaw: 0, a: 'Idle', st: 'free', v: 0 }); }
+function leaveSharedVillage() { if (!net.village) return; clearBikes(); net.village = false; netSend({ t: 'p', x: 0, z: 8, yaw: 0, a: 'Idle', st: 'free', v: 0 }); }
 $('walkBtn').addEventListener('click', enterSharedVillage);
 $('leaveBtn').addEventListener('click', () => leaveOnline(false));
 $('outLobbyBtn').addEventListener('click', () => { gallop(false); showLobby(); toast(net.phase === 'play' ? 'The round is finishing. The next one starts from here.' : 'Back in the lobby', 2200); });
@@ -4143,24 +4157,57 @@ function netBull(dt) {
   bull.wrap.position.copy(g.pos); bull.wrap.rotation.y = g.yaw;
   arrow.position.set(g.pos.x, 0.03, g.pos.z); arrow.rotation.y = g.yaw; arrow.scale.set(1, 1, 7);
 }
+// Guide friends to each other using the camera direction, including while on foot.
+function guideFriends(sample) {
+  const guide = $('friendGuide');
+  if (!net.village || game.mode !== 'story' || game.menuOpen || story.debugInside() || !story.wantsControls()) {
+    guide.hidden = true; return;
+  }
+  const me = game.p.pos, mounted = !!story.ridePacket().ride;
+  let best = Infinity, target = null;
+  for (const r of net.remotes.values()) {
+    if (!r.a.wrap.visible) continue;
+    const q = r.bike?.mesh.position || r.a.wrap.position;
+    const distance = Math.hypot(q.x-me.x,q.z-me.z);
+    const rank = distance + (mounted && !r.bike ? 100 : 0);
+    if (rank < best) { best = rank; target = {q,distance,r}; }
+  }
+  guide.hidden = !target;
+  if (!target) return;
+  const {q,distance,r} = target;
+  const angle = Math.atan2(q.x-me.x,q.z-me.z);
+  const forward = Math.atan2(-camera.matrixWorld.elements[8],-camera.matrixWorld.elements[10]);
+  $('friendArrow').style.transform = 'rotate('+(forward-angle)+'rad)';
+  const label = r.name+' · '+Math.round(distance)+' m';
+  if ($('friendName').textContent !== label) $('friendName').textContent = label;
+  const n = sample.a.metres || 0;
+  const hi = story.lang() === 'hi';
+  const goal = !mounted ? '' : n === 25 ? (hi ? 'साथ में 25 मीटर ✓' : '25 m together ✓') :
+    (!r.bike ? (hi ? 'दोस्त भी सवारी करे' : 'Both hop on a ride') :
+    (hi ? 'साथ चलो · 8 मी के अंदर' : 'Ride together · within 8 m')) + ' · '+n+'/25 m';
+  if ($('friendGoal').textContent !== goal) $('friendGoal').textContent = goal;
+  $('friendBar').hidden = !mounted;
+  $('friendBar').value = n;
+}
 function netFrame(dt) {
   if (!game.online && !net.village) return;
-  const inVil = net.village && game.mode === 'story'; if (net.village && !inVil) { for (const r of net.remotes.values()) r.a.wrap.visible = false; } /* a solo story scene: nobody else in it */
+  const inVil = net.village && game.mode === 'story'; if (net.village && !inVil) { clearBikes(); for (const r of net.remotes.values()) r.a.wrap.visible = false; } /* a solo story scene: nobody else in it */
   // remote players
   const smp = sampleSnaps();
   if (smp) {
     const ia = new Map(smp.a.ps.map(p => [p[0], p])), ib = new Map(smp.b.ps.map(p => [p[0], p]));
     for (const [id, r] of net.remotes) {
       const A = ia.get(id), B = ib.get(id) || A;
-      if (!A) { r.a.wrap.visible = false; if (r.impact) peerToss(r, roomTime()); continue; }
+      if (!A) { if (r.bike) story.dropBike(r); r.a.wrap.visible = false; if (r.impact) peerToss(r, roomTime()); continue; }
       r.a.wrap.visible = inVil ? A[9] === 1 : net.village ? false : game.mode === 'play' ? A[8] === 1 : !(A[9] > 0); /* in the village: friends who are out in it too (not indoors); in the lobby: those not in the village */
-      if (r.a.hide) r.a.hide.visible = !inVil; if (!r.a.wrap.visible) { if (r.impact) peerToss(r, roomTime()); continue; }
+      if (r.a.hide) r.a.hide.visible = !inVil; if (!r.a.wrap.visible) { if (r.bike) story.dropBike(r); if (r.impact) peerToss(r, roomTime()); continue; }
       r.a.wrap.position.set(lerp(B[1], A[1], smp.k), A[4] === 'Victory' && A[1] === B[1] && A[2] === B[2] ? Math.abs(Math.sin(performance.now() / 111)) * 0.18 : 0, lerp(B[2], A[2], smp.k));
       r.a.wrap.rotation.y = lerpAng(B[3], A[3], smp.k);
       if (A[4] !== r.anim && A[4] === 'SwordSlash') r.a.flap = 0.9;
       flapHide(r.a, dt);
       if (A[4] !== r.anim) { r.anim = A[4]; r.a.play(A[4], { once: REMOTE_ONE_SHOT.has(A[4]), fade: 0.1, ts: A[4] === 'Roll' ? 1.5 : A[4] === 'Jump' ? 1.15 : 1 }); }
       r.a.mixer.update(dt);
+      if (inVil && (A[10] || r.bike)) story.peerBike(r,A[10],A[11]||0,A[12]||0,dt);
       if (r.impact) peerToss(r, roomTime());
       // don't walk through other players
       if (game.mode === 'play' && game.p.state !== 'dead') {
@@ -4169,12 +4216,13 @@ function netFrame(dt) {
       }
     }
   }
+  if (inVil && smp) guideFriends(smp);
   // tell the room where I am
   net.sendT -= dt;
   if ((inVil || (game.mode === 'play' && game.online)) && net.sendT <= 0) {
     net.sendT = inVil ? 0.1 : 0.066;
     const p = game.p, ins = inVil && story.debugInside && story.debugInside();
-    netSend({ t: 'p', x: +p.pos.x.toFixed(2), z: +p.pos.z.toFixed(2), yaw: +p.yaw.toFixed(2), a: player.curName || 'Idle', st: p.state, v: inVil ? (ins ? 2 : 1) : 0 });
+    netSend({ t: 'p', ...(inVil && !ins ? story.ridePacket() : {}), x: +p.pos.x.toFixed(2), z: +p.pos.z.toFixed(2), yaw: +p.yaw.toFixed(2), a: player.curName || 'Idle', st: p.state, v: inVil ? (ins ? 2 : 1) : 0 });
   }
 }
 setInterval(() => { if (net.ws) netSend({ t: 'ping', c: Date.now() }); }, 5000);
@@ -4558,5 +4606,6 @@ document.addEventListener('visibilitychange', () => {
 });
 </script>
 
+<div id="friendGuide" hidden><span id="friendArrow">↑</span><b id="friendName"></b><span id="friendGoal"></span><progress id="friendBar" max="25" value="0"></progress></div>
 </body>
 </html>

@@ -1685,6 +1685,9 @@ export function initStory(C) {
   }
 
   return {
+    ridePacket: () => W.rides?.packet() || {},
+    peerBike: (r,...args) => W.rides?.sync(r,...args),
+    dropBike: r => W.rides?.drop(r),
     riderPose: () => W.rides?.pose(),
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
     debugInside: () => S.inside,
