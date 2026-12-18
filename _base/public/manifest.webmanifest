@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Sohrai: the Santal festival game",
+  "short_name": "Sohrai",
+  "description": "Live a day of Sohrai, the Santal harvest festival: paint the wall, garland the bull, beat the tamak and snatch pitha from the khunt while the bull charges. A free 3D game.",
+  "lang": "en",
+  "start_url": "/?src=app",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#2a140c",
+  "theme_color": "#2a140c",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

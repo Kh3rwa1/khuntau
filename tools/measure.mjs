@@ -1,10 +1,11 @@
 // Performance and loading numbers for a new phone, repeatable (18 Dec, docs/perf-baseline.md).
 //   node tools/measure.mjs                    all of it, 3 load runs per quality, prints a markdown table
 //   node tools/measure.mjs --root DIR         measure another copy of public/ (e.g. `git archive <sha> public | tar -x -C /tmp/base`, then --root /tmp/base/public)
-//   node tools/measure.mjs --runs 5 --only load|scene --q low|mid --json out.json --shots tests/out
+//   node tools/measure.mjs --runs 5 --only load|scene --q low|mid --cpu 4 --json out.json --shots tests/out
 // It starts its own server on a free port (so it never collides with tests/serve.mjs) and serves text files gzipped (level 6),
 // as a stand-in for what the real host sends (Cloudflare sends brotli, a little smaller): bytes are what crossed the wire.
-// What it cannot tell: a real phone's GPU and thermal behaviour. Headless Chrome here draws WebGL in software.
+// What it cannot tell: a real phone's GPU and thermal behaviour. Headless Chrome here draws WebGL in software, so 'frames a second
+// here' only compares one view with another on the same machine in the same hour; it says nothing about a phone.
 //   load:  390x780 phone, nothing saved, cache off, DevTools 'Fast 4G' (9 Mbit/s down, 1.5 up, 165 ms), CPU 4x slower.
 //          Requests asked for and bytes arrived before PLAY is enabled / before the village is ready, the time to both,
 //          and the long tasks (over 50 ms) on the main thread until the village is ready.
@@ -14,6 +15,7 @@
 import puppeteer from 'puppeteer'; import http from 'http'; import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const ROOT = path.resolve(arg('root', 'public')), RUNS = +arg('runs', 3), ONLY = arg('only', ''), QS = arg('q', '') ? [arg('q')] : ['low', 'mid'], SHOTS = arg('shots', '');
+const CPU = +arg('cpu', 4); // --cpu 1: no CPU throttle, to see what the machine itself costs
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.mp3': 'audio/mpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 const zipped = new Map();
@@ -31,7 +33,7 @@ async function load(q) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), cdp = await page.createCDPSession(); await page.emulate(PHONE);
   await cdp.send('Network.enable'); await cdp.send('Network.setCacheDisabled', { cacheDisabled: true }); await cdp.send('Network.setBypassServiceWorker', { bypass: true });
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 165, downloadThroughput: 9e6 / 8 * 0.9, uploadThroughput: 1.5e6 / 8 * 0.9 });
-  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   // the two moments are noted inside the page as they happen (a poll from outside waits behind every long task and comes late)
   await page.evaluateOnNewDocument(() => { window.__long = []; window.__at = {}; const wall = () => performance.timeOrigin + performance.now();
     new PerformanceObserver(l => { for (const e of l.getEntries()) window.__long.push([e.startTime, e.duration]); }).observe({ type: 'longtask', buffered: true });
@@ -44,9 +46,10 @@ async function load(q) {
   await page.waitForFunction(() => window.__at.vil, { timeout: 180000, polling: 100 }); await sleep(300);
   const at = await page.evaluate(() => window.__at), tPlay = Math.round(at.play[0] - t0), tVil = Math.round(at.vil[0] - t0);
   const long = await page.evaluate(end => window.__long.filter(l => l[0] < end).reduce((s, l) => s + Math.min(l[1], end - l[0]), 0), at.vil[1]);
+  const tasks = await page.evaluate(() => window.__long.map(l => [Math.round(l[0]), Math.round(l[1])])); // every long task: start, length (ms on the page's clock)
   const all = [...req.values()].filter(r => !/^\/api\//.test(r.p)), upTo = t => ({ n: all.filter(r => r.t <= t).length, kb: all.filter(r => r.done >= 0 && r.done <= t).reduce((s, r) => s + r.bytes, 0) / 1024 });
   const js = t => all.filter(r => r.t <= t && /\.(js|html)$|^\/$/.test(r.p)).map(r => r.p);
-  await ctx.close(); return { tPlay, tVil, play: upTo(tPlay), vil: upTo(tVil), long, code: js(tVil), files: all.filter(r => r.t <= tVil).map(r => [r.p, Math.round(r.t), Math.round(r.done), +(r.bytes / 1024).toFixed(1)]) }; // files: path, asked at (ms), arrived at (ms), KB
+  await ctx.close(); return { tPlay, tVil, play: upTo(tPlay), vil: upTo(tVil), long, tasks, code: js(tVil), files: all.filter(r => r.t <= tVil).map(r => [r.p, Math.round(r.t), Math.round(r.done), +(r.bytes / 1024).toFixed(1)]) }; // files: path, asked at (ms), arrived at (ms), KB
 }
 
 async function scene(q) {
@@ -61,13 +64,13 @@ async function scene(q) {
   // script time per frame: main-thread script seconds from Chrome's own counter over 120 frames, three times
   await cdp.send('Performance.enable');
   const metric = async n => (await cdp.send('Performance.getMetrics')).metrics.find(m => m.name === n).value;
-  const cost = async () => { const out = []; for (let i = 0; i < 3; i++) { const s0 = await metric('ScriptDuration'); await frames(120); out.push((await metric('ScriptDuration') - s0) / 120 * 1000); } return out; };
+  const cost = async () => { const ms = [], fps = []; for (let i = 0; i < 3; i++) { const s0 = await metric('ScriptDuration'), t = Date.now(); await frames(90); ms.push((await metric('ScriptDuration') - s0) / 90 * 1000); fps.push(90000 / (Date.now() - t)); } return { ms, fps }; };
   const shot = async n => { if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: `${SHOTS}/measure-${q}-${n}.jpg`, type: 'jpeg', quality: 70 }); } };
   const R = { heapHome: await heap() };
   await ev(() => document.getElementById('startBtn').click());
   await page.waitForFunction(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0, { timeout: 60000 }); await ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; });
   const stand = (x, z, yaw) => ev((x, z, yaw) => { const d = __k.story.debug; __k.game.p.pos.set(x, 0, z); __k.game.p.vel.set(0, 0, 0); d.S.camYaw = yaw; d.snapCam(); }, x, z, yaw);
-  const view = async name => { await frames(40); const i = await info(); R[name] = { calls: i.calls, tris: i.tris, ms: await cost() }; await shot(name); };
+  const view = async name => { await frames(40); const i = await info(); R[name] = { calls: i.calls, tris: i.tris, ...await cost() }; await shot(name); };
   await stand(0, 13, 0); await view('village');
   { const [x, z] = await ev(() => { const s = __k.story.debug.W.farm.sites[0]; return [s.x, s.z]; }), k = 1 + 4 / Math.hypot(x, z); await stand(x * k, z * k, Math.atan2(x, z)); await view('farm'); } // beyond the beds, looking back over them at the village
   await ev(() => __k.story.debug.enterHouse()); await page.waitForFunction(() => __k.story.debugInside() && __k.game.p.pos.y < -10, { timeout: 30000 }); await sleep(1500); await view('indoors');
@@ -94,7 +97,7 @@ for (const q of QS) { const o = out.q[q]; L.push(`### q=${q}`, '', '| What | Val
     `| Requests asked for before PLAY is enabled | ${f(l.map(r => r.play.n))} |`, `| KB arrived before PLAY is enabled (gzip) | ${f(l.map(r => r.play.kb))} |`, `| Time to PLAY enabled, Fast 4G + CPU 4x (s) | ${f(l.map(r => r.tPlay), 2, 0.001)} |`,
     `| Requests asked for before the village is ready | ${f(l.map(r => r.vil.n))} |`, `| KB arrived before the village is ready (gzip) | ${f(l.map(r => r.vil.kb))} |`, `| Time to village ready, Fast 4G + CPU 4x (s) | ${f(l.map(r => r.tVil), 2, 0.001)} |`,
     `| Long tasks until the village is ready, CPU 4x (s) | ${f(l.map(r => r.long), 2, 0.001)} |`, `| Code files asked for before the village is ready | ${l[0].code.length}: ${l[0].code.map(p => p.replace(/^\/(vendor\/three\/)?/, '')).join(' ')} |`); }
-  if (o.scene) { const s = o.scene, v = n => s[n] ? `${s[n].calls} calls, ${s[n].tris} triangles, script ${f(s[n].ms, 2)} ms a frame` : 'n/a', t = s.trips; L.push(
+  if (o.scene) { const s = o.scene, v = n => s[n] ? `${s[n].calls} calls, ${s[n].tris} triangles, script ${f(s[n].ms, 2)} ms a frame, ${f(s[n].fps, 0)} frames a second here` : 'n/a', t = s.trips; L.push(
     `| JS heap on the home screen, after GC (MB) | ${s.heapHome.toFixed(1)} |`, `| Standing in the village | ${v('village')} |`, `| At the farm | ${v('farm')} |`, `| Indoors (where a new player wakes) | ${v('indoors')} |`, `| River village | ${v('river')} |`, `| Hill village | ${v('hill')} |`,
     `| Ten more round trips to both villages: JS heap (MB) | ${t.heap0.toFixed(1)} -> ${t.heap1.toFixed(1)} |`, `| ... geometries / textures / shader programs on the GPU | ${t.geo0}/${t.tex0}/${t.prog0} -> ${t.geo1}/${t.tex1}/${t.prog1} |`, `| Page errors | ${s.errors.length ? s.errors.slice(0, 3).join(' / ') : 'none'} |`); }
   L.push(''); }

@@ -45,6 +45,7 @@ check(await page.evaluate(() => document.getElementById('sportTitle').textConten
 await page.evaluate(() => document.getElementById('sportExit').click());
 await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => window.__k?.game.mode === 'story' && !!window.__k.story?.debug.W.rides, { timeout: 60000 });
 check(await page.evaluate(() => __k.game.mode === 'story' && !!__k.story), 'offline: story mode starts (story.js from the saved copy)');
+check(await page.waitForFunction(() => __k.story.debug.W.routes.travel.length === 1 && __k.story.debug.W.house.camera.length === 3 && document.querySelectorAll('#gatherings button[id^=play-]').length === 3, { timeout: 30000 }).then(() => true, () => false), 'offline: the other villages, the festival games and Decorate (fetched after the village since 18 Dec) come from the saved copy');
 check(await page.evaluate(async () => (await __k.setAnimal('redcow')).id === 'redcow'), 'offline: picking the cow loads its model (setAnimal keeps the old animal if the load fails)');
 await page.screenshot({ path: 'tests/out/offline-story.jpg', type: 'jpeg', quality: 70 });
 
