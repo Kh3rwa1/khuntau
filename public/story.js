@@ -1,6 +1,14 @@
-import { festivalGames } from './gatherings.js';
-import { villages, ROAD_Z } from './routes.js';
-import { decorate } from './house.js';
+// routes.js (the River and Hill villages), gatherings.js (the Baha, Karam and Tusu games) and house.js (Decorate, indoors) are
+// not needed to stand in the village: they are fetched once the village is ready (18 Dec; `later()` below), three requests and
+// their parsing fewer on the way to PLAY. Until they are in, W.routes, W.games and W.house are stand-ins that do nothing.
+const ROAD_Z = 600; // as in routes.js
+const LATER = { p: null, m: null, on: [], tries: 0 };
+function later() { // one go for all three; if it fails, once more under another address the next time somebody needs them (a failed import() is remembered)
+  if (LATER.p || LATER.tries >= 2) return LATER.p;
+  const q = LATER.tries++ ? '?again' : '', get = f => import('./' + f + q);
+  return LATER.p = Promise.all([get('routes.js'), get('gatherings.js').catch(e => { console.error(e); return null; }), get('house.js')])
+    .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
+}
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
 import { courtyard } from './courtyard.js';
@@ -367,8 +375,8 @@ export function initStory(C) {
     if (S.built) return; S.built = true;
     W.rides = rides(C, S, {collide,homeW,hint,tr});
     W.farm = villageFarm(C,S,tr,DOOR_OUT);
-    W.routes = villages(C,S,W,save,tr,YARD,snapCam,pick);
-    W.games = festivalGames(C,S,W,tr,snapCam,drumSound);
+    W.routes = { away: false, area: 1, canTravel: () => false, labels() { $('travelBar').hidden = true; later(); }, action: () => null, target: () => null, collide() {}, travel() {}, blocked: () => false, stop() {} };
+    W.games = { active: '', labels() {}, stop: () => false, back: () => false, target: () => null, action: () => null, update() {} };
     W.court = courtyard(C, AA, { hint, toast, pop });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
@@ -452,7 +460,9 @@ export function initStory(C) {
     const bx = -2.85, bz = 0.75;
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
     for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), Mat({ color: 0xa88a44, roughness: 1 }), bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
-    W.house = decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
+    W.house = { close: () => false, stop() {}, update() { later(); }, camera() {} };
+    { const put = ([r, f, h]) => { W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick); if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound); W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam); if (game.menuOpen && S.on) { W.routes.labels(); W.games.labels(); } };
+      if (LATER.m) put(LATER.m); else { LATER.on.push(put); later(); } }
     W.inside = {
       box: { x: kx, z: kz, hx: 1.05, hz: 0.6 },
       circles: [[cx, cz, 0.62], [hx, hz, 0.5], [hx - 0.75, hz + 0.1, 0.36], [px, pz, 0.42], [bx, bz, 0.72]],
@@ -1766,6 +1776,7 @@ export function initStory(C) {
     if (k === 'KeyE' || k === 'Enter') { e.preventDefault(); if (!e.repeat) S.act = true; }
   }
 
+  setTimeout(later, 0); // the village is ready when initStory returns: now the three late files may come
   return {
     ridePacket: () => W.rides?.packet() || {},
     peerBike: (r,...args) => W.rides?.sync(r,...args),

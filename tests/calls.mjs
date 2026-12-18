@@ -34,4 +34,31 @@ await page.evaluate(() => { const d = __k.story.debug, g = d.W.gStand; __k.game.
 await page.evaluate(() => { const d = __k.story.debug, a = 0.35 + 0.698132 * 4.5; __k.game.p.pos.set(Math.cos(a) * 20.7, 0, Math.sin(a) * 20.7); d.S.camYaw = a; d.snapCam(); }); await sleep(1500); within('pond', await info()); await page.screenshot({ path: 'tests/out/c-pond.jpg', type: 'jpeg', quality: 70 });
 await page.evaluate(() => { const d = __k.story.debug, M = __k.market, [x, z] = M.B(0.4, 2.6 + 2.4); __k.game.p.pos.set(x, 0, z); d.S.camYaw = M.rot + Math.PI; d.snapCam(); /* behind the stall looking back at it and the house (the old spot was inside the house) */ }); await sleep(1500); within('stall', await info()); await page.screenshot({ path: 'tests/out/c-stall.jpg', type: 'jpeg', quality: 70 });
 await page.evaluate(() => { const d = __k.story.debug, a = 0.643; __k.game.p.pos.set(Math.cos(a) * 45.8, 0, Math.sin(a) * 45.8); d.S.camYaw = Math.atan2(Math.cos(a), Math.sin(a)); d.snapCam(); /* at the far edge of a paddy arc, looking back at all of the village */ }); await sleep(1800); within('far', await info()); await page.screenshot({ path: 'tests/out/c-far.jpg', type: 'jpeg', quality: 70 });
+// Indoors and in the River and Hill villages nothing of the home village can be seen, and since 18 Dec none of it is drawn (awayHide in
+// index.html; before: indoors 53 draws on a budget phone, 73 on a mid one with the grass's 118,800 triangles). Proof that nothing you
+// could see went with it: the same frame drawn with the hiding off and on is the same picture to the pixel, looking every way.
+async function away(pg, q, max) {
+  const pic = () => pg.evaluate(() => { const c = __k.awayCull, r = __k.renderer, d = __k.story.debug, out = { same: 0, was: 0, now: 0, tris: 0, trisWas: 0, n: 0 };
+    for (let k = 0; k < 4; k++) { d.S.camYaw = k * Math.PI / 2 + 0.3; d.snapCam(); __k.scene.updateMatrixWorld(true);
+      c.off = true; __k.draw(); const a = r.domElement.toDataURL(), ca = r.info.render.calls, ta = r.info.render.triangles; c.off = false; c.area = 0; __k.draw(); const b = r.domElement.toDataURL();
+      out.n++; if (a === b && a.length > 3000) out.same++; out.was = Math.max(out.was, ca); out.now = Math.max(out.now, r.info.render.calls); out.trisWas = Math.max(out.trisWas, ta); out.tris = Math.max(out.tris, r.info.render.triangles); }
+    return out; });
+  const there = id => pg.waitForFunction(id => __k.story.area() === id && __k.story.debug.S.lock <= 0 && (id !== 2 || __k.game.p.pos.y < -10) && (id !== 1 || __k.game.p.pos.y > -10) && document.getElementById('fade').style.opacity !== '1', { timeout: 30000 }, id);
+  const see = async (name, budget) => { const o = await pic();
+    check(o.same === o.n, `${q} ${name}: the picture is the same to the pixel with the home village left out (${o.same} of ${o.n} views)`);
+    check(o.now <= budget && o.now < o.was, `${q} ${name}: ${o.now} draw calls (were ${o.was}; budget ${budget}), ${o.tris} triangles (were ${o.trisWas})`); };
+  await pg.evaluate(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; __k.game.p.pos.set(0, 0, 13); d.snapCam(); });
+  await pg.evaluate(() => __k.story.debug.enterHouse()); await there(2); await sleep(900); await see('indoors', max.indoors);
+  await pg.evaluate(() => __k.story.debug.leaveHouse()); await there(1); await sleep(900);
+  { const o = await pic(); check(o.now === o.was && o.same === o.n, `${q}: at home nothing is left out (${o.now} draw calls either way)`); }
+  await pg.waitForFunction(() => __k.story.debug.W.routes.canTravel(), { timeout: 30000 });
+  for (const [id, name] of [[3, 'River village'], [4, 'Hill village']]) { await pg.evaluate(id => __k.story.debug.W.routes.travel(id), id); await there(id); await sleep(600); await see(name, max.away); await pg.evaluate(() => __k.story.debug.W.routes.travel(1)); await there(1); await sleep(400); }
+  { const o = await pic(); check(o.now === o.was && o.same === o.n, `${q}: back home everything is drawn again (${o.now} draw calls)`); }
+}
+await away(page, 'budget', { indoors: 44, away: 12 });
+{ const p2 = await browser.newPage(); p2.on('pageerror', e => logs.push(e.message)); await p2.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
+  await p2.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-story', JSON.stringify({ ch: 3, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); });
+  await p2.goto('http://127.0.0.1:8791/?debug&q=mid', { waitUntil: 'domcontentloaded' }); await p2.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await p2.evaluate(() => document.getElementById('startBtn').click()); await p2.waitForFunction(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0 && __k.story.debug.W.routes.travel.length, { timeout: 60000 }); await sleep(1500);
+  await away(p2, 'mid phone', { indoors: 50, away: 16 }); await p2.close(); }
 check(!logs.length, 'no page errors ' + logs.join(' | ')); await finish(browser);
