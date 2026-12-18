@@ -26,7 +26,7 @@ async function start(){
 const coins=()=>ev(()=>__k.story.debug.W.farm.balance());
 async function open(id){
   await wait(()=>__k.story.debug.S.lock<=0);
-  await tap('#pauseBtn');await tap('#play-'+id);
+  await tap('#pauseBtn');await tap('#dirBtn');await tap('#play-'+id);
   await wait(id=>__k.story.debug.W.games.active===id,id);
 }
 const completed=()=>wait(()=>!__k.story.debug.W.games.active);

@@ -8,6 +8,8 @@
 // a tap on PLAY before the village is ready, and an open room arriving late from the server. Then the rows are given
 // the longest lines the server can send, to see that none wraps.
 // It fails on the code from before 25 Nov in every one of its loads.
+// Since 18 Dec a phone that has never played shows PLAY, the language and "More" only (upright phones): there the test then
+// taps More with a real tap and wants the other rows to come in under it without moving anything above.
 //   node tests/homeshift.mjs                         static server (tests/serve.mjs): every case
 //   node tests/homeshift.mjs http://127.0.0.1:8787   against wrangler, where the board, the village talk and the villages
 //                                                    answer: the cases those answers can change
@@ -18,7 +20,7 @@ import fs from 'fs'; import { check, finish, SW } from './check.mjs'; fs.mkdirSy
 const BASE = process.argv[2] || 'http://127.0.0.1:8791', ONLINE = !!process.argv[2], V = !!process.env.V, ONLY = process.env.ONLY || '', P = +process.env.P || 2;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio'] });
-const ROWS = ['startBtn', 'langRow', 'quickBtn', 'animalBtn', 'boardBtn', 'villageBtn', 'albumBtn']; // the rows a thumb goes for
+const ROWS = ['startBtn', 'langRow', 'moreBtn', 'quickBtn', 'animalBtn', 'boardBtn', 'villageBtn', 'albumBtn']; // the rows a thumb goes for
 const ALSO = ['playSub', 'dayOl', 'bestLine', 'challenge', 'today', 'talkBtn', 'remindBtn', 'friendsBtn', 'onlineBox', 'rooms', 'keepBtn', 'creditsBtn']; // and everything round them
 const SIZES = { phone: [390, 780, true], small: [360, 640, true], landscape: [780, 390, true], laptop: [1280, 720, false] };
 // held back by this many ms after the page asks for them
@@ -71,6 +73,11 @@ async function run(name, [w, h, touch], slow, { url = '/?q=low', before = null, 
   await sleep(4000);
   if (!tap) await page.screenshot({ path: `tests/out/home-${name}.jpg`, type: 'jpeg', quality: 72 });
   const H = await page.evaluate(() => window.__hs);
+  // a phone that has never played, held upright: PLAY and "More". A real tap on More brings the rest in under it
+  const fresh = await page.evaluate(() => document.documentElement.classList.contains('hs-new') && matchMedia('(orientation: portrait) and (max-width: 899px)').matches); let more = null;
+  if (fresh && !tap) { const ids = [...ROWS, 'playSub'], tops = () => page.evaluate(ids => Object.fromEntries(ids.map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [id, r.width || r.height ? Math.round(r.top * 10) / 10 : null]; })), ids);
+    const a = await tops(); await page.tap('#moreBtn'); const b = await tops(); await page.screenshot({ path: `tests/out/home-${name}-more.jpg`, type: 'jpeg', quality: 72 });
+    more = { hid: ['animalBtn', 'boardBtn', 'villageBtn', 'albumBtn', 'quickBtn'].filter(id => a[id] !== null), rows: ROWS.filter(id => b[id] !== null).length, moved: ['startBtn', 'langRow', 'playSub'].filter(id => a[id] === null || Math.abs(a[id] - b[id]) > 1), slot: b.quickBtn === null || Math.abs(b.quickBtn - a.moreBtn) <= 1, gone: b.moreBtn === null }; }
   // the longest lines the server and the game can put in the rows: none may wrap and push the rows under it
   let grew = null;
   if (long) grew = await page.evaluate((ids) => { const tops = () => ids.map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return r.width || r.height ? Math.round(r.top * 10) / 10 : null; }), a = tops(), W = 'Wwwwwwwwwwwwww';
@@ -99,7 +106,7 @@ async function run(name, [w, h, touch], slow, { url = '/?q=low', before = null, 
   // on a phone and may push the two small links under it, exactly as in the open-room case. On a laptop it moves nothing.
   if (seen.rooms && w < 900) for (let i = also.length - 1; i >= 0; i--) if (/^(keepBtn|creditsBtn) /.test(also[i])) also.splice(i, 1);
   if (V) { log.sort((a, b) => parseInt(a) - parseInt(b)); console.log(`--- ${name}: first paint ${H.paint === null ? '?' : Math.round(H.paint)} ms, village ready ${Math.round(H.ready)} ms, ${H.n} looks, ${rows.length} different\n` + log.join('\n')); }
-  return { moved, also, grew, seen, tapped, tracked, n: H.n, from: H.paint !== null ? H.paint : rows.length ? rows[0][0] : 0, to: H.t, paint: H.paint, ready: H.ready, errs };
+  return { moved, also, grew, seen, tapped, tracked, fresh, more, n: H.n, from: H.paint !== null ? H.paint : rows.length ? rows[0][0] : 0, to: H.t, paint: H.paint, ready: H.ready, errs };
 }
 
 const todo = CASES.filter(([name, , , opt]) => (!ONLY || name.includes(ONLY)) && (!ONLINE || opt.online)), done = []; let next = 0;
@@ -107,9 +114,12 @@ await Promise.all(Array.from({ length: Math.min(P, todo.length) }, async () => {
 check(todo.length > 0, `${todo.length} loads of the home screen` + (ONLINE ? ' against the Worker' : ''));
 todo.forEach(([name, size, slow, opt], i) => { const r = done[i], dims = SIZES[size].slice(0, 2).join('x');
   if (r.fail) return void check(false, `${name}: the home screen loaded and the village got ready: ${r.fail}`);
-  check(r.n > 20 && r.tracked >= 5 && r.to - r.from > 4000 && r.to - r.ready > 3500, `${name}: watched ${r.tracked} of the ${ROWS.length} rows from ${r.paint === null ? 'the first layout' : 'the first paint'} (${Math.round(r.from)} ms) until ${((r.to - r.ready) / 1000).toFixed(1)} s after the village was ready (${r.n} looks)`);
+  check(r.n > 20 && r.tracked >= (r.fresh ? 3 : 5) && r.to - r.from > 4000 && r.to - r.ready > 3500, `${name}: watched ${r.tracked} of the ${ROWS.length} rows from ${r.paint === null ? 'the first layout' : 'the first paint'} (${Math.round(r.from)} ms) until ${((r.to - r.ready) / 1000).toFixed(1)} s after the village was ready (${r.n} looks)`);
   check(!r.moved.length, `${name} (${dims}): none of the rows a thumb goes for moves more than 1 px while the home screen loads` + (r.moved.length ? ': ' + r.moved.join(', ') : ''));
   check(!r.also.length, `${name}: nothing round them moves either` + (r.also.length ? ': ' + r.also.join(', ') : ''));
+  if (r.fresh !== (size !== 'landscape' && size !== 'laptop' && !opt.before && !/beat=|room=/.test(opt.url || ''))) check(false, `${name}: a phone that has never played, held upright, and only that one, gets the short home screen`);
+  if (r.more) { check(!r.more.hid.length && r.tracked === 3, `${name}: a new phone shows PLAY, the language and More, and none of today's rows` + (r.more.hid.length ? ': ' + r.more.hid.join(', ') : ''));
+    check(r.more.rows >= 5 && r.more.gone && r.more.slot && !r.more.moved.length, `${name}: a tap on More brings ${r.more.rows} rows in, the quick round where More was, and PLAY and the language stay where they are` + (r.more.moved.length ? ': moved ' + r.more.moved.join(', ') : '')); }
   if (opt.want) { const bad = Object.entries(opt.want).filter(([id, on]) => !!r.seen[id] !== !!on).map(([id, on]) => `${id} should ${on ? '' : 'not '}be seen`); check(!bad.length, `${name}: the rows that belong to this player are the ones on screen (${Object.entries(opt.want).map(([id, on]) => (on ? '' : 'no ') + id).join(', ')})` + (bad.length ? ': ' + bad.join(', ') : '')); }
   if (opt.long) check(r.grew && !r.grew.length, `${name}: the longest lines (board place, village, talk, level, missions, Hindi album) are cut, not wrapped: no row moves` + (r.grew && r.grew.length ? ': ' + r.grew.join(', ') : ''));
   if (opt.tap) check(r.tapped && r.tapped.early && /Opening/.test(r.tapped.text), `${name}: PLAY was tapped before the village was ready (button said "${r.tapped && r.tapped.text}")`);

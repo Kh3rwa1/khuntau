@@ -91,7 +91,8 @@ function scenery(C,pos,market){
   return {mesh,paint};
 }
 
-export function villageFarm(C,S,tr,door){
+// more: other places the pause menu's directory can show the way to ({title,pos(),near,ok()}), after the farm, the market and the house
+export function villageFarm(C,S,tr,door,more=[]){
   const {THREE:T,$,game}=C, f=readFarm(C.meta.farm);
   const [x,z]=C.market.produce,[fx,fz]=C.market.farm;
   const sites=[new T.Vector3(fx,0,fz),new T.Vector3(x,0,z)];
@@ -121,18 +122,21 @@ export function villageFarm(C,S,tr,door){
   function sheaves(n){
     if(n>0){f.stock[0]=Math.min(1e9,f.stock[0]+n);save();}
   }
+  const places=[...sites.map((p,i)=>({title:titles[i],pos:()=>p})),{title:'My house',pos:()=>door},...more];
   function guide(i){
     route=route===i?null:i;
+    if(route!==null)C.track?.('dir.way');
     if(route!==null&&game.menuOpen)C.closePause();
     else if(game.menuOpen)labels();
   }
   function labels(){
     $('farmGuide').hidden=!S.on;
     $('farmBalance').textContent=coins();
-    [...sites,door].forEach((p,i)=>{
+    places.forEach((place,i)=>{
       const btn=$('farmGo'+i);
-      if(i===2)btn.hidden=!!S.inside;
-      btn.textContent=(route===i?'× ':'')+tr(i===2?'My house':titles[i]);
+      btn.hidden=i===2?!!S.inside:!!place.ok&&!place.ok();
+      btn.textContent=tr(place.title);
+      btn.classList.toggle('on',route===i);
       btn.onclick=()=>guide(i);
     });
   }
@@ -212,6 +216,7 @@ export function villageFarm(C,S,tr,door){
   function update(){
     if (route===2 && S.inside) route=null;
     const now=Date.now(),p=game.p.pos;
+    if (route>2 && !S.inside && p.distanceTo(places[route].pos())<places[route].near) route=null; // arrived: the big button offers it now
     art.forEach((a,i)=>a.mesh.visible=!S.inside&&p.distanceTo(sites[i])<(i?16:10));
     if(now<next&&stamp)return;
     next=now+500;
@@ -236,7 +241,7 @@ export function villageFarm(C,S,tr,door){
     // Save the purchase and balance together with the existing farm progress.
     spend:cost=>Number.isSafeInteger(cost)&&cost>=0&&changeBalance(-cost),
     credit:amount=>Number.isSafeInteger(amount)&&amount>=0&&changeBalance(amount),
-    target:()=>route===2?{pos:door,text:tr('My house')}:route===null?null:{pos:sites[route],text:tr(titles[route])},
+    target:()=>route===null?null:{pos:places[route].pos(),text:tr(places[route].title)},
     stop(){close();route=null;for(const a of art)a.mesh.visible=false;}
   };
 }
