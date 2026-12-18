@@ -92,13 +92,13 @@ for (const reduced of [false, true]) {
       b.pos.set(5, 0, 0); b.dir.set(1, 0, 0);
       p.state = 'free'; p.invuln = 0; p.pos.set(3, 0, 3); p.vel.set(0, 0, 0); input.x = input.y = 0;
       const score = game.score, at = p.pos.clone(), log = __sfxLog.length;
+      for (const c of crowd) { c.play0 = c.play; c.said = 0; c.play = (...a) => { if (['Jump', 'Victory', 'RecieveHit'].includes(a[0])) c.said++; return c.play0(...a); }; }
       for (const c of crowd) c.wrap.visible = c.root.visible = true; // whoever the camera happens to cull this frame
       closeCall(b, p);
       out.scored = game.score - score;
       await wait(() => p.flair && p.flair.on);
       out.clips.push(__k.player.curName);
-      for (const c of crowd) { c.play0 = c.play; c.said = 0; c.play = (...a) => { if (['Jump', 'Victory', 'RecieveHit'].includes(a[0])) c.said++; return c.play0(...a); }; }
-      await wait(() => crowd.some(c => c.said), 240);
+      await wait(() => crowd.filter(c => c.said).length >= 2, 240);
       out.crowd.push(crowd.filter(c => c.said).length);
       for (const c of crowd) c.play = c.play0;
       out.sounds.push(__sfxLog.slice(log).filter(k => ['pass', 'ooh', 'laugh'].includes(k)).join('+'));
@@ -112,7 +112,7 @@ for (const reduced of [false, true]) {
   });
   check(dodge.scored === 1 && dodge.still, 'a close call still pays 1 and moves nobody');
   check(dodge.clips[0] && dodge.clips[1] && dodge.clips[0] !== dodge.clips[1] && dodge.clips.every(c => c !== 'Idle'), 'the player answers a dodge, differently the second time: ' + dodge.clips);
-  check(dodge.sounds.every(s => s.includes('pass')) && dodge.crowd.every(n => n > 0), 'his weight is heard going by and the crowd reacts: ' + dodge.sounds + ' / ' + dodge.crowd);
+  check(dodge.sounds.every(s => s.includes('pass')) && dodge.crowd.every(n => n >= 2), 'his weight is heard going by and the crowd reacts: ' + dodge.sounds + ' / ' + dodge.crowd);
   check(dodge.ended && dodge.cancelled, 'the answer ends by itself, and at once when you move');
   check(dodge.coach, 'the taught round gets no flourish');
   check(!realErrors(errors).length, 'no page errors ' + errors.join(' '));
