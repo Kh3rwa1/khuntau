@@ -39,7 +39,8 @@ try {
       for (const [w,h] of [[640,360],[780,390]]) {
         await page.setViewport(screenSize(w,h));
         await page.screenshot({path:'tests/out/home-'+w+'.jpg'});
-        assert(await visible('startBtn','quickBtn','gamesBtn'),'Play and Quick round reachable at '+w);
+        assert(await visible('startBtn','quickBtn'),'Play and Quick round reachable at '+w);
+        assert(await page.evaluate(()=>!document.getElementById('gamesBtn').getClientRects().length),'Village Cup is not on the home screen at '+w);
       }
       await page.setViewport(screenSize(390,780));
     }

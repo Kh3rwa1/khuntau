@@ -5,9 +5,9 @@ const p=await browser.newPage(),errors=[];
 p.on('pageerror',e=>{errors.push(e.message);console.log(e.message);});
 await p.setViewport(phoneViewport);
 await p.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-await p.waitForSelector('#gamesBtn',{visible:true,timeout:90000});
+await p.waitForSelector('#startBtn',{visible:true,timeout:90000}); // the solo cup has no home button since 18 Dec; its code path is still tested here
 for(const event of ['cup','football','cycle','moto']){
-  await p.tap('#gamesBtn');
+  await p.evaluate(()=>document.getElementById('gamesBtn').click());
   await p.waitForSelector('#sport-'+event,{visible:true});
   await p.tap('#sport-'+event);
   await p.waitForSelector('#sportField',{visible:true});

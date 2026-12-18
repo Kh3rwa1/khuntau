@@ -1,5 +1,5 @@
 {
- "v": "b5605ef05f",
+ "v": "557531763d",
  "files": {
   "album.js": "7986ac39f59b240c778cc027bac03c33e94805db0987afcc94b2420f95256003",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -90,7 +90,7 @@
   "icon-512.png": "6cb783592cc5ac41153eba360c73dcffc1e40c7203012c190a4ac546d6610283",
   "icon-maskable-512.png": "721ffb7fa1f80b53d67c2a7b60685b21472b5f5bb0499f87d0902e788d3c89de",
   "impacts.js": "de027f59e804da97924e17b593c02a33fb4af4084129a7d595544172d70251c6",
-  "index.html": "0a6baaad84a9b37586d73b7fcdcc5db27f3c353f8c8fde1185796e6973247c80",
+  "index.html": "da3aabe8c25d9b2e52048abce1864eb5154c7069678eae89787ee5f9190c0896",
   "life.js": "ce3c1e75f835c304ae1d4112a230bbbaae6157e8f8c7af9184a47765d16a4791",
   "manifest.webmanifest": "b034a0fb27e5ffbd15f067221b1553f4ea0f84970a69c2f49296b9721db8b13e",
   "models/bull.json": "2e113ce4e4fb204e1971e8ec087dec2682ec31fb54cefbfe7948bf4ec8f361e9",
