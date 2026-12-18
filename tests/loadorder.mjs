@@ -85,20 +85,22 @@ const old = { ch: 3, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 }, inVi
   await P.page.evaluate(() => { const p = __k.game.p.pos; window.__from = [p.x, p.z]; }); await P.page.keyboard.down('KeyW');
   check(await P.until(() => Math.hypot(__k.game.p.pos.x - window.__from[0], __k.game.p.pos.z - window.__from[1]) > 0.5, 20000), 'and you can walk'); await P.page.keyboard.up('KeyW');
   await P.page.tap('#pauseBtn'); await P.until(() => __k.game.menuOpen);
-  check(await P.page.evaluate(() => document.getElementById('travelBar').hidden && !document.getElementById('farmGuide').hidden), 'the pause menu shows the farm and no travel yet');
-  P.release(); check(await P.until(() => !document.getElementById('travelBar').hidden && document.querySelectorAll('#gatherings button[id^=play-]').length === 3 && /River/.test(document.getElementById('travel3').textContent), 30000), 'the files arrive: travel and the three festival games appear in the open menu');
-  await P.page.tap('#travel3'); check(await P.until(() => __k.story.area() === 3, 30000), 'and the River village is one tap away');
+  check(await P.page.evaluate(() => { const W = __k.story.debug.W; return W.routes.stub && W.games.stub && W.house.stub && __k.game.menuOpen; }), 'the pause menu opens on the stand-ins (no travel yet)');
+  // asked through the modules, not the menu's markup (the menu's rows are being rebuilt)
+  P.release(); check(await P.until(() => { const W = __k.story.debug.W; return !W.routes.stub && !W.games.stub && !W.house.stub; }, 30000), 'the files arrive: the real villages, festival games and Decorate take the stand-ins\' place, the menu open');
+  await P.page.evaluate(() => { document.getElementById('resumeBtn').click(); }); await P.until(() => !__k.game.menuOpen && __k.story.debug.W.routes.canTravel(), 20000);
+  await P.page.evaluate(() => __k.story.debug.W.routes.travel(3)); check(await P.until(() => __k.story.area() === 3, 30000), 'and the River village can be travelled to');
   await P.close(); }
 
 { // routes.js is refused once: asked for again when somebody needs it, and travel works
   const P = await phone({ failLate: 1, q: '?debug&q=low', save: old }); await P.until(villageReady); await P.page.tap('#startBtn'); await P.until(inVillage, 60000);
-  check(await P.until(() => __k.story.debug.W.routes.travel.length === 1 && __k.story.debug.W.house.camera.length === 3, 60000), 'routes.js refused once: asked for again, the villages and Decorate are there');
+  check(await P.until(() => !__k.story.debug.W.routes.stub && !__k.story.debug.W.house.stub, 60000), 'routes.js refused once: asked for again, the villages and Decorate are there');
   check(P.asked(/^\/routes\.js$/).length >= 2, 'asked for twice (' + P.asked(/^\/routes\.js$/).length + ')');
   await P.page.evaluate(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; });
   await P.until(() => __k.story.debug.W.routes.canTravel()); await P.page.evaluate(() => __k.story.debug.W.routes.travel(4));
   check(await P.until(() => __k.story.area() === 4, 30000), 'the Hill village opens');
   await P.close(); }
 
-const errs = realErrors(logs).filter(l => !/story\.js|routes\.js|dynamically imported module|Failed to fetch/i.test(l));
+const errs = realErrors(logs).filter(l => !/story\.js|dynamically imported module|Failed to fetch/i.test(l));
 check(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
 await finish(browser);

@@ -66,6 +66,6 @@ await away(page, 'budget', { indoors: 44, away: 12 });
 { const p2 = await browser.newPage(); p2.on('pageerror', e => logs.push(e.message)); await p2.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
   await p2.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-story', JSON.stringify({ ch: 3, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); });
   await p2.goto('http://127.0.0.1:8791/?debug&q=mid', { waitUntil: 'domcontentloaded' }); await p2.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
-  await p2.evaluate(() => document.getElementById('startBtn').click()); await p2.waitForFunction(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0 && __k.story.debug.W.routes.travel.length, { timeout: 60000 }); await sleep(1500);
+  await p2.evaluate(() => document.getElementById('startBtn').click()); await p2.waitForFunction(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0 && !__k.story.debug.W.routes.stub, { timeout: 60000 }); await sleep(1500);
   await away(p2, 'mid phone', { indoors: 50, away: 16 }); await p2.close(); }
 check(!logs.length, 'no page errors ' + logs.join(' | ')); await finish(browser);

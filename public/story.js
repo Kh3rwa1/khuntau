@@ -375,8 +375,8 @@ export function initStory(C) {
     if (S.built) return; S.built = true;
     W.rides = rides(C, S, {collide,homeW,hint,tr});
     W.farm = villageFarm(C,S,tr,DOOR_OUT);
-    W.routes = { away: false, area: 1, canTravel: () => false, labels() { $('travelBar').hidden = true; later(); }, action: () => null, target: () => null, collide() {}, travel() {}, blocked: () => false, stop() {} };
-    W.games = { active: '', labels() {}, stop: () => false, back: () => false, target: () => null, action: () => null, update() {} };
+    W.routes = { stub: 1, away: false, area: 1, canTravel: () => false, labels() { later(); }, action: () => null, target: () => null, collide() {}, travel() {}, blocked: () => false, stop() {} };
+    W.games = { stub: 1, active: '', labels() {}, stop: () => false, back: () => false, target: () => null, action: () => null, update() {} };
     W.court = courtyard(C, AA, { hint, toast, pop });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
@@ -460,7 +460,7 @@ export function initStory(C) {
     const bx = -2.85, bz = 0.75;
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
     for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), Mat({ color: 0xa88a44, roughness: 1 }), bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
-    W.house = { close: () => false, stop() {}, update() { later(); }, camera() {} };
+    W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
     { const put = ([r, f, h]) => { W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick); if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound); W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam); if (game.menuOpen && S.on) { W.routes.labels(); W.games.labels(); } };
       if (LATER.m) put(LATER.m); else { LATER.on.push(put); later(); } }
     W.inside = {
