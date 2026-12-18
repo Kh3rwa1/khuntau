@@ -91,7 +91,7 @@ function scenery(C,pos,market){
   return {mesh,paint};
 }
 
-export function villageFarm(C,S,tr){
+export function villageFarm(C,S,tr,door){
   const {THREE:T,$,game}=C, f=readFarm(C.meta.farm);
   const [x,z]=C.market.produce,[fx,fz]=C.market.farm;
   const sites=[new T.Vector3(fx,0,fz),new T.Vector3(x,0,z)];
@@ -129,9 +129,10 @@ export function villageFarm(C,S,tr){
   function labels(){
     $('farmGuide').hidden=!S.on;
     $('farmBalance').textContent=coins();
-    sites.forEach((p,i)=>{
+    [...sites,door].forEach((p,i)=>{
       const btn=$('farmGo'+i);
-      btn.textContent=(route===i?'× ':'')+tr(titles[i]);
+      if(i===2)btn.hidden=!!S.inside;
+      btn.textContent=(route===i?'× ':'')+tr(i===2?'My house':titles[i]);
       btn.onclick=()=>guide(i);
     });
   }
@@ -209,6 +210,7 @@ export function villageFarm(C,S,tr){
     if(i>=0)return {label:i?'TRADE':'FARM',text:titles[i],go:()=>open(i)};
   }
   function update(){
+    if (route===2 && S.inside) route=null;
     const now=Date.now(),p=game.p.pos;
     art.forEach((a,i)=>a.mesh.visible=!S.inside&&p.distanceTo(sites[i])<(i?16:10));
     if(now<next&&stamp)return;
@@ -223,7 +225,16 @@ export function villageFarm(C,S,tr){
   }
   art[1].paint(f,Date.now());
   return {sites,action,update,sheaves,labels,close,ui,
-    target:()=>route===null?null:{pos:sites[route],text:tr(titles[route])},
+    balance:()=>f.coins,
+    // Save the purchase and balance together with the existing farm progress.
+    spend(cost){
+      if(!Number.isSafeInteger(cost)||cost<0||cost>f.coins)return false;
+      const prev=C.meta.farm;
+      f.coins-=cost; C.meta.farm=f;
+      if(!C.saveMeta()){f.coins+=cost; C.meta.farm=prev; return false;}
+      C.backupProgress();return true;
+    },
+    target:()=>route===2?{pos:door,text:tr('My house')}:route===null?null:{pos:sites[route],text:tr(titles[route])},
     stop(){close();route=null;for(const a of art)a.mesh.visible=false;}
   };
 }
