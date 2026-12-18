@@ -14,7 +14,8 @@ const SAVE = { ch: 3, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garl
 async function open(w, h, { save = null, lang = '', url = '/?debug&q=low' } = {}) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = []; page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
-  await page.evaluateOnNewDocument((save, lang) => { if (localStorage.getItem('khuntau-seen-tips')) return; localStorage.setItem('khuntau-seen-tips', '1');
+  await page.evaluateOnNewDocument((save, lang) => { addEventListener('DOMContentLoaded', () => { window.__first = ['startBtn', 'tagLine', 'quickBtn'].map(id => document.getElementById(id).textContent); }); // what the page says before the game is up
+    if (localStorage.getItem('khuntau-seen-tips')) return; localStorage.setItem('khuntau-seen-tips', '1');
     if (save) { localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-best', '14'); } if (lang) localStorage.setItem('khuntau-lang', lang); }, save, lang);
   await page.goto(BASE + url, { waitUntil: 'domcontentloaded' });
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ...a) => page.waitForFunction(f, { timeout: 90000 }, ...a);
@@ -48,6 +49,9 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
   check(a.today !== null && a.quickBtn !== null && a.moreBtn === null, (lang || 'en') + ': a returning player has today\'s panel and the quick round, no More');
   if (!lang) check(t[0] === 'Continue' && t[1] === 'Day 2 of Sohrai: Dakay Din', `returning: the button says Continue, the day is under it ("${t[0]}", "${t[1]}")`);
   else check(t[0] === 'आगे खेलो' && t.every(s => s && !/[A-Za-z]{3,}/.test(s)), 'Hindi: the button, the day, the tag line and the quick round are in Hindi: ' + t.join(' | '));
+  const f = await P.ev(() => window.__first);
+  if (lang) check(f[0] === 'खुल रहा है…' && f.every(x => !/[A-Za-z]{3,}/.test(x)), 'Hindi: the page is in Hindi before the game is up, the loading button too: ' + f.join(' | '));
+  else check(f[0] === 'Loading…' && f[1] === 'Snatch the pitha. Dodge the bull.', 'English: the page starts in English');
   await P.page.screenshot({ path: `tests/out/menu-home-back${lang ? '-hi' : ''}.jpg`, type: 'jpeg', quality: 80 }); await P.ctx.close(); }
 
 { // ---- the directory ----
