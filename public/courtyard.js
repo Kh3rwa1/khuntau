@@ -79,6 +79,8 @@ export function courtyard(C, angle, { hint, toast, pop }) {
     ...[-1,1].map(sign => box(0,0,.48,.105,chalk).rotateY(sign * .72).translate(3.45,0,sign * .15))
   ]);
   const falls = [0,0,0];
+  // A wheel going by fast rocks a standing pot on its foot. It never falls for that: only the ball knocks pots down.
+  const rock = [0,0,0].map(() => ({ a: 0, t: 0, x: 0, z: 1 }));
   let nearby = false, reaction = 0, strike = false, introduced = false;
   function park() {
     state.ball = null;
@@ -88,13 +90,16 @@ export function courtyard(C, angle, { hint, toast, pop }) {
   function arrange() {
     pots.forEach((m,i) => {
       const f = falls[i], angle = f * Math.PI / 2;
-      m.rotation.z = -angle;
+      const r = rock[i], sway = f || !r.a ? 0 : r.a * Math.sin(r.t * 15) * Math.exp(-3.2 * r.t);
+      m.rotation.z = -angle + sway * r.x;
+      m.rotation.x = sway * r.z;
       m.position.set(target + f * .25,.215 * Math.sin(angle),lanes[i]);
     });
   }
   function reset() {
     group.visible = guide.visible = false;
     state.down = reaction = 0;
+    for (const r of rock) r.a = 0;
     falls.fill(0); park(); arrange();
   }
   reset();
@@ -142,6 +147,21 @@ export function courtyard(C, angle, { hint, toast, pop }) {
     if (free && outside && !introduced && p.distanceTo(origin) < 3.4) {
       introduced = true;
       hint('Knock down three pots. Move sideways behind the ball to aim.',3800);
+    }
+    if (nearby && !reduceMotion) {
+      const speed = game.p.vel.length(); let rocking = false;
+      for (let i = 0; i < 3; i++) {
+        const r = rock[i];
+        if (r.a) { r.t += dt; if (r.t > 1.6) r.a = 0; rocking = true; }
+        if (speed < 6.5 || (state.down & (1 << i)) || (r.a && r.t < .5)) continue;
+        const d = Math.hypot(p.x - state.pots[i].x,p.z - state.pots[i].z);
+        if (d > 1.15) continue;
+        // rocks across the line the wheel took, harder the faster and closer it went
+        group.worldToLocal(local.copy(game.p.vel).add(group.position)); const n = Math.hypot(local.x,local.z) || 1;
+        r.a = Math.min(.34,.022 * speed) * (1.3 - d); r.t = 0; r.x = -local.z / n; r.z = local.x / n; rocking = true;
+        if (sfx.gate('potRock',.35)) sfx.thud(.28);
+      }
+      if (rocking) arrange();
     }
     const b = state.ball;
     if (!b) return;

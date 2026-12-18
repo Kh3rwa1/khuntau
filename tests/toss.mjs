@@ -145,3 +145,61 @@ flightStep(high, new V(4.5,0,0), 11.5, .05, () => assert.fail('clear of the bull
 assert(high.pos.x > 4 && high.pos.x < 4.5);
 assert.deepEqual([3, 3.5, 5, 8].map(d => crowdResponse(d, 2)), ['jump','step','cheer',null]);
 console.log('OK: equal travel at 20–120 FPS, post/edge/bull rebounds, aerial clearance and crowd tiers');
+
+// The throw follows the horn that caught you and the way you faced; the seed varies the picture, never the flight.
+{
+  let n = 0;
+  const side = new V(1, 0, 0), dir = new V(0, 0, 1); // charging along +z: offset > 0 means you stood on his +x side
+  for (const speed of [8, 10, 12.5, 14]) for (const offset of [-1, -.7, -.3, -.1, .1, .3, .7, 1]) for (const facing of [0, 1, Math.PI / 2, 2.4, Math.PI, -2]) {
+    const hit = impact(speed, offset, facing, false, 7), old = { ...hit }; delete old.glance;
+    assert.equal(hit.sign, Math.sign(offset));
+    const pr = trajectory(hit), again = trajectory(impact(speed, offset, facing, false, 7));
+    assert.deepEqual(pr, again); // same seed, same toss
+    assert.deepEqual(trajectory(JSON.parse(JSON.stringify(hit))), pr); // and after the trip through the room
+    const other = trajectory(impact(speed, offset, facing, false, 8));
+    for (const k of ['reaction', 'strength', 'height', 'flight', 'bounce', 'duration', 'flip', 'lateral'])
+      assert.equal(other[k], pr[k], k + ' must not depend on the seed');
+    assert(other.lean !== pr.lean || other.twist !== pr.twist || other.sway !== pr.sway);
+    const legacy = trajectory(old); // a room still on old code sends no glance
+    for (const k of ['height', 'flight', 'bounce', 'duration', 'flip']) assert.equal(legacy[k], pr[k]);
+    assert(Number.isFinite(legacy.lateral) && legacy.lateral * offset >= 0);
+    assert(pr.duration < .9 && pr.lean >= 0 && pr.lean < .7 && Math.abs(pr.lateral) <= .8);
+    const fx = setup(false, () => {}), p = { state: 'hit', yaw: facing, pos: new V(2, 0, -3) };
+    fx.startToss(p, dir, pr);
+    p.t = pr.flight / 2; fx.updateToss(p);
+    const upW = new V(0, 1, 0).applyQuaternion(fx.toss.quaternion).applyAxisAngle(new V(0, 1, 0), facing);
+    if (!pr.flip) {
+      assert(upW.dot(dir) > .1, 'thrown along his charge');
+      assert(upW.dot(side) * offset > 0, `thrown toward the horn that caught you (offset ${offset}, facing ${facing}: ${upW.dot(side)})`);
+      if (Math.abs(offset) >= .7) assert(Math.abs(upW.dot(side)) > .25 * upW.dot(dir));
+    }
+    // feet on the ground the moment he lands, body still leaning; upright and at rest when the toss ends
+    p.t = pr.flight; fx.updateToss(p);
+    assert(Math.abs(fx.toss.position.y) < .02 && fx.toss.position.length() < .02);
+    if (pr.lean > .1) assert(fx.toss.quaternion.w < .9999);
+    p.t = pr.flight + pr.bounce / 2; fx.updateToss(p);
+    assert(new V(0, .82, 0).applyQuaternion(fx.toss.quaternion).add(fx.toss.position).y > .6);
+    p.t = pr.duration; fx.updateToss(p);
+    assert.equal(fx.toss.position.length(), 0); assert.equal(fx.toss.quaternion.w, 1);
+    assert.deepEqual(p.pos.toArray(), [2, 0, -3]);
+    n++;
+  }
+  // old numbers, pinned: what decides where the body may touch must not move with this change
+  const pin = trajectory(impact(10, 0, Math.PI, false, 3));
+  near(pin.flight, .56); near(pin.height, .82); near(pin.bounce, .22); near(pin.lateral, 0);
+  console.log(`OK: ${n} hits: horn side, same seed same toss, seed never changes the flight, feet down at landing, upright at the end`);
+}
+// The collision point stays on the ground, inside the ring and off the post, whatever the hit.
+{
+  let n = 0;
+  for (const fps of [15, 30, 60]) for (let i = 0; i < 60; i++) {
+    const a = i * 2.399963, r = .6 + (i * 37 % 100) / 100 * 10.6, d = i * 1.7;
+    const p = { pos: new V(Math.cos(a) * r, 0, Math.sin(a) * r), vel: new V(Math.cos(d) * 9 * 1.2, 0, Math.sin(d) * 9 * 1.2), t: 0,
+      impact: trajectory(impact(8 + i % 9, (i % 7 - 3) / 3, d, i % 11 === 0, i)) };
+    const bull = new V(p.pos.x - Math.cos(d) * 1.2, 0, p.pos.z - Math.sin(d) * 1.2);
+    while (p.t < .9) { p.t = Math.min(.9, p.t + 1 / fps); flightStep(p, bull, 11.5, 1 / fps, () => {});
+      assert.equal(p.pos.y, 0); assert(p.pos.length() <= 11.5 + 1e-9 && p.pos.length() >= .45 - 1e-9); }
+    n++;
+  }
+  console.log(`OK: ${n} flights stay on the plane, in the ring and off the post`);
+}

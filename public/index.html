@@ -1812,7 +1812,7 @@ function updateParticles(dt) {
 
 // charge telegraph arrow on the ground
 const arrow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
-arrow.geometry.translate(0, 0.5, 0); arrow.geometry.rotateX(-Math.PI / 2);
+arrow.geometry.translate(0, 0.5, 0); arrow.geometry.rotateX(-Math.PI / 2); arrow.geometry.rotateY(Math.PI); /* out in front of him, toward where he will run: it used to lie behind him (z 0..-1), where nobody looks */
 arrow.position.y = 0.03; scene.add(arrow);
 
 // rope
@@ -2045,6 +2045,11 @@ Object.assign(sfx, {
     for (let i = 0; i < 2; i++) { const d = i * 0.26, k = i ? 0.75 : 1; noise(t + d, 0.13, 0.5 * v * k, 'bandpass', hi ? 1700 : 1100, 0.8, SB()); sweep(t + d, 0.17, 0.4 * v * k, hi ? 2600 : 1800, hi ? 900 : 500, 1, 0.008); voiced(t + d, 'sawtooth', hi ? 290 : 160, hi ? 200 : 105, 0.13, 0.16 * v * k, hi ? 1100 : 650, 1.5, 0, 6, 0.006); } },
   laugh(v = 1) { const t = AT(); if (t < 0) return; const f = rand(190, 280); for (let i = 0; i < 4; i++) voiced(t + i * 0.13, 'sawtooth', f * (1 - i * 0.05), f * 0.8, 0.09, 0.045 * v * (1 - i * 0.15), 900, 3, 0, 6, 0.01); }, /* a short laugh in a crowd */
   slowmo() { const t = AT(); if (t < 0) return; tone(t, 'sine', 170, 38, 0.9, 0.32, SB()); noise(t, 0.6, 0.16, 'lowpass', 300, 1, SB()); },
+  paw(v = 1) { const t = AT(); if (t < 0) return; sweep(t, 0.16, 0.11 * v, 260, 620, 0.9, 0.02); tone(t + 0.02, 'sine', 84, 52, 0.09, 0.12 * v, SB()); }, /* a hoof dragged back through the dirt: the windup, louder as the charge comes */
+  ooh(v = 1) { const t = AT(); if (t < 0) return; const n = 2 + (Math.random() * 2 | 0); /* a few people catching their breath: a short voiced 'ooh' that rises, then falls */
+    for (let i = 0; i < n; i++) { const f = [118, 150, 196, 232][(Math.random() * 4) | 0] * rand(0.95, 1.08), d = rand(0, 0.07); voiced(t + d, 'sawtooth', f, f * rand(1.22, 1.4), 0.16, 0.05 * v, 520, 3, 0, 6, 0.04); voiced(t + d + 0.15, 'sawtooth', f * 1.3, f * 0.9, 0.22, 0.04 * v, 640, 3, 0, 6, 0.02); } },
+  pass(v = 1) { const t = AT(); if (t < 0) return; sweep(t, 0.3, 0.16 * v, 420, 1500, 0.7, 0.1); tone(t, 'sine', 96, 58, 0.24, 0.16 * v, SB()); }, /* a big body going by close: air and weight */
+  skid(v = 1) { const t = AT(); if (t < 0) return; sweep(t, 0.34, 0.1 * v, 1400, 380, 0.8, 0.03); }, /* hooves braking in the dust */
   near(pos, R) { const p = game.p.pos, d = Math.hypot(pos.x - p.x, pos.z - p.z); return d >= R ? 0 : 1 - d / R; }, // loudness by distance from you
   gate,
 });
@@ -2605,6 +2610,14 @@ function bullDetail(dt) {
   const sw = st === 'windup' ? 0.55 : st === 'charge' ? 0.12 : 0.28, sp = st === 'windup' ? 9 : st === 'charge' ? 14 : 2.2, lift = st === 'charge' ? -0.35 : 0;
   a._tail.forEach((bn, i) => { bn.rotation.z += Math.sin(t * sp - i * 0.7) * sw * (0.35 + i * 0.16); bn.rotation.x += lift * (i < 2 ? 1 : 0.3); });
   if (st === 'stunned' && a.head && b.t < 0.9) a.head.rotation.y += Math.sin(b.t * 32) * 0.3 * (1 - b.t / 0.9); // shakes off the bonk
+  { // the windup, told by the body: he draws back on his haunches, swings his horns and quivers harder as the charge comes, then lets go.
+    // Only the drawn model moves inside its wrap: b.pos, the windup's length, the charge and the hitbox are untouched.
+    if (a._rz === undefined) { a._rz = a.root.position.z; a._rx = a.root.position.x; a._coil = 0; a._wt = 0; }
+    a._wt = st === 'windup' ? a._wt + dt : 0;
+    const k = st === 'windup' && !reduceMotion && game.mode === 'play' ? clamp(game.online ? a._wt / 0.8 : b.t / (b.dur || 1), 0, 1) : 0, want = k * k * (3 - 2 * k);
+    a._coil += (want - a._coil) * Math.min(1, dt * (want > a._coil ? 10 : 16)); if (a._coil < 0.002) a._coil = 0;
+    a.root.position.z = a._rz - 0.34 * a._coil; a.root.position.x = a._rx + (k ? Math.sin(t * 41) * 0.02 * k * k : 0); a.windK = k;
+    if (k && a.head) { a.head.rotation.z += Math.sin(k * Math.PI * 4) * 0.26 * k; a.head.rotation.x += 0.12 * a._coil; } }
   // colours change only when their level does
   const fury = game.mode === 'play' ? Math.min(1, difficulty() * 1.15) : 0, dust = game.mode === 'play' ? Math.min(1, (game.charges || 0) / 10) : 0, deco = !!garland.visible;
   const key = Math.round(fury * 8) + '|' + Math.round(dust * 8) + '|' + deco + '|' + animal.id;
@@ -2626,6 +2639,7 @@ function impactContact(kind, speed) {
 
 function onLanding(pos, hit) {
   if (gate('landing', .15)) sfx.thud(.48 * hit.strength);
+  flames.shock = { x: pos.x, z: pos.z, t: 0, k: Math.min(1, hit.strength) }; /* the diyas near where you come down gutter in the gust (same instanced flames: no draw calls) */
   if (handi.visible && Math.hypot(handi.position.x - pos.x, handi.position.z - pos.z) < 2.2)
     handi.userData.wobble = .48;
   let cheer = false;
@@ -3518,10 +3532,10 @@ function updateBull(dt) {
       { // he snorts and paws the ground before he comes
         const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), h = animal.h || 1.75;
         b.puff = (b.puff ?? 0) - dt; if (b.puff <= 0) { b.puff = 0.42; if (life) life.fx('breath', tmpV2.set(b.pos.x + fx * 1.4, h * 0.38, b.pos.z + fz * 1.4), tmpV3.set(fx, 0, fz)); }
-        b.paw = (b.paw ?? 0) - dt; if (b.paw <= 0) { b.paw = 0.33; emit(dustPool, tmpV2.set(b.pos.x + fx * 0.6 + fz * 0.18, 0.12, b.pos.z + fz * 0.6 - fx * 0.18), { life: 0.6, vel: new THREE.Vector3(-fx * 0.9 + rand(-0.3, 0.3), rand(0.4, 0.9), -fz * 0.9 + rand(-0.3, 0.3)), size: 0.35, grow: 0.9 }); }
+        b.paw = (b.paw ?? 0) - dt; if (b.paw <= 0) { b.paw = 0.33; if (gate('paw', 0.25)) sfx.paw(0.5 + 0.5 * clamp(b.t / (b.dur || 1), 0, 1)); emit(dustPool, tmpV2.set(b.pos.x + fx * 0.6 + fz * 0.18, 0.12, b.pos.z + fz * 0.6 - fx * 0.18), { life: 0.6, vel: new THREE.Vector3(-fx * 0.9 + rand(-0.3, 0.3), rand(0.4, 0.9), -fz * 0.9 + rand(-0.3, 0.3)), size: 0.35, grow: 0.9 }); }
       }
       b.yaw = turnTo(b.yaw, yawToP, 4.5, dt);
-      arrow.material.opacity = 0.35 + 0.45 * Math.abs(Math.sin(b.t * 14));
+      { const wk = clamp(b.t / (b.dur || 1), 0, 1); arrow.material.opacity = 0.3 + 0.2 * wk + 0.45 * Math.abs(Math.sin(b.t * (9 + 12 * wk))); } /* the warning arrow beats faster and brighter as the windup runs out (its length is not changed) */
       if (b.t > b.dur && !b.feinted && (stage() >= 2 || temper().feint > 0) && game.charges >= 1 && Math.random() < (stage() >= 5 ? 0.5 : stage() >= 2 ? 0.35 : 0) + temper().feint) {
         // the feint: a half-lunge and a stop, then a short second windup before the real charge
         b.feinted = true; b.pos.addScaledVector(tmpV2.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)), 0.7); sfx.snort(); game.shake = Math.max(game.shake || 0, 0.15); crowdReact('flinch');
@@ -3562,6 +3576,7 @@ function updateBull(dt) {
         b.pos.setLength(ROPE_L); setBull('stunned', lerp(1.5, 0.85, d) * temper().stun * mod().stun); againMaybe(); bull.play('Idle_HitReact2', { once: true, fade: 0.08 }); sfx.snap(); game.shake = 0.25;
         for (let i = 0; i < 6; i++) emit(dustPool, tmpV2.copy(b.pos).setY(0.2), { life: 0.9, vel: new THREE.Vector3(rand(-1.5, 1.5), rand(0.4, 1.4), rand(-1.5, 1.5)), size: 0.7, grow: 1.6 });
       } else if (b.dist <= 0) {
+        if (!b.hitDone) { if (gate('skid', 0.4)) sfx.skid(0.8); for (let i = 0; i < 4; i++) emit(dustPool, tmpV2.copy(b.pos).setY(0.15).addScaledVector(b.dir, 0.7), { life: 0.7, vel: new THREE.Vector3(b.dir.x * rand(1.5, 3) + rand(-0.5, 0.5), rand(0.3, 0.8), b.dir.z * rand(1.5, 3) + rand(-0.5, 0.5)), size: 0.5, grow: 1.5 }); } /* he missed: front hooves dig in */
         setBull('recover', lerp(1.7, 0.85, d) * temper().stun * mod().stun); againMaybe();
       }
       break;
@@ -3597,6 +3612,33 @@ function closeCall(b, p) {
     if (ringShot({ dur: 1.0, at(t, P, L) { P.copy(p.pos).addScaledVector(side, sg * 5.2).addScaledVector(b.dir, -1.2).setY(1.6 + t * 0.3); L.copy(mid).setY(0.9); return { zoom: 0.9, snap: 0.0004 }; } })) game.slow = 0.6; }
   else award(1, 'Close call!');
   crowdCheer(0.45, 1.15, 0, 'clap'); buzz(20);
+  if (!game.coach) dodgeReact(b, p); /* the taught round stays as it was */
+}
+// A dodge is felt, not only scored: his weight goes by, the people nearest his line start back and the rest breathe out,
+// and once you are on your feet you answer him. Which answer and which crowd sound turn with each dodge, so two in a row differ.
+// Shows and sounds only: nothing here moves you, him or the score.
+const FLAIRS = [['Victory', 1.7, 0.95], ['SwordSlash', 1.5, 0.7], ['Punch', 1.5, 0.75]];
+function dodgeReact(b, p) {
+  const n = game.dodgeN = (game.dodgeN || 0) + 1, daring = !!b.provoked;
+  if (gate('pass', 0.3)) sfx.pass(daring ? 1 : 0.7);
+  if (gate('ooh', 0.5)) { if (n % 3 === 2) sfx.laugh(0.5); else sfx.ooh(daring ? 1 : 0.7); }
+  p.flair = { n: (n - 1) % FLAIRS.length, from: game.t + 0.15, until: game.t + 1.7, on: false };
+  // the people his charge was pointing at start back; a few others throw their arms up. Clips only, each where they stand.
+  const list = [];
+  for (const c of crowd) { if (c.busy || c.goingHome || !c.wrap.visible || !c.root.visible || c.reaction) continue;
+    const hx = c.home.x - b.pos.x, hz = c.home.z - b.pos.z, d = Math.hypot(hx, hz) || 1; list.push([(hx * b.dir.x + hz * b.dir.z) / d, c]); }
+  list.sort((x, y) => y[0] - x[0]).slice(0, [3, 5, 8][QUALITY]).forEach(([ahead, c], k) => { const clip = ahead > 0.8 ? 'Jump' : (k + n) % 2 ? 'Victory' : 'RecieveHit';
+    setTimeout(() => { if (!c.busy && !c.goingHome && !c.reaction && game.mode === 'play') c.play(clip, { once: true, fade: 0.1, ts: clip === 'Jump' ? 1.4 : 1.6 }); }, 60 + k * 70); });
+}
+// standing still after a dodge: the answer plays once; any step, roll, hide or grab ends it (it never holds the controls)
+function dodgeFlair(p) {
+  const f = p.flair; if (!f) return false;
+  if (game.mode !== 'play' || game.t > f.until || game.b.state === 'windup' || game.b.state === 'charge') { p.flair = null; return false; }
+  if (game.t < f.from) return false;
+  if (!f.on) { f.on = true; const [clip, ts, len] = FLAIRS[f.n], b = game.b; f.until = Math.min(f.until, game.t + len);
+    p.yaw = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z); /* to his face */
+    player.play(clip, { once: true, fade: 0.1, ts }); if (f.n === 1) { player.flap = 0.9; if (gate('flairFlap', 0.5)) sfx.flap(); } }
+  return true;
 }
 // The ring simulation stays planar. Only the skinned actor lifts, never its
 // shadow, collision point, camera target or network coordinates.
@@ -3675,8 +3717,8 @@ function updatePlayer(dt) {
     } else {
       const speed = 5.4 * mag * ((p.boost || 0) > 0 ? 1.3 : 1);
       p.vel.copy(move).setLength(speed); p.stepD = (p.stepD || 0) + speed * dt; if (p.stepD > 1.15) { p.stepD = 0; sfx.step(0.6); }
-      if (mag > 0.08) { p.yaw = turnTo(p.yaw, Math.atan2(move.x, move.z), 12, dt); player.play(mag > 0.55 ? 'Run' : 'Walk', { ts: mag > 0.55 ? 1 : 1.2 }); }
-      else { p.vel.set(0, 0, 0); player.play('Idle'); }
+      if (mag > 0.08) { p.flair = null; p.yaw = turnTo(p.yaw, Math.atan2(move.x, move.z), 12, dt); player.play(mag > 0.55 ? 'Run' : 'Walk', { ts: mag > 0.55 ? 1 : 1.2 }); }
+      else { p.vel.set(0, 0, 0); if (!dodgeFlair(p)) player.play('Idle'); }
       p.pos.addScaledVector(p.vel, dt);
     }
   } else if (p.state === 'celebrate') {
@@ -4005,8 +4047,10 @@ function updateCamera(dt) {
 function updateFlames(dt) {
   // diya flames: flicker in height and brightness, lean with a slow breeze, gutter when you run or roll past
   { const P = flames, wind = Math.sin(game.t * 0.37) * 0.5 + Math.sin(game.t * 1.3) * 0.2, pp = game.p.pos, fast = game.p.state === 'roll' || game.p.vel.lengthSq() > 4;
+    let sh = P.shock; if (sh && (sh.t += dt) >= 0.55) sh = P.shock = null;
     for (let i = 0; i < P.items.length; i++) { const u = P.items[i]; u.life += dt * 9; const t = u.life;
       let gust = 0; if (fast) { const d = Math.hypot(u.pos.x - pp.x, u.pos.z - pp.z); if (d < 1.6) gust = (1.6 - d) / 1.6; }
+      if (sh) { const d = Math.hypot(u.pos.x - sh.x, u.pos.z - sh.z); if (d < 4.2) gust = Math.max(gust, (1 - d / 4.2) * sh.k * (1 - sh.t / 0.55)); }
       const h = 0.34 * u.size * (1 + Math.sin(t) * 0.1 + Math.sin(t * 2.3) * 0.07 + Math.sin(t * 5.1) * 0.04) * (1 - gust * 0.45), w = 0.17 * u.size * (1 + gust * 0.25);
       bbS.set(u.pos.x + (wind + Math.sin(t * 1.7) * 0.25) * 0.025, u.pos.y + h * 0.3, u.pos.z + (wind * 0.6) * 0.025);
       P.im.setMatrixAt(i, bbM.compose(bbS, camera.quaternion, tmpV3.set(w, h, 1))); P.al.array[i] = 0.82 + Math.sin(t * 1.9) * 0.1 + Math.sin(t * 4.3) * 0.08 - gust * 0.3; }

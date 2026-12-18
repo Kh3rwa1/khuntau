@@ -5,7 +5,7 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
   // Active ragdoll. The animation drives the base pose and the joint springs
   // absorb the horn impulse, gravity and ground contact at fixed 120 Hz.
   function makeToss(actor) {
-    const toss = new THREE.Group(), tossAxis = new THREE.Vector3(), tossV = new THREE.Vector3();
+    const toss = new THREE.Group(), tossAxis = new THREE.Vector3(), swayAxis = new THREE.Vector3(), tossV = new THREE.Vector3();
     toss.name = 'hornToss';
     actor.wrap.add(toss);
     toss.add(actor.root);
@@ -65,8 +65,12 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
       if (reduceMotion) return;
       profile = hit;
       const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
-      // Rotate about an axis perpendicular to the charge, in player space.
-      tossAxis.set(c * dir.z + s * dir.x, 0, s * dir.z - c * dir.x).normalize();
+      // The throw leaves his line toward the horn that caught you (picture only: the collision point keeps the line).
+      const lc = Math.cos(profile.lateral || 0), ls = Math.sin(profile.lateral || 0);
+      const dx = dir.x * lc + dir.z * ls, dz = dir.z * lc - dir.x * ls;
+      // Rotate about an axis perpendicular to the throw, in player space.
+      tossAxis.set(c * dz + s * dx, 0, s * dz - c * dx).normalize();
+      swayAxis.set(-tossAxis.z, 0, tossAxis.x);
       if (!tossAxis.lengthSq()) tossAxis.set(1, 0, 0);
       restore();
       step = 0;
@@ -94,17 +98,27 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
       const since = p.t - profile.contactTime;
       const deflect = since >= 0 && since < .18 ? Math.sin(Math.PI * since / .18) * .28 : 0;
       const tilt = profile.flip ? 2 * Math.PI * u * u * (3 - 2 * u) : profile.tilt * arc;
-      toss.quaternion.setFromAxisAngle(tossAxis, tilt - profile.recoil * bounce - deflect);
-      toss.quaternion.premultiply(twist.setFromAxisAngle(up, profile.twist * (arc - .25 * bounce)));
-      toss.position.set(0, -0.82, 0).applyQuaternion(toss.quaternion);
-      toss.position.y += 0.82 + height;
+      // He does not come down bolt upright: the feet touch while the body still leans the way it was thrown, and it
+      // rights itself through the bounce with a stagger to one side. All of it is over by profile.duration.
+      const settle = u < 1 ? u * u * u : (1 - v) * (1 - v), lean = (profile.lean || 0) * settle;
+      toss.quaternion.setFromAxisAngle(tossAxis, tilt + lean - profile.recoil * bounce - deflect);
+      if (profile.sway && v > 0) toss.quaternion.premultiply(twist.setFromAxisAngle(swayAxis, profile.sway * Math.sin(Math.PI * v) * (1 - v)));
+      // The spin is about his own spine. (Turned about the world's up it swung the whole lean round, and a hit on the
+      // horn's tip threw him across the charge instead of along it and outward.)
+      toss.quaternion.multiply(twist.setFromAxisAngle(up, profile.twist * (arc - .25 * bounce)));
+      // In the air the body turns about the waist; near the ground about the feet, so they stay on it while it leans.
+      const g = u < .7 ? 0 : (u - .7) / .3, waist = .82 * (1 - g * g * (3 - 2 * g));
+      toss.position.set(0, -waist, 0).applyQuaternion(toss.quaternion);
+      toss.position.y += waist + height;
       if (!landed && u === 1) {
         landed = true;
         onLanding(p.pos, profile);
         for (let i = 0; i < 6; i++) {
           const a = i * Math.PI / 3;
-          emit(dustPool, tmpV2.copy(p.pos).setY(0.08), { life: 0.38, size: 0.26, grow: 0.9,
-            vel: tossV.set(Math.cos(a) * 1.8, 0.42, Math.sin(a) * 1.8) });
+          // a harder landing throws a bigger, faster ring of dust (same six puffs: the pool is shared)
+          const k = Math.min(1.5, Math.max(.6, profile.strength || 1));
+          emit(dustPool, tmpV2.copy(p.pos).setY(0.08), { life: 0.3 + .1 * k, size: 0.26 * k, grow: 0.9 * k,
+            vel: tossV.set(Math.cos(a) * 1.8 * k, 0.42 * k, Math.sin(a) * 1.8 * k) });
         }
       }
     }
