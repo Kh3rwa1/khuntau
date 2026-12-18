@@ -1,7 +1,6 @@
 // routes.js (the River and Hill villages), gatherings.js (the Baha, Karam and Tusu games) and house.js (Decorate, indoors) are
 // not needed to stand in the village: they are fetched once the village is ready (18 Dec; `later()` below), three requests and
 // their parsing fewer on the way to PLAY. Until they are in, W.routes, W.games and W.house are stand-ins that do nothing.
-const ROAD_Z = 600; // as in routes.js
 const LATER = { p: null, m: null, on: [], tries: 0 };
 function later() { // one go for all three; if it fails, once more under another address the next time somebody needs them (a failed import() is remembered)
   if (LATER.p || LATER.tries >= 2) return LATER.p;
@@ -469,7 +468,13 @@ export function initStory(C) {
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
     for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), Mat({ color: 0xa88a44, roughness: 1 }), bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
-    { const put = ([r, f, h]) => { W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick); if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound); W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam); if (game.menuOpen && S.on) { W.routes.labels(); W.games.labels(); } };
+    { const put = ([r, f, h]) => {
+        W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
+        // Use the module that loaded successfully, even after retrying routes.js under a new URL.
+        if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r);
+        W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
+        if (game.menuOpen && S.on) C.refreshDirectory();
+      };
       if (LATER.m) put(LATER.m); else { LATER.on.push(put); later(); } }
     W.inside = {
       box: { x: kx, z: kz, hx: 1.05, hz: 0.6 },
@@ -1422,7 +1427,7 @@ export function initStory(C) {
     }
     const circ = [[POND.x, POND.z, 3.0], [TARGET.x, TARGET.z, 0.5], [0, 0, 0.5], [game.b.pos.x, game.b.pos.z, 1.15], [AKHRA.x, AKHRA.z, 0.75], [majhi.wrap.position.x, majhi.wrap.position.z, 0.35], [W.tumdak.position.x, W.tumdak.position.z, 0.45]];
     for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { t3.copy(GOHAL).addScaledVector(W.gR, sx * 2.1).addScaledVector(W.gF, sz * 1.7); circ.push([t3.x, t3.z, 0.3]); }
-    for (const c of dancers) if (c.wrap.visible) circ.push([c.wrap.position.x, c.wrap.position.z, 0.35]);
+    for (const c of dancers) if (c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden)) circ.push([c.wrap.position.x, c.wrap.position.z, 0.35]);
     for (const o of C.props || []) circ.push([o.x, o.z, o.r]); // hand pump, cart, clothesline, trees // hidden dancers (slow phones) don't block
     for (const [cx, cz, r] of circ) pushOut(p, cx, cz, r + 0.32, v, step);
     fenceBlock(p);
@@ -1804,7 +1809,7 @@ export function initStory(C) {
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
     farmLabels: () => { W.farm?.labels(); W.routes?.labels(); W.games?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
-    roadOffset: () => W.routes?.away ? ROAD_Z : 0,
+    roadOffset: () => W.routes?.away ? LATER.m[0].ROAD_Z : 0,
     panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it

@@ -1,4 +1,3 @@
-import { ROAD_Z, villager } from './routes.js';
 
 // Optional festival games. The five-day Sohrai calendar lives in story.js.
 export const gatherings = [
@@ -33,11 +32,12 @@ export function beat(round,prefix,side){
   return hits===goal?{round:round+1,prefix:''}:{round,prefix:hits};
 }
 
-const trail=[[-3,3],[-6,-1],[-4,-6]];
+// Keep the final approach on the open side of the new pot row by the stall.
+const trail=[[-3,3],[-6,-1],[-7.8,-6]];
 // The camera only sees these props while the player is participating. They are drawn with the home village's own
 // materials (C.kit): each rigid group is one vertex-coloured draw, the planted branch uses the trees' material, and
 // the people are the game's own villagers (routes.js villager), never stand-ins.
-function makeProps(C,id){
+function makeProps(C,id,roadZ){
   const T=C.THREE, K=C.kit, root=new T.Group(), pieces=[],tiers=[],dancers=[];
   const bamboo=0x8a6a46,cream=0xf1ead9;
   const part=(list,g,hex,x,y,z,rx=0,ry=0,rz=0)=>list.push(K.vc(g,hex).rotateZ(rz).rotateY(ry).rotateX(rx).translate(x,y,z));
@@ -94,11 +94,11 @@ function makeProps(C,id){
     part(list,new T.SphereGeometry(.2,8,6),palette[1],0,3.02,0);
     mesh(list,0,2.6);
   }
-  root.position.z=ROAD_Z;root.name='festival '+id;C.scene.add(root);
+  root.position.z=roadZ;root.name='festival '+id;C.scene.add(root);
   return {root,pieces,tiers,dancers};
 }
 // The villagers at the planted branch, on both sides of it. Fewer on a budget phone; none until the models are in.
-function gather(C,props){
+function gather(C,props,villager){
   if(props.dancers.length)return;
   const rows=C.QUALITY?3:2;
   for(const side of [-1,1])for(let j=0;j<rows;j++){
@@ -109,7 +109,7 @@ function gather(C,props){
   }
 }
 
-export function festivalGames(C,S,W,tr,snapCam,drumSound){
+export function festivalGames(C,S,W,tr,snapCam,drumSound,{ROAD_Z,villager}){
   const {meta,game,$,THREE:T}=C, cache=new Map();
   const menu=$('gatherings'),panel=$('gatherPanel'),pads=$('gatherPads');
   const stops=trail.map(([x,z])=>new T.Vector3(x,0,z+ROAD_Z));
@@ -135,9 +135,9 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound){
       stop();
       if(W.routes.area!==area)W.routes.travel(area);else C.closePause();
       id=key;step=0;prefix='';paper=[];pulse=0;C.track?.('gather.'+key);
-      if(!cache.has(id))cache.set(id,makeProps(C,id));
+      if(!cache.has(id))cache.set(id,makeProps(C,id,ROAD_Z));
       props=cache.get(id);props.root.visible=true;
-      if(id==='karam')gather(C,props);
+      if(id==='karam')gather(C,props,villager);
       const p=game.p;
       p.vel.set(0,0,0);p.pos.set(0,0,ROAD_Z+5);p.yaw=Math.PI;S.camYaw=0;S.act=false;
       C.player().wrap.position.copy(p.pos);C.player().play('Idle');

@@ -290,7 +290,8 @@ export function initRoutines(C) {
       else if (!gather && r.st === 'toLine') next(r);
       else if (wet && !r.wetMode && r.st !== 'toLine' && T > (r.wetT || 0)) { r.wetT = T + 4; next(r); }
       else if (!wet && r.wetMode && r.st === 'do' && r.tm > 5) r.tm = rand(0.5, 4);                                  // the rain has stopped
-      if (r.seen && cap === 0) r.seen = false;
+      r.budgetHidden = cap === 0;
+      if (r.budgetHidden) r.seen = false;
       r.shown = r.seen; if (c.rt && !r.seen && c.root.visible && !dbg.all) c.root.visible = false;
       if (!r.seen) unseen(r, dt);
       else { r.steps++; if (r.st === 'line') { dynR[mine] = 0.35; continue; }

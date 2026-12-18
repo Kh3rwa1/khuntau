@@ -188,6 +188,19 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
       D.R.forEach((r, i) => { const b = a + (i ? 0.13 : -0.13); r.c.rt = true; if (r.spot) r.spot.by = null; r.spot = null; r.st = 'do'; r.tm = 1e6; r.x = Math.cos(b) * 14.5; r.z = Math.sin(b) * 14.5; r.c.wrap.position.set(r.x, 0, r.z); });
       __look(t[0], t[1], 0, 0); let most = 0, sum = 0, n = 0; for (let i = 0; i < 12; i++) { await __fr(1); const v = D.R.filter(r => r.c.rt && r.c.wrap.visible && r.c.root.visible).length; most = Math.max(most, v); sum += v; n++; } return { most, avg: sum / n }; }, ti);
     check(got.most <= most, name + ` (${got.most})`); if (most) check(got.avg > 0.5, 'and one of them is'); }
+  // A roamer hidden for the yard draw budget must not produce a wall hit for a rider.
+  const blocked = await ev(async () => {
+    const D = __k.routines.debug, d = __k.story.debug, r = D.R[0], t = D.P.tight[0];
+    const s = D.spots.find(s => s.kind === 'watch' && Math.hypot(s.x - t[0], s.z - t[1]) < t[2] - 2);
+    r.c.rt = true; r.x = s.x; r.z = s.z; r.spot = s; r.want = null; r.st = 'do'; r.tm = 60;
+    r.c.wrap.position.set(r.x, 0, r.z);
+    __look(t[0], t[1], r.x, r.z); await __fr(3);
+    const a = r.c.wrap.position.clone(); a.x += 0.2;
+    const b = a.clone(), v = r.c.wrap.visible;
+    d.collide(a); r.c.wrap.visible = false; d.collide(b); r.c.wrap.visible = v;
+    return !v || !r.c.rt || r.c.root.visible || a.distanceTo(b) > 0.001;
+  });
+  check(!blocked, 'a budget-hidden villager does not block a tyre or walker in the yard');
   await page.close(); }
 
 /* ===== 3. reduced motion: no startled hop; Hindi: the greeting is in Hindi ===== */

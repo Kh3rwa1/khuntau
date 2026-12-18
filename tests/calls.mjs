@@ -1,4 +1,5 @@
 import puppeteer from 'puppeteer';
+import { mountReference } from './fixtures/village-v1.mjs';
 import fs from 'fs'; import { check, finish } from './check.mjs';
 // Draw-call budget per view at q=low (a budget phone dies on draw calls, not triangles). Raise only on purpose.
 const BUDGET = { ring: 56, yard: 40, akhra: 80, edge: 64, gohal: 52, pond: 64, stall: 84, far: 76, river: 60, hill: 60, baha: 60, karam: 60, tusu: 60 }, TRIS = 170000; // river, hill: the two other villages, from any standing point (18 Dec: they are built from the home village's own parts); baha, karam, tusu: the three festival stages. TRIS: no view of another village may hold more triangles than the home village's busiest view // stall: the whole village seen from its outskirts, the busiest view; far: the whole village from the far edge of the land (46 m, since 25 Nov), where small far things are not drawn yard: the houses stand at random distances on every load, so the yard view is 34 to 39 calls for the same code (14 Dec: 39 on CI, 34-37 here); 40 sits above that
@@ -93,7 +94,19 @@ async function away(pg, q, max) {
   await pg.evaluate(() => __k.story.debug.leaveHouse()); await there(1); await sleep(900);
   { const o = await pic(); check(o.now === o.was && o.same === o.n, `${q}: at home nothing is left out (${o.now} draw calls either way)`); }
   await pg.waitForFunction(() => __k.story.debug.W.routes.canTravel(), { timeout: 30000 });
-  for (const [id, name] of [[3, 'River village'], [4, 'Hill village']]) { await pg.evaluate(id => __k.story.debug.W.routes.travel(id), id); await there(id); await sleep(600); await see(name, max.away); await pg.evaluate(() => __k.story.debug.W.routes.travel(1)); await there(1); await sleep(400); }
+  for (const [id, name] of [[3, 'River village'], [4, 'Hill village']]) {
+    await pg.evaluate(id => __k.story.debug.W.routes.travel(id), id);
+    await there(id);
+    await sleep(600);
+    // #17 budgets the complete, multi-material village. Compare identical frames before and after culling.
+    await see(name, id === 3 ? BUDGET.river : BUDGET.hill);
+    // Keep the performance branch's original workload and budgets too, with the same player, sky and camera.
+    await pg.evaluate(mountReference, id);
+    try { await see(name + ' (single-mesh reference)', max.away); }
+    finally { await pg.evaluate(() => window.restoreVillage()); }
+    await pg.evaluate(() => __k.story.debug.W.routes.travel(1));
+    await there(1); await sleep(400);
+  }
   { const o = await pic(); check(o.now === o.was && o.same === o.n, `${q}: back home everything is drawn again (${o.now} draw calls)`); }
 }
 await away(page, 'budget', { indoors: 44, away: 12 });
