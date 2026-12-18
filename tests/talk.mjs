@@ -40,7 +40,6 @@ const A = await phone('');
   check(real.p ? first.includes(real.p.n + ':') : true, `home: the row's first words already carry the newest message (${first.slice(0, 60)})`);
   await sleep(600); const jump = await pg.evaluate(() => ({ place: window.__heldUnseen === true, held: window.__belowFirst, filled: window.__belowThen, now: Math.round(document.getElementById('animalBtn').getBoundingClientRect().top - document.getElementById('talkBtn').getBoundingClientRect().top) }));
   check(jump.place && jump.held > 10 && Math.abs(jump.held - jump.filled) <= 1 && Math.abs(jump.filled - jump.now) <= 1, `home: the talk row keeps its place from the start, so the row under it does not jump when it fills in (${jump.held} px below it held, ${jump.filled} filled, ${jump.now} after; on the live site it appeared late and pushed the rows down 30 px)`); await C.close(); }
-await A.page.tap('#moreBtn'); // phone A has never played: today's panel, and the talk row in it, are behind More
 check(await A.until(() => { const b = document.getElementById('talkBtn'); return !b.hidden && b.getBoundingClientRect().height > 10 && /came today|here now/.test(b.textContent); }), `home: the talk row shows who is here (${await A.ev(() => document.getElementById('talkBtn').textContent)})`);
 await A.ev(() => document.getElementById('talkBtn').click());
 check(await A.until(() => !document.getElementById('talk').hidden) && /Be kind/.test(await A.ev(() => document.querySelector('#talk .talk-list').textContent)), 'home: tapping it opens the panel, with the rules at the top');
