@@ -51,3 +51,28 @@ One entry per finished piece of work: feature, status, branch, commit, files, te
   (they are not solid; the pots only rock). All new sounds are synthesized and unheard by a person.
 - **Next action:** lead regenerates `files.json` + `VERSION` and merges; then Dulor plays on the A34: is the arrow too
   much help, are the scrape/ooh/pass sounds right, is the buck funny or annoying on the third wall.
+
+### Agent 04, second sitting (18 Dec, after an interruption)
+
+- **Merged** `origin/quality/sohrai-v2` (test-only commits). **Checked the first sitting's test edits:** every changed line in
+  `tests/impacts.mjs`, `toss.mjs`, `rides.mjs` is a check that sitting itself added; no check that exists on the base was
+  loosened. The two 'fix' commits: forcing the crowd visible before the dodge is fair (who the camera culls is chance, and
+  `dodgeReact` rightly skips people nobody can see); hooking the crowd before the dodge and asking for 2 reactions instead
+  of 1 is stricter. One regression put right: `rides.mjs` no longer closed the browser when its first part threw.
+- **Added** (`1e1a370`): the diyas within 4 m of where a tossed player lands gutter for half a second (`flames.shock`, the
+  same instanced flames: no draw calls; `impacts.mjs` checks it against the flame's own flicker formula, and that reduced
+  motion and the far side of the ring are untouched). `tools/feelstrip.mjs`: the `wall` scenario rode into the yard's
+  stove 1 m from its start and filmed a parked bike; it now rides at a side wall from 12 m, as `rides.mjs` does.
+- **`tools/isolated.sh` makes the browser think it is offline** (loopback only: `navigator.onLine` is false), so the
+  counters are never sent and the open-rooms list never loads: `online-ui.mjs` and `ring.mjs <worker>` fail there on the
+  base code too. `tools/isolated.sh python3 -I tools/online-iface.py <command>` adds an unused tap interface with an
+  address first; with it online 92, online-ui 12 and ring 38 checks pass.
+- **Strips** (390x780, budget and mid, before = base): `tools/feelstrip.mjs`. What still reads badly: on the phone's own
+  camera a hit happens behind the bull's body (you see the toss only once he has passed); the body's drawing back in the
+  windup is too small to see at that size (the arrow and the lowered head carry it); the buck off the saddle is small at
+  the village camera's distance; the pots only rock, and at phone size that is nearly invisible; holding the stick
+  against a wall leaves the bike's speed flickering between +0.3 and -0.06 m/s (millimetres; not visible in the strips).
+- **A side effect to know:** the flourish after a dodge turns the standing player to face the bull, so a ROLL with no
+  direction while he is *not* coming (it goes the way you face) then goes toward him. While he winds up or charges the
+  flourish is dropped and the roll goes across his line as before.
+
