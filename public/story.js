@@ -1561,7 +1561,7 @@ export function initStory(C) {
     if (!S.inside) pondUpdate(dt, tn);
     if (save.alpana || W.alpanaT != null) { const m = alpanaMesh(); if (W.alpanaT != null) { W.alpanaT += dt; if (W.alpanaT >= 2) W.alpanaT = null; } m.material.opacity = W.alpanaT != null ? Math.min(1, W.alpanaT / 2) : 1; m.visible = !S.inside; }
     if (W.sarpa) { const td = today(), k = save.ch >= 1 ? td.jv.indexOf(0) : -1, j = k >= 0 ? JALE[k] : null; /* the Sarpa enej line at the next stop */
-      const show = !!j && !S.inside && Math.hypot(game.p.pos.x - j.stand.x, game.p.pos.z - j.stand.z) < 24, hot = S.mode === 'echo' && echo.house === k;
+      const show = !!j && !S.inside && Math.hypot(game.p.pos.x - j.stand.x, game.p.pos.z - j.stand.z) < (C.QUALITY === 0 ? 18 : 24) /* three people are three draw calls: a budget phone draws them from 18 m, like the pork stall (Dulor, 18 Dec) */, hot = S.mode === 'echo' && echo.house === k;
       // the Sarpa enej as Dulor described it: the women walk bent forward, clapping all the time, toward the village road
       // and back again, back and forth, facing the house. Legs from the walk clip (run backwards while they step back),
       // the bend and the claps posed on top; each clap is heard.
