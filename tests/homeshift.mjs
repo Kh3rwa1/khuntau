@@ -52,16 +52,19 @@ const CASES = [ // name, size, slow, options
   ['room-link-laptop', 'laptop', true, { url: '/?q=low&room=ABCD', want: { onlineBox: 1 } }],
   ['offline-phone', 'phone', true, { before: "Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false })", want: { friendsBtn: 0, boardBtn: 0, talkBtn: 0 } }],
   ['early-tap-phone', 'phone', true, { tap: true }],
+  // a new phone whose player taps More the moment it is on screen, long before the game's script is in: the rows it brings in are watched while everything loads
+  ['more-early-phone', 'phone', true, { open: true }], ['more-early-small', 'small', true, { open: true }],
   // an open room arrives 3 s after it was asked for. On a phone it comes in under "Play with friends": only the two small links under it may move
   ['open-room-phone', 'phone', true, { rooms: true, want: { rooms: 1 }, may: ['keepBtn', 'creditsBtn'] }], ['open-room-laptop', 'laptop', true, { rooms: true, want: { rooms: 1 } }],
 ];
 
-async function run(name, [w, h, touch], slow, { url = '/?q=low', before = null, want = null, long = false, first = false, tap = false, rooms = false, may = [] } = {}) {
+async function run(name, [w, h, touch], slow, { url = '/?q=low', before = null, want = null, long = false, first = false, tap = false, rooms = false, open = false, may = [] } = {}) {
   const C = await browser.createBrowserContext(), page = await C.newPage(); const errs = []; page.on('pageerror', e => errs.push(e.message));
   await page.setViewport({ width: w, height: h, isMobile: touch, hasTouch: touch, deviceScaleFactor: 1 });
   await page.evaluateOnNewDocument(probe, [...ROWS, ...ALSO]); if (before) await page.evaluateOnNewDocument(before);
   // PLAY the moment it lights up, before the village is ready (tapped from inside the page: from here it can come too late on a busy machine)
   if (tap) await page.evaluateOnNewDocument(() => { const t = setInterval(() => { const b = document.getElementById('startBtn'); if (!b || b.disabled) return; clearInterval(t); const early = b.dataset.village !== 'ready'; b.click(); window.__tapped = { early, text: b.textContent }; }, 15); });
+  if (open) await page.evaluateOnNewDocument(() => { const t = setInterval(() => { const b = document.getElementById('moreBtn'); if (!b || !b.getClientRects().length) return; clearInterval(t); b.click(); window.__opened = { at: Math.round(performance.now()), script: !!window.__k || document.getElementById('startBtn').textContent !== 'Loading…', open: !!document.querySelector('.home.more') }; }, 15); });
   if (slow) { await page.setRequestInterception(true); page.on('request', q => { if (rooms && /\/api\/rooms/.test(q.url())) return void setTimeout(() => q.respond({ status: 200, contentType: 'application/json', body: JSON.stringify({ rooms: [{ id: 'ABCD', host: 'Mina', n: 2, phase: 'lobby' }, { id: 'EFGH', host: 'Sundarmani', n: 5, phase: 'play' }] }) }).catch(() => {}), 3000);
       const d = SLOW.find(([re]) => re.test(q.url())); d ? setTimeout(() => q.continue().catch(() => {}), d[1]) : q.continue().catch(() => {}); }); }
   const nav = page.goto(BASE + url, { waitUntil: 'domcontentloaded', timeout: 90000 });
@@ -73,9 +76,10 @@ async function run(name, [w, h, touch], slow, { url = '/?q=low', before = null, 
   await sleep(4000);
   if (!tap) await page.screenshot({ path: `tests/out/home-${name}.jpg`, type: 'jpeg', quality: 72 });
   const H = await page.evaluate(() => window.__hs);
+  const opened = open ? await page.evaluate(() => window.__opened) : null;
   // a phone that has never played, held upright: PLAY and "More". A real tap on More brings the rest in under it
   const fresh = await page.evaluate(() => document.documentElement.classList.contains('hs-new') && matchMedia('(orientation: portrait) and (max-width: 899px)').matches); let more = null;
-  if (fresh && !tap) { const ids = [...ROWS, 'playSub'], tops = () => page.evaluate(ids => Object.fromEntries(ids.map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [id, r.width || r.height ? Math.round(r.top * 10) / 10 : null]; })), ids);
+  if (fresh && !tap && !open) { const ids = [...ROWS, 'playSub'], tops = () => page.evaluate(ids => Object.fromEntries(ids.map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [id, r.width || r.height ? Math.round(r.top * 10) / 10 : null]; })), ids);
     const a = await tops(); await page.tap('#moreBtn'); const b = await tops(); await page.screenshot({ path: `tests/out/home-${name}-more.jpg`, type: 'jpeg', quality: 72 });
     more = { hid: ['animalBtn', 'boardBtn', 'villageBtn', 'albumBtn', 'quickBtn'].filter(id => a[id] !== null), rows: ROWS.filter(id => b[id] !== null).length, moved: ['startBtn', 'langRow', 'playSub'].filter(id => a[id] === null || Math.abs(a[id] - b[id]) > 1), slot: b.quickBtn === null || Math.abs(b.quickBtn - a.moreBtn) <= 1, gone: b.moreBtn === null }; }
   // the longest lines the server and the game can put in the rows: none may wrap and push the rows under it
@@ -93,7 +97,7 @@ async function run(name, [w, h, touch], slow, { url = '/?q=low', before = null, 
   // Only changes were kept, so the layout that was painted first is the last one recorded up to the first paint: it is
   // the base everything after is held against. Without a paint time (a browser that does not report it): from the first look.
   let base = 0; if (H.paint !== null) H.rows.forEach((r, i) => { if (r[0] <= H.paint) base = i; });
-  const rows = H.rows.slice(base).filter(r => !r[2]); // and only while the home screen is up
+  const rows = H.rows.slice(base).filter(r => !r[2] && !(open && r[1].moreBtn)); // and only while the home screen is up (the More cases: from the player's own tap on, which is what pushes "Play with friends" down)
   const moved = [], also = [], log = [], seen = {}; let tracked = 0;
   for (const id of [...ROWS, ...ALSO]) { let first = null, lo = 0, hi = 0, prev;
     for (const [t, o] of rows) { const v = o[id]; if (!v) { if (prev) log.push(`${t} ms  ${id} gone`); prev = null; continue; }
@@ -106,7 +110,7 @@ async function run(name, [w, h, touch], slow, { url = '/?q=low', before = null, 
   // on a phone and may push the two small links under it, exactly as in the open-room case. On a laptop it moves nothing.
   if (seen.rooms && w < 900) for (let i = also.length - 1; i >= 0; i--) if (/^(keepBtn|creditsBtn) /.test(also[i])) also.splice(i, 1);
   if (V) { log.sort((a, b) => parseInt(a) - parseInt(b)); console.log(`--- ${name}: first paint ${H.paint === null ? '?' : Math.round(H.paint)} ms, village ready ${Math.round(H.ready)} ms, ${H.n} looks, ${rows.length} different\n` + log.join('\n')); }
-  return { moved, also, grew, seen, tapped, tracked, fresh, more, n: H.n, from: H.paint !== null ? H.paint : rows.length ? rows[0][0] : 0, to: H.t, paint: H.paint, ready: H.ready, errs };
+  return { moved, also, grew, seen, tapped, tracked, fresh, more, opened, n: H.n, from: H.paint !== null ? H.paint : rows.length ? rows[0][0] : 0, to: H.t, paint: H.paint, ready: H.ready, errs };
 }
 
 const todo = CASES.filter(([name, , , opt]) => (!ONLY || name.includes(ONLY)) && (!ONLINE || opt.online)), done = []; let next = 0;
@@ -114,10 +118,11 @@ await Promise.all(Array.from({ length: Math.min(P, todo.length) }, async () => {
 check(todo.length > 0, `${todo.length} loads of the home screen` + (ONLINE ? ' against the Worker' : ''));
 todo.forEach(([name, size, slow, opt], i) => { const r = done[i], dims = SIZES[size].slice(0, 2).join('x');
   if (r.fail) return void check(false, `${name}: the home screen loaded and the village got ready: ${r.fail}`);
-  check(r.n > 20 && r.tracked >= (r.fresh ? 3 : 5) && r.to - r.from > 4000 && r.to - r.ready > 3500, `${name}: watched ${r.tracked} of the ${ROWS.length} rows from ${r.paint === null ? 'the first layout' : 'the first paint'} (${Math.round(r.from)} ms) until ${((r.to - r.ready) / 1000).toFixed(1)} s after the village was ready (${r.n} looks)`);
+  check(r.n > 20 && r.tracked >= (r.fresh && !opt.open ? 3 : 5) && r.to - r.from > 4000 && r.to - r.ready > 3500, `${name}: watched ${r.tracked} of the ${ROWS.length} rows from ${r.paint === null ? 'the first layout' : 'the first paint'} (${Math.round(r.from)} ms) until ${((r.to - r.ready) / 1000).toFixed(1)} s after the village was ready (${r.n} looks)`);
   check(!r.moved.length, `${name} (${dims}): none of the rows a thumb goes for moves more than 1 px while the home screen loads` + (r.moved.length ? ': ' + r.moved.join(', ') : ''));
   check(!r.also.length, `${name}: nothing round them moves either` + (r.also.length ? ': ' + r.also.join(', ') : ''));
   if (r.fresh !== (size !== 'landscape' && size !== 'laptop' && !/khuntau-story/.test(opt.before || '') && !/beat=|room=/.test(opt.url || ''))) check(false, `${name}: a phone that has never played, held upright, and only that one, gets the short home screen`);
+  if (opt.open) check(r.opened && r.opened.open && !r.opened.script && r.seen.quickBtn && r.seen.today && r.seen.albumBtn, `${name}: More was tapped ${r.opened ? r.opened.at : '?'} ms in, before the game's script, and opened at once: the quick round, today's panel and the album row are there`);
   if (r.more) { check(!r.more.hid.length && r.tracked === 3, `${name}: a new phone shows PLAY, the language and More, and none of today's rows` + (r.more.hid.length ? ': ' + r.more.hid.join(', ') : ''));
     check(r.more.rows >= 5 && r.more.gone && r.more.slot && !r.more.moved.length, `${name}: a tap on More brings ${r.more.rows} rows in, the quick round where More was, and PLAY and the language stay where they are` + (r.more.moved.length ? ': moved ' + r.more.moved.join(', ') : '')); }
   if (opt.want) { const bad = Object.entries(opt.want).filter(([id, on]) => !!r.seen[id] !== !!on).map(([id, on]) => `${id} should ${on ? '' : 'not '}be seen`); check(!bad.length, `${name}: the rows that belong to this player are the ones on screen (${Object.entries(opt.want).map(([id, on]) => (on ? '' : 'no ') + id).join(', ')})` + (bad.length ? ': ' + bad.join(', ') : '')); }

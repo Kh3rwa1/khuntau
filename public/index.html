@@ -564,7 +564,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <p class="playsub" id="playSub"></p>
     <div class="langrow" id="langRow" aria-label="Language"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="hi" lang="hi">हिन्दी</button></div>
     <p class="olchiki day" id="dayOl" lang="sat" hidden></p>
-    <div class="storyrow"><button class="linkbtn" id="moreBtn" type="button">More</button><button class="linkbtn" id="quickBtn" type="button" disabled>Quick round at the khunt</button><button class="linkbtn" id="gamesBtn" type="button" hidden style="display:none">Village Cup</button><!-- off the home screen since 18 Dec (Dulor); the cup is started from a friends room --></div>
+    <div class="storyrow"><button class="linkbtn" id="moreBtn" type="button" onclick="document.querySelector('#startScreen .home').classList.add('more')">More</button><!-- answers from the moment it is on screen: the game's script comes seconds later on a slow phone --><button class="linkbtn" id="quickBtn" type="button" disabled>Quick round at the khunt</button><button class="linkbtn" id="gamesBtn" type="button" hidden style="display:none">Village Cup</button><!-- off the home screen since 18 Dec (Dulor); the cup is started from a friends room --></div>
     <p class="bestline" id="bestLine" hidden></p>
     </div>
     <div class="home-r">
@@ -2406,7 +2406,7 @@ function homeText() { const b = $('startBtn'); if (!b.disabled && !villageWanted
   $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round at the khunt'); $('moreBtn').textContent = T2('More'); $('friendsBtn').textContent = T2('Play with friends'); }
 // back on the home screen after playing: a phone that has now played is no longer "new" (never while the page loads: nothing may move then)
 function homeBack() { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} if (homeCont() || best > 0 || m.xp > 0) homeHold('new', false); }
-$('moreBtn').addEventListener('click', () => { $('startScreen').querySelector('.home').classList.add('more'); track('home.more'); });
+$('moreBtn').addEventListener('click', () => track('home.more')); // the rows themselves are opened by the button's own onclick, which works before this script is in
 function renderStoryBtn() { if (!story) return; if (album) album.refresh(); homeText(); $('playSub').textContent = homeSub(); const ol = story.dayOl ? story.dayOl() : ''; $('dayOl').textContent = ol; $('dayOl').hidden = !ol; homeHold('day', !!ol); }
 /* ---------- drum troupe: one dhamsa, two madal ---------- */
 const drummers = []; let drumHeat = 1;
