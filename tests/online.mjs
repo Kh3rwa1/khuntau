@@ -184,6 +184,9 @@ if (listed) {
 {
   const move = (who, x, z, ride, v=1) => who.send({t:'p',x,z,ride,v,speed:999,lean:-999,yaw:1.57,a:'Idle'});
   const get = (who, other) => who.snap?.ps.find(row=>row[0]===other.id);
+  move(A, 2, 8, 1, 3); move(B, -4, 7, 2, 4);
+  await sleep(450);
+  check(get(A,B)?.[9]===4 && get(B,A)?.[9]===3 && !get(A,B)?.[10] && !get(B,A)?.[10], 'river and hill IDs travel with players and bikes stay home');
   move(A, -20, 15, 7); move(B, -20, 17, 2, 2);
   await sleep(450);
   check(!get(A,B)?.[10] && !get(B,A)?.[10], 'indoors and unknown ride types are ignored');

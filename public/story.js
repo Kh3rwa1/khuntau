@@ -1,3 +1,4 @@
+import { villages, ROAD_Z } from './routes.js';
 import { decorate } from './house.js';
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
@@ -120,6 +121,14 @@ export function initStory(C) {
     'WASD to ride · Space to brake · E to park':'WASD से चलाओ · Space से रोको · E से उतरो',
     'DANCE': 'नाचो', 'Join the dancers': 'साथ में नाचो',
     "BOWL": "फेंको",
+    "Home village": "अपना गाँव",
+    "River village": "नदी का गाँव",
+    "Hill village": "पहाड़ी गाँव",
+    "Clay pots": "मिट्टी के घड़े",
+    "Woven cloth": "बुना कपड़ा",
+    "COLLECT": "ले लो",
+    "DELIVER": "पहुँचाओ",
+    "TRAVEL": "यात्रा",
     "My house": "मेरा घर",
     "Decorate": "सजाएँ",
     "Bed": "खाट",
@@ -335,6 +344,7 @@ export function initStory(C) {
     if (S.built) return; S.built = true;
     W.rides = rides(C, S, {collide,homeW,hint,tr});
     W.farm = villageFarm(C,S,tr,DOOR_OUT);
+    W.routes = villages(C,S,W,save,tr,YARD,snapCam,pick);
     W.court = courtyard(C, AA, { hint, toast, pop });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
@@ -857,6 +867,7 @@ export function initStory(C) {
   }
 
   function interactions() {
+    if (W.routes.away) return W.routes.action();
     if (W.rides.current) return W.rides.action(game.p.pos);
     const p = game.p.pos, list = [];
     const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, label, text, go }); };
@@ -1312,6 +1323,7 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    W.routes?.stop();
     W.house?.stop();
     W.farm?.stop();
     W.rides?.stop();
@@ -1345,6 +1357,7 @@ export function initStory(C) {
     const ox = p.x - cx, oz = p.z - cz, o = Math.hypot(ox, oz); p.x = cx + ox / o * rr; p.z = cz + oz / o * rr;
   }
   function collide(p, v = ZERO, step = 0) {
+    if (W.routes?.away) return W.routes.collide(p);
     if (S.inside) {
       const { W: RW, D: RD } = ROOM, I = W.inside, lx = p.x - IN.x, lz = p.z - IN.z;
       let x = clamp(lx, -RW / 2 + 0.4, RW / 2 - 0.4), z = clamp(lz, -RD / 2 + 0.4, RD / 2 - 0.25);
@@ -1478,7 +1491,7 @@ export function initStory(C) {
     const air = S.jy > 0;
     W.farm.update();
     W.house.update(S.inside && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
-    W.rides.show(!S.inside);
+    W.rides.show(!S.inside && !W.routes.away);
     if (W.rides.current) W.rides.drive(dt,free);
     else if (mag > 0.08) {
       const sp = (S.inside ? 3.4 : 5.4) * mag * (S.boost > 0 ? 1.15 : 1);
@@ -1500,7 +1513,7 @@ export function initStory(C) {
 
     stepDance(dt, free, air || mag > .08, pl);
     cutUpdate(dt);
-    W.court.update(dt,!S.inside,free && !S.dayCard);
+    W.court.update(dt,!S.inside && !W.routes.away,free && !S.dayCard);
     pumpFrame(dt);
     // the nearest thing to do
     const it = free ? interactions() : null; S.near = it;
@@ -1511,6 +1524,7 @@ export function initStory(C) {
     }
     if (S.act) { S.act = false; if (it) it.go(); }
 
+    if (W.routes.away) { objective(camF,camR); return; }
     // wall paint coming up
     for (const s of W.spots) if (s.art.visible && s.k < 1) { s.k = Math.min(1, s.k + dt * 0.9); s.art.material.opacity = s.k; }
 
@@ -1603,11 +1617,11 @@ export function initStory(C) {
       if (!td.arch) { target = ARCH; text = tr('Today: archery contest'); } else if (!td.fish) { target = FSTAND; text = tr('Today: catch fish at the pond'); }
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
-    const farmTarget = W.farm.target();
+    const farmTarget = W.routes.away ? W.routes.target() : W.farm.target();
     if (farmTarget && !S.inside) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
-    W.marker.visible = show && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
+    W.marker.visible = show && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
     $('objArrow').style.visibility = target ? 'visible' : 'hidden';
     if (!target) { $('objDist').textContent = ''; return; }
     W.marker.position.set(target.x, target.y, target.z);
@@ -1652,6 +1666,7 @@ export function initStory(C) {
   }
   function sightClear(p, c) { // samples along the line from your head to the camera
     for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, 1.4 + (c.y - 1.4) * t, p.z + (c.z - p.z) * t);
+      if (W.routes?.away) { if (W.routes.blocked(camQ)) return false; continue; }
       if (camQ.y < 4.9 && inHouse(camQ, 0.35 + (camQ.y > 2.5 ? 0.45 : 0))) return false;
       for (const o of C.props || []) { const d = Math.hypot(camQ.x - o.x, camQ.z - o.z); if ((d < o.r + 0.3 && camQ.y < (o.top ?? 2.2)) || (o.cr && camQ.y > o.cy && d < o.cr)) return false; } }
     return true; }
@@ -1730,11 +1745,13 @@ export function initStory(C) {
     dropBike: r => W.rides?.drop(r),
     riderPose: () => W.rides?.pose(),
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
-    farmLabels: () => W.farm?.labels(),
+    farmLabels: () => { W.farm?.labels(); W.routes?.labels(); },
+    area: () => S.inside ? 2 : W.routes?.area || 1,
+    roadOffset: () => W.routes?.away ? ROAD_Z : 0,
     panelBack: () => { if (W.house?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
-    peer: (k, n, r) => { if (!S.on) return;
+    peer: (k, n, r) => { if (!S.on || W.routes?.away) return;
       if (k === 'bowls' || k === 'potup') { W.court.peer(k,n); return; }
       if (S.inside) return;
       if (k === 'dance') { joinDance(true); return; }

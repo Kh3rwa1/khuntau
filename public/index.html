@@ -633,6 +633,12 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <button class="linkbtn" id="farmGo0" type="button">My farm</button>
         <button class="linkbtn" id="farmGo1" type="button">Produce market</button>
       </div>
+      <div id="travelBar" hidden style="text-align:center;border-top:1px solid #ffffff30;padding-top:6px">
+        <b id="travelTitle" style="display:block;color:#ffce70"></b>
+        <button class="linkbtn" id="travel1" type="button"></button>
+        <button class="linkbtn" id="travel3" type="button"></button>
+        <button class="linkbtn" id="travel4" type="button"></button>
+      </div>
       <button class="linkbtn" id="howBtn" type="button">How to play</button>
       <ul class="seenlist" id="howList" hidden></ul>
       <ul class="seenlist" id="seenList" hidden></ul>
@@ -2655,7 +2661,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ market, meta, saveMeta, backupProgress, closePause, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ skyMesh, market, meta, saveMeta, backupProgress, closePause, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -4263,11 +4269,13 @@ function netFrame(dt) {
   if (smp) {
     const ia = new Map(smp.a.ps.map(p => [p[0], p])), ib = new Map(smp.b.ps.map(p => [p[0], p]));
     for (const [id, r] of net.remotes) {
-      const A = ia.get(id), B = ib.get(id) || A;
+      const A = ia.get(id), next = ib.get(id);
+      // Never interpolate a player across a change of village.
+      const B = next && next[9] === A?.[9] ? next : A;
       if (!A) { if (r.bike) story.dropBike(r); r.a.wrap.visible = false; if (r.impact) peerToss(r, roomTime()); continue; }
-      r.a.wrap.visible = inVil ? A[9] === 1 : net.village ? false : game.mode === 'play' ? A[8] === 1 : !(A[9] > 0); /* in the village: friends who are out in it too (not indoors); in the lobby: those not in the village */
+      r.a.wrap.visible = inVil ? A[9] !== 2 && A[9] === story.area() : net.village ? false : game.mode === 'play' ? A[8] === 1 : !(A[9] > 0); /* in the village: friends who are out in it too (not indoors); in the lobby: those not in the village */
       if (r.a.hide) r.a.hide.visible = !inVil; if (!r.a.wrap.visible) { if (r.bike) story.dropBike(r); if (r.impact) peerToss(r, roomTime()); continue; }
-      r.a.wrap.position.set(lerp(B[1], A[1], smp.k), A[4] === 'Victory' && A[1] === B[1] && A[2] === B[2] ? Math.abs(Math.sin(performance.now() / 111)) * 0.18 : 0, lerp(B[2], A[2], smp.k));
+      r.a.wrap.position.set(lerp(B[1], A[1], smp.k), A[4] === 'Victory' && A[1] === B[1] && A[2] === B[2] ? Math.abs(Math.sin(performance.now() / 111)) * 0.18 : 0, lerp(B[2], A[2], smp.k) + (inVil ? story.roadOffset() : 0));
       r.a.wrap.rotation.y = lerpAng(B[3], A[3], smp.k);
       if (A[4] !== r.anim && A[4] === 'SwordSlash') r.a.flap = 0.9;
       flapHide(r.a, dt);
@@ -4288,7 +4296,7 @@ function netFrame(dt) {
   if ((inVil || (game.mode === 'play' && game.online)) && net.sendT <= 0) {
     net.sendT = inVil ? 0.1 : 0.066;
     const p = game.p, ins = inVil && story.debugInside && story.debugInside();
-    netSend({ t: 'p', ...(inVil && !ins ? story.ridePacket() : {}), x: +p.pos.x.toFixed(2), z: +p.pos.z.toFixed(2), yaw: +p.yaw.toFixed(2), a: player.curName || 'Idle', st: p.state, v: inVil ? (ins ? 2 : 1) : 0 });
+    netSend({ t: 'p', ...(inVil && !ins ? story.ridePacket() : {}), x: +p.pos.x.toFixed(2), z: +(p.pos.z-(inVil ? story.roadOffset() : 0)).toFixed(2), yaw: +p.yaw.toFixed(2), a: player.curName || 'Idle', st: p.state, v: inVil ? story.area() : 0 });
   }
 }
 setInterval(() => { if (net.ws) netSend({ t: 'ping', c: Date.now() }); }, 5000);
@@ -4460,7 +4468,7 @@ function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.mut
   for (const id of ['setLook', 'setSnd', 'setMus']) { const el = $(id); el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); } }
 $('skyMode').onchange = e => { SET.sky = e.target.value; saveSet(); };
 function pauseText() {
-  $('farmGuide').hidden = true;
+  $('travelBar').hidden = $('farmGuide').hidden = true;
   if (game.pausedFrom === 'story') story?.farmLabels();
   $('skyLabel').textContent = T2('Weather');
   $('skyMode').replaceChildren(...skies.map(s => new Option(T2(s), s)));
