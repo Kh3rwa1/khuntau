@@ -31,7 +31,7 @@ check(await page.evaluate(() => !!navigator.serviceWorker.controller), 'service 
   check(j.id && j.icons.some(i => i.purpose === 'maskable' && i.sizes === '512x512') && j.icons.some(i => i.sizes === '192x192'), 'manifest is app-store ready: id, 192 and 512 icons, maskable icon');
   const inst = await cdp.send('Page.getInstallabilityErrors').catch(() => ({ installabilityErrors: [] }));
   check(!inst.installabilityErrors.length, 'Chrome sees the game as installable' + (inst.installabilityErrors.length ? ': ' + inst.installabilityErrors.map(e => e.errorId).join(', ') : '')); }
-check(await page.evaluate(async () => { const c = await caches.open((await caches.keys())[0]); return !!(await c.match('/models/cow.json')) && !!(await c.match('/story.js')) && !!(await c.match('/courtyard.js')) && !!(await c.match('/house.js')) && !!(await c.match('/routes.js')) && !!(await c.match('/gatherings.js')); }), 'cow, story, courtyard, house, villages and festivals saved for offline');
+check(await page.evaluate(async () => { const c = await caches.open((await caches.keys())[0]); return !!(await c.match('/models/cow.json')) && !!(await c.match('/story.js')) && !!(await c.match('/courtyard.js')) && !!(await c.match('/house.js')) && !!(await c.match('/routes.js')) && !!(await c.match('/gatherings.js')) && !!(await c.match('/routines.js')); }), 'cow, story, courtyard, house, villages, festivals and routines saved for offline');
 
 // really offline
 await down();

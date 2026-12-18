@@ -1,7 +1,7 @@
 import puppeteer from 'puppeteer';
 import fs from 'fs'; import { check, finish } from './check.mjs';
 // Draw-call budget per view at q=low (a budget phone dies on draw calls, not triangles). Raise only on purpose.
-const BUDGET = { ring: 56, yard: 40, akhra: 80, edge: 64, gohal: 52, pond: 64, stall: 84, far: 76 }; // stall: the whole village seen from its outskirts, the busiest view; far: the whole village from the far edge of the land (46 m, since 25 Nov), where small far things are not drawn yard: the houses stand at random distances on every load, so the yard view is 34 to 39 calls for the same code (14 Dec: 39 on CI, 34-37 here); 40 sits above that
+const BUDGET = { ring: 56, yard: 40, akhra: 80, edge: 64, gohal: 52, pond: 64, stall: 84, far: 76, river: 60, hill: 60, baha: 60, karam: 60, tusu: 60 }, TRIS = 170000; // river, hill: the two other villages, from any standing point (18 Dec: they are built from the home village's own parts); baha, karam, tusu: the three festival stages. TRIS: no view of another village may hold more triangles than the home village's busiest view // stall: the whole village seen from its outskirts, the busiest view; far: the whole village from the far edge of the land (46 m, since 25 Nov), where small far things are not drawn yard: the houses stand at random distances on every load, so the yard view is 34 to 39 calls for the same code (14 Dec: 39 on CI, 34-37 here); 40 sits above that
 const within = (name, i) => check(i.calls <= BUDGET[name], `${name}: ${i.calls} draw calls (budget ${BUDGET[name]}), ${i.tris} triangles`); fs.mkdirSync('tests/out', { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...(process.env.SWGL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), '--no-sandbox', '--mute-audio'] });
@@ -48,4 +48,31 @@ await page.evaluate(() => { const d = __k.story.debug, a = 0.643; __k.game.p.pos
 { const at = d => page.evaluate(async d => { const h = __k.houses[2], f = h.d / 2 + 1.1, sx = h.x + Math.sin(h.rot) * f, sz = h.z + Math.cos(h.rot) * f, r = Math.hypot(sx, sz), fr = () => new Promise(r => requestAnimationFrame(r));
     __k.game.p.pos.set(sx - sx / r * d, 0, sz - sz / r * d); __k.story.debug.snapCam(); await fr(); await fr(); await fr(); return __k.story.debug.W.sarpa.filter(a => a.wrap.visible).length; }, d); /* d metres from their stand, on the ring's side of it */
   const far = await at(20), near = await at(16); check(far === 0 && near === 3, `budget phone: the Sarpa enej singers are not drawn from 20 m (${far}) and are from 16 m (${near})`); }
+// The two other villages and the three festival stages (routes.js, gatherings.js). A village is measured from eight
+// standing points all over its walkable ground, looking eight ways from each: the worst view counts.
+{ const routes = fn => page.evaluate(fn), arrived = id => page.waitForFunction(id => __k.game.mode === 'story' && __k.story.area() === id && __k.story.debug.S.lock <= 0 && __k.story.debug.W.routes.built, { timeout: 60000 }, id);
+  const frames = n => page.evaluate(async n => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, n);
+  const scan = async () => { let worst = { calls: 0, tris: 0, at: '' };
+    for (const [x, z] of [[0, 5], [0, 0], [-12, -15], [14, 14], [-12, 14], [14, -15], [6, -8], [0, 12]]) for (let k = 0; k < 8; k++) {
+      await page.evaluate((x, z, k) => { const d = __k.story.debug, p = __k.game.p.pos; p.set(x, 0, d.W.routes.gate.z - 12 + z); d.collide(p); d.S.camYaw = k * Math.PI / 4; d.snapCam(); }, x, z, k); await frames(3);
+      const i = await info(); if (i.calls > worst.calls) worst = { calls: i.calls, tris: Math.max(worst.tris, i.tris), at: `${x},${z} looking ${k * 45}` }; else worst.tris = Math.max(worst.tris, i.tris); }
+    return worst; };
+  const village = async (name, id) => { await page.evaluate(id => __k.story.debug.W.routes.travel(id), id); await arrived(id); await frames(10);
+    const w = await scan(); check(w.calls <= BUDGET[name], `${name} village, worst of 64 views: ${w.calls} draw calls (budget ${BUDGET[name]}) at ${w.at}`); check(w.tris <= TRIS, `${name} village, worst of 64 views: ${w.tris} triangles (limit ${TRIS})`);
+    await page.screenshot({ path: `tests/out/c-${name}.jpg`, type: 'jpeg', quality: 70 }); };
+  const stage = async (name) => { await page.waitForFunction(() => __k.story.debug.S.lock <= 0 && __k.story.debug.W.routes.canTravel(), { timeout: 30000 });
+    await page.tap('#pauseBtn'); await page.waitForSelector('#play-' + name, { visible: true, timeout: 20000 }); await page.tap('#play-' + name);
+    await page.waitForFunction(n => __k.story.debug.W.games.active === n && __k.story.debug.W.routes.built, { timeout: 60000 }, name); await frames(12);
+    if (name === 'tusu') for (const i of [1, 2, 3]) { await page.tap('#gatherPads button:nth-child(' + i + ')'); await frames(3); } // the tower with all three tiers on it
+    const i = name === 'baha' ? await scan() : await info(); within(name, i); check(i.tris <= TRIS, `${name}: ${i.tris} triangles (limit ${TRIS})`);
+    await page.screenshot({ path: `tests/out/c-${name}.jpg`, type: 'jpeg', quality: 70 });
+    await page.evaluate(() => { const d = __k.story.debug; d.W.games.stop(); d.W.routes.travel(1); }); await arrived(1); };
+  await page.waitForFunction(() => __k.crowd.length > 0, { timeout: 90000 }); // the villagers' models are in: the other villages' people are counted
+  await page.evaluate(() => { const d = __k.story.debug; __k.game.p.pos.set(0, 0, 13); d.S.dlg = null; document.getElementById('dlg').hidden = true; d.snapCam(); }); await frames(5);
+  await page.setViewport({ width: 780, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: true }); await frames(5); // held sideways, as the app is: the wider view holds more
+  await village('river', 3); await village('hill', 4); await page.evaluate(() => __k.story.debug.W.routes.travel(1)); await arrived(1);
+  for (const g of ['baha', 'karam', 'tusu']) await stage(g);
+  // back home, the same view as before must cost what it did: nothing of the other villages is left in it
+  await page.setViewport({ width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }); await frames(5);
+  await page.evaluate(() => { const d = __k.story.debug; __k.game.p.pos.set(0, 0, 13); d.S.camYaw = 0; d.snapCam(); }); await sleep(1500); within('edge', await info()); }
 check(!logs.length, 'no page errors ' + logs.join(' | ')); await finish(browser);

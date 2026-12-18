@@ -206,7 +206,7 @@ export function initStory(C) {
     'Handi!': 'हँड़िया!', 'You feel strong': 'ताक़त आ गई', 'The plate is empty. Gogo will make more tomorrow.': 'थाली खाली है। गोगो कल और बनाएगी।', 'Pitha!': 'पीठा!', 'Sweet rice cake': 'चावल की मीठी रोटी', 'You rest a while': 'थोड़ा आराम किया',
     'One more to paint': 'एक और रंगना है', '# more to paint': '# और रंगने हैं', 'Oiled': 'तेल लग गया', 'The horns shine': 'सींग चमक रहे हैं', 'Garlanded': 'माला पहना दी', 'Marigolds and paddy sheaves': 'गेंदे के फूल और धान की बालियाँ',
     'Play anything. The village follows your hands.': 'कुछ भी बजाओ। गाँव तुम्हारे हाथों के पीछे चलता है।', 'The village is dancing!': 'गाँव नाच रहा है!', 'The beat is yours': 'ताल तुम्हारी है', 'Need #. Try again': '# चाहिए। फिर कोशिश करो',
-    'Sohrai Day complete': 'सोहराय का दिन पूरा', 'Johar!': 'जोहार!', 'Three more pitha': 'तीन और पीठा', 'When the ball sits in the ring, tap TAMAK': 'गोला घेरे में बैठे तो तामाक मारो', 'When the ball sits in the ring, press F': 'गोला घेरे में बैठे तो F दबाओ', 'Now the other drum: tap TUMDAK': 'अब दूसरा ढोल: तुमदाक मारो', 'Now the other drum: press J': 'अब दूसरा ढोल: J दबाओ', 'Now with the beat. # hits and the beat is yours': 'अब ताल के साथ। # चोट लगीं तो ताल तुम्हारी', 'Again. # is enough now': 'फिर से। अब # काफ़ी हैं', 'At the drums: hit TAMAK or TUMDAK when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो तामाक या तुमदाक मारो', 'At the drums: F and J, when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो F और J', 'Perfect': 'वाह', 'Good': 'ठीक', 'Early': 'जल्दी', 'Miss': 'चूक', 'Again': 'फिर से',
+    'Sohrai Day complete': 'सोहराय का दिन पूरा', 'Johar!': 'जोहार!', 'Have you eaten?': 'खाना खाया?', 'Going to the khunt?': 'खूँटे की ओर जा रहे हो?', 'Mind the chickens!': 'मुर्गियों का ध्यान रखना!', 'Up early today!': 'आज जल्दी उठ गए!', 'The sun is strong today.': 'आज धूप तेज़ है।', 'The paddy is good this year.': 'इस साल धान अच्छा हुआ है।', 'Come in under the eave!': 'छज्जे के नीचे आ जाओ!', 'Three more pitha': 'तीन और पीठा', 'When the ball sits in the ring, tap TAMAK': 'गोला घेरे में बैठे तो तामाक मारो', 'When the ball sits in the ring, press F': 'गोला घेरे में बैठे तो F दबाओ', 'Now the other drum: tap TUMDAK': 'अब दूसरा ढोल: तुमदाक मारो', 'Now the other drum: press J': 'अब दूसरा ढोल: J दबाओ', 'Now with the beat. # hits and the beat is yours': 'अब ताल के साथ। # चोट लगीं तो ताल तुम्हारी', 'Again. # is enough now': 'फिर से। अब # काफ़ी हैं', 'At the drums: hit TAMAK or TUMDAK when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो तामाक या तुमदाक मारो', 'At the drums: F and J, when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो F और J', 'Perfect': 'वाह', 'Good': 'ठीक', 'Early': 'जल्दी', 'Miss': 'चूक', 'Again': 'फिर से',
     'Tap on the green': 'हरे पर दबाओ', 'Drag to aim, let go to shoot': 'खींचकर निशाना लगाओ, छोड़कर तीर चलाओ', 'Drag to aim, let go to shoot. Or arrow keys and Space': 'खींचकर निशाना लगाओ, छोड़कर तीर चलाओ। या तीर वाली कुंजियाँ और Space', 'Hit!': 'लगा!', 'Bullseye!': 'बीचोंबीच!', 'Missed': 'चूक गया', 'Sharp eye': 'पक्की नज़र', 'Archery contest': 'तीरंदाज़ी',
     'Tap to cast': 'काँटा डालने के लिए दबाओ', 'Wait for the bite…': 'मछली का इंतज़ार…', 'PULL!': 'खींचो!', 'Too early': 'बहुत जल्दी', 'It got away': 'निकल गई', 'Got one!': 'पकड़ ली!', '# fish': '# मछली', 'A good catch': 'अच्छा शिकार', 'Fishing': 'मछली पकड़ना',
     'Listen…': 'सुनो…', 'Your turn': 'अब तुम', 'The women sing it back': 'औरतें गीत दोहराती हैं', 'The road dances with you': 'पूरी सड़क तुम्हारे साथ नाचती है', 'The song goes down the road': 'गीत सड़क पर आगे बढ़ता है', 'Sarpa enej sung': 'सरपा एनेज गा लिया', 'Tamak played': 'तामाक बजा लिया',
@@ -872,7 +872,7 @@ export function initStory(C) {
     }
   }
   function villageAction(p) {
-    if (!S.join && dancers.some(c => c.wrap.visible && c.wrap.position.distanceToSquared(p) < 1.5 ** 2))
+    if (!S.join && dancers.some(c => c.wrap.visible && !c.rt && c.wrap.position.distanceToSquared(p) < 1.5 ** 2))
       return { label:'DANCE', text:'Join the dancers', go:() => joinDance(false) };
     if (p.distanceTo(C.pump.base.position) < 2 && !pumpTime)
       return { label: filled ? 'SPLASH' : 'PUMP', text: filled ? 'Splash the water' : 'Fill the bucket', go: () => { if (C.track) C.track('yard.pump'); usePump(filled); } };
@@ -1411,6 +1411,13 @@ export function initStory(C) {
     const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
     p.y = 0;
   }
+  // routines.js: the places the village people keep clear of when they go about their day (circles and lanes, in metres)
+  function routinePlaces() { const c = (v, r) => [v.x, v.z, r], ct = W.court.state, cp = C.market.couple, ms = C.market.spot, tk = C.talkSpot;
+    return { pond: c(POND, 3.0), akhra: c(AKHRA, 0), talk: [tk.x, tk.z], tight: [c(YARD, 10), c(GOHAL, 11)],
+      hard: [c(GOHAL, 4.8), c(AKHRA, 1.7), c(W.drumStand, 1.6), c(ARCH, 2), c(FSTAND, 2), c(POND, 4), c(DOOR_OUT, 1.6), c(STEP_OUT, 2.4), c(YARD, 1.8), c(homeW(2.65, H.d / 2 + 4.6), 1.6), c(homeW(-2.65, H.d / 2 + 4.6), 1.6),
+        c(W.farm.sites[0], 3.6), c(W.farm.sites[1], 1.7), [tk.x, tk.z, 2.2], ...JALE.map(j => c(j.stand, 1.5)), ...(cp ? [[cp.x, cp.z, 7]] : []), ...(ms ? [[ms[0], ms[1], 2.9]] : [])],
+      lanes: [[ARCH.x, ARCH.z, TARGET.x, TARGET.z, 1.5], [ct.marks[1].x, ct.marks[1].z, ct.pots[1].x, ct.pots[1].z, 1.5]],
+      soft: dancers.map(d => c(d.sBase, 1.1)), softLanes: JALE.map(j => [j.stand.x, j.stand.z, j.stand.x * 0.72, j.stand.z * 0.72, 1.3]) }; }
   // Fences: lines nobody walks through (the palings round the kitchen gardens, from index.html, and the cattle shed's
   // back wall and side rail). You get into a garden by jumping its fence: while you are high enough the fence is not
   // there. The step from where you stood to where you are is tested against each line, because on a slow frame a
@@ -1593,6 +1600,7 @@ export function initStory(C) {
     const thin = C.perf.thin; // slow phones keep two dancers
     for (let i = 0; i < dancers.length; i++) {
       const c = dancers[i]; c.wrap.visible = !thin || i < 2; if (!c.wrap.visible) continue;
+      if (c.rt) continue; // out on an everyday errand (routines.js)
       const was = c.sHop; c.sHop += dt * 3.4; const hop = c.sHop > 0 && c.sHop < 1 ? Math.sin(c.sHop * Math.PI) : 0;
       if (was < 1 && c.sHop >= 1 && amp > 0.25 && !thin) for (let k = 0; k < 2; k++) C.emit(C.dustPool, V(c.wrap.position.x + rand(-0.2, 0.2), 0.06, c.wrap.position.z + rand(-0.2, 0.2)), { life: 0.6, vel: V(rand(-0.4, 0.4), rand(0.2, 0.5), rand(-0.4, 0.4)), size: 0.28, grow: 0.7 }); // dust where their feet land
       const sway = Math.sin(dance.phase) * amp;
@@ -1718,7 +1726,9 @@ export function initStory(C) {
     return true;
   }
   function camPitchDef(portrait) { return portrait ? 0.3 : 0.26; }
-  function snapCam() { camTarget(camera.aspect < 1); camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook); }
+  function snapCam() { camTarget(camera.aspect < 1); camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook);
+    // A greeting can project its bubble before the renderer sees the new camera orientation.
+    camera.updateMatrixWorld(); }
   function cam(dt, portrait) {
     const p = game.p, moving = p.vel.lengthSq() > 1;
     if (!S.inside && !S.focus && S.mode === 'walk' && moving && now() - S.lookT > 1.4) { // drift back behind the player
@@ -1785,6 +1795,7 @@ export function initStory(C) {
       if (k === 'pump') { usePump(n === 1,true); return; }
       if (k === 'drum') { dance.peer = (dance.peer || 0) + 1; dance.peerT = now(); const ctx = C.audio.ctx, v = C.sfx.near(W.drumStand, 30); if (ctx && !C.audio.muted && v > 0) { const t = ctx.currentTime; if (n === 0) C.sfx.dhamsa(t); else C.sfx.madalHi(t); } dance.energy = Math.min(1.5, dance.energy + 0.12); } },
     toMenu: C.toMenu, active: () => S.on, energy: () => dance.energy,
+    routine: { S, W, dance, fences, places: routinePlaces, get dancers() { return dancers; }, get majhi() { return majhi; } }, // routines.js: the village people's everyday routines
     langs: () => LANGS.slice(), lang: () => LANG, tr, // the home screen offers the language before PLAY
     setLang: (l) => { if (!LANGS.includes(l) || l === LANG) return; LANG = l; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); },
     wantsControls: () => S.mode === 'walk' && !S.dlg && !pick.on,

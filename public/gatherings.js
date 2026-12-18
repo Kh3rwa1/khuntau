@@ -1,4 +1,4 @@
-import { ROAD_Z } from './routes.js';
+import { ROAD_Z, villager } from './routes.js';
 
 // Optional festival games. The five-day Sohrai calendar lives in story.js.
 export const gatherings = [
@@ -34,88 +34,79 @@ export function beat(round,prefix,side){
 }
 
 const trail=[[-3,3],[-6,-1],[-4,-6]];
-// The camera only sees these props while the player is participating.
+// The camera only sees these props while the player is participating. They are drawn with the home village's own
+// materials (C.kit): each rigid group is one vertex-coloured draw, the planted branch uses the trees' material, and
+// the people are the game's own villagers (routes.js villager), never stand-ins.
 function makeProps(C,id){
-  const T=C.THREE, root=new T.Group(), pieces=[],tiers=[],dancers=[];
-  const wood=0x784127,cream=0xffefb6;
-  function add(geo,color,x,y,z,parent=root){
-    const m=new T.Mesh(geo,C.Mat({color,roughness:1}));
-    m.position.set(x,y,z);parent.add(m);return m;
-  }
-  const pole=(x,y,z,r,h,parent)=>add(new T.CylinderGeometry(r,r,h,7),wood,x,y,z,parent);
-  const ball=(x,y,z,r,color,parent)=>add(new T.DodecahedronGeometry(r),color,x,y,z,parent);
-  function group(x,z){
-    const g=new T.Group();g.position.set(x,0,z);root.add(g);return g;
-  }
-  // Collapse each rigid group to one draw, retaining per-vertex colours.
-  function batch(g){
-    const parts=g.children.map(m=>{
-      m.updateMatrix();
-      const geom=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();
-      geom.applyMatrix4(m.matrix);geom.deleteAttribute('uv');
-      const rgb=new Float32Array(geom.attributes.position.count*3);
-      for(let i=0;i<rgb.length;i+=3)m.material.color.toArray(rgb,i);
-      geom.setAttribute('color',new T.BufferAttribute(rgb,3));
-      m.geometry.dispose();m.material.dispose();return geom;
-    });
-    g.clear();g.add(new T.Mesh(C.mergeGeometries(parts),C.Mat({vertexColors:true})));
-    parts.forEach(p=>p.dispose());
+  const T=C.THREE, K=C.kit, root=new T.Group(), pieces=[],tiers=[],dancers=[];
+  const bamboo=0x8a6a46,cream=0xf1ead9;
+  const part=(list,g,hex,x,y,z,rx=0,ry=0,rz=0)=>list.push(K.vc(g,hex).rotateZ(rz).rotateY(ry).rotateX(rx).translate(x,y,z));
+  function mesh(list,x,z,mat=K.houseVC){
+    const m=new T.Mesh(C.mergeGeometries(list,false),mat);
+    list.forEach(g=>g.dispose());
+    m.position.set(x,0,z);m.castShadow=C.QUALITY>=1;root.add(m);return m;
   }
   if(id==='baha'){
     for(const [x,z] of trail){
-      const g=group(x,z);
+      const list=[];
       for(let j=-2;j<=2;j++){
         const y=.65+.15*Math.cos(j*2),u=j*.25,v=Math.sin(j)*.25;
-        pole(u,y/2,v,.024,y,g);
-        ball(u+.08,y*.52,v,.14,0x539e39,g).scale.set(1.4,.6,1);
+        part(list,new T.CylinderGeometry(.012,.018,y,5),0x5f7a3a,u,y/2,v,0,0,j*.05);
+        for(const s of [-1,1])part(list,new T.SphereGeometry(.13,6,4).scale(1,.16,.42),0x4f7d35,u+s*.1,y*(.42+.1*s),v,0,j,s*.5);
         for(let i=0;i<5;i++){
           const a=i*Math.PI*.4;
-          ball(u+.11*Math.cos(a),y+.1*Math.sin(a),v,.094,cream,g);
+          part(list,new T.SphereGeometry(.07,6,4).scale(1,.3,.55).translate(.075,0,0),cream,u,y,v,0,a,.35);
         }
-        ball(u,y,v+.06,.08,palette[1],g);
+        part(list,new T.SphereGeometry(.04,6,4),palette[1],u,y+.012,v);
       }
-      batch(g);pieces.push(g);
+      pieces.push(mesh(list,x,z));
     }
   }else if(id==='karam'){
-    const tree=group(0,2.3);
-    pole(0,1.4,0,.095,2.8,tree);
+    // the planted branch: the trees' own trunk and leaf shapes, small
+    const list=[K.tree.trunkG(.05,.085,2.8,6).translate(0,1.4,0)];
     for(let i=-2;i<=2;i++){
-      pole(i*.18,2.1,0,.04,1.5,tree).rotation.z=-i*.29;
-      ball(i*.37,2.95-Math.abs(i)*.23,0,.46,i%2?0x4f983f:0x88b82e,tree);
+      list.push(K.tree.trunkG(.022,.04,1.5,5).rotateZ(-i*.29).translate(i*.18,2.1,0));
+      list.push(K.tree.leafG(.42,i+2).translate(i*.37,2.95-Math.abs(i)*.23,(i%2)*.12));
     }
-    batch(tree);
-    for(const side of [-1,1])for(let j=0;j<3;j++){
-      const g=group(side*(1+j*.78),1.5+j*.48);
-      for(const s of [-1,1]){
-        pole(s*.13,.36,0,.08,.69,g);
-        pole(s*.34,1.05,0,.07,.48,g).rotation.z=s*1.2;
-      }
-      add(new T.CylinderGeometry(.21,.35,.78,8),[cream,palette[0],palette[2]][j],0,.83,0,g);
-      add(new T.CylinderGeometry(.30,.32,.11,8),palette[1],0,.67,0,g);
-      ball(0,1.43,0,.24,0x995530,g);
-      ball(0,1.56,-.04,.23,0x372124,g);
-      batch(g);dancers.push(g);
-    }
+    mesh(list,0,2.3,K.tree.mat);
   }else{
-    const frame=group(0,2.6);
-    for(const s of [-1,1])pole(s*.5,1.5,0,.04,3,frame).rotation.z=s*.27;
+    const list=[];
+    for(const s of [-1,1])part(list,new T.CylinderGeometry(.035,.045,3,6),bamboo,s*.5,1.5,0,0,0,s*.27);
     for(let i=0;i<=3;i++){
       const w=1.08-.21*i;
-      pole(0,.48+i*.73,0,.045,2*w,frame).rotation.z=Math.PI/2;
+      part(list,new T.CylinderGeometry(.035,.035,2*w,6),bamboo,0,.48+i*.73,0,0,0,Math.PI/2);
       if(i===3)break;
-      const tier=group(0,2.6);
-      const wrap=add(new T.CylinderGeometry(w-.21,w,.7,6),cream,0,.85+i*.73,0,tier);
+      // a tier: a paper band (its colour is chosen by the player) with a cream ornament on each corner, one draw
+      const band=[], y=.85+i*.73, wrap=K.vc(new T.CylinderGeometry(w-.21,w,.7,6,1,true),cream).translate(0,y,0);
+      band.push(wrap);
       for(let n=0;n<6;n++){
         const a=n*Math.PI/3;
-        const d=add(new T.OctahedronGeometry(.17),cream,Math.sin(a)*w,.84+i*.73,Math.cos(a)*w,tier);
-        d.scale.y=1.48;
+        part(band,new T.SphereGeometry(.17,4,2).scale(1,1.48,1),cream,Math.sin(a)*w,y-.01,Math.cos(a)*w,0,a);
       }
-      tiers.push({tier,wrap});
+      const count=wrap.attributes.position.count, tier=mesh(band,0,2.6), col=tier.geometry.attributes.color, pos=tier.geometry.attributes.position, c=new T.Color();
+      tier.material=K.houseVC;
+      tiers.push({tier,paint(hex){   // folded paper: every other face a little darker, darker toward the foot
+        c.set(hex);
+        for(let k=0;k<count;k++){const f=(.8+.2*(pos.getY(k)>y?1:0))*(Math.floor(k/2)%2?.9:1);col.setXYZ(k,c.r*f,c.g*f,c.b*f);}
+        col.needsUpdate=true;
+      }});
     }
-    ball(0,3,0,.21,palette[1],frame);batch(frame);
+    part(list,new T.SphereGeometry(.2,8,6),palette[1],0,3.02,0);
+    mesh(list,0,2.6);
   }
-  root.position.z=ROAD_Z;C.scene.add(root);
+  root.position.z=ROAD_Z;root.name='festival '+id;C.scene.add(root);
   return {root,pieces,tiers,dancers};
+}
+// The villagers at the planted branch, on both sides of it. Fewer on a budget phone; none until the models are in.
+function gather(C,props){
+  if(props.dancers.length)return;
+  const rows=C.QUALITY?3:2;
+  for(const side of [-1,1])for(let j=0;j<rows;j++){
+    const a=villager(C,props.dancers.length+(side>0?1:0),1.56+.05*((j*3+side+4)%4));
+    if(!a)return;
+    a.wrap.position.set(side*(1+j*.78),0,1.5+j*.48);a.wrap.rotation.y=-side*.45;
+    props.root.add(a.wrap);props.dancers.push(a);
+  }
 }
 
 export function festivalGames(C,S,W,tr,snapCam,drumSound){
@@ -146,6 +137,7 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound){
       id=key;step=0;prefix='';paper=[];pulse=0;C.track?.('gather.'+key);
       if(!cache.has(id))cache.set(id,makeProps(C,id));
       props=cache.get(id);props.root.visible=true;
+      if(id==='karam')gather(C,props);
       const p=game.p;
       p.vel.set(0,0,0);p.pos.set(0,0,ROAD_Z+5);p.yaw=Math.PI;S.camYaw=0;S.act=false;
       C.player().wrap.position.copy(p.pos);C.player().play('Idle');
@@ -184,9 +176,9 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound){
       line.textContent=(miss?tr('Try again')+' · ':'')+(step+1)+'/3  '+
         [...rhythms[step]].map((s,i)=>i<prefix.length?'✓':s==='L'?'←':'→').join(' ');
     }else{
-      props.tiers.forEach(({tier,wrap},i)=>{
+      props.tiers.forEach(({tier,paint},i)=>{
         tier.visible=i<paper.length;
-        if(tier.visible)wrap.material.color.setHex(palette[paper[i]]);
+        if(tier.visible)paint(palette[paper[i]]);
       });
       line.textContent=paper.length===3?tr('Finish'):tr('Choose a colour')+' · '+(paper.length+1)+'/3';
       pads.hidden=paper.length===3;
@@ -264,10 +256,11 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound){
       }};
     },
     update(dt){
+      W.routes.update?.(dt);   // this runs every frame while the player is away: the village's own people are kept alive from here
       if(id!=='karam')return;
       pulse=Math.max(0,pulse-dt);
       const k=C.reduceMotion?0:Math.sin(pulse*Math.PI/.42);
-      for(const g of props.dancers){g.rotation.z=-direction*k*.18;g.position.y=k*.17;}
+      for(const a of props.dancers){a.mixer.update(dt);a.wrap.rotation.z=-direction*k*.18;a.wrap.position.y=k*.17;}
       C.player().wrap.rotation.y+=direction*k*.38;
       C.player().wrap.position.y+=k*.15;
     }
