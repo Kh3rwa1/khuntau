@@ -20,11 +20,11 @@ Combined `quality/v2-village` at `864872d` and `quality/v2-world` at `d275f5e` w
 - Kept both sets of checks in `tests/calls.mjs`. The yard budget remains 40. The route test samples three stationary frames. After a camera snap, the greeting can use the new view immediately. The motorcycle test requires clear space for a full step.
 - Added `tests/routines.mjs` to the browser suite, folded seven greeting rows into `design/santali-strings.csv`, and refreshed the Android file manifest and service worker version.
 
-Remaining work includes native speaker review of the greetings and a real phone check. The UI, performance and physics branches are separate work. Reconcile their changes to the game loop and tests against this integration.
+Remaining work includes native speaker review of the greetings and a real phone check. See the combined integration below.
 
 ## UI: home screen and the pause menu's directory (18 Dec 2026, branch `quality/v2-ui`)
 
-- **Status:** built and tested on the branch; not merged, not live.
+- **Status:** integrated with the performance and physics branches.
 - **Home:** one main button: "Play" on a phone that has never played, "Continue" with the festival day under it on one that
   has. A new phone held upright shows PLAY, the language and "More" only (flag `hs-new`, set before the first paint); More
   (a plain `onclick`, so it answers before the game's script is in) brings today's panel, the quick round and the small links
@@ -47,11 +47,11 @@ Remaining work includes native speaker review of the greetings and a real phone 
   screen moved while it loaded', 'Not proven'), not shown to be older than this branch. Hindi lines are Claude's: Dulor reads
   them. Not tried on a real phone. Whether a short home screen makes more new players tap PLAY is unknown until
   `tap.play` / `home.more` are read against `open.new`.
-- **Next action:** integrate; then step 3 of the brief (loading feedback) if wanted: a failed load still shows the loading bar.
+- **Next action:** step 3 of the brief (loading feedback) if wanted: a failed load still shows the loading bar.
 
 ## Wave 1 / Agent 04: physics and comedy of play (18 Dec 2026)
 
-- **Branch:** `quality/v2-physics`. **Status:** built and tested; not merged.
+- **Branch:** `quality/v2-physics`. **Status:** integrated with the directory and performance changes.
 - **Looked first:** `node tools/feelstrip.mjs <dir> [q=low|mid] [only=...] [reduced]` films frame strips of the ring and the
   motorcycle on a virtual clock (phone 390x780; the game's own camera and a close one). What the 'before' strips showed:
   the charge-warning arrow was never on screen (its strip lay *behind* the bull); the windup was a head-low idle, unreadable
@@ -87,7 +87,7 @@ Remaining work includes native speaker review of the greetings and a real phone 
   often stands on top of where you land (the planar simulation throws you along his line). At phone size the bull's
   drawing back is small; the arrow carries the telegraph. The motorcycle still rides through the akhra's pots and ball
   (they are not solid; the pots only rock). All new sounds are synthesized and unheard by a person.
-- **Next action:** lead regenerates `files.json` + `VERSION` and merges; then Dulor plays on the A34: is the arrow too
+- **Next action:** Dulor plays on the A34: is the arrow too
   much help, are the scrape/ooh/pass sounds right, is the buck funny or annoying on the third wall.
 
 ### Agent 04, second sitting (18 Dec, after an interruption)
@@ -114,3 +114,10 @@ Remaining work includes native speaker review of the greetings and a real phone 
   direction while he is *not* coming (it goes the way you face) then goes toward him. While he winds up or charges the
   flourish is dropped and the roll goes across his line as before.
 
+## Combined integration (18 Dec 2026)
+
+The integration begins at `af81566` and includes the UI branch at `a7fc3cf`, performance at `b89142b` and physics at `031ffe3`. The three merge commits retain the original branch history.
+
+- The directory works with deferred routes, festivals and decorating. Reopening the menu is unnecessary when downloads finish.
+- Tests cover a failed route download, the open directory, travel, the festival trail and budget-phone collisions. The UI translation rows are in `design/santali-strings.csv`. New Santali cells await speaker review.
+- For automated release results, check the [GitHub Actions run for the merge commit](https://github.com/Kh3rwa1/khuntau/actions/workflows/ci.yml). A physical Galaxy A34 test and native speaker review are still outstanding.
