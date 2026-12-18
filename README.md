@@ -1,57 +1,68 @@
-# Khuntau
+<p align="center">
+  <a href="https://khuntau.dulalkisku0.workers.dev/"><img src="public/og.jpg" alt="Sohrai. A player waves a hide as a bull charges beside the khunt." width="800"></a>
+</p>
 
-Free 3D browser game about the Santal Sohrai bull-post ritual. Live: https://khuntau.dulalkisku0.workers.dev
+<h1 align="center">Sohrai</h1>
 
-Open this folder in Claude Code (`claude`); `CLAUDE.md` has everything it needs.
-Quick start: `npm install`, then `npx wrangler dev` to play locally or `npx wrangler deploy` to publish.
+<p align="center">
+  A 3D game about the Santal harvest festival, made by Dulor (Tumdah).
+</p>
 
-## Village free play
+<p align="center">
+  <strong><a href="https://khuntau.dulalkisku0.workers.dev/">Play in your browser</a></strong> ·
+  <a href="docs/PLAY.md">Player guide</a> ·
+  <a href="docs/DEVELOPMENT.md">Developer guide</a> ·
+  <a href="CHANGELOG.md">What's new</a>
+</p>
 
-Walk up to an activity and tap its action button or press **E**.
+<p align="center">
+  <a href="https://github.com/Kh3rwa1/khuntau/actions/workflows/ci.yml"><img alt="Web tests and deployment" src="https://github.com/Kh3rwa1/khuntau/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/Kh3rwa1/khuntau/actions/workflows/apk.yml"><img alt="Android build" src="https://github.com/Kh3rwa1/khuntau/actions/workflows/apk.yml/badge.svg?branch=main"></a>
+</p>
 
-- At the akhra, stand on a red mark behind the ball. Step sideways to aim, then **BOWL**. Walk up to a fallen pot to **LIFT** it. After all three fall, the next throw starts a fresh round.
-- Approach the dancers and choose **DANCE**. Move to leave the dance.
-- At the hand pump, choose **PUMP** to fill the bucket and **SPLASH** to empty it.
-- **PET** a goat, or **CUT** grass before approaching it and choose **FEED**. The goat follows for a short walk.
+Wave the hide to draw a charge. Roll aside, then dash to the **khunt**, the wooden post, to grab a pitha while the bull is dizzy. Three pitha win the story round.
 
-Festival actions take priority. Free play resets when you leave the village and does not change your festival day. Friends already in the village can see throws, lifted pots, the pump and the dancers' response. Animals wander independently on each device.
+Choose **Quick round at the khunt** to try it straight away. Choose **Play** to wake up at home and follow the five days of Sohrai, from painting the walls to fishing for the feast.
 
-With the static test server running, use `node tests/courtyard.mjs` for the phone layout or `DESKTOP=1 node tests/courtyard.mjs` for keyboard controls. With a local Worker running, use `node tests/shared.mjs` to check the two-player sequence.
+## Around the village
 
-## Customize your house
+| [Make a home](docs/PLAY.md#home-and-farm) | [Travel and trade](docs/PLAY.md#visit-neighbouring-villages) | [Festival games](docs/PLAY.md#festival-games) |
+| :---: | :---: | :---: |
+| ![Previewing an indigo quilt on a rope bed](docs/images/house-bed.jpg) | ![Following the marker to the pottery stall beside the river](docs/images/route-river.jpg) | ![A three-tier paper tower decorated for Tusu](docs/images/gather-tusu.jpg) |
+| Grow crops, sell the harvest and spend coins on quilts, rugs, garlands and tiles. | Carry pots and cloth between River and Hill villages. Meet friends on the way. | Follow the Baha flower trail, echo Karam drum patterns and decorate a Tusu tower. |
 
-After the first drink in the story, open **Pause → My house** to follow the marker home. Choose **ENTER** at the door, then **Decorate**. Pick a quilt, rug, wall decoration or floor finish to preview it in the room. Each has a fixed place.
+**Play together.** Create a room and share its four-character code. Explore the village, try the ring or enter the Village Cup for football and bicycle or motorcycle races.
 
-The Sunrise quilt is free. Sell crops at the market to earn coins for the other designs (5–24 coins). **Buy and use** saves the change immediately. Switch between owned items and the original look for free with **Use**. Closing with ×, Escape or Android Back discards any unconfirmed preview. Your room is personal to your save.
+**Play offline.** Let the game finish loading once while online. The browser caches solo play. Rooms, leaderboards and online backups need a connection. The [Android build](https://github.com/Kh3rwa1/khuntau/tree/apk-build) includes the game files and opens in landscape.
 
-Run `node tests/house.mjs` for prices and save validation. With `npm run serve` running, use `node tests/house-ui.mjs` for the phone playthrough or prefix it with `HI=1` for Hindi.
+## Controls
 
-## Visit neighbouring villages
+| Action | Phone | Keyboard and mouse |
+| --- | --- | --- |
+| Walk and look | Drag left to move, right to look | WASD or arrows, drag to look |
+| Zoom in the village | Pinch | Mouse wheel |
+| Interact or jump | Action button or Jump | E or Space |
+| Draw a charge, dodge, grab | Hide, Roll, Grab | Q, Space, E |
+| Beat the drums | Tamak and Tumdak | F and J |
+| Pause | Pause button | Esc or P |
 
-After the first drink, go outside on foot. Open **Pause** and tap **River village** or **Hill village**. Both villages work offline. Friends in the same room can meet by choosing the same destination.
+## Run locally
 
-1. Follow the marker to the pottery stall by the river or the cloth stall in the hills. Tap **COLLECT** or press **E**.
-2. Follow the marker to the flag-covered gate and choose **TRAVEL**. Deliver the parcel at the other stall for six farm coins.
-3. Carry the return parcel for another six coins. The gate leads home once both deliveries are done. **Pause → Home village** also works mid-trip.
+Use Node.js 22 and npm. From the repository root, run
 
-Parcels and rewards are personal. You can start at either end and complete each delivery once per local calendar day. Reloading starts you at home with any unfinished parcel from that day. Park bikes before travelling. These visits leave your festival progress and leaderboard village unchanged.
+```sh
+npm ci
+npm run dev
+```
 
-Run `node tests/routes.mjs` to check both delivery orders and daily resets. With `npm run serve` running, use `node tests/routes-ui.mjs` or `HI=1 node tests/routes-ui.mjs`. The local Worker tests in `tests/online.mjs` and `tests/shared.mjs` cover meeting friends across villages.
+Open [localhost:8787](http://localhost:8787). Wrangler runs the game and its Cloudflare Worker locally. For the browser-only version, run `npm run serve` and open [localhost:8791](http://localhost:8791).
 
-## Festival games
+See the [developer guide](docs/DEVELOPMENT.md) for the source map, local tests, asset updates and release workflows.
 
-After the first drink, go outdoors on foot and choose **Pause → Festivals**. These optional games work offline and are available year-round. Each earns a stamp and five farm coins the first time you finish. Replays are free. Progress within an unfinished game resets when you leave it. The Sohrai calendar and delivery parcels stay separate.
+## Culture, language and credits
 
-- **Baha** starts a flower trail in River village. Walk to the three marked clusters and tap **Gather** or press **E** at each. Choose **End trail** in Pause to stop early.
-- **Karam** brings a dance group to Hill village. Use **Listen** to hear a pattern, then tap left and right or use the arrow keys to repeat it. A missed beat restarts that pattern. Finish all three rounds.
-- **Tusu** lets you decorate a three-tier paper tower in River village. Pick colours by tapping or pressing **1**, **2** or **3**. Use **Undo** to change a tier, then **Finish** to save. **Last design** restores your previous colours.
+The story follows one village's account of Sohrai. See the [customs notes](design/customs-check.md) for the details Dulor reviewed. The optional festival challenges are original games inspired by regional celebrations. English and Hindi are available. Santali text in Ol Chiki is being added with speaker review. [Translation inventory](design/santali-strings.csv)
 
-These are original games inspired by regional festivals. The routes, challenges, rhythm patterns and rewards are fictional. Cultural references include [Jharkhand Tourism on Baha](https://tourism.jharkhand.gov.in/festivals), [Karam](https://cm.jharkhand.gov.in/karam) and [Tusu Parab](https://cm.jharkhand.gov.in/tusu-parab-or-makar). No dates or ritual instructions are assigned to the games.
+The game is called **Sohrai**. Its original name, **Khuntau**, remains in the repository, public URL and save keys so existing links and progress keep working.
 
-Run `node tests/gatherings.mjs` and, with the static server running, `node tests/gatherings-ui.mjs` or `HI=1 node tests/gatherings-ui.mjs`.
-
-## Phone orientation
-
-The Android app opens in landscape and supports either side up. Installed web apps request landscape. A phone browser asks for fullscreen and landscape on the first play or room tap. If the browser blocks the request, turn the phone sideways or keep playing in portrait.
-
-With the static test server running, `node tests/landscape.mjs` checks the launch requests, resize and portrait fallback. Set `LANDSCAPE=1` to run `tests/impacts.mjs`, `tests/courtyard.mjs`, `tests/rides.mjs`, `tests/sports-ui.mjs` and the Worker-backed `tests/shared.mjs` at 780 × 390.
+[Credits and asset rights](README.txt) · [Sound sources](design/sound-sources.tsv) · [Privacy](https://khuntau.dulalkisku0.workers.dev/privacy) · [Report a bug](https://github.com/Kh3rwa1/khuntau/issues/new)

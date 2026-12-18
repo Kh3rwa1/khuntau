@@ -1,0 +1,87 @@
+# Developing Sohrai
+
+[Project](../README.md) · [Player guide](PLAY.md) · [Changes](../CHANGELOG.md)
+
+## Local setup
+
+Use Node.js 22, npm and Git. The lockfile pins Puppeteer and Wrangler. Puppeteer downloads a browser during installation. If you supply Chromium yourself, set `PUPPETEER_EXECUTABLE_PATH` to its executable.
+
+```sh
+git clone https://github.com/Kh3rwa1/khuntau.git
+cd khuntau
+npm ci
+npm run dev
+```
+
+Open [localhost:8787](http://localhost:8787) for the complete local game. Wrangler serves the files under `public/` and starts local Durable Objects. For solo work, `npm run serve` starts a static server at [localhost:8791](http://localhost:8791).
+
+Use `/?debug&q=low` locally for the browser test hooks and the low graphics tier. Add `&fest` to exercise the real-day story gates in debug mode. Use a separate browser profile for test saves.
+
+## Where to make changes
+
+| Area | Entry points |
+| --- | --- |
+| Rendering, input, game loop and menus | [public/index.html](../public/index.html) |
+| Five-day story, objectives and dialogue | [story.js](../public/story.js) |
+| Ring physics and reactions | [impacts.js](../public/impacts.js), [toss.js](../public/toss.js) |
+| Animals, village interactions and bikes | [life.js](../public/life.js), [courtyard.js](../public/courtyard.js), [rides.js](../public/rides.js) |
+| Sports and weather | [sports.js](../public/sports.js), [games.js](../public/games.js), [weather.js](../public/weather.js) |
+| Crops, purchases and travel | [farm.js](../public/farm.js), [house.js](../public/house.js), [routes.js](../public/routes.js) |
+| Festival activities | [gatherings.js](../public/gatherings.js) |
+| Chat, photos and album | [talk.js](../public/talk.js), [photo.js](../public/photo.js), [album.js](../public/album.js) |
+| WebSockets, rooms, scores and recovery codes | [src/worker.js](../src/worker.js), [wrangler.jsonc](../wrangler.jsonc) |
+| Offline web and packaged Android game | [sw.js](../public/sw.js), [asset manifest tool](../tools/files-manifest.mjs), [android](../android) |
+
+Preserve existing `khuntau-*` storage keys and stable item IDs. Include a regression test when changing save data or coin transactions. For new player-facing text, include English and Hindi, then add a row to the [translation inventory](../design/santali-strings.csv). Leave unreviewed Santali translations blank for a speaker to supply.
+
+## Run the suites
+
+Keep both servers running in separate terminals. Each command starts one server.
+
+```sh
+npm run serve
+```
+
+```sh
+npx wrangler dev --local --port 8787 --ip 127.0.0.1
+```
+
+In a third terminal run the suites sequentially. Set `SWGL=1` on a CPU-only Linux runner to match GitHub Actions.
+
+```sh
+export SWGL=1
+npm test
+npm run test:online
+```
+
+Browser tests write screenshots under `tests/out/`. The test servers listen on ports 8791 and 8787. Keep test traffic local. Online tests create room, score and save records.
+
+| Focus | Command | Server |
+| --- | --- | --- |
+| Daily progression | `node tests/festival.mjs` | Static |
+| Festival stamps and replay | `node tests/gatherings.mjs` | None |
+| Festival phone playthrough | `HI=1 node tests/gatherings-ui.mjs` | Static |
+| House and purchases | `node tests/house.mjs && node tests/house-ui.mjs` | Static |
+| Delivery routes | `node tests/routes.mjs && node tests/routes-ui.mjs` | Static |
+| Farm and market | `node tests/farm.mjs && node tests/farm-ui.mjs` | Static |
+| Mobile orientation | `node tests/landscape.mjs` | Static |
+| Offline cache | `node tests/offline.mjs` | Own test server |
+| Two friends in the village | `LANDSCAPE=1 node tests/shared.mjs` | Worker |
+| WebSocket protocol | `node tests/online.mjs` | Worker |
+
+Set `LANDSCAPE=1` for the impacts, courtyard, rides and sports UI tests to check the 780 × 390 layout. The [web workflow](../.github/workflows/ci.yml) defines the release checks.
+
+## Ship web assets
+
+1. Update the precache list and fetch handling in [sw.js](../public/sw.js) when adding a game module. Keep network requests for live game data separate from offline assets.
+2. Run `node tools/files-manifest.mjs` to refresh the Android file list and hashes. Update the service worker's `VERSION` to a new cache identifier whenever shipped files change.
+3. Run `node tools/files-manifest.mjs --check`, both test suites and an offline launch. Commit the generated manifest with its matching files.
+4. Push the reviewed change to `main`. GitHub Actions runs the suites and checks the branch tip before deploying to Cloudflare. Check the deploy step and compare the live [service worker](https://khuntau.dulalkisku0.workers.dev/sw.js) and [file manifest](https://khuntau.dulalkisku0.workers.dev/files.json) with the release.
+
+GitHub Actions uses `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for deployment. A run can skip deployment if credentials are absent or a newer commit is already on main. For your own Cloudflare deployment, review the Worker name and bindings in `wrangler.jsonc`, run `npx wrangler login`, then `npm run deploy`. For optional voice relay, set the Worker secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN` with `npx wrangler secret put`. Keep all credentials out of Git.
+
+## Android
+
+The [Android workflow](../.github/workflows/apk.yml) packages the web game, builds APK and AAB files, and runs offline emulator and update checks. It reads the app version from [twa-manifest.json](../twa/twa-manifest.json). The publish job uses `UPLOAD_KEYSTORE_B64` and `UPLOAD_KEYSTORE_PASSWORD` for signing and supports a separate `UPLOAD_KEY_PASSWORD`.
+
+Check [build.txt](https://github.com/Kh3rwa1/khuntau/blob/apk-build/build.txt) for signing status, source commit and web version before distributing an artifact. The [apk-build branch](https://github.com/Kh3rwa1/khuntau/tree/apk-build) contains the latest build and test evidence. Publishing that branch does not submit an app to Google Play.
