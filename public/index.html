@@ -2397,7 +2397,7 @@ let bull, player, story = null, life = null; const crowd = [];
 // The home screen's main button: "Play" on a phone that has not been in the village, "Continue" on one that has, with the
 // festival day under it. Its words follow the language (the story's translator; these few also before it has loaded).
 const HOME_HI = window.HOME_HI || {}; // set by the small script under the home screen's markup
-const homeT = s => story ? T2(s) : (() => { try { return localStorage.getItem('khuntau-lang') === 'hi' && HOME_HI[s]; } catch (e) { return ''; } })() || s;
+const homeT = s => story ? T2(s) : (() => { try { return (localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : '')) === 'hi' && HOME_HI[s]; /* the rule of the script under the home screen: a phone set to Hindi with nothing saved */ } catch (e) { return ''; } })() || s;
 const homeCont = () => { try { const s = JSON.parse(localStorage.getItem('khuntau-story') || '{}') || {}; return s.ch > 0 || !!s.w; } catch (e) { return false; } };
 const playLabel = () => homeT(homeCont() && !directRing ? 'Continue' : 'Play');
 function homeSub() { const parts = story.label().split(' · '), m = /^Sohrai Day (\d) of 5: (.+)$/.exec(parts[1] || ''); if (m) parts[1] = `Day ${m[1]} of Sohrai: ${m[2]}`; // the day card's own words: they have their Hindi

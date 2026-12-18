@@ -11,10 +11,12 @@ const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, 
 const yesterday = (() => { const d = new Date(Date.now() - 864e5); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); })();
 const SAVE = { ch: 3, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 };
 
-async function open(w, h, { save = null, lang = '', url = '/?debug&q=low' } = {}) {
+async function open(w, h, { save = null, lang = '', url = '/?debug&q=low', nav = '' } = {}) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = []; page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
-  await page.evaluateOnNewDocument((save, lang) => { addEventListener('DOMContentLoaded', () => { window.__first = ['startBtn', 'tagLine', 'quickBtn'].map(id => document.getElementById(id).textContent); }); // what the page says before the game is up
+  if (nav) await page.evaluateOnNewDocument(nav => Object.defineProperty(navigator, 'language', { get: () => nav }), nav); // the phone's own language
+  await page.evaluateOnNewDocument((save, lang) => { addEventListener('DOMContentLoaded', () => { window.__first = ['startBtn', 'tagLine', 'quickBtn'].map(id => document.getElementById(id).textContent); // what the page says before the game is up
+      const b = document.getElementById('startBtn'); window.__said = [b.textContent]; new MutationObserver(() => { if (window.__said.at(-1) !== b.textContent) window.__said.push(b.textContent); }).observe(b, { childList: true, characterData: true, subtree: true }); }); // and every word the main button ever shows
     if (localStorage.getItem('khuntau-seen-tips')) return; localStorage.setItem('khuntau-seen-tips', '1');
     if (save) { localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-best', '14'); } if (lang) localStorage.setItem('khuntau-lang', lang); }, save, lang);
   await page.goto(BASE + url, { waitUntil: 'domcontentloaded' });
@@ -53,6 +55,10 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
   if (lang) check(f[0] === 'खुल रहा है…' && f.every(x => !/[A-Za-z]{3,}/.test(x)), 'Hindi: the page is in Hindi before the game is up, the loading button too: ' + f.join(' | '));
   else check(f[0] === 'Loading…' && f[1] === 'Snatch the pitha. Dodge the bull.', 'English: the page starts in English');
   await P.page.screenshot({ path: `tests/out/menu-home-back${lang ? '-hi' : ''}.jpg`, type: 'jpeg', quality: 80 }); await P.ctx.close(); }
+
+{ // ---- home: a phone set to Hindi that has never chosen a language ----
+  const P = await open(390, 780, { nav: 'hi-IN', url: '/?debug&fest&q=low' }), said = await P.ev(() => window.__said);
+  check(said[0] === 'खुल रहा है…' && said.at(-1) === 'खेलो' && said.every(x => !/[A-Za-z]{3,}/.test(x)), 'a phone set to Hindi, nothing saved: the main button never shows an English word while the page loads: ' + said.join(' -> ')); await P.ctx.close(); }
 
 { // ---- the directory ----
   const P = await open(390, 780, { save: SAVE }), { page, ev, until, tap } = P;
