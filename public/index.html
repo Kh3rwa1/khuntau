@@ -749,6 +749,13 @@ import { tossSystem } from './toss.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+// The bull and the player are what PLAY waits for. They used to be asked for only after this script had built the whole world
+// (18 Dec, Fast 4G with a 4x slower CPU: asked for at 2.7 s, there at 3.3 s). Now they are asked for on the first line, and come down
+// while the world is built. When both are in, the network is free again: the two villager models and story.js are fetched then
+// (not parsed or run: that waits until PLAY is ready, as before), instead of after PLAY.
+const early = {}, earlyGet = u => { const p = early[u] = fetch(u).then(r => { if (!r.ok) throw new Error(u + ' returned ' + r.status); return r.arrayBuffer(); }); p.catch(() => {}); return p; };
+Promise.all(['models/bull.json', 'models/casual_male.json'].map(earlyGet)).then(() => { earlyGet('models/casual_female.json'); earlyGet('models/worker_female.json');
+  const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './story.js'; document.head.append(l); }, () => {});
 
 /* ---------- setup ---------- */
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -896,7 +903,32 @@ function farCullTick() { const now = performance.now(); if (now - farCull.t < 28
     scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const e = o.matrixWorld.elements, r = g.boundingSphere.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
       if (r > 0 && r < 1.1) { o.userData.farR = r; L.push(o); } else if (o.layers.mask === 0 && o.userData.farR) { o.layers.mask = 1; o.userData.farR = 0; } }); }
   const c = camera.position; let off = 0; for (const o of farCull.list) { const e = o.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z), far = o.userData.farR < d * FAR_K; o.layers.mask = far ? 0 : 1; if (far) off++; } farCull.off = off; }
-function draw() { renderer.info.reset(); farCullTick(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); }
+// Indoors (the room lies 40 m under the ground) and in the River and Hill villages (600 m down the road) nothing of the home
+// village can be seen, but most of it was drawn all the same (18 Dec, on a mid phone indoors: 74 draws, of them the grass alone
+// 118,800 triangles): instanced and skinned things are never frustum-culled, and the big baked meshes have bounds that reach
+// everywhere. For the length of one draw, whatever lies wholly outside the place you are in is switched off, then put back,
+// so the game's own use of `visible` is untouched. Judged by position: meshes and people when they have moved, instanced things about
+// once a second (pools that serve every place are marked `userData.everywhere`). Unknown things are drawn as before.
+const awayCull = { mesh: [], inst: [], hid: [], t: 0, area: 1, b: new THREE.Box3(), v: new THREE.Vector3() };
+function awayHide() { const H = awayCull.hid; H.length = 0;
+  const A = story && story.area && (game.mode === 'story' || (game.mode === 'paused' && game.pausedFrom === 'story')) ? story.area() : 1;
+  if (A === 1 || awayCull.off) { awayCull.area = 1; return H; }
+  const now = performance.now(), M = awayCull.mesh, I = awayCull.inst, b = awayCull.b, v = awayCull.v;
+  if (A !== awayCull.area || now - awayCull.t > 900) { awayCull.area = A; awayCull.t = now; M.length = I.length = 0;
+    scene.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.everywhere) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      if (!o.isInstancedMesh) { if (o.isSkinnedMesh || o.frustumCulled) M.push(o); return; }
+      if (!o.visible || !o.count) return; const a = o.instanceMatrix.array, w = o.matrixWorld, pad = g.boundingSphere.radius * 8 + 2; let minY = Infinity, maxZ = -Infinity;
+      for (let i = 0, n = o.count * 16; i < n; i += 16) { v.set(a[i + 12], a[i + 13], a[i + 14]).applyMatrix4(w); if (v.y < minY) minY = v.y; if (v.z > maxZ) maxZ = v.z; }
+      if (A === 2 ? minY - pad > -15 : maxZ + pad < 300) I.push(o); }); }
+  for (const o of I) if (o.visible) { o.visible = false; H.push(o); }
+  for (const o of M) { if (!o.visible) continue; const e = o.matrixWorld.elements; let c = o.userData.away;
+    if (!c || c[0] !== e[12] || c[1] !== e[13] || c[2] !== e[14] || c[4] !== A) { // judged again only when it has moved (the box of every mesh on every frame cost 0.36 ms indoors)
+      if (!c) c = o.userData.away = [0, 0, 0, 0, 0]; c[0] = e[12]; c[1] = e[13]; c[2] = e[14]; c[4] = A;
+      if (o.isSkinnedMesh) c[3] = (A === 2 ? e[13] > -10 : e[14] < 300) ? 1 : 0;
+      else { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); c[3] = (A === 2 ? b.min.y > -15 : b.max.z < 300) ? 1 : 0; } } /* the box, not the sphere: the baked village is wide and flat */
+    if (c[3]) { o.visible = false; H.push(o); } }
+  return H; }
+function draw() { renderer.info.reset(); farCullTick(); const H = awayHide(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); for (let i = 0; i < H.length; i++) H[i].visible = true; }
 
 const UPV = new THREE.Vector3(0, 1, 0);
 const ARENA_R = 11.5, ROPE_L = 6.2, GRAB_R = 1.45, POST_H = 2.7;
@@ -1236,7 +1268,7 @@ function billboards(tex, n, blending) {
     s.vertexShader = 'attribute float bbAlpha;\nvarying float vBbA;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBbA = bbAlpha;');
     s.fragmentShader = 'varying float vBbA;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= vBbA;');
   };
-  const im = new THREE.InstancedMesh(g, m, n); im.frustumCulled = false; im.renderOrder = 3; im.visible = false;
+  const im = new THREE.InstancedMesh(g, m, n); im.frustumCulled = false; im.renderOrder = 3; im.visible = false; im.userData.everywhere = 1; /* dust, sparks: wherever you are (awayHide) */
   const white = new THREE.Color(1, 1, 1);
   for (let i = 0; i < n; i++) { im.setMatrixAt(i, bbZero); im.setColorAt(i, white); }
   scene.add(im);
@@ -2324,7 +2356,7 @@ const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true
 const blobGeo = new THREE.PlaneGeometry(1, 1);
 // every soft shadow disc in one instanced draw (they were one mesh, one draw call each: 14 in a wide village view), and
 // none for characters that are culled off screen (their discs used to be drawn anyway)
-const blobIM = new THREE.InstancedMesh(blobGeo, blobMat, 48); blobIM.frustumCulled = false; blobIM.renderOrder = 2; blobIM.count = 0; scene.add(blobIM);
+const blobIM = new THREE.InstancedMesh(blobGeo, blobMat, 48); blobIM.frustumCulled = false; blobIM.renderOrder = 2; blobIM.count = 0; blobIM.userData.everywhere = 1; scene.add(blobIM);
 const _bz = new THREE.Matrix4().makeScale(0, 0, 0);
 function blobDraw() { let n = 0;
   for (const b of blobs) { if (n >= 48) break; let o = b, vis = true; while (o) { if (!o.visible) { vis = false; break; } o = o.parent; } const ow = b.userData.owner; if (vis && ow && ow.root && !ow.root.visible) vis = false;
@@ -2767,9 +2799,11 @@ function onCrowdLoaded() {
 // Models ship as glTF JSON with the binary embedded. The artifact frame blocks fetching data: URLs,
 // so decode the buffer here and hand GLTFLoader an in-memory GLB instead.
 async function loadModel(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(url + ' returned ' + res.status);
-  const json = await res.json();
+  let json = null;
+  if (early[url]) { const p = early[url]; delete early[url]; try { json = JSON.parse(new TextDecoder().decode(await p)); } catch (e) {} } // already on its way; if that failed, ask again
+  if (!json) { const res = await fetch(url);
+    if (!res.ok) throw new Error(url + ' returned ' + res.status);
+    json = await res.json(); }
   const uri = json.buffers[0].uri; delete json.buffers[0].uri;
   const raw = atob(uri.slice(uri.indexOf(',') + 1));
   const bin = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
@@ -4507,7 +4541,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { awayCull, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
