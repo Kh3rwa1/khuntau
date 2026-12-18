@@ -65,8 +65,8 @@ if (['wind', 'charge', 'side', 'behind', 'miss', 'last'].some(want)) {
     if (want('charge')) await film(page, 'a-windup-charge-front', view, { setup: ringSetup(0, 0, 3, true), frames: 78, every: 6 });
     if (want('wind') && view === 'close') await film(page, 'a-windup-bull', view, { setup: ringSetup(0, 0, 3, true).replace('window.__side = { x: 1, z: 0 }', "window.__side = { x: 0.8, z: 0.6 }; window.__on = 'b'") , frames: 40, every: 3 });
     await page.evaluate(() => { window.__on = null; });
-    if (want('side')) await film(page, 'b-hit-side', view, { setup: ringSetup(Math.PI / 2, 0.7, 3, false), frames: 54, from: 10, every: 4 });
-    if (want('behind')) await film(page, 'b-hit-behind', view, { setup: ringSetup(Math.PI, 0, 3, false), frames: 54, from: 10, every: 4 });
+    if (want('side')) await film(page, 'b-hit-side', view, { setup: ringSetup(Math.PI / 2, 0.7, 3, false), frames: 46, from: 12, every: 3 });
+    if (want('behind')) await film(page, 'b-hit-behind', view, { setup: ringSetup(Math.PI, 0, 3, false), frames: 46, from: 12, every: 3 });
     if (want('miss')) await film(page, 'c-near-miss-roll', view, { setup: ringSetup(0, 0, 3, false).replace('b.speed = 11.5;', 'b.speed = 11.5; b.provoked = true;').replace('window.__side = { x: 1, z: 0 }', 'window.__side = { x: 0.5, z: 0.85 }'), frames: 96, from: 8, every: 7,
       tick: (i) => { const g = __k.game; if (g.b.state === 'charge' && g.p.state === 'free' && Math.hypot(g.b.pos.x - g.p.pos.x, g.b.pos.z - g.p.pos.z) < 3.6 && !window['__r' + i]) { __k.input.x = 1; __k.input.roll = true; } else __k.input.x = 0; } });
     if (want('last')) await film(page, 'd-last-lamp', view, { setup: ringSetup(0, 0, 1, false), frames: 70, from: 10, every: 5 });
