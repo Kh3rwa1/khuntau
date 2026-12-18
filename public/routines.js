@@ -1,0 +1,318 @@
+// Everyday routines for the village people who are already there (no new people, no draw calls).
+// The story keeps two dancers on the akhra's line; the others ("roamers") get things to do by the part of the day on the
+// phone's own clock: fetch water at the pump, look in at the produce stall, visit a neighbour's door, stand talking in
+// twos, sit on the log seat, watch the ring, walk out to the paddy's edge. They walk on a grid made from the game's own
+// collision data (houses, props, fences, the ring, the pond and every place the story needs kept clear), shelter under an
+// eave when it rains, step aside for a bicycle or motorcycle, greet you now and then, and go back to the dance line when
+// somebody comes to drum. Loaded with import() after the villagers, like life.js; gets what it needs as one object C.
+// Everyday life only: nothing here is a custom or a ritual.
+export function initRoutines(C) {
+  const { game, houses, props, market, QUALITY, reduceMotion, sfx, pose, turnTo, camera, THREE } = C;
+  const KEEP = 2;                                   // dancers the story keeps on the line (the two a slow phone still draws)
+  const G = 0.5, HALF = 40, N = 160, NN = N * N;    // the walking grid: half-metre cells over 80 x 80 m
+  const R_IN = 13.7, R_OUT = 36.5, PAD = 0.5, STRIDE = 1.24; // ring and land edge; body room; metres a second the Walk clip covers at speed 1
+  const WALK = 1.08, BRISK = 1.85, FAR2 = 42 * 42;
+  const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const gapA = (i) => 0.35 + (2 * Math.PI / 9) * i;
+  const blk = new Uint8Array(NN), soft = new Uint8Array(NN), comp = new Uint8Array(NN);
+  const ci = (v) => Math.floor((v + HALF) / G), cc = (i) => (i + 0.5) * G - HALF;
+  const cell = (x, z) => { const ix = ci(x), iz = ci(z); return ix < 0 || iz < 0 || ix >= N || iz >= N ? -1 : iz * N + ix; };
+  const blocked = (x, z) => { const i = cell(x, z); return i < 0 || blk[i] === 1; };
+  const good = (x, z) => { const i = cell(x, z); return i >= 0 && !blk[i] && !soft[i] && comp[i] === 1; }; // a place to stand: free, not a kept-clear spot, reachable
+
+  /* ---------- the grid, from the game's collision data ---------- */
+  let I = null, P = null, fenceList = [], builtFor = '';
+  const houseLocal = (h, x, z, out) => { const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = x - h.x, dz = z - h.z; out[0] = dx * c - dz * s; out[1] = dx * s + dz * c; return out; };
+  const houseWorld = (h, lx, lz, out) => { const c = Math.cos(h.rot), s = Math.sin(h.rot); out[0] = h.x + lx * c + lz * s; out[1] = h.z - lx * s + lz * c; return out; };
+  const segD = (x, z, ax, az, bx, bz) => { const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez, t = L2 ? clamp(((x - ax) * ex + (z - az) * ez) / L2, 0, 1) : 0; return Math.hypot(x - ax - ex * t, z - az - ez * t); };
+  const _l = [0, 0], _w = [0, 0];
+  // is a body at (x, z) inside something solid? (true geometry, small pad: used for every step, and by the tests)
+  function solid(x, z, pad = 0.3) {
+    const r = Math.hypot(x, z); if (r < 12.9 || r > 37.5) return true;
+    for (const h of houses) { houseLocal(h, x, z, _l); if (Math.abs(_l[0]) < h.w / 2 + pad && Math.abs(_l[1]) < h.d / 2 + pad) return true; }
+    for (const f of fenceList) if (segD(x, z, f.ax, f.az, f.bx, f.bz) < pad + 0.05) return true;
+    for (const o of props) if (!o.rt && Math.hypot(x - o.x, z - o.z) < (o.r || 0.5) + pad - 0.25) return true;
+    if (P && Math.hypot(x - P.pond[0], z - P.pond[1]) < P.pond[2] + pad) return true;
+    return false;
+  }
+  const kept = (x, z) => { for (const h of P.hard) if (Math.hypot(x - h[0], z - h[1]) < h[2]) return true; for (const l of P.lanes) if (segD(x, z, l[0], l[1], l[2], l[3]) < l[4]) return true; return false; };
+  const legFree = (ax, az, bx, bz) => { for (let k = 0; k <= 8; k++) { const t = k / 8, x = ax + (bx - ax) * t, z = az + (bz - az) * t; if (solid(x, z, 0.3) || kept(x, z)) return false; } return true; };
+  function build() {
+    blk.fill(0); soft.fill(0); comp.fill(0);
+    const disc = (arr, x, z, r) => { for (let iz = Math.max(0, ci(z - r)); iz <= Math.min(N - 1, ci(z + r)); iz++) for (let ix = Math.max(0, ci(x - r)); ix <= Math.min(N - 1, ci(x + r)); ix++) if (Math.hypot(cc(ix) - x, cc(iz) - z) < r) arr[iz * N + ix] = 1; };
+    const lane = (arr, ax, az, bx, bz, r) => { for (let iz = Math.max(0, ci(Math.min(az, bz) - r)); iz <= Math.min(N - 1, ci(Math.max(az, bz) + r)); iz++) for (let ix = Math.max(0, ci(Math.min(ax, bx) - r)); ix <= Math.min(N - 1, ci(Math.max(ax, bx) + r)); ix++) if (segD(cc(ix), cc(iz), ax, az, bx, bz) < r) arr[iz * N + ix] = 1; };
+    for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) { const r = Math.hypot(cc(ix), cc(iz)); if (r < R_IN || r > R_OUT) blk[iz * N + ix] = 1; }
+    for (const h of houses) { const R = Math.hypot(h.w, h.d) / 2 + PAD + 0.3;
+      for (let iz = Math.max(0, ci(h.z - R)); iz <= Math.min(N - 1, ci(h.z + R)); iz++) for (let ix = Math.max(0, ci(h.x - R)); ix <= Math.min(N - 1, ci(h.x + R)); ix++) { houseLocal(h, cc(ix), cc(iz), _l); if (Math.abs(_l[0]) < h.w / 2 + PAD + 0.1 && Math.abs(_l[1]) < h.d / 2 + PAD + 0.1) blk[iz * N + ix] = 1; }
+      houseWorld(h, 0, h.d / 2 + 1.0, _w); disc(blk, _w[0], _w[1], 1.1); }                  // nobody stands in a doorway
+    for (const o of props) if (!o.rt) disc(blk, o.x, o.z, (o.r || 0.5) + PAD);
+    for (const f of fenceList) lane(blk, f.ax, f.az, f.bx, f.bz, PAD + 0.15);
+    for (const [x, z, r] of P.hard) disc(blk, x, z, r);                                      // the story's places: kept clear
+    for (const [ax, az, bx, bz, r] of P.lanes) lane(blk, ax, az, bx, bz, r);
+    for (const [x, z, r] of P.soft) disc(soft, x, z, r);                                     // walked through if need be, never stood on
+    for (const [ax, az, bx, bz, r] of P.softLanes) lane(soft, ax, az, bx, bz, r);
+    // what can be reached from the open ground beside the ring (a fenced garden cannot)
+    let seed = -1; for (let k = 0; k < 72 && seed < 0; k++) { const a = k * Math.PI / 36, i = cell(Math.cos(a) * 15, Math.sin(a) * 15); if (i >= 0 && !blk[i]) seed = i; }
+    if (seed >= 0) { let n = 0; heap[n++] = seed; comp[seed] = 1;
+      while (n) { const i = heap[--n], ix = i % N, iz = (i / N) | 0;
+        if (ix > 0 && !blk[i - 1] && !comp[i - 1]) { comp[i - 1] = 1; heap[n++] = i - 1; } if (ix < N - 1 && !blk[i + 1] && !comp[i + 1]) { comp[i + 1] = 1; heap[n++] = i + 1; }
+        if (iz > 0 && !blk[i - N] && !comp[i - N]) { comp[i - N] = 1; heap[n++] = i - N; } if (iz < N - 1 && !blk[i + N] && !comp[i + N]) { comp[i + N] = 1; heap[n++] = i + N; } } }
+    makeSpots();
+  }
+
+  /* ---------- finding a way: A* on the grid, then the corners pulled straight ---------- */
+  const gS = new Float32Array(NN), from = new Int32Array(NN), seenG = new Uint16Array(NN), doneG = new Uint16Array(NN);
+  const heap = new Int32Array(NN * 4), hk = new Float32Array(NN * 4), trail = new Int32Array(2000); let hn = 0, stamp = 0, plans = 0;
+  const hpush = (i, k) => { if (hn >= heap.length - 1) return; let n = hn++; while (n > 0) { const p = (n - 1) >> 1; if (hk[p] <= k) break; heap[n] = heap[p]; hk[n] = hk[p]; n = p; } heap[n] = i; hk[n] = k; };
+  const hpop = () => { const top = heap[0], i = heap[--hn], k = hk[hn]; let n = 0; for (;;) { let c = n * 2 + 1; if (c >= hn) break; if (c + 1 < hn && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; heap[n] = heap[c]; hk[n] = hk[c]; n = c; } heap[n] = i; hk[n] = k; return top; };
+  const nearFree = (x, z) => { const i0 = cell(clamp(x, -HALF + 1, HALF - 1), clamp(z, -HALF + 1, HALF - 1)); if (!blk[i0] && comp[i0]) return i0; const ix0 = i0 % N, iz0 = (i0 / N) | 0; let best = -1, bd = 1e9;
+    for (let d = 1; d <= 8 && best < 0; d++) for (let iz = iz0 - d; iz <= iz0 + d; iz++) for (let ix = ix0 - d; ix <= ix0 + d; ix++) { if (ix < 0 || iz < 0 || ix >= N || iz >= N) continue; const i = iz * N + ix; if (blk[i] || !comp[i]) continue; const dd = Math.hypot(cc(ix) - x, cc(iz) - z); if (dd < bd) { bd = dd; best = i; } }
+    return best; };
+  const los = (x0, z0, x1, z1) => { const d = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(d / 0.2)); for (let k = 0; k <= n; k++) { const t = k / n; if (blocked(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t)) return false; } return true; };
+  const WP = 24;
+  function plan(r, tx, tz) {
+    plans++; const s = nearFree(r.x, r.z), t = nearFree(tx, tz); if (s < 0 || t < 0) return false;
+    if (++stamp > 65000) { stamp = 1; seenG.fill(0); doneG.fill(0); }
+    const txi = t % N, tzi = (t / N) | 0; hn = 0; gS[s] = 0; from[s] = -1; seenG[s] = stamp; hpush(s, 0); let found = false;
+    while (hn) { const i = hpop(); if (doneG[i] === stamp) continue; doneG[i] = stamp; if (i === t) { found = true; break; }
+      const ix = i % N, iz = (i / N) | 0;
+      for (let k = 0; k < 8; k++) { const dx = k < 4 ? (k === 0) - (k === 1) : (k < 6 ? 1 : -1), dz = k < 4 ? (k === 2) - (k === 3) : (k % 2 ? -1 : 1), jx = ix + dx, jz = iz + dz; if (jx < 0 || jz < 0 || jx >= N || jz >= N) continue;
+        const j = jz * N + jx; if (blk[j] || doneG[j] === stamp) continue; if (k >= 4 && (blk[iz * N + jx] || blk[jz * N + ix])) continue;      // no cutting a corner
+        const g = gS[i] + (k < 4 ? 1 : 1.414) * (soft[j] ? 3 : 1); if (seenG[j] === stamp && gS[j] <= g) continue;
+        gS[j] = g; from[j] = i; seenG[j] = stamp; hpush(j, g + Math.hypot(jx - txi, jz - tzi)); } }
+    if (!found) return false;
+    let n = 0; for (let i = t; i >= 0 && n < trail.length; i = from[i]) trail[n++] = i;                                                        // goal back to start
+    let k = n - 1, w = 0; const P2 = r.path; let px = cc(trail[k] % N), pz = cc((trail[k] / N) | 0);
+    if (Math.hypot(px - r.x, pz - r.z) > 0.3) { P2[0] = px; P2[1] = pz; w = 1; }                                                               // first out to a free cell (we stood under an eave)
+    while (k > 0 && w < WP - 2) { let j = Math.max(0, k - 60); for (; j < k - 1; j++) if (los(px, pz, cc(trail[j] % N), cc((trail[j] / N) | 0))) break;
+      k = j; px = cc(trail[k] % N); pz = cc((trail[k] / N) | 0); P2[w * 2] = px; P2[w * 2 + 1] = pz; w++; }
+    if (k === 0 && cell(tx, tz) === t && w) { P2[(w - 1) * 2] = tx; P2[(w - 1) * 2 + 1] = tz; }                                                // the last point is the place itself
+    r.n = w; r.k = 0; r.whole = k === 0; return w > 0 || Math.hypot(tx - r.x, tz - r.z) < 0.6;
+  }
+
+  /* ---------- places to be ---------- */
+  let spots = [];
+  const spot = (kind, x, z, o = {}) => { if (!good(x, z)) { let ok = false; for (let k = 0; k < 16 && !ok; k++) { const a = k * Math.PI / 4, d = k < 8 ? 0.6 : 1.2, nx = x + Math.cos(a) * d, nz = z + Math.sin(a) * d; if (good(nx, nz)) { x = nx; z = nz; ok = true; } } if (!ok) return null; }
+    const s = Object.assign({ kind, x, z, fx: 0, fz: 0, by: null, leg: null, mate: null, no: 0 }, o); spots.push(s); return s; };
+  function makeSpots() {
+    for (const r of R) r.spot = null; spots = [];
+    const pol = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+    // watching the ring from its edge (not on the akhra's side, where the bowling lane and the dance line are)
+    for (const g of [0.0, 1.0, 2.0, 3.0, 4.6, 5.3, 8.0]) { const [x, z] = pol(gapA(g) + 0.12, 14.4); spot('watch', x, z); }
+    // the log seat in front of house 4 (the other log is the talking place: kept clear)
+    { const a = gapA(4.0), [lx, lz] = pol(a, 17.4); for (const s4 of [-0.6, 0.6]) { const sx = lx - Math.sin(a) * s4, sz = lz + Math.cos(a) * s4, ax = sx - Math.cos(a) * 1.25, az = sz - Math.sin(a) * 1.25;
+        if (Math.hypot(sx - P.talk[0], sz - P.talk[1]) > 3) spot('sit', ax, az, { leg: [sx - Math.cos(a) * 0.52, sz - Math.sin(a) * 0.52], fx: 0, fz: 0 }); } }
+    // the hand pump: one at each side of it
+    { const a = gapA(2.5), [x, z] = pol(a, 22.5); for (const sd of [-1, 1]) spot('pump', x - Math.sin(a) * sd * 1.75, z + Math.cos(a) * sd * 1.75, { fx: x, fz: z }); }
+    // the produce stall behind house 7: at the two ends of its counter, leaving the front to you
+    if (market.produce && market.B) { const [cx, cz] = market.B(4.4, 5.54); for (const dx of [-2.0, 2.2]) { const [x, z] = market.B(4.4 + dx, 4.9); spot('stall', x, z, { fx: cx, fz: cz }); } }
+    // a neighbour's door (not yours, and to one side of the doorway)
+    for (const hi of [1, 3, 4, 6, 8]) { const h = houses[hi]; if (!h) continue; for (const sd of [-1, 1]) { houseWorld(h, sd * 1.7, h.d / 2 + 2.1, _w); const x = _w[0], z = _w[1]; houseWorld(h, 0, h.d / 2, _w); spot('door', x, z, { fx: _w[0], fz: _w[1] }); } }
+    // standing talking in twos, in the open ground between the ring and the houses
+    for (const g of [1.0, 3.0, 5.0, 7.5, 8.5]) { const a = gapA(g) - 0.16, [x, z] = pol(a, 17.6), tx = -Math.sin(a) * 0.6, tz = Math.cos(a) * 0.6;
+      const p = spot('talk', x - tx, z - tz), q = p && spot('talk', x + tx, z + tz); if (p && !q) spots.pop(); if (p && q) { p.mate = q; q.mate = p; p.first = true; } }
+    // the edge of the paddy, looking out over it
+    for (const g of [1.25, 3.8, 4.2, 6.8, 7.2]) { const [x, z] = pol(gapA(g), 34.6), [fx, fz] = pol(gapA(g), 60); spot('field', x, z, { fx, fz }); }
+    // out of the rain: against a house's front wall under the eave, clear of the door
+    for (let hi = 1; hi < houses.length; hi++) { const h = houses[hi]; for (const sd of [-1, 1]) { const lx = sd * (h.w / 2 - 0.75); houseWorld(h, lx, h.d / 2 + 0.48, _w); const sx = _w[0], sz = _w[1]; if (solid(sx, sz, 0.28)) continue;
+        houseWorld(h, lx, h.d / 2 + 1.45, _w); const ax = _w[0], az = _w[1]; houseWorld(h, lx, h.d / 2 + 9, _w); const fx = _w[0], fz = _w[1], e = spot('eave', ax, az, { leg: [sx, sz], fx, fz });
+        if (e && !legFree(e.x, e.z, sx, sz)) spots.pop(); } }                                                           // the last step to the wall must be clear too
+  }
+  const PART = { // what the spare people do, by the part of the day (weights)
+    morning: { field: 3, pump: 3, door: 2, watch: 1, talk: 1.5, stall: 1, sit: 0.5 },
+    afternoon: { sit: 3, talk: 3, stall: 2, watch: 2, door: 1, pump: 1, field: 0.5 },
+    evening: { watch: 3, talk: 3, door: 2, sit: 2, stall: 1, pump: 0.5, field: 0 } };
+  const dbg = { hour: null, rain: null, all: false, cool: 20, hold: false }; // for the tests: a fixed hour, rain or no rain, everybody counted as in view, the greeting's gap, only stepped by hand
+  const part = () => { const h = dbg.hour != null ? dbg.hour : new Date().getHours(); return h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 16 ? 'afternoon' : 'evening'; };
+
+  /* ---------- the roamers ---------- */
+  const R = []; let T = 0, active = false, wet = false, dryT = 0, gatherT = 0, lastGreet = -99, checkT = 0;
+  const dynX = new Float32Array(48), dynZ = new Float32Array(48), dynR = new Float32Array(48); let dn = 0, nSolid = 0;
+  const POSE = [['UpperArmR', 'z', 0], ['LowerArmR', 'z', 0], ['UpperArmL', 'z', 0], ['LowerArmL', 'z', 0], ['Neck', 'x', 0], ['Abdomen', 'x', 0]];
+  const setPose = (c, ur, lr, ul, ll, neck, abd) => { POSE[0][2] = ur; POSE[1][2] = lr; POSE[2][2] = ul; POSE[3][2] = ll; POSE[4][2] = neck; POSE[5][2] = abd; pose(c, POSE); };
+  const anim = (r, name, ts = 1, once = false) => { const c = r.c; if (c.curName !== name) c.play(name, { fade: 0.25, ts, once }); else if (!once && c.actions[name]) c.actions[name].timeScale = ts; r.ts = name === 'Walk' ? ts : 0; };
+  function adopt(list) {
+    R.length = 0;
+    list.forEach((c, i) => { if (i < KEEP) { c.rt = false; return; }
+      const r = c.rtRec || (c.rtRec = { c, path: new Float32Array(WP * 2) });
+      Object.assign(r, { i, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, stuck: 0, mx: 0, mz: 0, mt: 0,
+        acc: rand(0, 1.5), steps: 0, coarse: 0, v: 0, ts: 0, seen: false, greet: -99, gr: 0, rx: 0, rxT: 0, hop: 0, vx: 0, vz: 0, talk: false, wetMode: false, shown: false, base: c.sBase, goalX: 0, goalZ: 0 });
+      c.rt = false; R.push(r); });
+  }
+  const free = (r) => { if (r.spot) { if (r.spot.by === r) r.spot.by = null; r.spot = null; } r.talk = false; };
+  const toLine = (r) => { free(r); r.st = 'line'; r.c.rt = false; r.tm = rand(4, 13); r.wetMode = false; r.gr = 0; r.rx = 0; r.y = 0; };
+  function pickSpot(r, kind) {
+    let best = null, bs = -1; for (const s of spots) { if (s.kind !== kind || s.by || s.no > T) continue; if (kind === 'talk' && s.mate.by == null && !s.first) continue;
+      let sc = Math.random(); if (kind === 'eave') sc = 100 - Math.hypot(s.x - r.x, s.z - r.z); if (kind === 'talk' && s.mate.by) sc += 5; if (sc > bs) { bs = sc; best = s; } }
+    return best;
+  }
+  function go(r, s, sp = WALK) { free(r); if (!plan(r, s.x, s.z)) return false;
+    if (s.leg && r.whole && r.n < WP) { r.path[r.n * 2] = s.leg[0]; r.path[r.n * 2 + 1] = s.leg[1]; r.n++; }
+    r.spot = s; s.by = r; r.st = 'go'; r.sp = sp; r.wait = 0; r.stuck = 0; r.mt = 0; r.mx = r.x; r.mz = r.z; r.goalX = s.x; r.goalZ = s.z; return true; }
+  function next(r) {
+    const was = r.spot ? r.spot.kind : r.last; free(r); r.last = was; r.ph = 0; r.wetMode = false;
+    if (wet) { const s = pickSpot(r, 'eave'); if (s && go(r, s, BRISK)) { r.wetMode = true; return; } }
+    const Wt = PART[part()];
+    for (let tries = 0; tries < 5; tries++) { let tot = 0; for (const k in Wt) if (k !== was && (k !== 'talk' || R.length > 1)) tot += Wt[k]; let x = Math.random() * tot, kind = '';
+      for (const k in Wt) { if (k === was || (k === 'talk' && R.length < 2)) continue; x -= Wt[k]; if (x <= 0) { kind = k; break; } }
+      const s = kind && pickSpot(r, kind); if (!s || !go(r, s)) continue;
+      if (kind === 'talk' && !s.mate.by) { let m = null; for (const o of R) if (o !== r && o.st === 'do' && !o.wetMode && !o.talk && o.c.wrap.visible && (!m || Math.random() < 0.5)) m = o; if (m) { m.tm = Math.min(m.tm, rand(0.5, 2)); m.want = s.mate; } } // somebody to talk to
+      return; }
+    r.st = 'do'; r.tm = rand(2, 4); r.spot = null;                                                                 // nowhere to go just now: stand a moment
+  }
+  function arrive(r) { r.st = 'do'; r.ph = 0; r.v = 0; r.ts = 0; const k = r.spot ? r.spot.kind : '';
+    r.tm = k === 'eave' ? 1e6 : k === 'talk' ? rand(11, 15) : k === 'sit' ? rand(14, 24) : k === 'field' ? rand(7, 12) : rand(7, 14); }
+  // put somebody straight at a place (the village fading in, or far out of sight): no walking shown
+  function settle(r) { for (let t = 0; t < 6; t++) { next(r); if (r.st === 'go' && r.spot) { const s = r.spot; r.x = s.leg ? s.leg[0] : s.x; r.z = s.leg ? s.leg[1] : s.z; r.yaw = Math.atan2(s.fx - r.x, s.fz - r.z); arrive(r); r.tm = rand(3, 12); return; } }
+    r.st = 'line'; r.c.rt = false; }
+
+  /* ---------- one step of one person ---------- */
+  function bodyAhead(r, dirx, dirz, reach, n = dn) { for (let k = 0; k < n; k++) { const bx = dynX[k] - r.x, bz = dynZ[k] - r.z, d = Math.hypot(bx, bz); if (d < 0.05 || d > dynR[k] + reach) continue; if ((bx * dirx + bz * dirz) / d > 0.35) return k; } return -1; }
+  function move(r, dt) {
+    if (r.k >= r.n) { if (r.st === 'toLine') { if (Math.hypot(r.base.x - r.x, r.base.z - r.z) < 0.2) { r.v = 0; anim(r, 'Idle'); r.yaw = turnTo(r.yaw, r.c.sYaw, 6, dt); if (Math.abs(wrapA(r.c.sYaw - r.yaw)) < 0.12) toLine(r); return; } r.path[0] = r.base.x; r.path[1] = r.base.z; r.n = 1; r.k = 0; }
+      else if (!r.whole && r.spot) { const s = r.spot; if (!go(r, s, r.sp)) next(r); return; } else { arrive(r); return; } }
+    let tx = r.path[r.k * 2], tz = r.path[r.k * 2 + 1], dx = tx - r.x, dz = tz - r.z, d = Math.hypot(dx, dz);
+    if (d < 0.16) { r.k++; if (r.k >= r.n) { move(r, dt); return; } tx = r.path[r.k * 2]; tz = r.path[r.k * 2 + 1]; dx = tx - r.x; dz = tz - r.z; d = Math.hypot(dx, dz) || 1e-6; }
+    const want = Math.atan2(dx, dz); r.yaw = turnTo(r.yaw, want, 5.5, dt); const err = Math.abs(wrapA(want - r.yaw));
+    let sp = r.sp * clamp(Math.cos(err) * 1.6 - 0.6, 0, 1); const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
+    if (r.ghost > 0) r.ghost -= dt; const b = sp > 0 ? bodyAhead(r, fx, fz, 0.62, r.ghost > 0 ? nSolid : dn) : -1;
+    if (b >= 0) { sp = 0; r.wait += dt; if (r.wait > 0.7) { r.wait = 0; sidestep(r, b, dx / d, dz / d); } } else r.wait = Math.max(0, r.wait - dt * 0.5);
+    let st = Math.min(d, sp * dt); const nx = r.x + fx * st, nz = r.z + fz * st;
+    if (st > 0 && solid(nx, nz) && !solid(r.x, r.z)) st = 0;                                                       // never into a wall, a fence or a prop
+    r.x += fx * st; r.z += fz * st; r.v = st / dt;
+    if (r.v > 0.12) anim(r, 'Walk', r.v / STRIDE); else anim(r, 'Idle');
+    // stuck? no ground made for a while: look for another way, then for something else to do
+    r.mt += dt; if (r.mt > 0.75) { const made = Math.hypot(r.x - r.mx, r.z - r.mz); r.mt = 0; r.mx = r.x; r.mz = r.z; r.stuck = made < 0.18 ? r.stuck + 1 : 0;
+      if (r.stuck >= 2) { r.stuck = 0; r.ghost = 4; /* hemmed in by other people: squeeze past them (never past you, a vehicle or the animal) */ if (r.st === 'toLine') { if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); } } else { if (r.spot) r.spot.no = T + 40; /* could not get there: somewhere else for a while */ next(r); } } }
+  }
+  function sidestep(r, b, ux, uz) { const bx = dynX[b] - r.x, bz = dynZ[b] - r.z, side = (ux * bz - uz * bx) > 0 ? 1 : -1; // pass on the side the body is not
+    for (const s of [side, -side]) { const px = r.x + uz * s * 1.15 + ux * 0.5, pz = r.z - ux * s * 1.15 + uz * 0.5; if (blocked(px, pz) || !los(r.x, r.z, px, pz)) continue;
+      let hit = false; for (let k = 0; k < dn; k++) if (Math.hypot(dynX[k] - px, dynZ[k] - pz) < dynR[k] + 0.45) hit = true; if (hit) continue;
+      if (r.n < WP) { for (let k = r.n; k > r.k; k--) { r.path[k * 2] = r.path[k * 2 - 2]; r.path[k * 2 + 1] = r.path[k * 2 - 1]; } r.n++; r.path[r.k * 2] = px; r.path[r.k * 2 + 1] = pz; } return; } }
+  function act(r, dt) {
+    const s = r.spot, c = r.c, k = s ? s.kind : ''; r.v = 0; r.tm -= dt;
+    if (r.want && !wet) { const w = r.want; r.want = null; if (!w.by && w.mate.by && go(r, w)) return; }                // called over for a talk
+    let fx = s ? s.fx : r.x + Math.sin(r.yaw), fz = s ? s.fz : r.z + Math.cos(r.yaw), turn = 3.2;
+    if (k === 'talk') { const m = s.mate.by; r.talk = !!(m && m.st === 'do' && m.spot === s.mate); if (r.talk) { fx = m.x; fz = m.z; if (!m.talk) r.tm = Math.max(r.tm, 9); } else { fx = 0; fz = 0; if (m && m.st === 'go' && m.spot === s.mate) r.tm = Math.max(r.tm, 4); /* the other one is on the way */ } }
+    if (k === 'watch') { fx = game.b.pos.x; fz = game.b.pos.z; if (Math.hypot(fx, fz) > 12) { fx = 0; fz = 0; } turn = 1.6; }
+    if (k === 'sit') { fx = 0; fz = 0; }
+    if (r.rx <= 0 && r.gr <= 0) r.yaw = turnTo(r.yaw, Math.atan2(fx - r.x, fz - r.z), turn, dt);
+    const t = T + r.i * 1.7;
+    if (k === 'sit') { if (r.ph === 0 && Math.abs(wrapA(Math.atan2(-r.x, -r.z) - r.yaw)) < 0.25) { r.ph = 1; anim(r, 'SitDown', 1, true); }
+      if (r.ph === 0) anim(r, 'Idle'); if (r.ph === 1 && r.tm <= 1.1) { r.ph = 2; anim(r, 'StandUp', 1, true); } }
+    else { anim(r, 'Idle');
+      if (r.gr > 0 || r.rx > 0) { /* posed by the greeting or the look */ }
+      else if (k === 'talk' && r.talk) { const mine = Math.sin(T * 0.45 + (s.first ? 0 : Math.PI)) > 0, g = mine ? 0.5 + 0.5 * Math.sin(t * 5.2) : 0; setPose(c, mine ? 0.55 + 0.2 * g : 0, mine ? 0.9 + 0.5 * g : 0, 0, 0, mine ? 0 : 0.07 + 0.07 * Math.sin(t * 2.6), 0);
+        if (mine && r.seen && Math.random() < dt * 0.9) { const v = sfx.near(r, 11); if (v > 0 && sfx.gate('chatter', 1.1)) { sfx.chatter(v * 0.7); if (Math.random() < 0.08) sfx.laugh(v * 0.5); } } }
+      else if (k === 'watch' || k === 'eave') setPose(c, 0.5, 1.45, -0.5, -1.45, k === 'eave' ? 0.1 : 0, k === 'eave' ? 0.07 : 0)                 // arms folded
+      else if (k === 'pump') { const g = Math.sin(t * 3.1); setPose(c, 0.75 + 0.12 * g, 0.45, -0.75 + 0.12 * g, -0.45, 0.2, 0.36); }             // bent to the water, washing hands
+      else if (k === 'field') setPose(c, 2.05, 1.75, 0, 0, -0.08, 0)                                                                            // a hand over the eyes, looking over the paddy
+      else if (k === 'door' || k === 'stall') { const g = Math.max(0, Math.sin(t * 0.7)) * (0.5 + 0.5 * Math.sin(t * 4.4)); setPose(c, 0.5 * g, 0.9 * g, 0, 0, 0.05 * Math.sin(t * 1.9), 0); }
+      else setPose(c, 0, 0, 0, 0, 0, 0); }
+    if (r.tm <= 0) { if (wet && k === 'eave') r.tm = 1e6; else next(r); }
+  }
+  // a bicycle or motorcycle coming: turn to look; if it will pass close, a step out of its way first; very close and fast, a start
+  function vehicle(r, dt, ride) {
+    if (r.rx > 0) { r.rx -= dt;
+      if (r.rxT > 0) { r.rxT -= dt; const want = Math.atan2(r.vx, r.vz); r.yaw = turnTo(r.yaw, want, 10, dt); const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw), e = Math.abs(wrapA(want - r.yaw));
+        let st = e < 0.9 ? 1.7 * dt : 0; if (st && (blocked(r.x + fx * (st + 0.25), r.z + fz * (st + 0.25)) || solid(r.x + fx * st, r.z + fz * st))) { st = 0; r.rxT = 0; }
+        r.x += fx * st; r.z += fz * st; r.v = st / dt; if (r.v > 0.12) anim(r, 'Walk', r.v / STRIDE); else anim(r, 'Idle'); }
+      else { r.v = 0; r.yaw = turnTo(r.yaw, Math.atan2(game.p.pos.x - r.x, game.p.pos.z - r.z), 7, dt); anim(r, 'Idle'); setPose(r.c, 0, 0, 0, 0, 0, 0); }
+      if (!r.hopd && !reduceMotion && ride) { const pv = game.p.vel, pp = game.p.pos; if (Math.hypot(pv.x, pv.z) > 5.5 && Math.hypot(pp.x - r.x, pp.z - r.z) < 2.4) { r.hopd = 1; r.hop = 0.34; } }
+      if (r.hop > 0) { r.hop -= dt; r.y = Math.max(0, Math.sin((1 - r.hop / 0.34) * Math.PI)) * 0.16; if (r.hop <= 0) r.y = 0; }
+      if (r.rx <= 0) { r.y = 0; r.hop = 0; if (r.st === 'go' && r.spot) { const s = r.spot; if (!go(r, s, r.sp)) next(r); } }                    // and on with the day
+      return true; }
+    if (!ride) return false;
+    const p = game.p.pos, v = game.p.vel, sp = Math.hypot(v.x, v.z); if (sp < 2) return false;
+    const rx = r.x - p.x, rz = r.z - p.z, far = Math.hypot(rx, rz); if (far > 9) return false;
+    const tr = (rx * v.x + rz * v.z) / (sp * sp), tc = clamp(tr, 0, 1.5), mx = rx - v.x * tc, mz = rz - v.z * tc, miss = Math.hypot(mx, mz);
+    if (tr < 0 || tr > 1.6 || miss > 4.2) return false;                                                       // going away, or passing wide
+    if (r.spot && r.spot.kind === 'sit' && r.ph > 0) return false;                                                 // seated: let it pass
+    r.rx = 1.9; r.rxT = 0; r.gr = 0; r.hopd = 0;
+    if (miss < 1.7) { const s = miss > 0.05 ? 1 / miss : 0; r.vx = s ? mx * s : -v.z / sp; r.vz = s ? mz * s : v.x / sp; r.rxT = 0.62;                 // straight out of its line
+}
+    else r.hopd = 1;
+    return true;
+  }
+  /* ---------- greeting ---------- */
+  const LINES = { any: ['Johar!', 'Have you eaten?', 'Going to the khunt?', 'Mind the chickens!'], morning: ['Up early today!'], afternoon: ['The sun is strong today.'], evening: ['The paddy is good this year.'], wet: ['Come in under the eave!'] };
+  const bub = document.createElement('div'); bub.id = 'villSay'; bub.hidden = true; bub.setAttribute('aria-live', 'off');
+  { const st = document.createElement('style'); st.textContent = '#villSay{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-100%);max-width:min(64vw,260px);box-sizing:border-box;padding:6px 11px 7px;border-radius:13px;background:rgba(246,238,221,.96);color:#24130c;font:600 14px/1.3 var(--font-ui,sans-serif);box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#villSay[hidden]{display:none}';
+    document.head.appendChild(st); document.body.appendChild(bub); }
+  let say = null, sayT = 0; const _v = new THREE.Vector3();
+  const quiet = () => { const S = I.S, h = C.$('hint'), d = C.$('dlg'); return S.mode === 'walk' && !S.dlg && !S.dayCard && !S.teachOn && !S.rest && !S.focus && !game.coach && !game.menuOpen && !(h && h.classList.contains('show')) && (!d || d.hidden) && !I.W.rides.current; };
+  function greet(r) {
+    if (T - lastGreet < dbg.cool || T - r.greet < 60 || r.rx > 0 || r.st === 'toLine' || (r.spot && r.spot.kind === 'sit' && r.ph > 0)) return;
+    const p = game.p.pos, d = Math.hypot(p.x - r.x, p.z - r.z); if (d > 2.4 || d < 0.7 || !quiet()) return;
+    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
+    lastGreet = T; r.greet = T; r.gr = 2.3; say = r; sayT = 2.3; bub.textContent = tr ? tr(line) : line; bub.hidden = false; dbg.said = line; dbg.greets = (dbg.greets || 0) + 1;
+    const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6);
+  }
+  function bubble(dt) { if (!say) return; sayT -= dt; const ok = sayT > 0 && say.seen && I.S.mode === 'walk' && !I.S.dlg;
+    if (ok) { _v.set(say.x, say.y + 1.95, say.z).project(camera); if (_v.z < 1 && Math.abs(_v.x) < 1 && Math.abs(_v.y) < 1) { bub.style.transform = `translate(-50%,-100%) translate(${((_v.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - _v.y) / 2 * innerHeight).toFixed(0)}px)`; return; } }
+    say = null; bub.hidden = true; }
+
+  /* ---------- everybody, every frame ---------- */
+  function unseen(r, dt) { // out of sight: no animation, no steering; a coarse step every second and a half keeps the day moving
+    r.acc += dt; if (r.acc < 1.5) return; const e = r.acc; r.acc = 0; r.coarse++; r.rx = 0; r.gr = 0; r.y = 0;
+    if (r.st === 'do') { r.tm -= e; if (r.want || r.tm <= 0) { if (r.want && !wet) { const w = r.want; r.want = null; if (!w.by && w.mate.by && go(r, w)) return; } if (!(wet && r.spot && r.spot.kind === 'eave')) next(r); } return; }
+    let left = r.sp * e; const p = game.p.pos;
+    while (left > 0 && r.k < r.n) { const tx = r.path[r.k * 2], tz = r.path[r.k * 2 + 1], d = Math.hypot(tx - r.x, tz - r.z), s = Math.min(d, left), nx = d > 0 ? r.x + (tx - r.x) / d * s : tx, nz = d > 0 ? r.z + (tz - r.z) / d * s : tz;
+      if (Math.hypot(nx - p.x, nz - p.z) < 1.6) { left = 0; break; }                                                 // not onto you
+      if (d > 0.05) r.yaw = Math.atan2(tx - r.x, tz - r.z); r.x = nx; r.z = nz; left -= s; if (s >= d - 1e-6) r.k++; }
+    if (r.k >= r.n) { if (r.st === 'toLine') { r.x = r.base.x; r.z = r.base.z; toLine(r); } else if (!r.whole && r.spot) { const s = r.spot; if (!go(r, s, r.sp)) next(r); } else { if (r.spot) r.yaw = Math.atan2(r.spot.fx - r.x, r.spot.fz - r.z); arrive(r); } }
+  }
+  function step(dt) {
+    T += dt; const S = I.S, W = I.W, p = game.p.pos, ride = W.rides.current;
+    // rain, with a little patience at both ends
+    { const rain = dbg.rain != null ? dbg.rain : (C.weather && C.weather.active !== false ? C.weather.rain || 0 : 0); if (!wet && rain > 0.5) wet = true; else if (wet && rain < 0.2) { dryT += dt; if (dryT > 2.5) { wet = false; dryT = 0; } } else dryT = 0; }
+    // somebody at the drums (or dancing): the dancers go back to their line
+    { const ds = W.drumStand, g = S.mode === 'drum' || I.dance.energy > 0.12 || S.join > 0 || S.steps > 0 || Math.hypot(p.x - ds.x, p.z - ds.z) < 9.5 || Math.hypot(p.x - P.akhra[0], p.z - P.akhra[1]) < 9.5; if (g) gatherT = 5; else gatherT = Math.max(0, gatherT - dt); }
+    const gather = gatherT > 0;
+    // bodies to walk round: you, the other people, parked vehicles, the animal
+    dn = 0; const body = (x, z, r) => { if (dn < 40) { dynX[dn] = x; dynZ[dn] = z; dynR[dn++] = r; } };
+    body(p.x, p.z, ride ? 0.9 : 0.4); for (const v of W.rides.fleet) if (v !== ride) body(v.mesh.position.x, v.mesh.position.z, 0.9);
+    body(game.b.pos.x, game.b.pos.z, 1.3); nSolid = dn; if (I.majhi) body(I.majhi.wrap.position.x, I.majhi.wrap.position.z, 0.35);
+    if (market.carrier) body(market.carrier.a.wrap.position.x, market.carrier.a.wrap.position.z, 0.35);
+    const dl = I.dancers; for (let i = 0; i < dl.length; i++) { const c = dl[i]; if (c.wrap.visible && !c.rt) body(c.wrap.position.x, c.wrap.position.z, 0.35); }
+    for (const r of R) { r.slot = r.c.rt ? dn : -1; if (r.c.rt) body(r.x, r.z, 0.35); }
+    // who is drawn: in the camera's view (index.html already tested that), not too far; on a budget phone none of them
+    // from your own yard or the cattle shed (those two views are one or two draw calls under their budgets)
+    let cap = 99; if (QUALITY === 0 && !dbg.all) for (let k = 0; k < P.tight.length; k++) { const t = P.tight[k]; if (Math.hypot(p.x - t[0], p.z - t[1]) < t[2]) cap = 0; }
+    for (const r of R) { const c = r.c; r.seen = dbg.all || (c.wrap.visible && c.root.visible && (r.x - p.x) ** 2 + (r.z - p.z) ** 2 < FAR2); }
+    for (const r of R) { const c = r.c;
+      if (!c.wrap.visible) { if (r.st !== 'line') toLine(r); r.shown = false; continue; }                           // a slow phone keeps only the two on the line
+      if (r.st === 'line') { r.x = c.wrap.position.x; r.z = c.wrap.position.z; r.yaw = c.wrap.rotation.y; r.shown = false;
+        if (!gather && I.dance.energy < 0.05 && !(S.sat > 0)) { r.tm -= dt; if (r.tm <= 0) { c.rt = true; r.y = 0; next(r); r.ghost = 2.5; /* stepping out of the line, shoulder to shoulder */ if (r.st !== 'go') toLine(r); } } continue; }
+      const mine = r.slot >= 0 ? r.slot : 47; dynR[mine] = -9;                                                                           // not an obstacle to myself
+      if (gather && r.st !== 'toLine') { free(r); if (!r.seen && !dbg.all) { r.x = r.base.x; r.z = r.base.z; toLine(r); c.wrap.position.copy(r.base); dynR[mine] = 0.35; continue; } r.st = 'toLine'; r.sp = BRISK; r.rx = 0; r.gr = 0; r.stuck = 0; r.mt = 0; r.mx = r.x; r.mz = r.z; if (!plan(r, r.base.x, r.base.z)) { r.n = 0; r.k = 0; } }
+      else if (!gather && r.st === 'toLine') next(r);
+      else if (wet && !r.wetMode && r.st !== 'toLine' && T > (r.wetT || 0)) { r.wetT = T + 4; next(r); }
+      else if (!wet && r.wetMode && r.st === 'do' && r.tm > 5) r.tm = rand(0.5, 4);                                  // the rain has stopped
+      if (r.seen && cap === 0) r.seen = false;
+      r.shown = r.seen; if (c.rt && !r.seen && c.root.visible && !dbg.all) c.root.visible = false;
+      if (!r.seen) unseen(r, dt);
+      else { r.steps++; if (r.st === 'line') { dynR[mine] = 0.35; continue; }
+        if (!vehicle(r, dt, ride)) { if (r.gr > 0) { r.gr -= dt; r.v = 0; r.yaw = turnTo(r.yaw, Math.atan2(p.x - r.x, p.z - r.z), 6, dt); if (!(r.spot && r.spot.kind === 'sit' && r.ph > 0)) { anim(r, 'Idle'); setPose(c, 2.25, 0.55 + 0.3 * Math.sin(T * 11), 0, 0, 0, 0); } }
+          else if (r.st === 'do') act(r, dt); else move(r, dt);
+          if (r.st !== 'line') greet(r); } }
+      if (r.st === 'line') { dynR[mine] = 0.35; continue; }
+      dynX[mine] = r.x; dynZ[mine] = r.z; dynR[mine] = 0.35;
+      c.wrap.position.set(r.x, r.y, r.z); c.wrap.rotation.y = r.yaw; c.wrap.rotation.z = 0; }
+    bubble(dt);
+  }
+  function placesKey() { return props.length + ':' + fenceList.length + ':' + houses.length; }
+  function update(dt, inStory) {
+    const st = C.story(); I = st && st.routine;
+    const on = !!(inStory && I && I.W.gR && I.S.on && I.dancers.length > KEEP), out = on && !I.S.inside && !(I.W.routes && I.W.routes.away);
+    if (!on) { if (active) { active = false; for (const r of R) toLine(r); say = null; bub.hidden = true; } return; }
+    if (!out) { if (say) { say = null; bub.hidden = true; } return; }                                              // indoors or in another village: everybody waits as they are
+    if (!active || R.length !== I.dancers.length - KEEP || (R[0] && R[0].c !== I.dancers[KEEP]) || (R[0] && R[0].base !== R[0].c.sBase)) {
+      active = true; fenceList = I.fences(); P = I.places(); adopt(I.dancers); builtFor = placesKey(); build(); gatherT = 0;
+      for (const r of R) if (r.c.wrap.visible && !C.perf.thin) { r.c.rt = true; settle(r); if (r.c.rt) { r.c.wrap.position.set(r.x, 0, r.z); r.c.wrap.rotation.y = r.yaw; } } }
+    checkT -= dt; if (checkT <= 0) { checkT = 3; if (placesKey() !== builtFor) { builtFor = placesKey(); build(); } }       // straw stacks and stall people arrive later
+    if (dbg.hold) return; let left = Math.min(dt, 0.25); while (left > 1e-5) { const h = Math.min(left, 0.05); step(h); left -= h; }
+  }
+  return { update, debug: { R, dbg, solid, blocked, good, plan, step, next, settle, toLine, part, PART, LINES, KEEP, get spots() { return spots; }, get P() { return P; }, get T() { return T; }, get wet() { return wet; }, get gather() { return gatherT > 0; }, get plans() { return plans; }, grid: { blk, soft, comp, N, G, HALF }, bub } };
+}
