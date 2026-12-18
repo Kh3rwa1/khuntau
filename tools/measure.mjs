@@ -1,7 +1,7 @@
 // Performance and loading numbers for a new phone, repeatable (18 Dec, docs/perf-baseline.md).
 //   node tools/measure.mjs                    all of it, 3 load runs per quality, prints a markdown table
 //   node tools/measure.mjs --root DIR         measure another copy of public/ (e.g. `git archive <sha> public | tar -x -C /tmp/base`, then --root /tmp/base/public)
-//   node tools/measure.mjs --runs 5 --only load|scene --q low|mid --cpu 4 --json out.json --shots tests/out
+//   node tools/measure.mjs --runs 5 --sruns 3 --only load|scene --q low|mid --cpu 4 --json out.json --shots tests/out   (runs: loads; sruns: scene passes)
 // It starts its own server on a free port (so it never collides with tests/serve.mjs) and serves text files gzipped (level 6),
 // as a stand-in for what the real host sends (Cloudflare sends brotli, a little smaller): bytes are what crossed the wire.
 // What it cannot tell: a real phone's GPU and thermal behaviour. Headless Chrome here draws WebGL in software, so 'frames a second
@@ -14,7 +14,7 @@
 //          to see whether anything is left behind (heap, geometries, textures on the GPU).
 import puppeteer from 'puppeteer'; import http from 'http'; import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
-const ROOT = path.resolve(arg('root', 'public')), RUNS = +arg('runs', 3), ONLY = arg('only', ''), QS = arg('q', '') ? [arg('q')] : ['low', 'mid'], SHOTS = arg('shots', '');
+const ROOT = path.resolve(arg('root', 'public')), RUNS = +arg('runs', 3), SRUNS = +arg('sruns', arg('runs', 3)), ONLY = arg('only', ''), QS = arg('q', '') ? [arg('q')] : ['low', 'mid'], SHOTS = arg('shots', '');
 const CPU = +arg('cpu', 4); // --cpu 1: no CPU throttle, to see what the machine itself costs
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.mp3': 'audio/mpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
@@ -88,7 +88,7 @@ const f = (a, d = 0, k = 1) => { const s = spread(a.map(x => x * k)); return s.m
 const out = { root: ROOT, when: new Date().toISOString(), runs: RUNS, q: {} };
 for (const q of QS) { const o = out.q[q] = {};
   if (ONLY !== 'scene') { o.load = []; for (let i = 0; i < RUNS; i++) { o.load.push(await load(q)); process.stderr.write(`load ${q} ${i + 1}/${RUNS}: PLAY ${o.load[i].tPlay} ms, village ${o.load[i].tVil} ms\n`); } }
-  if (ONLY !== 'load') { o.scene = await scene(q); process.stderr.write(`scene ${q} done\n`); } }
+  if (ONLY !== 'load') { o.scene = []; for (let i = 0; i < SRUNS; i++) { o.scene.push(await scene(q)); process.stderr.write(`scene ${q} ${i + 1}/${SRUNS} done\n`); } } }
 await browser.close(); server.close();
 if (arg('json', '')) fs.writeFileSync(arg('json'), JSON.stringify(out, null, 1));
 const L = [];
@@ -97,8 +97,8 @@ for (const q of QS) { const o = out.q[q]; L.push(`### q=${q}`, '', '| What | Val
     `| Requests asked for before PLAY is enabled | ${f(l.map(r => r.play.n))} |`, `| KB arrived before PLAY is enabled (gzip) | ${f(l.map(r => r.play.kb))} |`, `| Time to PLAY enabled, Fast 4G + CPU 4x (s) | ${f(l.map(r => r.tPlay), 2, 0.001)} |`,
     `| Requests asked for before the village is ready | ${f(l.map(r => r.vil.n))} |`, `| KB arrived before the village is ready (gzip) | ${f(l.map(r => r.vil.kb))} |`, `| Time to village ready, Fast 4G + CPU 4x (s) | ${f(l.map(r => r.tVil), 2, 0.001)} |`,
     `| Long tasks until the village is ready, CPU 4x (s) | ${f(l.map(r => r.long), 2, 0.001)} |`, `| Code files asked for before the village is ready | ${l[0].code.length}: ${l[0].code.map(p => p.replace(/^\/(vendor\/three\/)?/, '')).join(' ')} |`); }
-  if (o.scene) { const s = o.scene, v = n => s[n] ? `${s[n].calls} calls, ${s[n].tris} triangles, script ${f(s[n].ms, 2)} ms a frame, ${f(s[n].fps, 0)} frames a second here` : 'n/a', t = s.trips; L.push(
-    `| JS heap on the home screen, after GC (MB) | ${s.heapHome.toFixed(1)} |`, `| Standing in the village | ${v('village')} |`, `| At the farm | ${v('farm')} |`, `| Indoors (where a new player wakes) | ${v('indoors')} |`, `| River village | ${v('river')} |`, `| Hill village | ${v('hill')} |`,
-    `| Ten more round trips to both villages: JS heap (MB) | ${t.heap0.toFixed(1)} -> ${t.heap1.toFixed(1)} |`, `| ... geometries / textures / shader programs on the GPU | ${t.geo0}/${t.tex0}/${t.prog0} -> ${t.geo1}/${t.tex1}/${t.prog1} |`, `| Page errors | ${s.errors.length ? s.errors.slice(0, 3).join(' / ') : 'none'} |`); }
+  if (o.scene) { const S = o.scene, all = k => S.map(s => s[k]).filter(Boolean), v = n => { const a = all(n); return a.length ? `${f(a.map(x => x.calls))} calls, ${f(a.map(x => x.tris))} triangles, script ${f(a.flatMap(x => x.ms), 2)} ms a frame` : 'n/a'; }, T = S.map(s => s.trips), e = S.flatMap(s => s.errors); L.push(
+    `| JS heap on the home screen, after GC (MB) | ${f(S.map(s => s.heapHome), 1)} |`, `| JS heap in the village after a visit to each place, after GC (MB) | ${f(S.map(s => s.heapVillage), 1)} |`, `| Standing in the village | ${v('village')} |`, `| At the farm | ${v('farm')} |`, `| Indoors (where a new player wakes) | ${v('indoors')} |`, `| River village | ${v('river')} |`, `| Hill village | ${v('hill')} |`,
+    `| Ten more round trips to both villages: JS heap growth (MB) | ${f(T.map(t => t.heap1 - t.heap0), 2)} |`, `| ... geometries / textures / shader programs on the GPU, before -> after | ${[...new Set(T.map(t => `${t.geo0}/${t.tex0}/${t.prog0} -> ${t.geo1}/${t.tex1}/${t.prog1}`))].join('; ')} |`, `| Page errors | ${e.length ? e.slice(0, 3).join(' / ') : 'none'} |`); }
   L.push(''); }
 console.log(L.join('\n'));
