@@ -27,9 +27,12 @@ await sleep(1500);
   check(peak <= BUDGET.ring, `ring at its busiest: ${peak} draw calls at the peak (budget ${BUDGET.ring})`); }
 check(await page.evaluate(() => { let s = 0; __k.scene.traverse(o => { if (o.isSprite) s++; }); return s <= 3 && __k.flames.im.count === 30 && __k.dustPool.im.isInstancedMesh; }), 'diya flames, dust and sparks are batched (no per-puff sprites)');
 await page.keyboard.press('Escape'); await sleep(300); await page.evaluate(() => document.getElementById('quitBtn').click()); await sleep(600);
-await page.evaluate(() => document.getElementById('startBtn').click()); await sleep(3000); { const i = await info(); within('yard', i);
-  // over budget is rare and by chance (18 Dec: 43 once on CI, 41 and 42 in about 90 loads here, each time three more people in view): say who was drawn, so the log names the cause
-  if (i.calls > BUDGET.yard) console.log('yard over budget, drawn people: ' + JSON.stringify(await page.evaluate(() => { const V = new __k.THREE.Vector3(), out = [];
+await page.evaluate(() => document.getElementById('startBtn').click()); await sleep(3000); { // the three Sarpa enej singers wait before house 2 and are drawn from 24 m (story.js); the houses stand at random distances, so on about 1 load in 30 they and a drummer beside them are in the yard view (18 Dec: that was the 41, 42 and 43 that failed here and on CI). Counted in the same frame: the yard itself keeps its 40, each singer drawn is one call more
+  const i = await page.evaluate(async () => { const ms = [], seen = new Set(), fr = () => new Promise(r => requestAnimationFrame(r)); __k.story.debug.W.sarpa.forEach(a => a.wrap.traverse(o => { if (o.isSkinnedMesh) ms.push(o); }));
+    ms.forEach(m => m.onBeforeRender = () => seen.add(m)); await fr(); seen.clear(); await fr(); ms.forEach(m => m.onBeforeRender = () => {});
+    return { calls: __k.renderer.info.render.calls, tris: __k.renderer.info.render.triangles, singers: seen.size }; });
+  check(i.calls <= BUDGET.yard + i.singers, `yard: ${i.calls} draw calls (budget ${BUDGET.yard}${i.singers ? ` + ${i.singers} Sarpa enej singers in view` : ''}), ${i.tris} triangles`);
+  if (i.calls > BUDGET.yard + i.singers) console.log('yard over budget, drawn people: ' + JSON.stringify(await page.evaluate(() => { const V = new __k.THREE.Vector3(), out = [];
     const sets = { crowd: __k.crowd.map(c => c.wrap), drummers: __k.drummers.map(c => c.wrap), stall: __k.market.people.map(c => c.wrap || c.root) };
     __k.scene.traverse(o => { if (!o.isSkinnedMesh) return; const chain = []; let top = o; for (let p = o; p && p !== __k.scene; p = p.parent) { if (!p.visible) return; chain.push(p); top = p; } top.getWorldPosition(V);
       let id = 'other'; for (const k in sets) if (chain.some(c => sets[k].includes(c))) id = k; const c = __k.crowd.find(c => chain.includes(c.wrap));
@@ -41,4 +44,8 @@ await page.evaluate(() => { const d = __k.story.debug, g = d.W.gStand; __k.game.
 await page.evaluate(() => { const d = __k.story.debug, a = 0.35 + 0.698132 * 4.5; __k.game.p.pos.set(Math.cos(a) * 20.7, 0, Math.sin(a) * 20.7); d.S.camYaw = a; d.snapCam(); }); await sleep(1500); within('pond', await info()); await page.screenshot({ path: 'tests/out/c-pond.jpg', type: 'jpeg', quality: 70 });
 await page.evaluate(() => { const d = __k.story.debug, M = __k.market, [x, z] = M.B(0.4, 2.6 + 2.4); __k.game.p.pos.set(x, 0, z); d.S.camYaw = M.rot + Math.PI; d.snapCam(); /* behind the stall looking back at it and the house (the old spot was inside the house) */ }); await sleep(1500); within('stall', await info()); await page.screenshot({ path: 'tests/out/c-stall.jpg', type: 'jpeg', quality: 70 });
 await page.evaluate(() => { const d = __k.story.debug, a = 0.643; __k.game.p.pos.set(Math.cos(a) * 45.8, 0, Math.sin(a) * 45.8); d.S.camYaw = Math.atan2(Math.cos(a), Math.sin(a)); d.snapCam(); /* at the far edge of a paddy arc, looking back at all of the village */ }); await sleep(1800); within('far', await info()); await page.screenshot({ path: 'tests/out/c-far.jpg', type: 'jpeg', quality: 70 });
+// a budget phone draws the three Sarpa enej singers only from 18 m (24 m elsewhere): three people are three draw calls
+{ const at = d => page.evaluate(async d => { const h = __k.houses[2], f = h.d / 2 + 1.1, sx = h.x + Math.sin(h.rot) * f, sz = h.z + Math.cos(h.rot) * f, r = Math.hypot(sx, sz), fr = () => new Promise(r => requestAnimationFrame(r));
+    __k.game.p.pos.set(sx - sx / r * d, 0, sz - sz / r * d); __k.story.debug.snapCam(); await fr(); await fr(); await fr(); return __k.story.debug.W.sarpa.filter(a => a.wrap.visible).length; }, d); /* d metres from their stand, on the ring's side of it */
+  const far = await at(20), near = await at(16); check(far === 0 && near === 3, `budget phone: the Sarpa enej singers are not drawn from 20 m (${far}) and are from 16 m (${near})`); }
 check(!logs.length, 'no page errors ' + logs.join(' | ')); await finish(browser);
