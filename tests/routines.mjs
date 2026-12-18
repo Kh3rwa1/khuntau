@@ -44,7 +44,7 @@ async function boot({ w = 390, h = 780, q = 'low', lang = 'en', reduce = false }
           for (const b of window.__bad(r)) rep.bad[b] = (rep.bad[b] || 0) + 1;
           const mx = r.x - r.__px, mz = r.z - r.__pz, m = Math.hypot(mx, mz), v = m / dt; rep.walked += m;
           if (m > 3 * dt + 0.2) { /* carried to a place out of sight (a coarse step): not walking */ }
-          else { if (v > 0.15 && (c.curName !== 'Walk' || Math.abs(r.ts * 1.24 - v) > 0.12 * v + 0.03)) { rep.slide++; rep.slideEg = `${r.st} ${c.curName} v=${v.toFixed(2)} ts=${r.ts.toFixed(2)}`; }
+          else { if (v > 0.15 && (c.curName !== 'Walk' || Math.abs(r.ts * 2.18 * c.root.scale.x - v) > 0.12 * v + 0.03)) { rep.slide++; rep.slideEg = `${r.st} ${c.curName} v=${v.toFixed(2)} ts=${r.ts.toFixed(2)}`; }
             if (v < 0.05 && c.curName === 'Walk' && r.ts > 0.2) { rep.slide++; rep.slideEg = `walking on the spot: ${r.st} ts=${r.ts.toFixed(2)}`; }
             if (m > 0.004) { let e = Math.atan2(mx, mz) - r.yaw; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); if (e > 0.3) rep.turn++; } }
           if (Math.hypot(r.x - p.x, r.z - p.z) < 0.5) rep.hit++;
@@ -181,7 +181,7 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
   await page.close(); }
 
 /* ===== 3. reduced motion: no startled hop; Hindi: the greeting is in Hindi ===== */
-{ const { page, ev } = await boot({ q: 'low', lang: 'hi', reduce: true });
+{ const { page, ev, until } = await boot({ q: 'low', lang: 'hi', reduce: true });
   const r = await ev(() => { const k = __k, D = k.routines.debug, d = k.story.debug, r = D.R[0], p = k.game.p, s = D.spots.filter(s => s.kind === 'watch')[0]; D.dbg.all = true; D.dbg.hold = true; D.dbg.rain = 0; D.dbg.cool = 1e9; D.dbg.hour = 13;
     if (r.spot) r.spot.by = null; r.spot = s; s.by = r; r.c.rt = true; r.x = s.x; r.z = s.z; r.st = 'do'; r.tm = 1e6; D.R[1].x = -30; D.R[1].z = -18; D.R[1].st = 'do'; D.R[1].tm = 1e6; if (D.R[1].spot) { D.R[1].spot.by = null; D.R[1].spot = null; }
     const x0 = r.x, z0 = r.z, a = Math.atan2(z0, x0), tx = -Math.sin(a), tz = Math.cos(a), sx = x0 + Math.cos(a) * 0.9 - tx * 9, sz = z0 + Math.sin(a) * 0.9 - tz * 9; let t = 0, maxY = 0;
@@ -193,6 +193,17 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
     __look(r.x + Math.cos(a) * 1.5, r.z + Math.sin(a) * 1.5, r.x, r.z); __run(1.2); return { text: D.bub.textContent, n: D.dbg.greets || 0, all: Object.values(D.LINES).flat().map(l => __k.story.tr(l)) }; });
   check(hi.n === 1 && !/[A-Za-z]{3,}/.test(hi.text), `Hindi: the greeting is in Hindi ("${hi.text}")`);
   check(hi.all.every(l => !/[A-Za-z]{3,}/.test(l)), 'every greeting line has its Hindi');
+  /* --- a round at the khunt: the same people are the ring's spectators, and nobody is steered; afterwards the day goes on --- */
+  await ev(() => { const D = __k.routines.debug; D.dbg.all = false; D.dbg.hold = false; __k.story.debug.villageRound(); });
+  check(await until(() => __k.game.mode === 'play' && __k.game.villageRun), 'a round at the khunt starts');
+  const rd = await ev(async () => { const k = __k, D = k.routines.debug, s0 = D.R.map(r => r.steps + r.coarse), T0 = D.T; await __gt(2.5);
+    return { rt: k.crowd.filter(c => c.rt).length, stepped: D.R.some((r, i) => r.steps + r.coarse !== s0[i]) || D.T !== T0, inRing: k.crowd.filter(c => c.wrap.visible && Math.hypot(c.wrap.position.x, c.wrap.position.z) < 11.5).length, home: k.crowd.filter(c => c.wrap.visible).every(c => c.wrap.position.distanceTo(c.home) < 0.6 || c.reaction || c.goingHome), bub: D.bub.hidden }; });
+  check(rd.rt === 0 && !rd.stepped && rd.bub, `during the round nobody has a routine and none is stepped (${rd.rt} out)`);
+  check(rd.inRing === 0 && rd.home, `everybody stands at their spectator's place, nobody inside the ring (${rd.inRing})`);
+  await ev(() => { __k.game.score = 1; __k.game.pitha = 1; __k.gameOver(); }); await until(() => !document.getElementById('overScreen').hidden, 15000); await ev(() => document.getElementById('menuBtn').click());
+  check(await until(() => __k.game.mode === 'story' && __k.story.active() && !__k.game.villageRun, 15000), 'back to the village');
+  await ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; });
+  check(await until(() => { const D = __k.routines.debug; return D.R.length === 2 && D.R.some(r => r.c.rt) && D.R.every(r => !r.c.rt || !__bad(r).length); }, 30000), 'and the spare people are about their day again, on free ground');
   await page.close(); }
 
 check(!realErrors(logs).length, 'no page errors ' + realErrors(logs).join(' | '));

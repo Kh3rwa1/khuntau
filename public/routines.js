@@ -10,7 +10,7 @@ export function initRoutines(C) {
   const { game, houses, props, market, QUALITY, reduceMotion, sfx, pose, turnTo, camera, THREE } = C;
   const KEEP = 2;                                   // dancers the story keeps on the line (the two a slow phone still draws)
   const G = 0.5, HALF = 40, N = 160, NN = N * N;    // the walking grid: half-metre cells over 80 x 80 m
-  const R_IN = 13.7, R_OUT = 36.5, PAD = 0.5, STRIDE = 1.24; // ring and land edge; body room; metres a second the Walk clip covers at speed 1
+  const R_IN = 13.7, R_OUT = 36.5, PAD = 0.5, STRIDE = 2.18; // ring and land edge; body room; metres a second the Walk clip covers at speed 1, per unit of a person's scale (measured on the standing foot: 1.09 m/s for the smallest, 1.22 for the tallest)
   const WALK = 1.08, BRISK = 1.85, FAR2 = 42 * 42;
   const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -137,7 +137,7 @@ export function initRoutines(C) {
     list.forEach((c, i) => { if (i < KEEP) { c.rt = false; return; }
       const r = c.rtRec || (c.rtRec = { c, path: new Float32Array(WP * 2) });
       Object.assign(r, { i, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, stuck: 0, mx: 0, mz: 0, mt: 0,
-        acc: rand(0, 1.5), steps: 0, coarse: 0, v: 0, ts: 0, seen: false, greet: -99, gr: 0, rx: 0, rxT: 0, hop: 0, vx: 0, vz: 0, talk: false, wetMode: false, shown: false, base: c.sBase, goalX: 0, goalZ: 0 });
+        stride: STRIDE * c.root.scale.x, acc: rand(0, 1.5), steps: 0, coarse: 0, v: 0, ts: 0, seen: false, greet: -99, gr: 0, rx: 0, rxT: 0, hop: 0, vx: 0, vz: 0, talk: false, wetMode: false, shown: false, base: c.sBase, goalX: 0, goalZ: 0 });
       c.rt = false; R.push(r); });
   }
   const free = (r) => { if (r.spot) { if (r.spot.by === r) r.spot.by = null; r.spot = null; } r.talk = false; };
@@ -181,7 +181,7 @@ export function initRoutines(C) {
     let st = Math.min(d, sp * dt); const nx = r.x + fx * st, nz = r.z + fz * st;
     if (st > 0 && solid(nx, nz) && !solid(r.x, r.z)) st = 0;                                                       // never into a wall, a fence or a prop
     r.x += fx * st; r.z += fz * st; r.v = st / dt;
-    if (r.v > 0.12) anim(r, 'Walk', r.v / STRIDE); else anim(r, 'Idle');
+    if (r.v > 0.12) anim(r, 'Walk', r.v / r.stride); else anim(r, 'Idle');
     // stuck? no ground made for a while: look for another way, then for something else to do
     r.mt += dt; if (r.mt > 0.75) { const made = Math.hypot(r.x - r.mx, r.z - r.mz); r.mt = 0; r.mx = r.x; r.mz = r.z; r.stuck = made < 0.18 ? r.stuck + 1 : 0;
       if (r.stuck >= 2) { r.stuck = 0; r.ghost = 4; /* hemmed in by other people: squeeze past them (never past you, a vehicle or the animal) */ if (r.st === 'toLine') { if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); } } else { if (r.spot) r.spot.no = T + 40; /* could not get there: somewhere else for a while */ next(r); } } }
@@ -217,7 +217,7 @@ export function initRoutines(C) {
     if (r.rx > 0) { r.rx -= dt;
       if (r.rxT > 0) { r.rxT -= dt; const want = Math.atan2(r.vx, r.vz); r.yaw = turnTo(r.yaw, want, 10, dt); const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw), e = Math.abs(wrapA(want - r.yaw));
         let st = e < 0.9 ? 1.7 * dt : 0; if (st && (blocked(r.x + fx * (st + 0.25), r.z + fz * (st + 0.25)) || solid(r.x + fx * st, r.z + fz * st))) { st = 0; r.rxT = 0; }
-        r.x += fx * st; r.z += fz * st; r.v = st / dt; if (r.v > 0.12) anim(r, 'Walk', r.v / STRIDE); else anim(r, 'Idle'); }
+        r.x += fx * st; r.z += fz * st; r.v = st / dt; if (r.v > 0.12) anim(r, 'Walk', r.v / r.stride); else anim(r, 'Idle'); }
       else { r.v = 0; r.yaw = turnTo(r.yaw, Math.atan2(game.p.pos.x - r.x, game.p.pos.z - r.z), 7, dt); anim(r, 'Idle'); setPose(r.c, 0, 0, 0, 0, 0, 0); }
       if (!r.hopd && !reduceMotion && ride) { const pv = game.p.vel, pp = game.p.pos; if (Math.hypot(pv.x, pv.z) > 5.5 && Math.hypot(pp.x - r.x, pp.z - r.z) < 2.4) { r.hopd = 1; r.hop = 0.34; } }
       if (r.hop > 0) { r.hop -= dt; r.y = Math.max(0, Math.sin((1 - r.hop / 0.34) * Math.PI)) * 0.16; if (r.hop <= 0) r.y = 0; }
