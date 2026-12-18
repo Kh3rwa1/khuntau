@@ -56,5 +56,92 @@ try {
   }
   check(!errors.length && await ev(()=>!__k.story.err),'no browser errors');
 } catch(e) {console.log(errors);await shot('failure');throw e;}
-finally {await browser.close();}
+await page.close();
+
+// Riding into things: the speed is lost, the frame shudders, the rider is bucked off the saddle and lands back on it,
+// and nothing is taken away. Everything is watched frame by frame on the game's own frames, not on the wall clock.
+for (const reduced of [false, true]) {
+  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.setViewport(phoneViewport);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }]);
+  await page.evaluateOnNewDocument(() => {
+    localStorage.setItem('khuntau-story', JSON.stringify({ch:3, w:1, kh:1, painted:[1,1,1], chosen:1, oiled:1, garland:1}));
+    localStorage.setItem('khuntau-seen-tips','1');
+  });
+  const ev = (f,...args) => page.evaluate(f,...args), tag = reduced ? 'reduced motion: ' : '';
+  await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>window.__k?.life && document.getElementById('startBtn').dataset.village==='ready',{timeout:60000});
+  await ev(()=>document.getElementById('startBtn').click());
+  await page.waitForFunction(()=>__k.game.mode==='story' && __k.story.debug.S.lock<=0,{timeout:60000});
+  // mount the motorcycle and listen for bumps
+  await ev(() => { const d=__k.story.debug, p=__k.game.p; p.pos.copy(d.W.rides.fleet[1].mesh.position); d.W.rides.action(p.pos).go();
+    window.__bumps=[]; window.__evs=[]; d.W.rides.onBump(b=>__bumps.push(b)); addEventListener('sohrai:ridebump',e=>__evs.push(e.detail)); });
+  const meta = await ev(()=>localStorage.getItem('khuntau-meta'));
+  // ride at something from `from` metres; watch until `frames` game frames after the bump
+  const crash = (target, from) => ev(async (target, from) => {
+    const k=__k, d=k.story.debug, W=d.W, p=k.game.p, v=W.rides.current, pl=k.player, T=(0,eval)('('+target+')')(k,d);
+    const dx=T.x-T.fx, dz=T.z-T.fz, L=Math.hypot(dx,dz);
+    p.pos.set(T.x-dx/L*from,0,T.z-dz/L*from); p.yaw=Math.atan2(dx,dz); v.speed=0; d.S.camYaw=p.yaw+Math.PI; d.snapCam();
+    const n0=__bumps.length, log0=__sfxLog.length, probe=new k.THREE.Vector3();
+    const o={top:0, rise:0, off:0, wob:0, nose:0, kick:0, dust:0, inside:0, frames:0, after:-1};
+    for (let i=0;i<900;i++) {
+      await new Promise(requestAnimationFrame);
+      const hit=__bumps.length>n0;
+      if (!hit) o.top=Math.max(o.top,v.speed); else o.after++;
+      if (hit && o.after===0) o.back=v.speed;
+      // where you are must always be a place the village lets you stand: never in or through what was hit
+      probe.copy(p.pos); d.collide(probe); o.inside=Math.max(o.inside,Math.hypot(probe.x-p.pos.x,probe.z-p.pos.z));
+      if (hit) {
+        o.rise=Math.max(o.rise,pl.wrap.position.y-.345);
+        o.off=Math.max(o.off,Math.hypot(pl.wrap.position.x-p.pos.x,pl.wrap.position.z-p.pos.z));
+        o.wob=Math.max(o.wob,Math.abs(v.mesh.rotation.z)); o.nose=Math.max(o.nose,Math.abs(v.mesh.rotation.x));
+        o.kick=Math.max(o.kick,Math.abs(W.rides.kick)); o.dust=Math.max(o.dust,k.dustPool.live);
+        if (!v.fall && !v.bump && o.after>20) break;
+      }
+    }
+    o.bump=__bumps[n0]; o.same=__evs.length===__bumps.length; o.sounds=__sfxLog.slice(log0).filter(x=>x==='thud').length;
+    o.seated=Math.abs(pl.wrap.position.y-.345)<1e-6 && pl.wrap.rotation.x===0 && v.mesh.rotation.x===0;
+    o.riding=W.rides.current===v; o.speed=v.speed;
+    return o;
+  }, target, from);
+  const wall = `(k) => { const h=k.houses[4], c=Math.cos(h.rot), s=Math.sin(h.rot); return { x:h.x-(h.w/2)*c*0, z:h.z, fx:h.x-(h.w/2+8)*c, fz:h.z+(h.w/2+8)*s }; }`; // square at a side wall, from open ground
+  await page.keyboard.down('w');
+  const fast = await crash(wall, 12);
+  await page.keyboard.up('w');
+  console.log(JSON.stringify(fast));
+  check(fast.bump && fast.bump.speed > 7 && fast.bump.motor && fast.same, tag+'a fast ride into a wall is reported once to listeners and as a window event (speed '+(fast.bump && fast.bump.speed.toFixed(1))+')');
+  check(fast.back <= 0 && fast.back >= -1 && fast.inside < 1e-6, tag+'the speed is lost in a small bounce back and you are never inside the wall');
+  check(fast.dust > 0 && fast.sounds >= 1, tag+'dust off the wheel and a thud');
+  check(fast.riding && fast.seated, tag+'still riding, back in the saddle, the frame level again');
+  check(reduced ? fast.rise < 1e-6 && fast.wob < 1e-6 && fast.nose === 0 && fast.kick === 0
+    : fast.rise > .3 && fast.rise < .75 && fast.off < .7 && fast.wob > .05 && fast.nose > .05 && fast.kick > .2,
+    tag+(reduced ? 'no buck, no shudder, no camera nod' : 'the rider is bucked off the saddle (stays over the bike), the frame shudders, the view nods'));
+  if (!reduced) await page.screenshot({path:'tests/out/rides-bump.jpg',quality:80,type:'jpeg'});
+  // a slow nudge: stops you, nothing more
+  const slow = await ev(async (target) => { const k=__k,d=k.story.debug,p=k.game.p,v=d.W.rides.current,T=(0,eval)('('+target+')')(k,d);
+    const dx=T.x-T.fx, dz=T.z-T.fz, L=Math.hypot(dx,dz), n0=__bumps.length;
+    for (let from=12; from>2; from-=.05) { p.pos.set(T.x-dx/L*from,0,T.z-dz/L*from); const q=p.pos.clone(); d.collide(q); if (q.distanceTo(p.pos)>1e-6) { from+=1.2; p.pos.set(T.x-dx/L*from,0,T.z-dz/L*from); break; } }
+    p.yaw=Math.atan2(dx,dz); v.speed=1.6; v.fall=v.bump=null;
+    let stopped=false; for (let i=0;i<600 && !stopped;i++) { v.speed=Math.max(v.speed, v.speed>0?1.6:v.speed); await new Promise(requestAnimationFrame); stopped=v.speed<=0; }
+    return { stopped, told:__bumps.length-n0, fall:!!v.fall, wob:!!v.bump }; }, wall);
+  check(slow.stopped && !slow.told && !slow.fall && !slow.wob, tag+'a slow nudge only stops you '+JSON.stringify(slow));
+  // the pots at the akhra: a wheel going by fast rocks them; they do not fall for it
+  const pots = await ev(async () => { const k=__k,d=k.story.debug,p=k.game.p,v=d.W.rides.current,c=d.W.court.state;
+    const a=c.origin,b=c.pots[1],dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz); let pot; k.scene.traverse(o=>{ if(o.name==='Akhra courtyard') pot=o.children[1]; });
+    let rock=0, still=0;
+    for (let i=0;i<400;i++) { p.pos.set(b.x-dx/L*(1.5-i*.05),0,b.z-dz/L*(1.5-i*.05)+.3); p.yaw=Math.atan2(dx,dz); v.speed=12;
+      await new Promise(requestAnimationFrame); rock=Math.max(rock,Math.abs(pot.rotation.x)+Math.abs(pot.rotation.z)); if (i>80) break; }
+    v.speed=0; p.vel.set(0,0,0); p.pos.set(a.x-dx/L*4,0,a.z-dz/L*4);
+    for (let i=0;i<300;i++) { await new Promise(requestAnimationFrame); still=Math.abs(pot.rotation.x)+Math.abs(pot.rotation.z); if (i>30 && still===0) break; }
+    return { rock, still, down:c.down }; });
+  check(pots.down === 0 && pots.still === 0 && (reduced ? pots.rock === 0 : pots.rock > .03), tag+(reduced ? 'the pots stand still' : 'a fast wheel rocks a pot and it settles, standing')+' '+JSON.stringify(pots));
+  check(await ev(()=>localStorage.getItem('khuntau-meta')) === meta, tag+'nothing saved was changed by any of it');
+  await page.keyboard.press('e');
+  await page.waitForFunction(()=>!__k.story.debug.W.rides.current);
+  check(await ev(()=>{ const w=__k.player.wrap; return w.rotation.x===0 && w.rotation.z===0; }), tag+'parked: the rider stands straight');
+  check(!errors.length, tag+'no browser errors '+errors.join(' '));
+  await ctx.close();
+}
+await browser.close();
 await finish();

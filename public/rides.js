@@ -81,6 +81,34 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   }
   const fleet=[build(false),build(true)];
   let ride=null, braking=false;
+  // Riding into something solid. Harmless: the speed is lost in a small bounce back, the frame shudders, dust comes off
+  // the wheel, and from a fast ride the rider is bucked off the saddle and drops back onto it. Nothing is taken away.
+  // Others may listen: rides.onBump(fn) and the window event 'sohrai:ridebump', both with {x,z,speed,motor}.
+  const listeners=[], dustV=V();
+  let kick=0;
+  function bump(v,speed){
+    const s=Math.abs(speed), p=game.p, way=Math.sign(speed)||1;
+    v.speed=-way*Math.min(1,s*.12);
+    if(s<2.2)return;
+    const k=Math.min(1,s/11), x=p.pos.x+Math.sin(p.yaw)*.68*way, z=p.pos.z+Math.cos(p.yaw)*.68*way, info={x,z,speed:s,motor:v.motor};
+    v.lastBump=info;
+    for(const f of listeners)try{f(info);}catch(e){}
+    try{dispatchEvent(new CustomEvent('sohrai:ridebump',{detail:info}));}catch(e){}
+    if(C.sfx.gate('rideBump',.3)){
+      C.sfx.thud(.45+.5*k);
+      if(C.audio.ctx && !C.audio.muted){ // the frame and the mudguard ring: short, quiet, through the small-sounds bus
+        const t=C.audio.ctx.currentTime, out=C.audio.microBus||C.audio.sfxBus, f=v.motor?310:520;
+        C.tone(t+.01,'square',f,f*.97,.09,.035+.03*k,out); C.tone(t+.02,'triangle',f*2.4,f*2.3,.12,.02+.02*k,out);
+      }
+    }
+    C.buzz?.(k>.55?[25,30,35]:18);
+    const n=2+Math.round(3*k);
+    for(let i=0;i<n;i++)C.emit(C.dustPool,probe.set(x,.14,z),{life:.5+.3*k,size:.3+.25*k,grow:1+.6*k,
+      vel:dustV.set(-Math.sin(p.yaw)*way*C.rand(.4,1.6)+C.rand(-.9,.9),C.rand(.3,.9),-Math.cos(p.yaw)*way*C.rand(.4,1.6)+C.rand(-.9,.9))});
+    if(C.reduceMotion)return;
+    v.bump={t:0,k,way};
+    if(s>=7 && !v.fall){v.fall={t:0,k}; if(C.sfx.gate('rideOops',.8))C.sfx.hop?.();}
+  }
   const button=$("jumpBtn");
   button.addEventListener("pointerdown",e=>{if(ride){braking=true; if(e.isTrusted)button.setPointerCapture(e.pointerId);}});
   for(const name of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(name,()=>braking=false);
@@ -104,8 +132,8 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   function park(exit=true){
     if(!ride)return;
     const p=game.p,v=ride;
-    ride=null; v.speed=0; v.mesh.rotation.z=0; p.vel.set(0,0,0);
-    const pl=C.player(); pl.wrap.rotation.z=0; pl.wrap.rotation.order="XYZ";
+    ride=null; v.speed=0; v.mesh.rotation.z=v.mesh.rotation.x=0; v.bump=v.fall=null; v.lean=0; kick=0; p.vel.set(0,0,0);
+    const pl=C.player(); pl.wrap.rotation.z=pl.wrap.rotation.x=0; pl.wrap.rotation.order="XYZ";
     brakeLabel(false); S.jumpAsk=false;
     if(exit){
       for(const turn of [Math.PI/2,-Math.PI/2,Math.PI,0]){
@@ -136,7 +164,8 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     }
     const brake=braking || S.jumpAsk || C.keys.Space || !free;
     S.jumpAsk=false;
-    const throttle=free?-input.y:0, steer=free?input.x:0;
+    if(v.fall){v.fall.t+=dt; if(v.fall.t>=.75)v.fall=null;}
+    const throttle=free && !(v.fall && v.fall.t<.45)?-input.y:0, steer=free?input.x:0; /* off the saddle: no throttle for a moment */
     const aim=brake?0:throttle*(throttle<0?2.6:v.top);
     const rate=brake?32:aim*v.speed<0?16:Math.abs(throttle)<.05?(v.motor?4:2.4):v.motor?9:5;
     v.speed+=C.clamp(aim-v.speed,-rate*dt,rate*dt);
@@ -153,17 +182,24 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
       const edge=ds+Math.sign(ds)*.68;
       const fx=p.pos.x+dx*edge, fz=p.pos.z+dz*edge;
       probe.set(fx,0,fz); collide(probe,zero,0);
-      if(Math.hypot(probe.x-fx,probe.z-fz)>.001){v.speed=0;break;}
+      if(Math.hypot(probe.x-fx,probe.z-fz)>.001){bump(v,v.speed);break;}
       probe.copy(p.pos); probe.x+=dx*ds; probe.z+=dz*ds;
       const x=probe.x,z=probe.z;
       collide(probe,zero,0);
-      if(Math.hypot(probe.x-x,probe.z-z)>.001){v.speed=0;break;}
+      if(Math.hypot(probe.x-x,probe.z-z)>.001){bump(v,v.speed);break;}
       p.pos.copy(probe); travelled+=ds;
     }
     p.vel.set(dx*v.speed,0,dz*v.speed);
     v.mesh.position.copy(p.pos); v.mesh.rotation.y=p.yaw;
     const lean=C.reduceMotion?0:-steer*v.speed*.022;
-    v.mesh.rotation.z+=(lean-v.mesh.rotation.z)*Math.min(1,dt*8);
+    v.lean=(v.lean||0)+(lean-(v.lean||0))*Math.min(1,dt*8);
+    let wob=0,nose=0; kick=0;
+    if(v.bump){ // a shudder through the frame that dies away in under a second; the nose dips into what it hit
+      const b=v.bump; b.t+=dt; const e=Math.exp(-5*b.t);
+      wob=Math.sin(b.t*26)*.2*b.k*e; nose=b.way*.17*b.k*e*Math.cos(b.t*7); kick=b.k*e*Math.cos(b.t*17);
+      if(b.t>.9)v.bump=null;
+    }
+    v.mesh.rotation.z=v.lean+wob; v.mesh.rotation.x=nose;
     if(travelled){v.angle+=travelled/v.radius;v.spin(v.angle);}
   }
   const resetPose=['Abdomen','UpperArmR','UpperArmL','LowerArmR','LowerArmL','UpperLegL','UpperLegR','LowerLegL','LowerLegR'].map(b=>[b,'x',0]);
@@ -205,12 +241,22 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     pl.wrap.position.y+=.345;
     pl.wrap.position.x-=Math.sin(yaw)*.2;
     pl.wrap.position.z-=Math.cos(yaw)*.2;
-    C.pose(pl,[['Abdomen','x',.23],['UpperArmR','z',1.27],['UpperArmL','z',-1.27],
-      ['LowerArmR','z',.24],['LowerArmL','z',-.24],['UpperLegL','x',-1.14+k],['UpperLegR','x',-1.14-k],
+    // bucked off the saddle: up, a little back, arms flung out, and down onto it again. Only the drawn rider moves;
+    // where you are (game.p.pos) stays with the bike, so nothing can carry you into or through what you hit.
+    let up=0;
+    if(v.fall){
+      const f=v.fall.t/.75, a=Math.sin(Math.PI*f), h=4*f*(1-f)*(.35+.3*v.fall.k);
+      up=a; pl.wrap.position.y+=h;
+      pl.wrap.position.x-=Math.sin(yaw)*.32*a; pl.wrap.position.z-=Math.cos(yaw)*.32*a;
+      pl.wrap.rotation.x=-.55*a;
+    } else pl.wrap.rotation.x=0;
+    C.pose(pl,[['Abdomen','x',.23-.3*up],['UpperArmR','z',1.27-1.9*up],['UpperArmL','z',-1.27+1.9*up],
+      ['LowerArmR','z',.24],['LowerArmL','z',-.24],['UpperLegL','x',-1.14+k+.7*up],['UpperLegR','x',-1.14-k+.5*up],
       ['LowerLegL','x',1.05-k],['LowerLegR','x',1.05+k]]);
   }
   function show(outside){
     for(const v of fleet)v.mesh.visible=outside && (ride===v || v.mesh.position.distanceToSquared(game.p.pos)<15**2);
   }
-  return {packet,sync,drop,fleet,action,drive,pose,show,brakeLabel,get current(){return ride;},stop(){park(false);show(false);}};
+  return {packet,sync,drop,fleet,action,drive,pose,show,brakeLabel,get current(){return ride;},stop(){park(false);show(false);},
+    onBump(f){listeners.push(f);},get kick(){return ride?kick:0;}};
 }

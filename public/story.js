@@ -1729,6 +1729,7 @@ export function initStory(C) {
     camTarget(portrait);
     camera.position.lerp(camPos, 1 - Math.pow(0.002, dt)); camLook.lerp(t3, 1 - Math.pow(0.001, dt)); camera.lookAt(camLook);
     if (S.tipsy > 0 && !C.reduceMotion) camera.rotateZ(Math.sin(now() * 2.1) * 0.035 * Math.min(1, S.tipsy / 2));
+    if (W.rides && W.rides.kick && !C.reduceMotion) camera.rotateX(W.rides.kick * 0.022); /* a ride bumped into something: the view nods once */
   }
   // drag anywhere that is not a control to look around
   // drag sideways to swing round, up and down to tilt; a second finger pinches to zoom (mouse wheel on laptops)
