@@ -27,7 +27,14 @@ await sleep(1500);
   check(peak <= BUDGET.ring, `ring at its busiest: ${peak} draw calls at the peak (budget ${BUDGET.ring})`); }
 check(await page.evaluate(() => { let s = 0; __k.scene.traverse(o => { if (o.isSprite) s++; }); return s <= 3 && __k.flames.im.count === 30 && __k.dustPool.im.isInstancedMesh; }), 'diya flames, dust and sparks are batched (no per-puff sprites)');
 await page.keyboard.press('Escape'); await sleep(300); await page.evaluate(() => document.getElementById('quitBtn').click()); await sleep(600);
-await page.evaluate(() => document.getElementById('startBtn').click()); await sleep(3000); within('yard', await info()); await page.screenshot({ path: 'tests/out/c-yard.jpg', type: 'jpeg', quality: 70 });
+await page.evaluate(() => document.getElementById('startBtn').click()); await sleep(3000); { const i = await info(); within('yard', i);
+  // over budget is rare and by chance (18 Dec: 43 once on CI, 41 and 42 in about 90 loads here, each time three more people in view): say who was drawn, so the log names the cause
+  if (i.calls > BUDGET.yard) console.log('yard over budget, drawn people: ' + JSON.stringify(await page.evaluate(() => { const V = new __k.THREE.Vector3(), out = [];
+    const sets = { crowd: __k.crowd.map(c => c.wrap), drummers: __k.drummers.map(c => c.wrap), stall: __k.market.people.map(c => c.wrap || c.root) };
+    __k.scene.traverse(o => { if (!o.isSkinnedMesh) return; const chain = []; let top = o; for (let p = o; p && p !== __k.scene; p = p.parent) { if (!p.visible) return; chain.push(p); top = p; } top.getWorldPosition(V);
+      let id = 'other'; for (const k in sets) if (chain.some(c => sets[k].includes(c))) id = k; const c = __k.crowd.find(c => chain.includes(c.wrap));
+      out.push(`${id} ${V.x.toFixed(1)},${V.z.toFixed(1)} ${o.geometry.index.count / 3 | 0} tris ${chain.map(p => p.name).filter(Boolean).join('<')}${c ? ` busy=${c.busy} home=${c.goingHome} react=${!!c.reaction} ${c.curName}` : ''}`); });
+    return { out, me: __k.game.p.pos.toArray().map(v => +v.toFixed(1)), cam: __k.camera.position.toArray().map(v => +v.toFixed(1)), mode: __k.game.mode }; }))); } await page.screenshot({ path: 'tests/out/c-yard.jpg', type: 'jpeg', quality: 70 });
 await page.evaluate(() => { const d = __k.story.debug; __k.game.p.pos.copy(d.W.drumStand); d.S.camYaw = Math.atan2(d.W.drumStand.x, d.W.drumStand.z); d.snapCam(); }); await sleep(1500); within('akhra', await info());
 await page.evaluate(() => { const d = __k.story.debug; __k.game.p.pos.set(0, 0, 13); d.S.camYaw = 0; d.snapCam(); }); await sleep(1500); within('edge', await info());
 await page.evaluate(() => { const d = __k.story.debug, g = d.W.gStand; __k.game.p.pos.copy(g); d.S.camYaw = Math.atan2(g.x, g.z); d.snapCam(); }); await sleep(1500); within('gohal', await info()); await page.screenshot({ path: 'tests/out/c-gohal.jpg', type: 'jpeg', quality: 70 });
