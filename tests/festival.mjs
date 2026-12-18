@@ -19,7 +19,9 @@ const objIs = re => until(src => new RegExp(src).test(document.getElementById('o
 const nearLabels = async (x, z, want) => { await ev((x, z) => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; __k.game.p.pos.set(x, 0, z); }, x, z); /* slow runners draw a frame or two a second: wait for the button, do not sleep */
   if (want) await page.waitForFunction((w) => { const n = __k.story.debug.S.near; return !!n && n.label === w; }, { timeout: 20000, polling: 100 }, want).catch(() => {}); else await sleep(1500); return ev(() => { const n = __k.story.debug.S.near; return n ? n.label : ''; }); };
 const tomorrow = () => ev(() => { const d = __k.story.debug; d.fest.on = '2000-1-1'; d.festDay(); d.S.objKey = ''; });
-check(/Day 1 of 5: Um Hilok/.test(await page.$eval('#startBtn', e => e.textContent + ' ' + (document.getElementById('playSub') || {}).textContent)), 'home: a new player starts on Sohrai Day 1 of 5 (Um Hilok)');
+check(await ev(() => document.getElementById('startBtn').textContent === 'Play'
+  && document.getElementById('playSub').textContent === 'Into the village · Day 1 of Sohrai: Um Hilok'
+  && __k.story.debug.FEST.length === 5), 'home: Play opens Um Hilok, day 1 of the five-day Sohrai festival');
 await ev(() => document.getElementById('startBtn').click()); await until(() => __k.game.mode === 'story');
 await ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; });
 // the day opens with its painting (art/day1.webp): the day's name, its task, tap to begin
