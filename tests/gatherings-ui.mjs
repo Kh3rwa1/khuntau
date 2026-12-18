@@ -1,0 +1,83 @@
+import puppeteer from 'puppeteer';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {SW} from './check.mjs';
+fs.mkdirSync('tests/out',{recursive:true});
+const browser=await puppeteer.launch({protocolTimeout:180000,args:[...SW,'--no-sandbox','--mute-audio']});
+const page=await browser.newPage(), errors=[];
+page.on('pageerror',e=>errors.push(e.message));
+page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))console.log(m.text());});
+const ev=(fn,...args)=>page.evaluate(fn,...args);
+const wait=(fn,...args)=>page.waitForFunction(fn,{timeout:60000},...args);
+async function tap(selector){
+  await page.waitForSelector(selector,{visible:true,timeout:25000});
+  await page.tap(selector);
+}
+const shot=async name=>{
+  await ev(async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);});
+  await page.screenshot({path:'tests/out/gather-'+name+'.jpg',quality:87});
+};
+const ready=id=>wait(id=>__k.game.mode==='story'&&__k.story.area()===id&&__k.story.debug.S.lock<=0,id);
+async function start(){
+  await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
+  await tap('#startBtn');await ready(1);
+  await ev(()=>{__k.story.debug.S.dlg=null;document.getElementById('dlg').hidden=true;});
+}
+const coins=()=>ev(()=>__k.story.debug.W.farm.balance());
+async function open(id){
+  await wait(()=>__k.story.debug.S.lock<=0);
+  await tap('#pauseBtn');await tap('#play-'+id);
+  await wait(id=>__k.story.debug.W.games.active===id,id);
+}
+const completed=()=>wait(()=>!__k.story.debug.W.games.active);
+const pad=i=>tap('#gatherPads button:nth-child('+i+')');
+const data=()=>ev(()=>JSON.parse(localStorage.getItem('khuntau-meta')));
+try{
+  await page.setViewport({width:780,height:390,isMobile:true,hasTouch:true,isLandscape:true});
+  await page.evaluateOnNewDocument(hi=>{
+    localStorage.setItem('khuntau-seen-tips','1');
+    if(hi)localStorage.setItem('khuntau-lang','hi');
+    localStorage.setItem('khuntau-story',JSON.stringify({ch:3,painted:[1,1,1],chosen:1,oiled:1,garland:1}));
+    if(!localStorage.getItem('khuntau-meta'))localStorage.setItem('khuntau-meta',JSON.stringify({farm:{coins:7,stock:[2]},house:{owned:['indigo']},routes:{3:1}}));
+  },!!process.env.HI);
+  await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
+  await start();await open('baha');await shot('baha');
+  for(let i=0;i<3;i++){
+    await ev(()=>__k.game.p.pos.copy(__k.story.debug.W.games.target().pos));
+    await wait(()=>__k.story.debug.S.label==='GATHER'&&__k.story.debug.S.lock<=0);
+    await tap('#actBtn');
+    await wait(i=>!__k.story.debug.W.games.active||__k.story.debug.W.games.target().text.endsWith((i+1)+'/3'),i);
+  }
+  await completed();assert.equal(await coins(),12);
+  console.log('OK Baha trail');
+  await open('karam');
+  assert.equal(await ev(()=>document.getElementById('gatherName').textContent),process.env.HI?'करम · ढोल की ताल दोहराएँ':'Karam · Echo the drum rhythm');
+  await tap('#gatherListen');await pad(2);
+  assert(await ev(()=>document.getElementById('gatherCue').textContent.includes('1/3')));
+  await shot('karam');
+  for(const side of 'LRLRLLRLRRLL')await pad(side==='L'?1:2);
+  await completed();assert.equal(await coins(),17);
+  console.log('OK Karam echo and retry');
+  await open('tusu');await pad(1);await pad(2);await pad(1);await tap('#gatherUndo');await pad(3);await shot('tusu');
+  await ev(()=>{window.saveFn=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('full')};});
+  await tap('#gatherDone');assert.equal(await coins(),17);
+  assert.equal((await data()).gatherings.stamps.length,2);
+  await ev(()=>Storage.prototype.setItem=window.saveFn);
+  await tap('#gatherDone');await completed();assert.equal(await coins(),22);
+  const meta=await data();
+  assert.deepEqual(meta.gatherings,{stamps:['baha','karam','tusu'],paper:[0,1,2]});
+  assert.equal(meta.routes[3],1);assert.equal(meta.house.owned[0],'indigo');assert.equal(meta.farm.stock[0],2);
+  console.log('OK Tusu undo, failed storage, stamps and existing saves');
+  await page.reload({waitUntil:'domcontentloaded'});await start();
+  await page.setViewport({width:390,height:780,isMobile:true,hasTouch:true});
+  await open('tusu');await tap('#gatherLast');await shot('portrait');
+  await tap('#gatherDone');await completed();assert.equal(await coins(),22);
+  await open('karam');await ev(()=>window.__appBack());await completed();
+  await open('baha');await page.keyboard.press('Escape');await completed();
+  assert(await ev(()=>__k.story.debug.S.mode==='walk'&&__k.story.debug.save.ch===3&&!__k.story.err));
+  assert.deepEqual(errors,[]);
+  console.log('OK reload, free replay, portrait, Back and Escape');
+}catch(e){
+  console.log(errors,await ev(()=>[window.__k?.game.mode,__k.story?.debug.S.mode,__k.story?.debug.S.label,__k.story?.debug.W.games?.active]));
+  await shot('failure');throw e;
+}finally{await browser.close();}

@@ -130,6 +130,20 @@ body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: non
 .seenlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; text-align: left; width: min(320px, 100%); } .seenlist li { opacity: .92; } .seenlist li.no { opacity: .5; font-style: italic; }
 /* The pause menu is a settings card (25 Nov): a panel in the colours of a Santal house wall (charcoal band with pink
    scallops at the top), Resume first, then what a player may want to change. Two columns when the screen is low and wide. */
+#gatherings {margin-top:6px;border-top:1px solid #ffffff25;padding-top:5px}
+#gatherTitle {display:block;color:#ffce70}
+#gatherings button {min-height:36px}
+html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:none !important}
+#gatherPanel {position:fixed;z-index:5;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:min(94vw,420px);border:1px solid #f3bc67;border-radius:18px;background:#132b29f2;color:#fff2d3;padding:9px;font:600 15px var(--font-ui);box-sizing:border-box}
+#gatherPanel button {cursor:pointer;margin:2px;border:0;border-radius:10px;background:#345350;color:#fff8e1;min-height:38px;font:inherit;padding:6px 12px}
+#gatherCue {color:#ffcd71;font-weight:800;font-size:21px;padding:3px}
+#gatherPads {display:flex}
+#gatherPads button {flex:1;border-bottom:5px solid;min-height:46px}
+#gatherPanel button:active,#gatherPanel #gatherDone {background:#ffbd57;color:#302417}
+@media (orientation:landscape) and (max-height:550px) {
+  #gatherPanel {left:auto;right:max(8px,env(safe-area-inset-right));transform:none;width:min(38vw,325px);font-size:14px}
+  #gatherPanel button {padding:5px 6px}
+}
 #pauseScreen { background: rgba(12, 8, 6, .7); }
 .card.pcard { box-sizing: border-box; width: min(400px, 100%); gap: 12px; padding: 0 18px 14px; background: linear-gradient(#2e1810, #1d0e08); border: 1px solid rgba(246, 238, 221, .16); border-radius: 22px; box-shadow: 0 18px 50px rgba(0, 0, 0, .55); overflow: hidden; justify-items: stretch; }
 .pc-head { margin: 0 -18px; padding: 12px 18px 20px; background: radial-gradient(circle at 9px 100%, #e58fa3 6.5px, transparent 7px) 0 100% / 18px 9px repeat-x, #2b2724; border-bottom: 3px solid #a23a22; }
@@ -494,6 +508,14 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 <div id="pop"><b id="popBig"></b><span id="popSmall"></span></div>
 <div id="hint"></div>
 
+<section id="gatherPanel" hidden>
+  <div id="gatherName"></div>
+  <div id="gatherCue" aria-live="polite"></div>
+  <div id="gatherPads"></div>
+  <button id="gatherListen"></button><button id="gatherLast"></button>
+  <button id="gatherUndo"></button><button id="gatherDone"></button>
+  <button id="gatherExit"></button>
+</section>
 <div id="controls">
   <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
   <div id="joyGhost" aria-hidden="true"><i></i></div>
@@ -638,6 +660,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <button class="linkbtn" id="travel1" type="button"></button>
         <button class="linkbtn" id="travel3" type="button"></button>
         <button class="linkbtn" id="travel4" type="button"></button>
+        <div id="gatherings"><b id="gatherTitle"></b><button class="linkbtn" id="trailEnd" hidden></button></div>
       </div>
       <button class="linkbtn" id="howBtn" type="button">How to play</button>
       <ul class="seenlist" id="howList" hidden></ul>

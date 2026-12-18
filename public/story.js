@@ -1,3 +1,4 @@
+import { festivalGames } from './gatherings.js';
 import { villages, ROAD_Z } from './routes.js';
 import { decorate } from './house.js';
 import { villageFarm } from './farm.js';
@@ -121,6 +122,28 @@ export function initStory(C) {
     'WASD to ride · Space to brake · E to park':'WASD से चलाओ · Space से रोको · E से उतरो',
     'DANCE': 'नाचो', 'Join the dancers': 'साथ में नाचो',
     "BOWL": "फेंको",
+    "Festivals": "उत्सव",
+    "Baha": "बाहा",
+    "Karam": "करम",
+    "Tusu": "टुसू",
+    "Follow the flower trail": "फूलों की राह पर चलें",
+    "Echo the drum rhythm": "ढोल की ताल दोहराएँ",
+    "Decorate a paper tower": "कागज़ की मीनार सजाएँ",
+    "Flowers": "फूल",
+    "GATHER": "बटोरें",
+    "Left": "बाएँ",
+    "Right": "दाएँ",
+    "Vermilion": "सिंदूरी",
+    "Gold": "सुनहरा",
+    "Teal": "फ़िरोज़ी",
+    "Finish": "पूरा करें",
+    "Undo": "वापस लें",
+    "Choose a colour": "रंग चुनें",
+    "Try again": "फिर कोशिश करें",
+    "Festival complete": "उत्सव पूरा हुआ",
+    "End trail": "राह छोड़ें",
+    "Last design": "पिछली सजावट",
+    "Listen": "सुनें",
     "Home village": "अपना गाँव",
     "River village": "नदी का गाँव",
     "Hill village": "पहाड़ी गाँव",
@@ -345,6 +368,7 @@ export function initStory(C) {
     W.rides = rides(C, S, {collide,homeW,hint,tr});
     W.farm = villageFarm(C,S,tr,DOOR_OUT);
     W.routes = villages(C,S,W,save,tr,YARD,snapCam,pick);
+    W.games = festivalGames(C,S,W,tr,snapCam,drumSound);
     W.court = courtyard(C, AA, { hint, toast, pop });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
@@ -867,6 +891,7 @@ export function initStory(C) {
   }
 
   function interactions() {
+    if (W.games.active) return W.games.action();
     if (W.routes.away) return W.routes.action();
     if (W.rides.current) return W.rides.action(game.p.pos);
     const p = game.p.pos, list = [];
@@ -1323,6 +1348,7 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    W.games?.stop();
     W.routes?.stop();
     W.house?.stop();
     W.farm?.stop();
@@ -1524,7 +1550,7 @@ export function initStory(C) {
     }
     if (S.act) { S.act = false; if (it) it.go(); }
 
-    if (W.routes.away) { objective(camF,camR); return; }
+    if (W.routes.away) { W.games.update(dt); objective(camF,camR); return; }
     // wall paint coming up
     for (const s of W.spots) if (s.art.visible && s.k < 1) { s.k = Math.min(1, s.k + dt * 0.9); s.art.material.opacity = s.k; }
 
@@ -1617,7 +1643,7 @@ export function initStory(C) {
       if (!td.arch) { target = ARCH; text = tr('Today: archery contest'); } else if (!td.fish) { target = FSTAND; text = tr('Today: catch fish at the pond'); }
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
-    const farmTarget = W.routes.away ? W.routes.target() : W.farm.target();
+    const farmTarget = W.routes.away ? W.games.target() || W.routes.target() : W.farm.target();
     if (farmTarget && !S.inside) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
@@ -1728,6 +1754,7 @@ export function initStory(C) {
   $('actBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.on && S.label) S.act = true; });
   if ($('jumpBtn')) $('jumpBtn').addEventListener('pointerdown', (e) => { e.preventDefault(); if (S.on) S.jumpAsk = true; });
   function key(e) {
+    if(S.mode==='gathering')return;
     const k = e.code;
     if (S.dlg) { if (k === 'Enter' || k === 'Space' || k === 'KeyE') { e.preventDefault(); nextLine(); } return; }
     if (pick.on) { if (k === 'ArrowLeft' || k === 'KeyA') stepPick(-1); else if (k === 'ArrowRight' || k === 'KeyD') stepPick(1); else if (k === 'Enter' || k === 'KeyE') $('pickOk').click(); return; }
@@ -1745,10 +1772,10 @@ export function initStory(C) {
     dropBike: r => W.rides?.drop(r),
     riderPose: () => W.rides?.pose(),
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
-    farmLabels: () => { W.farm?.labels(); W.routes?.labels(); },
+    farmLabels: () => { W.farm?.labels(); W.routes?.labels(); W.games?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
     roadOffset: () => W.routes?.away ? ROAD_Z : 0,
-    panelBack: () => { if (W.house?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on || W.routes?.away) return;

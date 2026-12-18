@@ -38,6 +38,18 @@ Parcels and rewards are personal. You can start at either end and complete each 
 
 Run `node tests/routes.mjs` to check both delivery orders and daily resets. With `npm run serve` running, use `node tests/routes-ui.mjs` or `HI=1 node tests/routes-ui.mjs`. The local Worker tests in `tests/online.mjs` and `tests/shared.mjs` cover meeting friends across villages.
 
+## Festival games
+
+After the first drink, go outdoors on foot and choose **Pause → Festivals**. These optional games work offline and are available year-round. Each earns a stamp and five farm coins the first time you finish. Replays are free. Progress within an unfinished game resets when you leave it. The Sohrai calendar and delivery parcels stay separate.
+
+- **Baha** starts a flower trail in River village. Walk to the three marked clusters and tap **Gather** or press **E** at each. Choose **End trail** in Pause to stop early.
+- **Karam** brings a dance group to Hill village. Use **Listen** to hear a pattern, then tap left and right or use the arrow keys to repeat it. A missed beat restarts that pattern. Finish all three rounds.
+- **Tusu** lets you decorate a three-tier paper tower in River village. Pick colours by tapping or pressing **1**, **2** or **3**. Use **Undo** to change a tier, then **Finish** to save. **Last design** restores your previous colours.
+
+These are original games inspired by regional festivals. The routes, challenges, rhythm patterns and rewards are fictional. Cultural references include [Jharkhand Tourism on Baha](https://tourism.jharkhand.gov.in/festivals), [Karam](https://cm.jharkhand.gov.in/karam) and [Tusu Parab](https://cm.jharkhand.gov.in/tusu-parab-or-makar). No dates or ritual instructions are assigned to the games.
+
+Run `node tests/gatherings.mjs` and, with the static server running, `node tests/gatherings-ui.mjs` or `HI=1 node tests/gatherings-ui.mjs`.
+
 ## Phone orientation
 
 The Android app opens in landscape and supports either side up. Installed web apps request landscape. A phone browser asks for fullscreen and landscape on the first play or room tap. If the browser blocks the request, turn the phone sideways or keep playing in portrait.
