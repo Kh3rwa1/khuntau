@@ -17,7 +17,21 @@ const shot=async name=>{
   await ev(async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);});
   await page.screenshot({path:'tests/out/route-'+name+'.jpg',quality:87});
 };
-const ready=id=>wait(id=>__k.game.mode==='story'&&__k.story.area()===id&&__k.story.debug.S.lock<=0,id);
+const ready=id=>wait(id=>__k.game.mode==='story'&&__k.story.area()===id&&__k.story.debug.S.lock<=0&&__k.story.debug.W.routes.built,id);
+// What the village the player stands in is made of: its meshes, how many of them are people (skinned character models),
+// and how many materials it has that the home village does not use.
+const made=()=>ev(()=>{
+  const root=__k.scene.children.find(o=>o.name===[0,0,0,'River village','Hill village'][__k.story.area()]);
+  const here=new Set(),home=new Set();let meshes=0,people=0,tris=0;
+  __k.scene.traverse(o=>{
+    if(!o.isMesh)return;
+    let inside=false;for(let p=o;p;p=p.parent)if(p===root)inside=true;
+    (inside?here:home).add(o.material);
+    if(inside){meshes++;if(o.isSkinnedMesh)people++;else tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);}
+  });
+  return {meshes,people,tris:Math.round(tris),own:[...here].filter(m=>!home.has(m)).length,steps:__k.story.debug.W.routes.steps};
+});
+const frames=n=>ev(async n=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);},n);
 async function start(){
   await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
   await tap('#startBtn');await ready(1);
@@ -40,7 +54,18 @@ try{
     if(!localStorage.getItem('khuntau-meta'))localStorage.setItem('khuntau-meta',JSON.stringify({farm:{coins:7,stock:[2]}}));
   },!!process.env.HI);
   await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-  await start();await visit(3);await shot('river');
+  await start();
+  await wait(()=>__k.crowd.length>0&&__k.murals);   // the villagers' models and the wall paintings are in: the other villages use both
+  await visit(3);await shot('river');
+  {
+    const v=await made();
+    assert.equal(v.own,0,'the River village has a material the home village does not use');
+    assert.equal(v.people,1,'one villager at the stall, a real character model');
+    assert(v.meshes>=10&&v.meshes<=16,'merged by material: '+v.meshes+' meshes');
+    assert(v.tris>15000&&v.tris<70000,v.tris+' triangles');
+    assert(v.steps.length>8,'built in steps: '+v.steps);
+    console.log('OK River village: '+v.meshes+' meshes in the home village\'s materials, '+v.tris+' triangles, built in '+v.steps.length+' steps (ms: '+v.steps+')');
+  }
   assert.equal(await ev(()=>document.getElementById('objText').textContent),
     process.env.HI?'ले लो · मिट्टी के घड़े':'COLLECT · Clay pots');
   assert(await ev(()=>{
@@ -58,7 +83,28 @@ try{
   await shot('stall');await tap('#actBtn');
   await wait(()=>__k.story.debug.W.routes.target().pos===__k.story.debug.W.routes.gate);
   assert.equal(await coins(),7);
+  // Walk at the water with a held key, straight north and then into the bend: the bank stops you both times.
+  for(const [x,z,yaw] of [[3.2,-6.5,0],[-7,-5.5,Math.PI/4]]){   // looking north; looking north-west into the bend
+    await ev((x,z,yaw)=>{const d=__k.story.debug;__k.game.p.pos.set(x,0,d.W.routes.gate.z-12+z);d.S.camYaw=yaw;d.snapCam();},x,z,yaw);
+    await page.keyboard.down('w');
+    try{
+      await wait((x,z)=>{const p=__k.game.p.pos,g=__k.story.debug.W.routes.gate;return Math.hypot(p.x-x,p.z-g.z+12-z)>1.5;},x,z);
+      await ev(()=>{const p=__k.game.p.pos;window.was=[p.x,p.z];});
+      await wait(()=>{const p=__k.game.p.pos,d=Math.hypot(p.x-was[0],p.z-was[1]);window.was=[p.x,p.z];return d<.002;});   // against the bank: no further
+    }finally{await page.keyboard.up('w');}
+    const [px,pz]=await ev(()=>{const p=__k.game.p.pos;return [p.x,p.z-__k.story.debug.W.routes.gate.z+12];});
+    const edge=px<-5.6&&pz<-.4?Math.hypot(px+5.6,pz+.4):-.4-pz;
+    assert(edge>7.6&&edge<8.45,'stopped at the bank, '+edge.toFixed(2)+' m from the middle of the bend (the water starts at 9)');
+  }
+  console.log('OK the river bank stops a walking player, straight on and round the bend');
   await approach('TRAVEL');await tap('#actBtn');await ready(4);await shot('hill');
+  {
+    const v=await made();
+    assert.equal(v.own,1,'the Hill village has one material of its own (the walls of the houses up on the steps)');
+    assert.equal(v.people,1);assert(v.meshes>=10&&v.meshes<=16,'merged by material: '+v.meshes+' meshes');
+    assert(v.tris>15000&&v.tris<80000,v.tris+' triangles');
+    console.log('OK Hill village: '+v.meshes+' meshes, '+v.tris+' triangles, built in '+v.steps.length+' steps (ms: '+v.steps+')');
+  }
   console.log('OK river to hill through the gate with clay pots');
   await approach('DELIVER');
   await ev(()=>{window.saveFn=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('full')};});
@@ -82,6 +128,14 @@ try{
   assert(await ev(()=>!__k.story.err&&__k.story.debug.save.ch===3));
   assert.deepEqual(errors,[]);
   console.log('OK saved parcel, portrait, return home, correct balance and story');
+  // Ten round trips home, river, hill: every village is built once and reused, so nothing may pile up on the GPU.
+  const held=()=>ev(()=>({...__k.renderer.info.memory,programs:__k.renderer.info.programs.length,scene:__k.scene.children.length}));
+  const trip=async id=>{await ev(id=>__k.story.debug.W.routes.travel(id),id);await ready(id);await frames(4);};
+  const before=await held();
+  for(let i=0;i<10;i++)for(const id of [3,4,1])await trip(id);
+  assert.deepEqual(await held(),before);
+  assert.deepEqual(errors,[]);
+  console.log('OK ten round trips: '+JSON.stringify(before)+' before and after');
 } catch(e){
   console.log(errors,await ev(()=>[window.__k?.game.mode,__k.story?.area(),__k.story?.debug.S.label,__k.story?.debug.S.lock]));
   await shot('failure');throw e;

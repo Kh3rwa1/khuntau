@@ -31,122 +31,333 @@ export function exchange(raw,area,action,day=today()){
   return {state,reward:action==='DELIVER'?DELIVERY_REWARD:0};
 }
 
-// Batch the scenery into a single vertex-coloured mesh per village.
-function scenery(C,id){
-  const T=C.THREE, river=id===3, parts=[],walls=[];
-  const wood=0x633824, gold=0xffbc47, white=0xffedc8, red=0xb23826, teal=0x116268;
-  const accent=river?teal:red;
-  function part(g,c,x,y,z,angle=0){
-    if(g.index){const indexed=g;g=g.toNonIndexed();indexed.dispose();}
-    g.deleteAttribute('uv');
-    g.rotateZ(angle).translate(x,y,z);
-    const rgb=new Float32Array(g.attributes.position.count*3),col=new T.Color(c);
-    for(let n=0;n<rgb.length;n+=3)col.toArray(rgb,n);
-    g.setAttribute('color',new T.BufferAttribute(rgb,3));parts.push(g);
-  }
-  const box=(c,x,y,z,w,h,d,a)=>part(new T.BoxGeometry(w,h,d),c,x,y,z,a);
-  const round=(c,x,y,z,r,h,top=r)=>part(new T.CylinderGeometry(top,r,h,12),c,x,y,z);
-  const rock=(c,x,y,z,w,h,d)=>part(new T.DodecahedronGeometry(1).scale(w,h,d),c,x,y,z);
-  function tree(x,z,h){
-    round(wood,x,h*.38,z,.26,h*.76,.15);
-    for(let i=-1;i<=1;i++)rock([0x508445,0x337050,0x8cab44][i+1],x+i*1.1,h-Math.abs(i),z+i*.43,1.86,1.8,1.7);
-    walls.push([x,z,.45,.45,5]);
-  }
-  function hut(x,z,i){
-    const trim=i%2?accent:wood;
-    box(i%2?0xe7b97d:0xefdaac,x,1.4,z,4.6,2.8,3.8);
-    box(trim,x,.54,z,4.63,1.08,3.83);
-    box(white,x,1.1,z,4.65,.09,3.85);
-    for(const s of [-1,1]){
-      box(0x39221c,x+1.54*s,1.72,z+1.91,.74,.86,.07);
-      for(let k=-1;k<=1;k++)box(wood,x+1.54*s+.21*k,1.72,z+1.96,.055,.86,.05);
-      box(i%2?0xbc682c:0xc89649,x+s*1.35,3.27,z,3.15,.29,4.64,-s*.42);
-      for(let k=0;k<5;k++)box(white,x+s*(.86+k*.31),.62,z+1.93,.19,.19,.035,.785);
-    }
-    box(wood,x,3.9,z,.27,.22,4.7);
-    box(0x452422,x,1.03,z+1.95,1.16,2.06,.12);
-    box(gold,x,2.14,z+1.95,1.35,.12,.13);
-    for(let k=0;k<6;k++)box(0xb47842,x,2.87+k*.16,z,4.45-k*.72,.17,3.8);
-    walls.push([x,z,2.45,2.17,4.1]);
-  }
-  box(river?0x91ab59:0x91a34f,0,-.22,0,220,.4,220);
-  round(0xca975d,0,-.042,0,6,.1);
-  box(0xd4a569,0,.016,12,3,.02,24);
-  box(0xce9f62,0,.009,3,24,.02,2.6);
+// Both villages are built from the home village's own parts (C.kit, filled in by index.html): its house builder, its
+// wall, thatch, tile and woodwork materials, the painted grass and the road atlas, its trees, grass clumps, far hills,
+// wall paintings and the pond's water. What makes each its own place is layout and land only: the River village lies
+// inside a bend of the river, the Hill village under stepped ground with rocks and tall sal. Everything that stands
+// still is merged by material (about a dozen draws a village) and the layout comes from a seeded generator, so a
+// village is the same on every visit.
+const rng=seed=>()=>(seed=seed*1664525+1013904223>>>0)/4294967296;
+const STEP=1.1, HX=-16.5, HZ=-19;   // hill: height of a step, where the first one rises (to the west, to the north)
+const BEND={x:-5.6,z:-.4,r:9,half:5.5}; // river: the land lies inside this bend, the water runs round its north and west
+const terrace=(x,z)=>Math.min(6,Math.max(0,Math.ceil(Math.max(HX-x,HZ-z)/5)));
+const onStep=(x,z)=>{const k=terrace(x,z),e=Math.max(HX-x,HZ-z)-5*(k-1);return !k || k===6 || (e>1 && e<4.3);};   // not on a step's edge
+// how far a spot is from the middle of the bend: land up to BEND.r, then water for twice BEND.half
+const shore=(x,z)=>{const dx=x-BEND.x,dz=z-BEND.z;return dx<0 && dz<0?Math.hypot(dx,dz):Math.max(-dx,-dz);};
+const LOOKS=[
+  ['man',{Skin:0x5a3720,Shirt:0xf1ead9,Pants:0x8a5a2b,Belt:0xe0b552,Hair:0x1a120c,Gamchha:0xc8372d}],
+  ['woman',{Skin:0x704428,Shirt:0xd9b54a,Pants:0x8a2a22,Hair:0x120c08,Necklace:0xd8352a,Bangles:0xf2b134}],
+  ['man',{Skin:0x5e3a22,Shirt:0x2f6f8a,Pants:0x3b3a36,Hair:0x15100c,Gamchha:0xf1ead9}],
+  ['woman',{Skin:0x6a4026,Shirt:0x2f7a46,Pants:0xe8c547,Hair:0x120c08,Necklace:0xf2b134,Bangles:0xd8352a}],
+  ['man',{Skin:0x6e4630,Shirt:0x8a3b6e,Pants:0x8a5a2b,Hair:0x1a120c,Gamchha:0xe8b33c}],
+  ['woman',{Skin:0x5f3b23,Shirt:0xc0562a,Pants:0x1f5e8a,Hair:0x120c08,Necklace:0x2f7ad9,Bangles:0xc9c9c9}]];
+// A villager from the game's own character models, dressed the way index.html dresses the home crowd. Null until the
+// models are in (they load after PLAY): the caller then has nobody rather than a stand-in.
+export function villager(C,i,height=1.64){
+  const [kind,colors]=LOOKS[i%LOOKS.length], model=C.loaded?.[kind];
+  if(!model || !C.actor)return null;
+  const a=C.actor(model,height,true);
+  C.tint(a,colors);
+  if(kind!=='man')C.tint(a,{Sari:colors.Shirt,SariBorder:colors.Pants,Pallu:colors.Shirt,Shirt:colors.Pants,Vest:colors.Pants,Pants:colors.Shirt});
+  a.play('Idle');a.actions.Idle.time=i*.37;
+  return a;
+}
+function plan(id){
+  const river=id===3, R=rng(id*7919), rnd=(a,b)=>a+(b-a)*R();
+  const P={river,R,rnd,houses:[],trees:[],walls:[],roofs:[],roads:[],rocks:[],people:[]};
+  const house=(x,z,rot,to,y=0)=>P.houses.push({x,z,rot,to,y,w:rnd(4.7,6),d:rnd(3.8,4.4),tiles:P.houses.length%3===2});
+  const tree=(x,z,h,n=5,r0=1.3,r1=2.1,spread=1,trunk=.26)=>P.trees.push({x,z,h,n,r0,r1,spread,trunk,y:river?0:terrace(x,z)*STEP});
+  const E=Math.PI/2;
+  P.roads.push([0,34,0,-1.2]);
   if(river){
-    // A bend in the water runs behind the pottery stall.
-    box(0xe9c37a,-6,.005,-13,21,.02,9);
-    box(0x3894a6,-6,.022,-13,21,.02,7);
-    for(let i=0;i<24;i++)box(0xafe5df,-14+i*7%18,.041,-10-i%6,1.13,.01,.07);
-    for(let i=0;i<4;i++)box(wood,-7,.13,-8-i*.54,2.1,.19,.51);
-    for(const x of [-8,-6])round(wood,x,.31,-10,.1,.8);
-    box(0xe9c37a,-19,0,0,12,.03,145);
-    box(0x388e9a,-21,.018,0,13,.03,145);
-    for(let i=0;i<64;i++)box(0x94d8ce,-15-i*7%12,.04,(i*17%63)-31,.12,.01,.7+i%4);
-    for(let i=-5;i<6;i++)rock(0x998474,-14.45,.1,3*i,.65,.51,.71);
-    for(let i=0;i<10;i++)box(wood,-13.7-i*.5,.13,4,.46,.2,2.4);
-    for(let i=0;i<3;i++)round(0xa5522c,7+i*1.18,.72,-7,.71,1.5,.5);
-    walls.push([8,-7,1.96,.9,1.6]);
+    // a row along the north bank and a row along the west bank, backs to the water, and one closing the square
+    house(7.2,-5.5,0,[3,1]);house(13.1,-5.2,0,[8,2]);
+    house(-10.6,3.3,E,[-3,2.5]);house(-10.6,10.3,E,[-1,9.5]);house(12.4,7.2,-E,[1,6.5]);
+    // shade trees in the village, a line along the far banks, a scatter to the south and east
+    tree(5.2,10.4,4.6,6,1.5,2.3,1.3,.36);tree(-4.9,14.2,4.9,6,1.5,2.3,1.3,.36);tree(15.2,13.6,4.3,6,1.5,2.2,1.2,.34);
+    for(let i=0;i<9;i++)tree(-22+i*9+rnd(-2,2),-23.5-rnd(0,9),rnd(3.4,5.2));
+    for(let i=0;i<7;i++)tree(-28.5-rnd(0,9),-10+i*8.5+rnd(-2,2),rnd(3.4,5.2));
+    for(let i=0;i<9;i++){const a=rnd(-.35,1.7),r=rnd(23,44);tree(Math.cos(a)*r,Math.sin(a)*r+2,rnd(3.2,5));}
+    P.walls.push([-4.2,-3.5,1.45,.5,1]);                       // the row of big pots beside the stall
   }else{
-    for(let i=0;i<8;i++)box(i%2?0xa7b740:0xd5b744,-25-i*2,i*.7,-4,16,1,64);
-    for(let i=0;i<3;i++){
-      const z=-7+i*4;
-      for(const x of [-10,-5])round(wood,x,1.45,z,.08,2.9);
-      box(wood,-7.5,2.75,z,5.25,.08,.08);
-      for(let j=0;j<4;j++){
-        const x=-9.35+1.24*j;
-        box([red,gold,teal][(i+j)%3],x,1.98,z,1.09,1.56,.07);
-        for(const y of [1.39,2.54])box(white,x,y,z,1.1,.065,.08);
-      }
-      walls.push([-7.5,z,2.65,.15,3]);
+    house(-6.2,-13,0,[-1.5,-2]);house(3.6,-12.4,0,[1.5,-6]);
+    house(12.3,-7.4,-E,[2.5,-1]);house(12.6,1.4,-E,[3,2.5]);house(11.2,9.8,-E,[1,8.5]);house(-10.2,9.6,E,[-1,9]);
+    // houses up on the steps: seen from below, not reached
+    house(-7.5,-21.8,0,null,STEP);house(6.5,-21.6,0,null,STEP);house(-.5,-26.8,0,null,2*STEP);
+    house(-19.2,-5.5,E,null,STEP);house(-19.3,5.2,E,null,STEP);
+    // tall sal with narrow crowns, thick on the steps, a few down in the village and on the open side
+    tree(6.6,5.2,7.2,4,1.2,1.7,.8,.3);tree(-4.6,13.2,7.6,4,1.2,1.7,.8,.3);tree(15.3,-13.9,6.8,4,1.2,1.7,.8,.3);
+    for(let i=0;i<24;i++){
+      const north=i%2, along=rnd(-34,34), out=rnd(1.5,24), x=north?along:HX-out, z=north?HZ-out:along*.8;
+      if(P.houses.some(h=>Math.abs(h.x-x)<4.6 && Math.abs(h.z-z)<4.6) || !onStep(x,z))continue;
+      tree(x,z,rnd(6,9),4,1.1,1.7,.8,.28);
+    }
+    for(let i=0;i<7;i++){const a=rnd(-.2,1.75),r=rnd(22,42);tree(Math.cos(a)*r,Math.sin(a)*r+2,rnd(5.5,8),4,1.1,1.7,.8,.28);}
+    for(const z of [-7,-3,1])P.walls.push([-7.5,z,2.65,.15,3]); // the cloth racks
+    // boulders at the edges of the village (the big ones are solid)
+    for(const [x,z,s] of [[-12.6,-9.9,.9],[8.3,-15.4,.8],[15,-10.9,.6],[-12.9,14.3,.85],[6.4,14.6,.6],[15,15.1,.8],[-12.4,-15.2,.75]]){
+      P.rocks.push([x,z,s]);P.walls.push([x,z,s*.8,s*.72,s*1.25]);
+    }
+    // the steps themselves, for the camera
+    for(let k=1;k<=6;k++){
+      const z1=HZ-5*(k-1), z0=k===6?-170:HZ-5*k, x1=HX-5*(k-1), x0=k===6?-170:HX-5*k;
+      P.roofs.push([(x1+170)/2,(z0+z1)/2,(170-x1)/2,(z1-z0)/2,-1,k*STEP+.35],[(x0+x1)/2,(z0+170)/2,(x1-x0)/2,(170-z0)/2,-1,k*STEP+.35]);
     }
   }
-  for(let i=0;i<18;i++){
-    const a=i*2.4,x=Math.sin(a),z=Math.cos(a);
-    rock([0x627861,0x71885e,0x89995f][i%3],x*49,-2,z*49,15,(river?7:15)+i%7,16);
-    tree(29*x,29*z,4+i%3);
+  for(const h of P.houses){
+    const side=Math.abs(Math.sin(h.rot))>.5, hw=(side?h.d:h.w)/2+.25, hd=(side?h.w:h.d)/2+.25;
+    if(!h.y)P.walls.push([h.x,h.z,hw,hd,2.7]);
+    P.roofs.push([h.x,h.z,hw+.6,hd+.6,h.y+(h.y?-.2:2.4),h.y+5]);
+    h.door=[h.x+Math.sin(h.rot)*(h.d/2+.8),h.z+Math.cos(h.rot)*(h.d/2+.8)];
+    if(h.to)P.roads.push([...h.door,...h.to]);
   }
-  const houses=river?[[9,-13],[12,-2],[10,7],[-11,8],[7,13]]:
-    [[-6,-13],[3,-12],[10,-8],[12,0],[10,8],[-10,8]];
-  houses.forEach(([x,z],i)=>hut(x,z,i));
-  for(const [x,z] of [[-10,1],[5,-4],[-8,13],[14,4],[12,13],[-12,12],[5,-9]])tree(x,z,4.7);
-  // Bands of flowers and grass between the houses.
-  for(let i=0;i<92;i++){
-    const x=(i%2?1:-1)*(3.5+i*7%17*.31),z=(i*17%51)*.42-8;
-    if(Math.abs(z-3)<1.6 || x<0 && z<1)continue;
-    rock(0x48843a,x,.16,z,.34,.31,.28);
-    rock(i%3?gold:red,x,.42,z,.12,.13,.12);
+  for(const t of P.trees){
+    if(Math.abs(t.x)<17 && Math.abs(t.z)<18.5 && !t.y)P.walls.push([t.x,t.z,.45,.45,t.h]);
+    P.roofs.push([t.x,t.z,t.r1+t.spread*.6,t.r1+t.spread*.6,t.y+t.h-t.r1*.8,t.y+t.h+3.2]);
   }
-  // Merchant's stall, striped canopy, wares and a shopkeeper.
-  for(const x of [-2,2])round(wood,x,1.48,-3,.085,2.96);
+  P.walls.push([0,-3,2.13,1.04,3]);                            // the stall
+  for(const x of [-1.74,1.74])P.walls.push([x,12,.14,.14,3.5]); // the gateway's posts
+  return P;
+}
+// Built in steps (a generator): the land first, so there is ground to stand on at once, then one part a frame.
+function* scenery(C,W,id,P,root){
+  const T=C.THREE, K=C.kit, {river,rnd,R}=P, Q=C.QUALITY;
+  const bucket={walls:[],high:[],vc:[],tiles:[],thatch:[],earth:[],land:[],tree:[]};
+  const show=(list,mat,cast,receive,order)=>{
+    if(!list.length)return null;
+    const m=new T.Mesh(C.mergeGeometries(list,false),mat);
+    list.forEach(g=>g.dispose());list.length=0;
+    m.castShadow=!!cast;m.receiveShadow=!!receive;if(order)m.renderOrder=order;
+    root.add(m);return m;
+  };
+  // --- the land: painted grass (the home ground's own material, tiled the same 10 m), steps on the hill
+  const flat=(x0,z0,x1,z1,y)=>{
+    const g=new T.PlaneGeometry(x1-x0,z1-z0).rotateX(-Math.PI/2).translate((x0+x1)/2,y,(z0+z1)/2), p=g.attributes.position, uv=g.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/400+.5,.5-p.getZ(i)/400);
+    bucket.land.push(g);
+  };
+  flat(-200,-200,200,200,0);
+  if(!river)for(let k=1;k<=6;k++){
+    const z1=HZ-5*(k-1), z0=k===6?-200:HZ-5*k, x1=HX-5*(k-1), x0=k===6?-200:HX-5*k;
+    flat(x1,z0,200,z1,k*STEP);flat(x0,z0,x1,200,k*STEP);
+  }
+  show(bucket.land,K.grass,false,true);
+  // the far hills: the home village's own ridge, drawn a second time; pulled in close and tall round the Hill village
+  { const far=new T.Mesh(K.hills.geometry,K.hills.material);
+    if(!river){far.scale.set(.8,1.35,.8);far.rotation.y=.9;far.position.y=3;}else far.rotation.y=2.1;
+    root.add(far); }
+  // --- earth: the square, a swept yard at every door, the way in and a path to every door (the home road atlas)
+  const patch=(x,z,w,d,rot,y=0)=>{
+    const g=new T.PlaneGeometry(w,d), uv=g.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,.25+uv.getX(i)*.75,.625+uv.getY(i)*.375);
+    bucket.earth.push(g.rotateX(-Math.PI/2).rotateY(rot).translate(x,y+.016,z));
+  };
+  const strip=(pts,half,y)=>{   // a band along a line: the road strip of the atlas, mirrored piece to piece so it never repeats with a seam
+    const pos=[],nor=[],uv=[],idx=[];let along=0;
+    pts.forEach(([x,z],i)=>{
+      const a=pts[Math.max(0,i-1)], b=pts[Math.min(pts.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], l=Math.hypot(dx,dz)||1;
+      if(i)along+=Math.hypot(x-pts[i-1][0],z-pts[i-1][1]);
+      const t=along/9%2, v=t>1?2-t:t;
+      for(const s of [-1,1]){pos.push(x+dz/l*half*s,y,z-dx/l*half*s);nor.push(0,1,0);uv.push(s<0?0:.25,v);}
+      if(i){const n=i*2;idx.push(n-2,n,n-1,n-1,n,n+1);}
+    });
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);return g;
+  };
+  const line=(x0,z0,x1,z1,step=3)=>{
+    const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/step));
+    return Array.from({length:n+1},(_,i)=>[x0+(x1-x0)*i/n,z0+(z1-z0)*i/n]);
+  };
+  const bend=(rad)=>{   // the river's course at a distance from the bend's centre: in from the east, round, away south
+    const pts=line(120,BEND.z-rad,BEND.x,BEND.z-rad,8);
+    for(let i=1;i<=10;i++){const a=-Math.PI/2-i*Math.PI/20;pts.push([BEND.x+Math.cos(a)*rad,BEND.z+Math.sin(a)*rad]);}
+    return pts.concat(line(BEND.x-rad,BEND.z,BEND.x-rad,130,8).slice(1));
+  };
+  patch(0,.6,15,13,0);
+  for(const h of P.houses){const z=h.d/2+1.55;patch(h.x+Math.sin(h.rot)*z,h.z+Math.cos(h.rot)*z,4.6,3.4,h.rot,h.y);}
+  if(river)bucket.earth.push(strip(bend(BEND.r-.5),1.7,.019));   // the trodden bank
+  P.roads.forEach(([x0,z0,x1,z1],i)=>bucket.earth.push(strip(line(x0,z0,x1,z1),i?.85:1.1,.022)));
+  show(bucket.earth,K.road,false,true);
+  // --- the river: the pond's own water and wavelets, laid along the bend
+  if(river && W.water){
+    const mid=bend(BEND.r+BEND.half), water=strip(mid,BEND.half,.03), waves=strip(mid,BEND.half-.15,.034);
+    { const uv=water.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*4,.5); }       // across the pond's picture: shallow, deep, shallow
+    { const uv=waves.attributes.uv,p=waves.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/6.2,p.getZ(i)/6.2); }
+    const a=new T.Mesh(water,W.water.material), b=new T.Mesh(waves,W.waves.material);
+    a.renderOrder=1;b.renderOrder=2;a.receiveShadow=true;root.add(a,b);
+  }
+  yield;
+  // --- houses: the home village's builder, merged by material
+  const lift=new T.Matrix4();
+  for(const h of P.houses){
+    const parts=K.house(h.x,h.z,h.rot,h.w,h.d,h.tiles);
+    for(const [from,to] of [['walls',h.y?'high':'walls'],['vc','vc'],['tiles','tiles'],['thatch','thatch']])for(const m of parts[from]){
+      bucket[to].push(m.geometry.applyMatrix4(lift.makeTranslation(0,h.y,0).multiply(m.matrixWorld)));
+    }
+    if(P.houses.indexOf(h)%3===2)yield;
+  }
+  show(bucket.walls,K.wallMat,true,true);
+  // the wall's own shading darkens it under the eave by height above the ground: houses up on a step get the same wall without it
+  show(bucket.high,P.high||(P.high=C.Mat({map:K.wallMat.map,roughness:.95})),true,true);
+  show(bucket.thatch,K.thatchMat,true,false);show(bucket.tiles,K.tileMat,true,false);
+  yield;
+  // --- everything else that stands still, in the houses' vertex-coloured material: one draw
+  const put=(g,hex,x,y,z,ry=0,rx=0,rz=0)=>bucket.vc.push(K.vc(g,hex).rotateZ(rz).rotateY(ry).rotateX(rx).translate(x,y,z));
+  const box=(hex,x,y,z,w,h,d,ry,rx,rz)=>put(new T.BoxGeometry(w,h,d),hex,x,y,z,ry,rx,rz);
+  const pole=(hex,x,y,z,r,h,top=r,rx,rz)=>put(new T.CylinderGeometry(top,r,h,7),hex,x,y,z,0,rx,rz);
+  const hash=(x,y,z)=>{const v=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return v-Math.floor(v);};
+  const stone=(x,y,z,sx,sy,sz,hex)=>{   // a lumpy boulder (corners that share a place move together, so it stays closed)
+    const g=new T.SphereGeometry(1,9,6), p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const b=.78+.44*hash(Math.round(p.getX(i)*50),Math.round(p.getY(i)*50),Math.round(p.getZ(i)*50)+sx*9);p.setXYZ(i,p.getX(i)*b,p.getY(i)*b,p.getZ(i)*b);}
+    g.scale(sx,sy,sz);g.computeVertexNormals();put(g,hex,x,y,z,rnd(0,6.28));
+  };
+  const wood=0x5e4630, bamboo=0x8a6a46, cane=0xb89a5a, cream=0xf1ead9, GREY=[0x8a8478,0x7c766c,0x9a9488,0x857f74,0x6f6a60], STONE=[0x9c8a70,0x8a775f,0xa8967c,0x917d64,0x7d6c58,0xb0a088];
+  const cloth=[0xb8302a,0xe0b552,0x2f6f8a], accent=river?0x2f6f8a:0xb8302a;
+  // the stall: bamboo posts, a striped cloth awning, a cane counter with the village's goods on it
+  for(const x of [-2.05,2.05]){pole(bamboo,x,1.3,-3.95,.06,2.6);pole(bamboo,x,1.14,-1.86,.06,2.28);}
   for(let i=-5;i<=5;i++){
-    box(i%2?white:accent,i*.42,3,-3,.42,.12,2.45);
-    box(i%2?white:accent,i*.42,2.83,-1.81,.42,.35,.08);
+    box(i%2?cream:accent,i*.39,2.47,-2.9,.39,.035,2.35,0,.145);
+    box(i%2?cream:accent,i*.39,2.19,-1.72,.39,.24,.03);
   }
-  box(wood,0,.51,-2.46,4,1,.95);
-  box(gold,0,1,-2.46,4.2,.1,1);
+  box(wood,0,2.62,-3.95,4.3,.07,.07);box(wood,0,2.3,-1.86,4.3,.07,.07);
+  box(cane,0,.98,-2.46,4.1,.07,.98);box(0x9a7a4a,0,.48,-1.99,4,.94,.05);
+  for(const x of [-1.98,1.98])box(0x9a7a4a,x,.48,-2.46,.05,.94,.9);
+  for(const x of [-1.9,0,1.9])pole(bamboo,x,.48,-2.92,.05,.96);
+  const pot=(x,y,z,s,hex=0x9a4c2a)=>{
+    put(new T.SphereGeometry(.2*s,9,7).scale(1,.9,1),hex,x,y+.18*s,z);put(new T.CylinderGeometry(.075*s,.1*s,.09*s,9),0x8a4222,x,y+.39*s,z);
+    put(new T.TorusGeometry(.085*s,.018*s,4,10).rotateX(Math.PI/2),0xb5633a,x,y+.44*s,z);
+  };
   for(let i=-3;i<=3;i++){
-    const x=i*.53;
-    if(river){
-      round(0xad4925,x,1.2,-2.43,.14,.29,.23);
-      round(0xd57841,x,1.43,-2.43,.23,.19,.11);
-      round(white,x,1.54,-2.43,.15,.05);
-    }else for(let j=0;j<=i*i%3+1;j++)box([gold,teal,red][(i+3+j)%3],x,1.13+j*.15,-2.4,.5,.14,.7);
+    const x=i*.55;
+    if(river)pot(x,1.015,-2.44,.72+.12*((i+3)%3),[0x9a4c2a,0xa85a32,0x8a4222][(i+3)%3]);
+    else for(let j=0;j<=(i*i)%3+1;j++)box(cloth[(i+3+j)%3],x,1.05+j*.075,-2.42,.44,.07,.66,(j%2-.5)*.08);
   }
-  round(accent,0,1.09,-3.35,.43,1.15,.29);
-  rock(0x925334,0,1.85,-3.35,.3,.35,.28);
-  rock(0x34251a,0,2.07,-3.41,.34,.25,.33);
-  for(const x of [-.105,.105])round(wood,x,1.88,-3.1,.032,.07);
-  walls.push([0,-3,2.13,1.04,3]);
-  // Gateway at the end of the road.
-  for(const x of [-1.74,1.74])round(wood,x,1.75,12,.15,3.5);
-  for(const x of [-1.74,1.74])walls.push([x,12,.14,.14,3.5]);
-  box(wood,0,3.45,12,4.28,.25,.3);
-  for(let i=-5;i<=5;i++)part(new T.ConeGeometry(.2,.49,4),[red,gold,teal][(i+5)%3],.34*i,3.11,12,Math.PI);
-  const mesh=new T.Mesh(C.mergeGeometries(parts),C.Mat({vertexColors:true,roughness:1}));
-  parts.forEach(g=>g.dispose());
-  mesh.position.z=ROAD_Z;mesh.name=names[id];C.scene.add(mesh);
-  return {mesh,walls};
+  // the gateway where the road comes in
+  for(const x of [-1.74,1.74]){pole(wood,x,1.72,12,.13,3.44,.1);put(new T.CylinderGeometry(.2,.26,.16,8),0x7d6a4f,x,.08,12);}
+  box(wood,0,3.36,12,4.3,.16,.2);
+  for(let i=-5;i<=5;i++)put(new T.ConeGeometry(.17,.42,3).scale(1,1,.2),cloth[(i+5)%3],.34*i,3.06,12,0,Math.PI);
+  yield;
+  if(river){
+    // big pots on the ground beside the stall, planks out over the water behind it and off the west bank, reeds,
+    // cattails and stones along the banks, a few lily pads
+    for(let i=0;i<3;i++)pot(-5.3+i*1.1,0,-3.5,1.7+.3*(i%2),[0x9a4c2a,0x8a4222,0xa85a32][i]);
+    const jetty=(x,z,dx,dz,n)=>{
+      for(let i=0;i<n;i++)box(i%2?0x6e5238:0x7a5c40,x+dx*i*.5,.2,z+dz*i*.5,dx?.46:1.7,.06,dz?.46:1.7,0,rnd(-.02,.02));
+      for(const i of [1,n-2])for(const s of [-1,1])pole(wood,x+dx*i*.5+(dz?s*.8:0),.1,z+dz*i*.5+(dx?s*.8:0),.07,.9);
+    };
+    jetty(-3.3,-8.7,0,-1,9);jetty(-13.9,6.7,-1,0,10);
+    const edge=bend(BEND.r+.35);
+    yield;
+    edge.forEach(([x,z],i)=>{
+      if(x>46 || z>60 || i%2 || Math.hypot(x+3.3,z+9.4)<1.7 || Math.hypot(x+14.6,z-6.7)<1.7)return;
+      const cx=x+rnd(-.5,.5), cz=z+rnd(-.5,.5), n=Q?7:5;
+      for(let b=0;b<n;b++){const h=rnd(.6,1.35);put(new T.ConeGeometry(.024,h,3),[0x4f7d35,0x5f8a3a,0x3e6b2c][b%3],cx+rnd(-.28,.28),h/2,cz+rnd(-.28,.28),0,rnd(-.2,.2),rnd(-.2,.2));}
+      if(i%4===0){const qx=cx+rnd(-.1,.1),qz=cz+rnd(-.1,.1);put(new T.CylinderGeometry(.008,.008,1.15,3),0x6f7a3a,qx,.57,qz);put(new T.CylinderGeometry(.03,.03,.17,6),0x5a3a22,qx,1.17,qz);}
+    });
+    yield;
+    bend(BEND.r-.2).forEach(([x,z],i)=>{if(x<40 && z<50 && i%3===1)stone(x+rnd(-.5,.5),.05,z+rnd(-.5,.5),rnd(.16,.4),rnd(.1,.22),rnd(.16,.34),GREY[i%5]);});
+    yield;
+    bend(BEND.r+2.2).forEach(([x,z],i)=>{
+      if(x>30 || z>40 || i%3)return;
+      const s=rnd(.26,.42);put(new T.CylinderGeometry(s,s,.012,10,1,false,.35,5.58),i%2?0x6aa84a:0x58953c,x+rnd(-1,1),.05,z+rnd(-1,1),rnd(0,6.28));
+    });
+  }else{
+    // cloth drying and for sale on bamboo racks, the stone faces of the steps, boulders
+    for(const z of [-7,-3,1]){
+      for(const x of [-10,-5])pole(bamboo,x,1.4,z,.055,2.8);
+      box(bamboo,-7.5,2.68,z,5.2,.06,.06);
+      for(let j=0;j<4;j++){
+        const x=-9.35+1.24*j, c=cloth[(j+(z+7)/4)%3];
+        box(c,x,1.93,z,1.08,1.5,.03,0,(j%2-.5)*.05);
+        for(const y of [1.34,2.5])box(cream,x,y,z,1.09,.06,.04,0,(j%2-.5)*.05);
+      }
+    }
+    for(let k=1;k<=6;k++){
+      // dry stone, two courses with broken joints on the near steps, one course of long stones further up
+      const zr=HZ-5*(k-1), xr=HX-5*(k-1), y=(k-.5)*STEP, far=k>3?30:44, rows=k>3 || !Q?1:2, hh=STEP/rows;
+      for(let c=0;c<rows;c++){
+        const cy=(k-1)*STEP+(c+.5)*hh;
+        for(let x=xr-rnd(0,.5);x<far;){const l=rnd(.7,1.5)*(3-rows);box(STONE[(R()*6)|0],x+l/2,cy,zr-.17+rnd(-.07,.07),l-.03,hh+(c===rows-1?rnd(0,.12):-.03),.44);x+=l;}
+        for(let z=zr-rnd(0,.5);z<far;){const l=rnd(.7,1.5)*(3-rows);box(STONE[(R()*6)|0],xr-.17+rnd(-.07,.07),cy,z+l/2,.44,hh+(c===rows-1?rnd(0,.12):-.03),l-.03);z+=l;}
+      }
+      box(STONE[k%6],(far+200)/2,y,zr-.16,200-far,STEP+.06,.42);box(STONE[(k+2)%6],xr-.16,y,(far+200)/2,.42,STEP+.06,200-far);
+      yield;
+    }
+    for(const [x,z,s] of P.rocks){
+      stone(x,s*.42,z,s,s*.85,s*.9,GREY[(R()*5)|0]);
+      stone(x+s*rnd(.8,1.2),s*.2,z+s*rnd(-.9,.9),s*.5,s*.4,s*.5,GREY[(R()*5)|0]);
+      stone(x-s*rnd(.5,1),s*.14,z+s*rnd(.6,1.1),s*.34,s*.28,s*.34,GREY[(R()*5)|0]);
+    }
+    for(let i=0;i<24;i++){   // loose stones at the foot of the steps and up on them
+      const north=i%2, a=rnd(-30,36), o=rnd(-1.6,22), x=north?a:HX-o, z=north?HZ-o:a, s=rnd(.2,.62), k=terrace(x,z);
+      if(P.houses.some(h=>Math.abs(h.x-x)<4 && Math.abs(h.z-z)<4))continue;
+      stone(x,k*STEP+s*.3,z,s,s*.7,s*.85,GREY[i%5]);
+    }
+  }
+  yield;
+  show(bucket.vc,K.houseVC,Q>=1,true);
+  yield;
+  // --- trees: the home village's trunk and canopy shapes in its tree material (one draw), leaf sprays on better phones
+  const balls=[];
+  for(const t of P.trees){
+    bucket.tree.push(K.tree.trunkG(t.trunk*.62,t.trunk,t.h,6).translate(t.x,t.y+t.h/2,t.z));
+    for(let k=0;k<t.n;k++){
+      const r=rnd(t.r0,t.r1), b={x:t.x+rnd(-1,1)*t.spread,y:t.y+t.h+rnd(-.2,1.5),z:t.z+rnd(-1,1)*t.spread,r};
+      bucket.tree.push(K.tree.leafG(r,k).translate(b.x,b.y,b.z));balls.push(b);
+    }
+    if(P.trees.indexOf(t)%(Q?3:6)===2)yield;
+  }
+  yield;
+  show(bucket.tree,K.tree.mat,Q>=1,false);
+  yield;
+  const coat=C.leafCoat(balls);
+  if(coat)root.add(coat);
+  yield;
+  // --- grass: the home village's clump and its wind, kept off the earth, the water and the houses
+  { const src=C.cut.grass, want=[340,1600,5000][Q], im=new T.InstancedMesh(src.geometry,src.material,want);
+    const m4=new T.Matrix4(), q=new T.Quaternion(), s=new T.Vector3(), at=new T.Vector3(), col=new T.Color(), up=new T.Vector3(0,1,0);
+    const near=(x,z,[x0,z0,x1,z1],d)=>{const dx=x1-x0,dz=z1-z0,t=Math.max(0,Math.min(1,((x-x0)*dx+(z-z0)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-x0-dx*t,z-z0-dz*t)<d;};
+    const clear=(x,z)=>{
+      if(Math.abs(x)<7.8 && Math.abs(z-.6)<6.8)return false;
+      if(river){const d=shore(x,z);if(d>BEND.r-1.7 && d<BEND.r+2*BEND.half+.7)return false;}
+      else if(!onStep(x,z))return false;
+      for(const h of P.houses){const c=Math.cos(h.rot),sn=Math.sin(h.rot),lx=(x-h.x)*c-(z-h.z)*sn,lz=(x-h.x)*sn+(z-h.z)*c;if(Math.abs(lx)<h.w/2+1.2 && lz>-h.d/2-.9 && lz<h.d/2+3.6)return false;}
+      if(P.roads.some((r,i)=>near(x,z,r,i?1.15:1.4)))return false;
+      return !P.walls.some(([wx,wz,w,d])=>Math.abs(x-wx)<w+.35 && Math.abs(z-wz)<d+.35);
+    };
+    let n=0;
+    for(let tries=0;n<want && tries<want*5;tries++){
+      const x=rnd(-34,36), z=rnd(-36,34);
+      if(!clear(x,z))continue;
+      const sc=rnd(.75,1.45), dry=R();
+      at.set(x,river?0:terrace(x,z)*STEP,z);q.setFromAxisAngle(up,rnd(0,6.28));s.set(sc,sc*rnd(.8,1.3),sc);
+      im.setMatrixAt(n,m4.compose(at,q,s));
+      col.setRGB(dry<.18?1.25:rnd(.8,1.1),dry<.18?1.05:rnd(.85,1.15),dry<.18?.7:rnd(.8,1.1));im.setColorAt(n++,col);
+    }
+    im.count=n;im.frustumCulled=false;im.receiveShadow=true;root.add(im); }
+  yield;
+  // --- the paintings on the house walls (the home village's own, once they have arrived)
+  Promise.resolve(C.murals?.()).then(art=>{
+    if(!art || !P.houses.length)return;
+    const M=K.MURAL, full=M.y1-M.y0, cells=art.all.filter(c=>c.use!=='face'), geos=[], turn=new T.Matrix4();
+    let n=id;
+    for(const h of P.houses){
+      if(h.y)continue;
+      for(const side of [-1,1]){
+        const avail=h.w/2-M.edge-M.door;
+        let c=cells[n%cells.length];
+        for(let t=0;t<cells.length && (full*c.aspect>avail*1.15 || full*c.aspect<avail*.33);t++)c=cells[(n+t+1)%cells.length];
+        let pw=full*c.aspect, ph=full;
+        if(pw>avail){pw=avail;ph=pw/c.aspect;}
+        const g=art.plane(c,pw,ph,n++%2===1);
+        g.translate(side*(M.door+avail/2),(M.y0+M.y1)/2,h.d/2+M.off).applyMatrix4(turn.makeRotationY(h.rot).setPosition(h.x,0,h.z));
+        geos.push(g);
+      }
+    }
+    const m=new T.Mesh(C.mergeGeometries(geos,false),art.mesh.material);
+    geos.forEach(g=>g.dispose());m.receiveShadow=true;m.renderOrder=1;root.add(m);
+  }).catch(()=>{});
 }
 
 export function villages(C,S,W,save,tr,home,snapCam,pick){
@@ -156,14 +367,35 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   let area=1,origin=null;
   const canTravel=()=>S.on && save.ch>=1 && !S.inside && !W.rides.current && !S.dlg && !pick.on &&
     !S.rest && !S.dayCard && !S.cut && !(S.jy>0) && S.mode==='walk' && S.lock<=0;
+  // A village is built on the first visit and kept (hidden) afterwards: later visits reuse every buffer and texture.
+  // The land is there at once; the houses, props, trees and grass follow one a frame, so a slow phone never stalls.
+  // somebody behind the counter: one of the game's own villagers, as soon as their models are in
+  function staff(id,place){
+    const keeper=place.people.length?null:villager(C,id===3?0:1);
+    if(keeper){keeper.wrap.position.set(0,0,-3.5);place.root.add(keeper.wrap);place.people.push(keeper);}
+  }
+  function visit(id){
+    if(scenes.has(id)){
+      if(scenes.get(id).done)staff(id,scenes.get(id));
+      return scenes.get(id);
+    }
+    const P=plan(id), root=new T.Group();
+    root.position.z=ROAD_Z;root.name=names[id];C.scene.add(root);
+    const build=scenery(C,W,id,P,root), place={root,walls:P.walls,roofs:P.roofs,people:P.people,done:false,ms:[]};
+    const step=()=>{
+      const t=performance.now(), last=build.next().done;
+      place.ms.push(Math.round(performance.now()-t));   // what each step cost, for the tests
+      if(last){place.done=true;staff(id,place);}else requestAnimationFrame(step);
+    };
+    step();
+    scenes.set(id,place);
+    return place;
+  }
   function switchTo(id){
-    if(area!==1)scenes.get(area).mesh.visible=false;
+    if(area!==1)scenes.get(area).root.visible=false;
     area=id;
     C.skyMesh.position.z=id===1?0:ROAD_Z;
-    if(id!==1){
-      if(!scenes.has(id))scenes.set(id,scenery(C,id));
-      scenes.get(id).mesh.visible=true;
-    }
+    if(id!==1)visit(id).root.visible=true;
   }
   function travel(id){
     if(!canTravel() || ![1,3,4].includes(id) || id===area)return;
@@ -229,8 +461,13 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   }
   function collide(p){
     p.x=C.clamp(p.x,-13.6,15.8);p.z=C.clamp(p.z,ROAD_Z-16.6,ROAD_Z+15.8);
-    if(area===3 && p.x<4.85 && p.z<ROAD_Z-8.8){
-      if(4.85-p.x<ROAD_Z-8.8-p.z)p.x=4.85;else p.z=ROAD_Z-8.8;
+    if(area===3){
+      // the river: its bank is the edge of the land, straight to the north and west and round the bend between them
+      const dx=p.x-BEND.x, dz=p.z-ROAD_Z-BEND.z, lim=BEND.r-.6;
+      if(dx<0 && dz<0){
+        const d=Math.hypot(dx,dz);
+        if(d>lim){p.x=BEND.x+dx*lim/d;p.z=ROAD_Z+BEND.z+dz*lim/d;}
+      }else if(-dz>lim)p.z=ROAD_Z+BEND.z-lim;
     }
     for(const [x,z,w,d] of scenes.get(area).walls){
       const dx=p.x-x,dz=p.z-ROAD_Z-z,a=w+.31-Math.abs(dx),b=d+.31-Math.abs(dz);
@@ -241,8 +478,16 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   }
   return {labels,action,target,collide,travel,gate,counter,canTravel,
     get away(){return area!==1;},get area(){return area;},
-    blocked(q){return scenes.get(area).walls.some(([x,z,w,d,h])=>
-      q.y<h && Math.abs(q.x-x)<w+.3 && Math.abs(q.z-ROAD_Z-z)<d+.3);},
+    get built(){return area===1 || scenes.get(area).done;},
+    get steps(){return area===1?[]:scenes.get(area).ms;},
+    // called every frame while away (from the festival games' update): the people here breathe and shift
+    update(dt){if(area!==1)for(const a of scenes.get(area).people)a.mixer.update(dt);},
+    // the camera keeps clear of walls from the ground up, and of roofs, canopies and the hill's steps at their height
+    blocked(q){
+      const place=scenes.get(area), z=q.z-ROAD_Z;
+      return place.walls.some(([x,wz,w,d,h])=>q.y<h && Math.abs(q.x-x)<w+.3 && Math.abs(z-wz)<d+.3) ||
+        place.roofs.some(([x,wz,w,d,y0,y1])=>q.y>y0 && q.y<y1 && Math.abs(q.x-x)<w && Math.abs(z-wz)<d);
+    },
     stop(){if(area!==1){switchTo(1);game.p.pos.copy(origin?.pos||home);origin=null;}}
   };
 }
