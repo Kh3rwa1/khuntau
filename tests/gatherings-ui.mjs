@@ -30,6 +30,18 @@ async function open(id){
   await wait(id=>__k.story.debug.W.games.active===id,id);
 }
 const completed=()=>wait(()=>!__k.story.debug.W.games.active);
+// What a festival stage is drawn with: its meshes, how many are people (skinned character models), and how many
+// materials it has that nothing else in the game uses.
+const stage=id=>ev(id=>{
+  const root=__k.scene.children.find(o=>o.name==='festival '+id),here=new Set(),rest=new Set();let meshes=0,people=0;
+  __k.scene.traverse(o=>{
+    if(!o.isMesh)return;
+    let inside=false;for(let p=o;p;p=p.parent)if(p===root)inside=true;
+    (inside?here:rest).add(o.material);
+    if(inside&&o.visible){meshes++;if(o.isSkinnedMesh)people++;}
+  });
+  return {meshes,people,own:[...here].filter(m=>!rest.has(m)).length};
+},id);
 const pad=i=>tap('#gatherPads button:nth-child('+i+')');
 const data=()=>ev(()=>JSON.parse(localStorage.getItem('khuntau-meta')));
 try{
@@ -41,7 +53,10 @@ try{
     if(!localStorage.getItem('khuntau-meta'))localStorage.setItem('khuntau-meta',JSON.stringify({farm:{coins:7,stock:[2]},house:{owned:['indigo']},routes:{3:1}}));
   },!!process.env.HI);
   await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-  await start();await open('baha');await shot('baha');
+  await start();
+  await wait(()=>__k.crowd.length>0);   // the villagers' models are in: the stages use them
+  await open('baha');await shot('baha');
+  assert.deepEqual(await stage('baha'),{meshes:3,people:0,own:0});
   for(let i=0;i<3;i++){
     await ev(()=>__k.game.p.pos.copy(__k.story.debug.W.games.target().pos));
     await wait(()=>__k.story.debug.S.label==='GATHER'&&__k.story.debug.S.lock<=0);
@@ -55,10 +70,12 @@ try{
   await tap('#gatherListen');await pad(2);
   assert(await ev(()=>document.getElementById('gatherCue').textContent.includes('1/3')));
   await shot('karam');
+  assert.deepEqual(await stage('karam'),{meshes:5,people:4,own:0});   // the branch and four villagers (a budget phone), every one a real character model
   for(const side of 'LRLRLLRLRRLL')await pad(side==='L'?1:2);
   await completed();assert.equal(await coins(),17);
   console.log('OK Karam echo and retry');
   await open('tusu');await pad(1);await pad(2);await pad(1);await tap('#gatherUndo');await pad(3);await shot('tusu');
+  assert.deepEqual(await stage('tusu'),{meshes:4,people:0,own:0});    // the frame and three tiers: four draws (it was 22)
   await ev(()=>{window.saveFn=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('full')};});
   await tap('#gatherDone');assert.equal(await coins(),17);
   assert.equal((await data()).gatherings.stamps.length,2);
