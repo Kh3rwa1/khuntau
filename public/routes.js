@@ -167,6 +167,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   }
   function travel(id){
     if(!canTravel() || ![1,3,4].includes(id) || id===area)return;
+    W.games?.stop();
     if(game.menuOpen)C.closePause();
     const p=game.p;
     if(area===1)origin={pos:p.pos.clone(),yaw:p.yaw,cam:S.camYaw};
@@ -237,7 +238,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       }
     }
   }
-  return {labels,action,target,collide,travel,gate,counter,
+  return {labels,action,target,collide,travel,gate,counter,canTravel,
     get away(){return area!==1;},get area(){return area;},
     blocked(q){return scenes.get(area).walls.some(([x,z,w,d,h])=>
       q.y<h && Math.abs(q.x-x)<w+.3 && Math.abs(q.z-ROAD_Z-z)<d+.3);},

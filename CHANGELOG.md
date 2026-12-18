@@ -1,0 +1,34 @@
+# Sohrai changes
+
+[Play](https://khuntau.dulalkisku0.workers.dev/) · [Player guide](docs/PLAY.md) · [Web builds](https://github.com/Kh3rwa1/khuntau/actions/workflows/ci.yml) · [Android builds](https://github.com/Kh3rwa1/khuntau/actions/workflows/apk.yml)
+
+This history follows the gameplay phases. Android package numbers and web cache versions are tracked separately.
+
+## Phase 10 · Festival games
+
+[PR #16](https://github.com/Kh3rwa1/khuntau/pull/16) adds a Baha flower trail, a Karam rhythm game and a Tusu paper tower. Collect a stamp and five coins on each first completion. Save a tower design, revisit it and replay any activity independently of the five-day Sohrai story.
+
+## Phase 9 · Connected villages
+
+[PR #15](https://github.com/Kh3rwa1/khuntau/pull/15) connects home, River village and Hill village. Carry pottery and cloth on two daily delivery routes worth six coins each. Friends can travel independently and meet again in the same village.
+
+## Phase 8 · House customization
+
+[PR #14](https://github.com/Kh3rwa1/khuntau/pull/14) adds twelve choices across bedding, rugs, walls and floors. Preview items in the room, buy designs with farm coins and switch between owned designs for free.
+
+## Earlier gameplay
+
+| Phase | Changes |
+| --- | --- |
+| [7 · Farming](https://github.com/Kh3rwa1/khuntau/pull/11) | Grow paddy, maize and pumpkin. Trade produce for coins, seeds and plots. |
+| [6 · Weather](https://github.com/Kh3rwa1/khuntau/pull/9) | Rain, thunderstorms, sunset and moonlight change the village sky. |
+| [5 · Village Cup](https://github.com/Kh3rwa1/khuntau/pull/8) | Play football or race bicycles and motorcycles solo or with friends. |
+| [4 · Shared rides](https://github.com/Kh3rwa1/khuntau/pull/7) | See friends riding and complete a shared 25-metre ride. |
+| [3 · Vehicles](https://github.com/Kh3rwa1/khuntau/pull/6) | Ride and park bicycles and motorcycles. |
+| [2 · Village play](https://github.com/Kh3rwa1/khuntau/pull/5) | Bowl at pots, pump water, feed a goat and dance. |
+| [1 · Ring physics](https://github.com/Kh3rwa1/khuntau/pull/3) | Joint movement, [dynamic tosses and landing reactions](https://github.com/Kh3rwa1/khuntau/pull/4). |
+
+## Platform changes
+
+- [Landscape support](https://github.com/Kh3rwa1/khuntau/pull/10) and [release fixes](https://github.com/Kh3rwa1/khuntau/pull/12) cover Android orientation, browser rotation and portrait fallback.
+- [Village Cup test shutdown](https://github.com/Kh3rwa1/khuntau/pull/13) closes the online test after its checks complete.
