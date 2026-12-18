@@ -5,7 +5,6 @@ const p=await browser.newPage(),errors=[];
 p.on('pageerror',e=>{errors.push(e.message);console.log(e.message);});
 await p.setViewport(phoneViewport);
 await p.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-await p.waitForSelector("#sports",{timeout:90000});
 await p.waitForSelector('#gamesBtn',{visible:true,timeout:90000});
 for(const event of ['cup','football','cycle','moto']){
   await p.tap('#gamesBtn');

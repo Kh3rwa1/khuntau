@@ -37,7 +37,9 @@ check(await page.evaluate(async () => { const c = await caches.open((await cache
 await down();
 await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
 check(await boot(), 'offline: game boots from the phone');
-await page.evaluate(() => { document.getElementById('gamesBtn').click(); document.getElementById('sport-cup').click(); });
+await page.evaluate(() => document.getElementById('gamesBtn').click()); // fetched on this first tap, from the saved copy
+await page.waitForSelector('#sport-cup', { visible: true, timeout: 30000 });
+await page.evaluate(() => document.getElementById('sport-cup').click());
 await page.waitForSelector('#sportField', { visible: true });
 check(await page.evaluate(() => document.getElementById('sportTitle').textContent.includes('Football')), 'offline: the Village Cup kicks off');
 await page.evaluate(() => document.getElementById('sportExit').click());

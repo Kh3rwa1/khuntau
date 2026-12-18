@@ -108,7 +108,7 @@ export function courtyard(C, angle, { hint, toast, pop }) {
     state.ball = { ...rollingBall(lane), remote };
     guide.visible = false;
     if (!remote) {
-      C.netVev('bowls',lane);
+      C.netVev('bowls',lane); C.track?.('yard.bowl');
       if (!reduceMotion) C.player().play('PickUp',{once:true,fade:.08,ts:2});
     }
     if (nearby) sfx.thud(.45);

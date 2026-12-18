@@ -1,6 +1,6 @@
 import {startSports,sportsTick,gates,colours,events} from './sports.js';
 const names={football:'Football',cycle:'Bicycle race',moto:'Motorcycle race',cup:'Village Cup'};
-export function villageGames($,net,send,name,village,leave){
+export function villageGames($,net,send,name,village,leave,track=()=>{}){
   const root=document.createElement('section');
   root.id='sports'; root.hidden=true;
   root.innerHTML=`<style>
@@ -38,7 +38,7 @@ export function villageGames($,net,send,name,village,leave){
   function reset(){keys.clear();drag=pressed=null;x=y=0;}
   function close(){root.hidden=true;s=null;reset();}
   function open(room){
-    online=room;root.hidden=false;s=null;reset();
+    online=room;root.hidden=false;s=null;reset();track('cup.open');
     $('sportTitle').textContent=room?'FRIENDS ROOM':'SOLO';
     $('sportExit').textContent='Back';$('sportScore').textContent='';
     $('sportMenu').hidden=false;
@@ -48,6 +48,7 @@ export function villageGames($,net,send,name,village,leave){
   $('gamesBtn').onclick=()=>open(false);
   $('hostGamesBtn').onclick=()=>open(true);
   function start(mode){
+    track('cup.'+(mode==='cup'?'all':mode));
     if(online){send({t:'games',mode});return;}
     s=startSports(mode,[{id:0,name:name(),village:village()}]);last=performance.now();reset();
   }

@@ -875,13 +875,13 @@ export function initStory(C) {
     if (!S.join && dancers.some(c => c.wrap.visible && c.wrap.position.distanceToSquared(p) < 1.5 ** 2))
       return { label:'DANCE', text:'Join the dancers', go:() => joinDance(false) };
     if (p.distanceTo(C.pump.base.position) < 2 && !pumpTime)
-      return { label: filled ? 'SPLASH' : 'PUMP', text: filled ? 'Splash the water' : 'Fill the bucket', go: () => usePump(filled) };
+      return { label: filled ? 'SPLASH' : 'PUMP', text: filled ? 'Splash the water' : 'Fill the bucket', go: () => { if (C.track) C.track('yard.pump'); usePump(filled); } };
     const life = C.life();
     if (!life) return null;
     const goat = life.goats.find(g => !(g.friend > 0) && g.p.distanceToSquared(p) < 2.4);
     if (!goat) return null;
     return { label: S.grass ? 'FEED' : 'PET', text: S.grass ? 'Give grass to the goat' : 'Pet the goat', go() {
-      S.lock = .6;
+      S.lock = .6; if (C.track) C.track('yard.goat');
       C.player().play('PickUp',{once:true,fade:.1,ts:1.5});
       goat.yaw = Math.atan2(p.x - goat.p.x,p.z - goat.p.z);
       if (!S.grass) { goat.w = 2; C.sfx.bleat(.7); hint('Cut some grass to feed the goat',2100); return; }

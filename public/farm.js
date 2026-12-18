@@ -143,7 +143,7 @@ export function villageFarm(C,S,tr,door){
   function act(op,i,k){
     const before=f.coins;
     if(!trade(f,op,i,k))return;
-    save();C.sfx.thud?.(.45);
+    save();C.sfx.thud?.(.45);C.track?.('farm.'+op);
     const delta=f.coins-before;
     el('output').textContent=delta?(delta>0?'+':'')+delta+' '+tr('coins'):tr(op==='harvest'?'Stored in your basket':op==='water'?'Watered':'Planted');
     render();
@@ -196,7 +196,7 @@ export function villageFarm(C,S,tr,door){
   }
   function open(i){
     if(ui.open)return;
-    S.mode='farm';site=i;route=null;
+    S.mode='farm';site=i;route=null;C.track?.(i?'farm.market':'farm.open');
     el('h2').textContent=tr(titles[i]);el('output').textContent='';
     const foot=el('footer');foot.replaceChildren();
     button(foot,'→ '+tr(titles[1-i]),()=>{close();guide(1-i);},'farmRoute');

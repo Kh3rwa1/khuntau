@@ -90,7 +90,7 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   }
   function mount(v){
     const p=game.p;
-    ride=v; braking=false; v.speed=0; S.join=0; S.jumpAsk=false;
+    ride=v; braking=false; v.speed=0; S.join=0; S.jumpAsk=false; C.track?.(v.motor?'ride.moto':'ride.cycle');
     p.vel.set(0,0,0); p.pos.copy(v.mesh.position); p.yaw=v.mesh.rotation.y;
     collide(p.pos,zero,0);
     v.mesh.position.copy(p.pos);

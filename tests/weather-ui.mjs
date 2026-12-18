@@ -41,5 +41,22 @@ for(const mode of ['Night','Thunderstorm','Rain','Daylight','Auto']){
   }
   await page.screenshot({path:'tests/out/weather-'+mode+'.jpg',type:'jpeg'});
 }
+// 18 Dec: a new player gets daylight, and the Khuntau is always held by day
+await click('pauseBtn'); await page.select('#skyMode','Night'); await click('resumeBtn');
+await page.waitForFunction(()=>__k.weather.night===1&&__k.game.mode==='story',{timeout:15000});
+await page.evaluate(()=>__k.startGame());
+await page.waitForFunction(()=>__k.game.mode==='play'&&__k.weather.mode==='Daylight'&&__k.weather.night===0&&!__k.weather.drops,{timeout:20000});
+check(true,'night chosen in the village, but the ring round is played by day');
+await page.screenshot({path:'tests/out/weather-ring.jpg',type:'jpeg'});
+const fresh=await (await browser.createBrowserContext()).newPage(); // a phone with nothing saved
+await fresh.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
+await fresh.waitForFunction(()=>document.getElementById('startBtn').dataset.village==='ready',{timeout:90000});
+const asked=[]; fresh.on('request',r=>{if(/weather\.js|games\.js|sports\.js/.test(r.url()))asked.push(r.url());});
+check(await fresh.evaluate(()=>performance.getEntriesByType('resource').every(e=>!/weather\.js|games\.js|sports\.js/.test(e.name))),'a new player has not fetched the weather or the Village Cup');
+await fresh.evaluate(()=>document.getElementById('startBtn').click());
+await fresh.waitForFunction(()=>__k.game.mode==='story',{timeout:60000});
+await sleep(2500);
+check(!asked.length&&await fresh.evaluate(()=>__k.weather.mode===undefined),'daylight by default: no weather code runs in the village');
+await fresh.close();
 check(!logs.length,'no script or shader errors '+logs.join(' ').slice(0,500));
 await finish(browser);

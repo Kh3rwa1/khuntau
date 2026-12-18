@@ -77,6 +77,12 @@ const setV = (p, name, dist = 'Dumka') => j('/api/village', { pid: p, name, dist
   const t2 = (await j('/api/stats?days=1')).d.days[today] || {};
   check(['keep.show', 'keep.share', 'keep.open', 'album.open', 'album.view'].every(k => t2[k] >= 1) && !('keep.steal' in t2) && !('album.' in t2), 'the album\'s steps are counted, and nothing else under their names');
   check(t2['open.wa'] >= 1, 'a visit through a WhatsApp poster\'s link is counted (open.wa)');
+  { // 18 Dec: the ten phases are counted
+    const P10 = ['cup.open','cup.football','cup.all','farm.open','farm.market','farm.sell','farm.plant','house.open','house.set','go.river','go.hill','route.collect','route.deliver','gather.baha','gather.done','ride.cycle','ride.moto','yard.bowl','yard.pump','yard.goat','sky.set'];
+    await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...P10, 'farm.steal', 'cup.', 'go.moon'] }) });
+    const d = (await j('/api/stats?days=1')).d.days[today] || {};
+    check(P10.every(k => d[k] >= 1) && !('farm.steal' in d) && !('cup.' in d) && !('go.moon' in d), 'farm, house, travel, festival games, rides, yard, cup and sky steps are counted (' + P10.filter(k => !(d[k] >= 1)).join(' ') + ')');
+  }
   // 25 Nov: the jump, the sickle, the settings and photo mode
   const NEW = ['jump', 'cut.grass', 'cut.paddy', 'cut.load', 'set.look', 'set.snd', 'set.mus', 'how.open', 'photo.open', 'photo.shot', 'photo.share', 'open.photo'];
   await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...NEW, 'cut.tree', 'set.', 'photo.steal'] }) });

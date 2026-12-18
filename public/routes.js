@@ -172,6 +172,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     const p=game.p;
     if(area===1)origin={pos:p.pos.clone(),yaw:p.yaw,cam:S.camYaw};
     switchTo(id);
+    if(id!==1)C.track?.(id===3?'go.river':'go.hill');
     if(id===1){
       p.pos.copy(origin?.pos||home);p.yaw=origin?.yaw||0;S.camYaw=origin?.cam||0;
       origin=null;
@@ -206,7 +207,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     if(!W.farm.credit(result.reward)){
       meta.routes=old;C.toast(tr('Could not save. Try again.'),1900);return;
     }
-    S.lock=.45;
+    S.lock=.45;C.track?.(result.reward?'route.deliver':'route.collect');
     C.toast(result.reward?'+'+result.reward+' '+tr('coins'):tr(goods[area])+' → '+tr(names[7-area]),2000);
     C.sfx.thud?.(.4);
   }

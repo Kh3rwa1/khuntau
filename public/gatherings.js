@@ -143,7 +143,7 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound){
       if(!game.menuOpen||!W.routes.canTravel())return;
       stop();
       if(W.routes.area!==area)W.routes.travel(area);else C.closePause();
-      id=key;step=0;prefix='';paper=[];pulse=0;
+      id=key;step=0;prefix='';paper=[];pulse=0;C.track?.('gather.'+key);
       if(!cache.has(id))cache.set(id,makeProps(C,id));
       props=cache.get(id);props.root.visible=true;
       const p=game.p;
@@ -202,7 +202,7 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound){
     if(!W.farm.credit(result.reward)){
       meta.gatherings=old;C.toast(tr('Could not save. Try again.'),2200);return false;
     }
-    stop();
+    stop();C.track?.('gather.done');
     C.toast(tr('Festival complete')+(result.reward?' · +5 '+tr('coins'):''),2300);
     C.player().play('Victory',{once:true,fade:.15});
     return true;

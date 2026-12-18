@@ -191,6 +191,7 @@ export function decorate(C,S,room,bedX,bedZ,farm,tr,snapCam) {
     if (!farm.spend(farm.balance()-next.coins)) {
       meta.house=old; note.textContent=tr('Could not save. Try again.'); return;
     }
+    C.track?.('house.set');
     saved=next.house; browse(slot); note.textContent=tr('Saved');
     C.sfx.thud?.(.4);
   };
@@ -202,7 +203,7 @@ export function decorate(C,S,room,bedX,bedZ,farm,tr,snapCam) {
   }
   entry.onclick=()=>{
     if (!S.inside || S.mode!=='walk' || S.dlg || game.menuOpen || entry.hidden) return;
-    S.mode='decorate'; S.act=false; entry.hidden=true;
+    S.mode='decorate'; S.act=false; entry.hidden=true; C.track?.('house.open');
     $('decorTitle').textContent=tr('My house'); $('decorClose').setAttribute('aria-label',tr('Close'));
     document.documentElement.classList.add('decorating');
     ui.showModal(); browse(0); snapCam();
