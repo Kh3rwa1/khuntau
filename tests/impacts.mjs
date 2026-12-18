@@ -38,6 +38,10 @@ for (const reduced of [false, true]) {
       obs.jump ||= !!c.reaction?.jump && c.root.position.y > home.y;
       obs.wobble ||= Math.abs(handi.rotation.z) > .001;
       obs.zoom ||= camera.fov < normalFov - .01;
+      { const F = __k.flames, d = F.items.map(u => Math.hypot(u.pos.x - p.pos.x, u.pos.z - p.pos.z)), near = d.indexOf(Math.min(...d)), far = d.indexOf(Math.max(...d));
+        // how far under its own flicker a flame burns (the flicker is the game's own formula, so this does not depend on which frames are seen)
+        const under = i => { const t = F.items[i].life; return .82 + Math.sin(t * 1.9) * .1 + Math.sin(t * 4.3) * .08 - F.al.array[i]; };
+        if (F.shock) { obs.shock = true; d.forEach((x, i) => { if (x > 1.7) obs.dim = Math.max(obs.dim ?? 0, under(i)); }); /* beyond 1.6 m a running body does not reach a flame: only the landing's gust does */ } obs.far = Math.max(obs.far ?? 0, Math.abs(under(far))); obs.shocked = !!F.shock; }
       if (p.state === 'free' && p.t > 1.45) break;
     }
     obs.recovered = p.state === 'free' && game.lives === 2 && !c.reaction &&
@@ -48,6 +52,8 @@ for (const reduced of [false, true]) {
   check(reduced ? !result.zoom && !result.rise && !result.jump && !result.wobble :
     result.zoom && result.rise > 2 && result.jump && result.wobble,
     reduced ? 'reduced motion suppresses toss, zoom, jump and pot wobble' : 'flip, lens response, nearest spectator jump and pot wobble');
+  check(reduced ? !result.shock && result.far < 1e-4 : result.shock && result.dim > .05 && result.far < 1e-4 && !result.shocked,
+    reduced ? 'reduced motion: the diyas burn on undisturbed' : 'the diyas round the landing gutter, the far side of the ring burns on, and the gust is over ' + JSON.stringify([result.dim, result.far]));
   // The windup is told by his body and by the arrow in front of him, and takes exactly as long as before.
   const wind = await page.evaluate(async () => {
     const { game, bull, scene, hs } = __k, { p, b } = game;

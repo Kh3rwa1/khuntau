@@ -55,7 +55,7 @@ try {
     check(await ev(()=>document.getElementById('jumpBtn').textContent==='JUMP'),'jump restored');
   }
   check(!errors.length && await ev(()=>!__k.story.err),'no browser errors');
-} catch(e) {console.log(errors);await shot('failure');throw e;}
+} catch(e) {console.log(errors);await shot('failure');await browser.close();throw e;} // as the old finally did: a failure must not leave the browser up
 await page.close();
 
 // Riding into things: the speed is lost, the frame shudders, the rider is bucked off the saddle and lands back on it,

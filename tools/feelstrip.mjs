@@ -87,7 +87,7 @@ if (['wall', 'fence', 'tree', 'person', 'pots'].some(want)) {
     const dx = T.x - T.fx, dz = T.z - T.fz, L = Math.hypot(dx, dz); p.pos.set(T.x - dx / L * ${from}, 0, T.z - dz / L * ${from}); p.yaw = Math.atan2(dx, dz); W.rides.current.speed = 0;
     S.camYaw = p.yaw + Math.PI; S.lookT = 0; d.snapCam && d.snapCam(); window.__side = { x: dz / L, z: -dx / L }; }`;
   const T = {
-    wall: `(k) => { const h = k.houses[4], c = Math.cos(h.rot), s = Math.sin(h.rot); return { x: h.x, z: h.z, fx: h.x + (h.d / 2 + 6) * s, fz: h.z + (h.d / 2 + 6) * c }; }`, // at its back or front wall, square on
+    wall: `(k) => { const h = k.houses[4], c = Math.cos(h.rot), s = Math.sin(h.rot); return { x: h.x, z: h.z, fx: h.x - (h.w / 2 + 8) * c, fz: h.z + (h.w / 2 + 8) * s }; }`, // square at a side wall from open ground, as tests/rides.mjs does (from the front the yard's stove and mortar stop the bike first)
     fence: `(k) => { const f = k.villageFences[1], mx = (f.ax + f.bx) / 2, mz = (f.az + f.bz) / 2, ex = f.bx - f.ax, ez = f.bz - f.az, L = Math.hypot(ex, ez); let nx = -ez / L, nz = ex / L; const h = k.houses[[1, 3, 6, 8][f.garden] ?? 1]; if ((h.x - mx) * nx + (h.z - mz) * nz < 0) { nx = -nx; nz = -nz; } return { x: mx, z: mz, fx: mx - nx, fz: mz - nz }; }`,
     tree: `(k) => { const o = k.villageProps.filter(o => o.r >= 0.4 && Math.hypot(o.x, o.z) > 20)[0] || k.villageProps[0]; return { x: o.x, z: o.z, fx: o.x * 0.6, fz: o.z * 0.6 }; }`,
     person: `(k, d) => { const m = d.W.majhi ? d.W.majhi.wrap.position : null; const q = m || { x: 0, z: 0 }; return { x: q.x, z: q.z, fx: q.x * 1.5 + 3, fz: q.z * 1.5 + 3 }; }`,
@@ -95,7 +95,7 @@ if (['wall', 'fence', 'tree', 'person', 'pots'].some(want)) {
   };
   for (const view of ['view', 'close']) for (const n of Object.keys(T)) if (want(n)) {
     await page.keyboard.down('w');
-    await film(page, 'e-moto-' + n, view, { setup: ride(T[n], n === 'pots' ? 7 : 9), frames: 66, from: 14, every: 4 });
+    await film(page, 'e-moto-' + n, view, { setup: ride(T[n], n === 'pots' ? 7 : n === 'wall' ? 12 : 9), frames: n === 'wall' ? 78 : 66, from: n === 'wall' ? 26 : 14, every: 4 });
     await page.keyboard.up('w');
     console.log(' ', n, await page.evaluate(() => { const r = __k.story.debug.W.rides.current, p = __k.game.p.pos; return r ? { speed: +r.speed.toFixed(2), at: [+p.x.toFixed(1), +p.z.toFixed(1)] } : 'no ride'; }));
   }
