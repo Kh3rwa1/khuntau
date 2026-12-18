@@ -123,6 +123,41 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    "Pitha": "पीठा",
+    "Daring dodge": "जांबाज़ बचाव",
+    "Combo": "लगातार",
+    "Snatch a pitha at the post": "खूँटे से एक पीठा झपटो",
+    "Wave the hide and dodge a close charge": "खाल लहराओ और पास आती टक्कर से बचो",
+    "Snatch three pitha without getting hit": "बिना टक्कर खाए लगातार तीन पीठा झपटो",
+    "Beat your best of # with this animal": "इस जानवर के साथ अपना # अंक का रिकॉर्ड तोड़ो",
+    "# of # stamps": "# / # मुहरें",
+    "Earned": "मिल गई",
+    "Not yet earned": "अभी बाकी है",
+    "Next": "अगला लक्ष्य",
+    "Wait": "रुको",
+    "To the post": "खूँटे की ओर",
+    "Press E": "E दबाओ",
+    "New best!": "नया रिकॉर्ड!",
+    "points": "अंक",
+    "best": "रिकॉर्ड",
+    "pitha": "पीठा",
+    "Play again": "फिर खेलो",
+    "Share score": "अंक साझा करो",
+    "Back to village": "गाँव लौटो",
+    "Menu": "मेन्यू",
+    "Calf": "बछड़ा",
+    "Herder": "चरवाहा",
+    "Drum Beater": "ढोल वादक",
+    "Bull Tamer": "बैल का उस्ताद",
+    "Khuntau Hero": "खूँटाउ का नायक",
+    "Sohrai Legend": "सोहराय का दिग्गज",
+    "# more to": "अंक और पाएँ तो",
+    "Top rank. Legend of the ring.": "सबसे ऊँचा दर्जा। मैदान के दिग्गज।",
+    "Play for your village: choose it": "अपने गाँव के लिए खेलो। गाँव चुनो",
+    "Remind me every evening": "हर शाम याद दिलाओ",
+    "Your name": "तुम्हारा नाम",
+    "Add your name to go on today's board": "आज की सूची में आने के लिए अपना नाम लिखो",
+    "come back tomorrow for day #": "कल #वें दिन फिर आना",
     'MOTO':'बाइक', 'CYCLE':'साइकिल', 'PARK':'उतरो', 'BRAKE':'ब्रेक',
     'Ride the motorcycle':'बाइक चलाओ', 'Ride the bicycle':'साइकिल चलाओ', 'Get off here':'यहाँ उतरो',
     'Stick to ride · BRAKE to stop':'स्टिक से चलाओ · ब्रेक से रोको',
@@ -1018,7 +1053,12 @@ export function initStory(C) {
     S.focus = { pos: GOHAL.clone().addScaledVector(W.gF, 0.1).addScaledVector(W.gR, 4.8).setY(1.9), look: GOHAL.clone().addScaledVector(W.gF, 0.35).setY(1.0) }; // between the posts: the front post used to stand right in front of the animal's head
     C.bull().play('Idle', { fade: 0.3 });
   }
-  function renderPick() { const a = C.ANIMALS[pick.i]; $('pickName').textContent = tr(pick.busy ? 'Bringing…' : a.name); $('pickSub').textContent = tr((pick.i + 1) + ' of ' + C.ANIMALS.length); }
+  function renderPick() {
+    const a = C.ANIMALS[pick.i];
+    $('pickName').textContent = tr(pick.busy ? 'Bringing…' : a.name);
+    const marks = C.meta.ringMarks ? ' · ' + C.stampCount(a.id) : '';
+    $('pickSub').textContent = tr((pick.i + 1) + ' of ' + C.ANIMALS.length) + marks;
+  }
   async function stepPick(d) {
     if (pick.busy || !pick.on) return; pick.i = (pick.i + d + C.ANIMALS.length) % C.ANIMALS.length; pick.busy = true; renderPick();
     await C.setAnimal(C.ANIMALS[pick.i].id); pick.busy = false; pick.i = C.ANIMALS.indexOf(C.animal());

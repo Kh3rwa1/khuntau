@@ -18,6 +18,10 @@ Choose **Play** on the home screen or **Continue** to resume. On a new phone in 
 
 Start with **Quick round at the khunt** to practise. Stand clear of the post and wave the hide with **Q**. Wait for the charge, roll sideways with **Space**, then run to the post and press **E** while the animal is dizzy. Watch the lamps to see how many lives you have left. In a regular round you can leave with a bonus from three points by pressing **L**.
 
+After the lesson, watch the strip below your score. **Wait** through a feint. When **ROLL** lights up, tap it or press **Space**. If the animal stops, the strip shows how long you have to reach the post and grab a pitha.
+
+Each of the five animals has three stamps to earn in regular solo rounds. Grab a pitha, dodge a close charge after waving the hide, and grab three pitha in a row without taking a hit. You can earn them across different rounds. The results show your next target, and the animal picker shows your progress. Stamps stay in your save and give no extra points.
+
 ## Home and farm
 
 Open **Pause → Things to do** to see activities and destinations. Choose a local activity for directions. Tap it again in the list to clear the marker.
