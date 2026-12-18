@@ -92,6 +92,7 @@ for (const reduced of [false, true]) {
       b.pos.set(5, 0, 0); b.dir.set(1, 0, 0);
       p.state = 'free'; p.invuln = 0; p.pos.set(3, 0, 3); p.vel.set(0, 0, 0); input.x = input.y = 0;
       const score = game.score, at = p.pos.clone(), log = __sfxLog.length;
+      for (const c of crowd) c.wrap.visible = c.root.visible = true; // whoever the camera happens to cull this frame
       closeCall(b, p);
       out.scored = game.score - score;
       await wait(() => p.flair && p.flair.on);
