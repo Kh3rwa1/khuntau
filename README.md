@@ -18,6 +18,14 @@ Festival actions take priority. Free play resets when you leave the village and 
 
 With the static test server running, use `node tests/courtyard.mjs` for the phone layout or `DESKTOP=1 node tests/courtyard.mjs` for keyboard controls. With a local Worker running, use `node tests/shared.mjs` to check the two-player sequence.
 
+## Customize your house
+
+After the first drink in the story, open **Pause → My house** to follow the marker home. Choose **ENTER** at the door, then **Decorate**. Pick a quilt, rug, wall decoration or floor finish to preview it in the room. Each has a fixed place.
+
+The Sunrise quilt is free. Sell crops at the market to earn coins for the other designs (5–24 coins). **Buy and use** saves the change immediately. Switch between owned items and the original look for free with **Use**. Closing with ×, Escape or Android Back discards any unconfirmed preview. Your room is personal to your save.
+
+Run `node tests/house.mjs` for prices and save validation. With `npm run serve` running, use `node tests/house-ui.mjs` for the phone playthrough or prefix it with `HI=1` for Hindi.
+
 ## Phone orientation
 
 The Android app opens in landscape and supports either side up. Installed web apps request landscape. A phone browser asks for fullscreen and landscape on the first play or room tap. If the browser blocks the request, turn the phone sideways or keep playing in portrait.

@@ -629,6 +629,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
       </div>
       <div id="farmGuide" hidden style="text-align:center">
         <b id="farmBalance" style="color:#ffce70"></b>
+        <button class="linkbtn" id="farmGo2" type="button">My house</button>
         <button class="linkbtn" id="farmGo0" type="button">My farm</button>
         <button class="linkbtn" id="farmGo1" type="button">Produce market</button>
       </div>
@@ -2775,7 +2776,7 @@ addEventListener('pagehide', flushEv); addEventListener('online', flushEv); /* s
 const meta = (() => { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} 
   if (!/^[a-z0-9]{10,24}$/.test(m.pid || '')) m.pid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16);
   return Object.assign({ xp: 0, streak: 0, bestStreak: 0, lastDay: '', day: '', cnt: {}, done: {}, shirt: 0 }, m); })();
-const saveMeta = () => { try { localStorage.setItem('khuntau-meta', JSON.stringify(meta)); } catch (e) {} };
+const saveMeta = () => { try { localStorage.setItem('khuntau-meta', JSON.stringify(meta)); return true; } catch (e) { return false; } };
 const LEVEL_NAMES = ['Calf', 'Herder', 'Drum Beater', 'Hide Waver', 'Bull Teaser', 'Bull Tamer', 'Ring Master', 'Khuntau Hero', 'Village Pride', 'Sohrai Legend'];
 const xpFor = (lvl) => 20 * lvl * (lvl - 1);                       // total XP needed to reach a level: 0, 40, 120, 240, 400…
 function levelOf(xp) { let l = 1; while (xpFor(l + 1) <= xp) l++; return l; }
@@ -4486,7 +4487,7 @@ function openPhoto() { if (game.mode !== 'paused') return; photoP = photoP || im
   photoP.then(ph => { if (game.mode === 'paused' && game.menuOpen) { $('pauseScreen').hidden = true; ph.open(); } }).catch(e => { console.error(e); photoP = null; }); }
 $('photoBtn').addEventListener('click', openPhoto);
 // the Android app's back button: pause or resume; false tells the app there was nothing to close, so it may leave
-window.__appBack = () => { if (story?.farmBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
+window.__appBack = () => { if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' && e.code !== 'KeyP') return;
   if (document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'range') return;

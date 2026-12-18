@@ -1,3 +1,4 @@
+import { decorate } from './house.js';
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
 import { courtyard } from './courtyard.js';
@@ -119,6 +120,32 @@ export function initStory(C) {
     'WASD to ride · Space to brake · E to park':'WASD से चलाओ · Space से रोको · E से उतरो',
     'DANCE': 'नाचो', 'Join the dancers': 'साथ में नाचो',
     "BOWL": "फेंको",
+    "My house": "मेरा घर",
+    "Decorate": "सजाएँ",
+    "Bed": "खाट",
+    "Rug": "दरी",
+    "Wall": "दीवार",
+    "Floor": "फ़र्श",
+    "Rope bed": "रस्सी की खाट",
+    "Sunrise quilt": "सुबह की रजाई",
+    "Indigo quilt": "नीली रजाई",
+    "Bare floor": "बिना दरी",
+    "Leaf weave": "हरी दरी",
+    "Harvest diamonds": "हीरे वाली दरी",
+    "Plain wall": "सादी दीवार",
+    "Marigolds": "गेंदे की माला",
+    "Festival pennants": "रंगीन झंडियाँ",
+    "Earth": "मिट्टी",
+    "Clay tiles": "मिट्टी की टाइलें",
+    "Painted tiles": "रंगीन टाइलें",
+    "In use": "लगा है",
+    "Buy and use": "खरीदकर लगाएँ",
+    "Use": "लगाएँ",
+    "Preview": "झलक",
+    "Owned": "अपना",
+    "Sell crops at the market for coins": "सिक्कों के लिए बाज़ार में फ़सल बेचें",
+    "Saved": "सहेजा गया",
+    "Could not save. Try again.": "सहेज नहीं पाए। फिर कोशिश करें।",
     "Turn your phone sideways to play in landscape": "खेलने के लिए फ़ोन को आड़ा करें",
     "Roll the ball · step sideways to aim": "गेंद लुढ़काओ · निशाने के लिए बगल में चलो",
     "LIFT": "उठाओ",
@@ -307,7 +334,7 @@ export function initStory(C) {
   function build() {
     if (S.built) return; S.built = true;
     W.rides = rides(C, S, {collide,homeW,hint,tr});
-    W.farm = villageFarm(C,S,tr);
+    W.farm = villageFarm(C,S,tr,DOOR_OUT);
     W.court = courtyard(C, AA, { hint, toast, pop });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
@@ -391,6 +418,7 @@ export function initStory(C) {
     const bx = -2.85, bz = 0.75;
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
     for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), Mat({ color: 0xa88a44, roughness: 1 }), bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
+    W.house = decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
     W.inside = {
       box: { x: kx, z: kz, hx: 1.05, hz: 0.6 },
       circles: [[cx, cz, 0.62], [hx, hz, 0.5], [hx - 0.75, hz + 0.1, 0.36], [px, pz, 0.42], [bx, bz, 0.72]],
@@ -1284,6 +1312,7 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    W.house?.stop();
     W.farm?.stop();
     W.rides?.stop();
     if (S.rest) { S.rest = null; C.player().wrap.rotation.set(0, 0, 0); }
@@ -1448,6 +1477,7 @@ export function initStory(C) {
       if (S.jy > 0) { S.jvy -= JUMP_G * dt; S.jy += S.jvy * dt; if (S.jy <= 0) { S.jy = 0; S.jvy = 0; C.sfx.step(1, false); pl.play(mag > 0.08 ? (mag > 0.55 ? 'Run' : 'Walk') : 'Idle', { fade: 0.1 }); } } }
     const air = S.jy > 0;
     W.farm.update();
+    W.house.update(S.inside && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
     W.rides.show(!S.inside);
     if (W.rides.current) W.rides.drive(dt,free);
     else if (mag > 0.08) {
@@ -1458,7 +1488,7 @@ export function initStory(C) {
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
     if (!W.rides.current) collide(p.pos, p.vel, dt);
-    pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = true;
+    pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = S.mode !== 'decorate';
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling
       const r = S.rest; r.t += dt; const a = W.inside.restAt;
       pl.wrap.position.set(a.x, a.y + 0.6 + Math.sin(r.t * 1.9) * 0.008, a.z); pl.wrap.quaternion.copy(REST_Q);
@@ -1591,6 +1621,7 @@ export function initStory(C) {
   /* ---------- camera: behind the player outside, a cut-away view indoors ---------- */
   const camLook = V(), camPos = V();
   function camTarget(portrait) {
+    if (S.mode === 'decorate') return W.house.camera(camPos,t3,portrait);
     const p = game.p.pos;
     if (S.focus) { camPos.copy(S.focus.pos); if (portrait) camPos.sub(S.focus.look).multiplyScalar(1.35).add(S.focus.look); t3.copy(S.focus.look); return; }
     if (S.inside) {
@@ -1700,7 +1731,7 @@ export function initStory(C) {
     riderPose: () => W.rides?.pose(),
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
     farmLabels: () => W.farm?.labels(),
-    farmBack: () => { if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (W.house?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on) return;
