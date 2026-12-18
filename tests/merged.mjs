@@ -21,7 +21,8 @@ const act = (P) => P.ev(() => document.getElementById('actBtn').dispatchEvent(ne
 { const P = phone(); const { page, ev, until } = await P;
   await page.goto(BASE + '/?debug&q=low', { waitUntil: 'domcontentloaded' });
   check(await until(() => !document.getElementById('startBtn').disabled, 90000), 'PLAY unlocks');
-  check(await ev(() => !document.getElementById('quickBtn').hidden), 'a quick-round link is offered under PLAY');
+  await page.tap('#moreBtn'); // a phone that has never played: the quick round and today's panel are behind More (18 Dec)
+  check(await ev(() => { const q = document.getElementById('quickBtn'); return !q.hidden && q.getBoundingClientRect().height > 0; }), 'a quick-round link is offered under PLAY, one tap on More away on a new phone');
   await until(() => document.getElementById('startBtn').dataset.village === 'ready', 60000);
   await ev(() => document.getElementById('startBtn').click());
   check(await until(() => __k.game.mode === 'story' && __k.story.debug.S.inside), 'PLAY opens the village (a new player wakes in the house)');

@@ -214,6 +214,12 @@ export function initStory(C) {
     'Tie this one to the khunt': 'इसे खूँटे से बाँधो', 'Paused': 'रुका हुआ', 'Resume': 'खेल जारी रखो', 'Online rounds keep going while this menu is open.': 'यह मेन्यू खुला रहने पर भी ऑनलाइन खेल चलता रहता है।', 'Look speed': 'देखने की गति', 'Sound': 'आवाज़', 'Music': 'संगीत', 'Language': 'भाषा', 'Full screen': 'पूरी स्क्रीन', 'On': 'चालू', 'Off': 'बंद',
     'Weather': 'मौसम', 'Auto': 'अपने आप', 'Daylight': 'दिन', 'Rain': 'बारिश', 'Thunderstorm': 'गरज और बारिश', 'Night': 'रात',
     'My farm': 'मेरा खेत', 'Produce market': 'फ़सल बाज़ार', 'FARM': 'खेती', 'TRADE': 'बाज़ार', 'Paddy': 'धान', 'Maize': 'मक्का', 'Pumpkin': 'कद्दू', 'Water': 'पानी दें', 'Watered': 'पानी दिया', 'Planted': 'बो दिया', 'Harvest': 'काटें', 'Basket': 'टोकरी', 'Seeds': 'बीज', 'Buy seed': 'बीज खरीदें', 'Sell all': 'सब बेचें', 'Unlock plot': 'नई क्यारी', 'Plot': 'क्यारी', 'Plant seed': 'बीज बोएँ', 'Stored in your basket': 'टोकरी में रखा', 'Free': 'मुफ़्त', 'coins': 'सिक्के', 'sec': 'सेकंड', 'Close': 'बंद करें', 'Water once to grow faster. Rain waters your plots too.': 'जल्दी उगाने के लिए एक बार पानी दें। बारिश से भी सिंचाई होती है।', 'Sell your harvest or buy seed for one plot.': 'फ़सल बेचें या एक क्यारी के लिए बीज खरीदें।',
+    // the home screen's main button and the lines round it (index.html homeText/homeSub)
+    'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'More': 'और देखो', 'Opening the village…': 'गाँव खुल रहा है…', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो',
+    'Things to do': 'क्या करें', 'Back': 'वापस', 'Show me the way': 'रास्ता दिखाओ', 'You are in': 'तुम यहाँ हो:', 'The khunt': 'खूँटा', 'The drums': 'तामाक और तुमदाक', 'Travel and the festival games open when you are outdoors and on foot.': 'यात्रा और पर्व के खेल तब खुलते हैं जब तुम बाहर और पैदल हो।',
+    'Snatch pitha from the bull': 'बैल से पीठा झपटो', 'Beat tamak and tumdak': 'तामाक और तुमदाक बजाओ', 'Shoot at the banana trunk': 'केले के तने पर तीर चलाओ', 'Catch fish at the pond': 'तालाब में मछली पकड़ो', 'Plant, water and harvest': 'बोओ, पानी दो, काटो', 'Sell your harvest, buy seed': 'फ़सल बेचो, बीज खरीदो',
+    'Decorate it your way': 'अपनी पसंद से सजाओ', 'Walk back home': 'घर लौट चलो', 'Carry goods there for coins': 'सामान पहुँचाओ, सिक्के पाओ', 'Stop following the flowers': 'फूलों की राह छोड़ो',
+    'Into the village': 'गाँव में चलो', 'Day # opens tomorrow': 'दिन # कल खुलेगा', '#/# done today': 'आज #/# पूरा', 'Sohrai Day #/#': 'सोहराय का दिन #/#', 'Sohrai Day': 'सोहराय का दिन',
     'How to play': 'कैसे खेलें', 'Photo': 'फ़ोटो', 'Quit to menu': 'मेन्यू पर लौटो', 'Leave room': 'कमरा छोड़ो',
     'Drag the left side to walk, the right side to look around': 'चलने के लिए बायाँ हिस्सा खींचो, चारों ओर देखने के लिए दायाँ', 'Pinch with two fingers to zoom': 'पास या दूर देखने के लिए दो उँगलियों से चुटकी लो', 'JUMP hops over a garden fence': 'कूदो: बाड़ी की बाड़ फाँदो',
     'The big button does what is near: talk, drink, paint, cut grass and paddy': 'बड़ा बटन पास का काम करता है: बात करो, पियो, रँगो, घास और धान काटो',
@@ -311,7 +317,7 @@ export function initStory(C) {
   const DOOR_OUT = homeW(0, H.d / 2 + 1.0), STEP_OUT = homeW(0, H.d / 2 + 2.6), YARD = homeW(0, H.d / 2 + 4.4);
   // the shed and the drum ground sit in the gaps between houses, between the ring and the house row
   const GA = 0.35 + (2 * Math.PI / 9) * 3.5, AA = 0.35 + (2 * Math.PI / 9) * 6.5;
-  const GOHAL = polar(GA, 19), AKHRA = polar(AA, 19.4);
+  const GOHAL = polar(GA, 19), AKHRA = polar(AA, 19.4); const KHUNT0 = polar(0, 0); // the post, for the directory's beam
   const FACE_Y = 1.45;
   const gap = (i) => 0.35 + (2 * Math.PI / 9) * i;
   const ARCH = polar(gap(1.5), 18.5), TARGET = polar(gap(1.5), 25.5), POND = polar(gap(4.5), 24.6), FSTAND = polar(gap(4.5), 20.7);
@@ -366,7 +372,9 @@ export function initStory(C) {
   function build() {
     if (S.built) return; S.built = true;
     W.rides = rides(C, S, {collide,homeW,hint,tr});
-    W.farm = villageFarm(C,S,tr,DOOR_OUT);
+    W.farm = villageFarm(C,S,tr,DOOR_OUT,[ // the directory in the pause menu shows the way to these too
+      { title: 'The khunt', pos: () => KHUNT0, near: 10.4 }, { title: 'The drums', pos: () => W.drumStand, near: 1.9, ok: () => save.ch >= 3 },
+      { title: 'Archery contest', pos: () => ARCH, near: 1.7, ok: () => save.ch >= 1 }, { title: 'Fishing', pos: () => FSTAND, near: 1.7, ok: () => save.ch >= 1 }]);
     W.routes = villages(C,S,W,save,tr,YARD,snapCam,pick);
     W.games = festivalGames(C,S,W,tr,snapCam,drumSound);
     W.court = courtyard(C, AA, { hint, toast, pop });

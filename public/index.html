@@ -46,6 +46,8 @@
     hold('room', /^[A-Za-z0-9]{4}$/.test(P.get('room') || ''));      // a room link opens the join box
     hold('day', (!/[?&]debug\b/.test(q) || /[?&]fest\b/.test(q)) && !(F && (F.fin || (F.on && F.on === today)))); // the festival day's name (story.dayOl())
     hold('remind', push && !meta.push && !off);                      // the evening reminder row (refreshRemind)
+    var st = json('khuntau-story'), room = /^[A-Za-z0-9]{4}$/.test(P.get('room') || '');
+    hold('new', !(st.ch > 0 || st.w || +get('khuntau-best') > 0 || meta.xp > 0) && !(beat > 0 && beat < 1000) && !room); // a phone that has never played: PLAY and little else (the rest is behind "More", see the CSS)
     hold('off', off); hold('notalk', off);                           // offline: no friends, no board, a note instead (netState); no village talk row (talk.js)
   } catch (e) {} // a browser that cannot do one of these: the game's script still shows and hides every row itself, as it always did
 })();
@@ -130,9 +132,6 @@ body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: non
 .seenlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; text-align: left; width: min(320px, 100%); } .seenlist li { opacity: .92; } .seenlist li.no { opacity: .5; font-style: italic; }
 /* The pause menu is a settings card (25 Nov): a panel in the colours of a Santal house wall (charcoal band with pink
    scallops at the top), Resume first, then what a player may want to change. Two columns when the screen is low and wide. */
-#gatherings {margin-top:6px;border-top:1px solid #ffffff25;padding-top:5px}
-#gatherTitle {display:block;color:#ffce70}
-#gatherings button {min-height:36px}
 html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:none !important}
 #gatherPanel {position:fixed;z-index:5;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:min(94vw,420px);border:1px solid #f3bc67;border-radius:18px;background:#132b29f2;color:#fff2d3;padding:9px;font:600 15px var(--font-ui);box-sizing:border-box}
 #gatherPanel button {cursor:pointer;margin:2px;border:0;border-radius:10px;background:#345350;color:#fff8e1;min-height:38px;font:inherit;padding:6px 12px}
@@ -164,6 +163,21 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 .set input[type=range]:focus-visible { outline: 2px solid var(--paste); outline-offset: 2px; border-radius: 8px; }
 .pcard .seenlist { width: 100%; font-size: 13px; line-height: 18px; padding: 8px 12px; border-radius: 12px; background: rgba(246, 238, 221, .07); }
 @media (max-height: 540px) and (min-width: 600px) { .card.pcard { width: min(720px, 100%); grid-template-columns: 1fr 1.15fr; column-gap: 16px; gap: 8px; padding-bottom: 12px; } .pc-head, #pauseNote { grid-column: 1 / -1; } .pc-a { grid-column: 1; grid-row: 3; } .pc-s { grid-column: 2; grid-row: 3 / span 2; align-self: start; } #quitBtn { grid-column: 1; grid-row: 4; align-self: end; } .pc-head { padding: 6px 18px 15px; } .pc-head h2 { font-size: 26px; line-height: 28px; } .set { min-height: 40px; } .pc-a .btn { padding-block: 10px; } }
+/* The directory ("Things to do"): the pause card turns its page. Every place and game of the village in one block, each a
+   button with a line saying what it is. A tap shows the way (the objective beam) or travels. Filled by farm.js, routes.js, gatherings.js. */
+.pcard.dir > :not(.pc-head):not(#dirBox) { display: none !important; }
+#dirBox { display: grid; gap: 10px; align-content: start; } #dirBox[hidden] { display: none; }
+.dir-sec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-content: start; } .dir-sec[hidden] { display: none; }
+#gatherings { display: contents; }
+.dir-h { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; margin: 2px 2px 0; font: 800 13px/18px var(--font-ui); color: #ffce70; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dir-h i { font-style: normal; flex: none; }
+#dirBox button:not(.btn) { all: unset; box-sizing: border-box; display: block; min-width: 0; min-height: 44px; padding: 6px 10px; border-radius: 12px; background: rgba(246, 238, 221, .08); border: 1px solid rgba(246, 238, 221, .18); font: 800 14px/18px var(--font-ui); color: var(--paste); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dirBox button:not(.btn)::after { content: attr(data-d); display: block; font: 600 11px/14px var(--font-ui); opacity: .74; overflow: hidden; text-overflow: ellipsis; }
+#dirBox button:not(.btn).on { border-color: var(--saffron); background: rgba(255, 179, 71, .22); }
+#dirBox button:not(.btn):focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; }
+#dirBox button[hidden] { display: none; }
+#dirNote { margin: 0; text-align: left; } #dirNote[hidden] { display: none; }
+@media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; column-gap: 16px; gap: 6px 16px; } #dirBack, #dirNote { grid-column: 1 / -1; } #dirBox button:not(.btn) { min-height: 40px; padding-block: 4px; } #dirBack { padding-block: 7px; } }
 #hideBtn.cool { opacity: .45; }
 #leaveBtn { grid-area: leave; justify-self: end; width: 60px; height: 60px; background: #5f8a45; color: #f6eedd; font-size: 11px; box-shadow: 0 5px 0 #3d5c2a; }
 #rollBtn { grid-area: roll; } #grabBtn { grid-area: grab; }
@@ -429,6 +443,16 @@ html.hs-off #offlineNote[hidden] { display: block !important; }
 html.hs-room #onlineBox[hidden] { display: grid !important; }
 /* open rooms arrive from the server at any moment: on a phone they come in under "Play with friends" (they used to push
    that link down under a thumb), on a laptop they hang under the today panel without moving the centred columns */
+/* A phone that has never played gets one thing to do: PLAY. Today's panel, the quick round and the small links wait behind
+   "More" (same place as the quick-round link, so nothing above it moves when it is tapped). Only where the home screen is one
+   column: side by side (a phone held sideways, a laptop) the panel does not stand between the player and PLAY. The flag is
+   set before the first paint (hs-new), so nothing moves while the page loads. The card stays at the top, where the long card sits. */
+#moreBtn { display: none; }
+@media (orientation: portrait) and (max-width: 899px) {
+  html.hs-new .card.home { margin-block: 0 auto; }
+  html.hs-new .home:not(.more) :is(#today, #quickBtn, #keepBtn, #creditsBtn, #credits) { display: none !important; }
+  html.hs-new .home:not(.more) #moreBtn { display: inline-block; }
+}
 #rooms { order: 1; } #loadErr, #keepBtn, #creditsBtn, #credits { order: 2; }
 @media (max-width: 460px) { .hud-tl .chip small, #timerChip small { display: none; } .hud .chip { padding: 5px 9px; } .lamps svg { width: 18px; height: 18px; } }
 /* The 'pass <name>' chip has no room in the top row of a phone: with a long name it lay on the lamps, with a combo on the
@@ -534,13 +558,13 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <div class="home-a">
     <div class="olchiki" lang="sat">ᱥᱚᱦᱨᱟᱭ</div>
     <h1>Sohrai</h1>
-    <p class="tag">Snatch the pitha. Dodge the bull.</p>
+    <p class="tag" id="tagLine">Snatch the pitha. Dodge the bull.</p>
     <p class="challenge" id="challenge" hidden></p>
     <div class="playwrap"><button class="btn play" id="startBtn" disabled>Loading…</button><div class="bar" id="loadBar"><i></i></div></div>
     <p class="playsub" id="playSub"></p>
     <div class="langrow" id="langRow" aria-label="Language"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="hi" lang="hi">हिन्दी</button></div>
     <p class="olchiki day" id="dayOl" lang="sat" hidden></p>
-    <div class="storyrow"><button class="linkbtn" id="quickBtn" type="button" disabled>Quick round at the khunt</button><button class="linkbtn" id="gamesBtn" type="button" hidden style="display:none">Village Cup</button><!-- off the home screen since 18 Dec (Dulor); the cup is started from a friends room --></div>
+    <div class="storyrow"><button class="linkbtn" id="moreBtn" type="button" onclick="document.querySelector('#startScreen .home').classList.add('more')">More</button><!-- answers from the moment it is on screen: the game's script comes seconds later on a slow phone --><button class="linkbtn" id="quickBtn" type="button" disabled>Quick round at the khunt</button><button class="linkbtn" id="gamesBtn" type="button" hidden style="display:none">Village Cup</button><!-- off the home screen since 18 Dec (Dulor); the cup is started from a friends room --></div>
     <p class="bestline" id="bestLine" hidden></p>
     </div>
     <div class="home-r">
@@ -639,6 +663,14 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     </div>
   </div>
 </div>
+<script>
+// Before the first paint: the home screen's main lines in the phone's language from the start. The game's script and the
+// story's translator come seconds later on a slow phone, and a Hindi player read "Loading…", then "Play", in English until then.
+(function () { var l = null, H = window.HOME_HI = { 'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'Opening the village…': 'गाँव खुल रहा है…', 'More': 'और देखो', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो' };
+  try { l = localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : ''); } catch (e) {}
+  var b = document.querySelectorAll('#langRow button'), i; for (i = 0; i < b.length; i++) b[i].classList.toggle('on', b[i].getAttribute('data-l') === (l || 'en'));
+  if (l === 'hi') ['startBtn', 'tagLine', 'moreBtn', 'quickBtn', 'friendsBtn'].forEach(function (id) { var e = document.getElementById(id); if (e && H[e.textContent]) e.textContent = H[e.textContent]; }); })();
+</script>
 <div class="overlay" id="pauseScreen" hidden>
   <div class="card pcard" role="dialog" aria-labelledby="pauseTitle">
     <div class="pc-head"><h2 id="pauseTitle">Paused</h2></div>
@@ -649,22 +681,25 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <button class="btn ghost small" id="photoBtn" type="button" hidden>Photo</button>
         <button class="btn ghost small" id="seenBtn" type="button" hidden></button>
       </div>
-      <div id="farmGuide" hidden style="text-align:center">
-        <b id="farmBalance" style="color:#ffce70"></b>
-        <button class="linkbtn" id="farmGo2" type="button">My house</button>
-        <button class="linkbtn" id="farmGo0" type="button">My farm</button>
-        <button class="linkbtn" id="farmGo1" type="button">Produce market</button>
-      </div>
-      <div id="travelBar" hidden style="text-align:center;border-top:1px solid #ffffff30;padding-top:6px">
-        <b id="travelTitle" style="display:block;color:#ffce70"></b>
-        <button class="linkbtn" id="travel1" type="button"></button>
-        <button class="linkbtn" id="travel3" type="button"></button>
-        <button class="linkbtn" id="travel4" type="button"></button>
-        <div id="gatherings"><b id="gatherTitle"></b><button class="linkbtn" id="trailEnd" hidden></button></div>
-      </div>
+      <button class="btn ghost small" id="dirBtn" type="button" hidden>Things to do</button>
       <button class="linkbtn" id="howBtn" type="button">How to play</button>
       <ul class="seenlist" id="howList" hidden></ul>
       <ul class="seenlist" id="seenList" hidden></ul>
+    </div>
+    <!-- the directory: one page of the pause card (class "dir" on the card). The buttons keep the ids farm.js, routes.js and gatherings.js fill -->
+    <div id="dirBox" hidden>
+      <div class="dir-sec" id="farmGuide" hidden>
+        <b class="dir-h"><span id="dirWay">Show me the way</span><i id="farmBalance"></i></b>
+        <button id="farmGo3" type="button"></button><button id="farmGo4" type="button"></button><button id="farmGo5" type="button"></button><button id="farmGo6" type="button"></button>
+        <button id="farmGo0" type="button"></button><button id="farmGo1" type="button"></button><button id="farmGo2" type="button"></button>
+      </div>
+      <div class="dir-sec" id="travelBar" hidden>
+        <b class="dir-h" id="travelTitle"></b>
+        <button id="travel1" type="button"></button><button id="travel3" type="button"></button><button id="travel4" type="button"></button>
+        <div id="gatherings"><b class="dir-h" id="gatherTitle"></b><button id="trailEnd" type="button" hidden></button></div>
+      </div>
+      <p class="fine" id="dirNote" hidden></p>
+      <button class="btn ghost small" id="dirBack" type="button">Back</button>
     </div>
     <div class="pc-s" id="setBox">
       <label class="set" for="setLook"><span id="setLookL">Look speed</span><input type="range" id="setLook" min="-10" max="10" step="1" value="0"><b id="setLookV">100%</b></label>
@@ -2365,7 +2400,20 @@ function tint(a, map) {
 function shadows(a) { a.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
 
 let bull, player, story = null, life = null, routines = null; const crowd = [];
-function renderStoryBtn() { if (!story) return; if (album) album.refresh(); $('playSub').textContent = story.label(); const ol = story.dayOl ? story.dayOl() : ''; $('dayOl').textContent = ol; $('dayOl').hidden = !ol; homeHold('day', !!ol); }
+// The home screen's main button: "Play" on a phone that has not been in the village, "Continue" on one that has, with the
+// festival day under it. Its words follow the language (the story's translator; these few also before it has loaded).
+const HOME_HI = window.HOME_HI || {}; // set by the small script under the home screen's markup
+const homeT = s => story ? T2(s) : (() => { try { return (localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : '')) === 'hi' && HOME_HI[s]; /* the rule of the script under the home screen: a phone set to Hindi with nothing saved */ } catch (e) { return ''; } })() || s;
+const homeCont = () => { try { const s = JSON.parse(localStorage.getItem('khuntau-story') || '{}') || {}; return s.ch > 0 || !!s.w; } catch (e) { return false; } };
+const playLabel = () => homeT(homeCont() && !directRing ? 'Continue' : 'Play');
+function homeSub() { const parts = story.label().split(' · '), m = /^Sohrai Day (\d) of 5: (.+)$/.exec(parts[1] || ''); if (m) parts[1] = `Day ${m[1]} of Sohrai: ${m[2]}`; // the day card's own words: they have their Hindi
+  if (homeCont() && parts.length > 1) parts.shift(); /* "Continue" needs no "Into the village" */ return parts.map(T2).join(' · '); }
+function homeText() { const b = $('startBtn'); if (!b.disabled && !villageWanted && !b.classList.contains('wrap')) b.textContent = playLabel();
+  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round at the khunt'); $('moreBtn').textContent = T2('More'); $('friendsBtn').textContent = T2('Play with friends'); }
+// back on the home screen after playing: a phone that has now played is no longer "new" (never while the page loads: nothing may move then)
+function homeBack() { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} if (homeCont() || best > 0 || m.xp > 0) homeHold('new', false); }
+$('moreBtn').addEventListener('click', () => track('home.more')); // the rows themselves are opened by the button's own onclick, which works before this script is in
+function renderStoryBtn() { if (!story) return; if (album) album.refresh(); homeText(); $('playSub').textContent = homeSub(); const ol = story.dayOl ? story.dayOl() : ''; $('dayOl').textContent = ol; $('dayOl').hidden = !ol; homeHold('day', !!ol); }
 /* ---------- drum troupe: one dhamsa, two madal ---------- */
 const drummers = []; let drumHeat = 1;
 const leatherMat = Mat({ color: 0xe2cfa6, roughness: 0.85 });
@@ -2620,7 +2668,7 @@ function onCoreLoaded() {
   player.mixer.addEventListener('finished', e => { if (game.p.state === 'free') player.play('Idle'); });
   buildDrummers(nCrowd);
   resetGame();
-  const btn = $('startBtn'); btn.disabled = false; btn.textContent = 'Play'; appReady(); if (directRing) $('quickBtn').hidden = true;
+  const btn = $('startBtn'); btn.disabled = false; btn.textContent = playLabel(); appReady(); if (directRing) $('quickBtn').hidden = true;
   { const t = performance.now() / 1000; track('ready.' + (t < 3 ? 'lt3' : t < 6 ? '3_6' : t < 10 ? '6_10' : t < 20 ? '10_20' : 'gt20')); } // seconds from opening the link to PLAY
   $('createBtn').disabled = false; $('joinBtn').disabled = false;
   $('loadBar').hidden = true;
@@ -2707,14 +2755,14 @@ function onCrowdLoaded() {
       sights: () => ({ couple: market.couple ? { x: market.couple.x, z: market.couple.z, caught: !!market.couple.seenBy } : null, stall: market.spot ? { x: market.spot[0], z: market.spot[1] } : null,
         carrier: market.carrier ? market.carrier.a.wrap.position : null, dogs: life && life.dogPos ? life.dogPos : null }),
       track, startRing: () => { game.storyRun = true; game.storyWon = false; startGame(); setTimeout(() => { if (game.mode === 'play') toast('Snatch 3 pitha!', 1500); }, 900); },
-      toMenu: () => { if (net.village && net.ws) { leaveSharedVillage(); showLobby(); return; } /* quitting the shared village goes back to the room */ game.mode = 'menu'; resetGame(); $('startScreen').hidden = false; renderBestLine(); renderToday(); applyShirt(); setMusic('intro'); renderStoryBtn(); },
+      toMenu: () => { if (net.village && net.ws) { leaveSharedVillage(); showLobby(); return; } /* quitting the shared village goes back to the room */ game.mode = 'menu'; resetGame(); $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); applyShirt(); setMusic('intro'); renderStoryBtn(); },
     });
     $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn();
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
   }).catch(err => { console.error(err); $('playSub').textContent = ''; $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); musicLoad(); setTimeout(registerSW, 2500);
     // the village could not be loaded (asked for twice): PLAY must not wait for ever. It starts a round at the khunt, which needs nothing more
-    if (villageWanted && !$('startScreen').hidden) { villageWanted = false; $('startBtn').textContent = 'Play'; enterVillage(); } });
+    if (villageWanted && !$('startScreen').hidden) { villageWanted = false; $('startBtn').textContent = playLabel(); enterVillage(); } });
 }
 // Models ship as glTF JSON with the binary embedded. The artifact frame blocks fetching data: URLs,
 // so decode the buffer here and hand GLTFLoader an in-memory GLB instead.
@@ -3319,13 +3367,13 @@ let villageWanted = false;
 let villageAt = 0;
 function enterVillage() { playTap(); if (performance.now() - villageAt < 1500) return;
   if (!story && storyFailed && !game.online) { track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); return; }
-  if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = 'Opening the village…'; return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
+  if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = homeT('Opening the village…'); return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
 $('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if (directRing) { track('play'); track('play.link'); game.storyRun = game.villageRun = false; startGame(); } else enterVillage(); });
 $('quickBtn').addEventListener('click', () => { playTap(); track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); });
 $('friendsBtn').addEventListener('click', () => { const box = $('onlineBox'); box.hidden = !box.hidden; if (!box.hidden) $('nameIn').focus(); });
 $('creditsBtn').addEventListener('click', () => { $('credits').hidden = !$('credits').hidden; });
 try { if (window.SohraiApp && window.SohraiApp.info) $('credits').append(' App ' + window.SohraiApp.info() + '.'); } catch (e) {} // which app build and which game files this phone is running
-$('menuBtn').addEventListener('click', () => { if (game.villageRun && story && !game.online) { story.back(); return; } game.mode = 'menu'; resetGame(); $('overScreen').hidden = true; $('startScreen').hidden = false; renderBestLine(); renderToday(); loadBoard(); applyShirt(); setMusic('intro'); });
+$('menuBtn').addEventListener('click', () => { if (game.villageRun && story && !game.online) { story.back(); return; } game.mode = 'menu'; resetGame(); $('overScreen').hidden = true; $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); loadBoard(); applyShirt(); setMusic('intro'); });
 $('againBtn').addEventListener('click', () => { if (game.online) netSend({ t: 'start' }); else startGame(); });
 $('copyBtn').addEventListener('click', () => {
   if (game.online) { showLobby(); return; }
@@ -4471,7 +4519,7 @@ function openPause() {
   $('howList').hidden = true; pauseText(); setPaint(); $('langRow2').hidden = $('langBtn').hidden; $('fsRow').hidden = $('fsBtn2').hidden;
   $('photoBtn').hidden = game.mode !== 'paused'; /* a photo needs the world to stand still: not in an online round */
   { const n = [...$('pcTwo').children].filter(b => !b.hidden).length; $('pcTwo').hidden = !n; $('pcTwo').classList.toggle('one', n === 1); }
-  $('pauseScreen').hidden = false; $('pauseScreen').scrollTop = 0; $('resumeBtn').focus();
+  dirShow(false); $('pauseScreen').hidden = false; $('pauseScreen').scrollTop = 0; $('resumeBtn').focus();
 }
 function closePause() {
   if (!game.menuOpen) return;
@@ -4486,7 +4534,7 @@ function quitToMenu() {
   game.storyRun = game.villageRun = false; if (story && story.active()) { story.stop(); story.toMenu(); return; }
   game.mode = 'menu'; resetGame(); gallop(false); renderStoryBtn();
   ['overScreen', 'hudScore'].forEach(id => $(id).hidden = true);
-  $('startScreen').hidden = false; renderBestLine(); setMusic('intro');
+  $('startScreen').hidden = false; homeBack(); renderBestLine(); setMusic('intro');
 }
 $('pauseBtn').addEventListener('click', openPause);
 $('resumeBtn').addEventListener('click', closePause);
@@ -4502,9 +4550,18 @@ function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.mut
   $('setLook').value = Math.round(Math.log(SET.look) / Math.log(2.5) * 10); $('setLookV').textContent = pc(SET.look); $('setSnd').value = Math.round(snd * 100); $('setSndV').textContent = pc(snd); $('setMus').value = Math.round(SET.mus * 100); $('setMusV').textContent = pc(SET.mus);
   for (const id of ['setLook', 'setSnd', 'setMus']) { const el = $(id); el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); } }
 $('skyMode').onchange = e => { SET.sky = e.target.value; saveSet(); track('sky.set'); };
+// The directory's lines: what each place is. The names come from the modules that own the buttons.
+const DIR = { farmGo3: 'Snatch pitha from the bull', farmGo4: 'Beat tamak and tumdak', farmGo5: 'Shoot at the banana trunk', farmGo6: 'Catch fish at the pond', farmGo0: 'Plant, water and harvest', farmGo1: 'Sell your harvest, buy seed', farmGo2: 'Decorate it your way',
+  travel1: 'Walk back home', travel3: 'Carry goods there for coins', travel4: 'Carry goods there for coins', trailEnd: 'Stop following the flowers' };
+function dirShow(on) { on = !!on && !$('dirBtn').hidden; $('pauseScreen').querySelector('.pcard').classList.toggle('dir', on); $('dirBox').hidden = !on; $('pauseTitle').textContent = T2(on ? 'Things to do' : 'Paused'); $('pauseScreen').scrollTop = 0; if (on) { track('dir.open'); $('dirBack').focus({ preventScroll: true }); } }
+$('dirBtn').addEventListener('click', () => dirShow(true)); $('dirBack').addEventListener('click', () => { dirShow(false); $('resumeBtn').focus(); });
 function pauseText() {
   $('travelBar').hidden = $('farmGuide').hidden = true;
   if (game.pausedFrom === 'story') story?.farmLabels();
+  { const farm = !$('farmGuide').hidden, far = !$('travelBar').hidden; $('dirBtn').hidden = !farm && !far; $('dirBtn').textContent = T2('Things to do'); $('dirBack').textContent = T2('Back'); $('dirWay').textContent = T2('Show me the way');
+    $('dirNote').hidden = far; $('dirNote').textContent = T2('Travel and the festival games open when you are outdoors and on foot.');
+    for (const b of $('dirBox').querySelectorAll('button:not(.btn)')) b.dataset.d = DIR[b.id] ? T2(DIR[b.id]) : b.title || '';
+    if ($('dirBtn').hidden) dirShow(false); }
   $('skyLabel').textContent = T2('Weather');
   $('skyMode').replaceChildren(...skies.map(s => new Option(T2(s), s)));
   $('skyMode').value = SET.sky;
@@ -4530,12 +4587,12 @@ function openPhoto() { if (game.mode !== 'paused') return; photoP = photoP || im
   photoP.then(ph => { if (game.mode === 'paused' && game.menuOpen) { $('pauseScreen').hidden = true; ph.open(); } }).catch(e => { console.error(e); photoP = null; }); }
 $('photoBtn').addEventListener('click', openPhoto);
 // the Android app's back button: pause or resume; false tells the app there was nothing to close, so it may leave
-window.__appBack = () => { if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
+window.__appBack = () => { if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' && e.code !== 'KeyP') return;
   if (document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'range') return;
   if (photo && photo.isOpen()) { photo.back(); return; }
-  if (game.menuOpen) closePause();
+  if (game.menuOpen) { if (!$('dirBox').hidden && e.code === 'Escape') dirShow(false); else closePause(); }
   else if (game.mode === 'play' || game.mode === 'story') openPause();
   else if (game.mode === 'over' && !game.online && e.code === 'Escape') quitToMenu();
 });
