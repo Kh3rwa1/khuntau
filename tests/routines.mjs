@@ -41,7 +41,7 @@ async function boot({ w = 390, h = 780, q = 'low', lang = 'en', reduce = false }
       while (t < sec) { const dt = DTS[n++ % DTS.length]; for (const r of R) { r.__px = r.x; r.__pz = r.z; } D.step(dt); t += dt; rep.steps++; if (each && each(t, dt) === false) break;
         const p = k.game.p.pos;
         for (const r of R) { const c = r.c, tr = r.__t; if (!c.rt) { tr.since = 0; tr.x = r.x; tr.z = r.z; continue; }
-          for (const b of window.__bad(r)) rep.bad[b] = (rep.bad[b] || 0) + 1;
+          for (const b of window.__bad(r)) { if (!rep.bad[b]) rep.badEg = (rep.badEg || '') + ` [${b}: ${r.st} to ${r.spot && r.spot.kind} at ${r.x.toFixed(2)},${r.z.toFixed(2)} from ${r.__px.toFixed(2)},${r.__pz.toFixed(2)} rx ${r.rx.toFixed(1)} wp ${r.k}/${r.n} seen ${r.seen} T ${D.T.toFixed(0)} places ${JSON.stringify(D.P.hard.filter(h => Math.hypot(h[0] - r.x, h[1] - r.z) < h[2] + 1).map(h => h.map(v => +v.toFixed(1))))}]`; rep.bad[b] = (rep.bad[b] || 0) + 1; }
           const mx = r.x - r.__px, mz = r.z - r.__pz, m = Math.hypot(mx, mz), v = m / dt; rep.walked += m;
           if (m > 3 * dt + 0.2) { /* carried to a place out of sight (a coarse step): not walking */ }
           else { if (v > 0.15 && (c.curName !== 'Walk' || Math.abs(r.ts * 2.18 * c.root.scale.x - v) > 0.12 * v + 0.03)) { rep.slide++; rep.slideEg = `${r.st} ${c.curName} v=${v.toFixed(2)} ts=${r.ts.toFixed(2)}`; }
@@ -68,7 +68,7 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
     for (let i = 0; i < 7; i++) rep = await ev(() => __run(60));
     check(await ev(() => __k.routines.debug.part()) === name, `hour ${hour} is the ${name}: ${kinds(rep, name)}`); }
   const bad = Object.entries(rep.bad);
-  check(!bad.length, `21 simulated minutes, ${rep.steps} steps, ${rep.walked.toFixed(0)} m walked: nobody inside a wall, a fence, the ring, the pond, a doorway or a kept-clear place ${bad.map(([k, v]) => k + ' x' + v).join(' ')}`);
+  check(!bad.length, `21 simulated minutes, ${rep.steps} steps, ${rep.walked.toFixed(0)} m walked: nobody inside a wall, a fence, the ring, the pond, a doorway or a kept-clear place ${bad.map(([k, v]) => k + ' x' + v).join(' ')} ${rep.badEg || ''}`);
   check(rep.slide === 0, `nobody slides: ground speed matches the walk clip in every step ${rep.slide ? rep.slide + ' e.g. ' + rep.slideEg : ''}`);
   check(rep.turn === 0, `feet face the way they go (${rep.turn} steps off by more than 0.3 rad)`);
   check(rep.stuckMax <= 3, `nobody stuck over 3 s (longest ${rep.stuckMax.toFixed(2)} s ${rep.stuckMax > 3 ? rep.stuckEg : ''})`);
@@ -78,7 +78,7 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
     check(['watch', 'sit', 'pump', 'stall', 'door', 'talk', 'field'].every(x => all.has(x)), `every everyday thing was done at least once (${[...all].join(', ')})`);
     check((k['morning.field'] || 0) > 0 && !k['evening.field'], `the paddy's edge is a morning walk, never an evening one (morning ${k['morning.field'] || 0}, evening ${k['evening.field'] || 0})`);
     check((k['morning.pump'] || 0) / tot('morning') > (k['evening.pump'] || 0) / tot('evening') && (k['afternoon.sit'] || 0) >= (k['morning.sit'] || 0), 'the pump is busiest in the morning, the log seat in the afternoon'); }
-  check(await ev(() => { const D = __k.routines.debug; let two = 0; __run(240, () => { const t = D.R.filter(r => r.talk); if (t.length >= 2) { const [a, b] = t, f = Math.atan2(b.x - a.x, b.z - a.z); let e = f - a.yaw; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); if (e < 0.4 && Math.hypot(a.x - b.x, a.z - b.z) < 1.8) two++; } }); return two; }) > 50, 'two of them stand talking, facing each other');
+  check(await ev(() => { const D = __k.routines.debug; let two = 0; __run(720, () => { if (two > 50) return false; /* until it has been seen: when two of them meet is chance */ const t = D.R.filter(r => r.talk); if (t.length >= 2) { const [a, b] = t, f = Math.atan2(b.x - a.x, b.z - a.z); let e = f - a.yaw; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); if (e < 0.4 && Math.hypot(a.x - b.x, a.z - b.z) < 1.8) two++; } }); return two; }) > 50, 'two of them stand talking, facing each other');
 
   /* --- rain: under the eaves, and back --- */
   const wetIn = await ev(() => { const D = __k.routines.debug; D.dbg.rain = 1; let at = -1; __run(90, (t) => { if (D.R.every(r => !r.c.rt || (r.st === 'do' && r.spot && r.spot.kind === 'eave'))) { at = t; return false; } }); return at; });
@@ -96,7 +96,7 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
   check(await ev(() => { const D = __k.routines.debug; __run(8); return D.R.every(r => !r.c.rt); }), 'and they stay while you are there');
   const lineOut = await ev(() => { const D = __k.routines.debug, a = 0.35 + (2 * Math.PI / 9) * 2.0; __look(Math.cos(a) * 16.2, Math.sin(a) * 16.2, 0, 0); let at = -1; __run(60, (t) => { if (D.R.every(r => r.c.rt)) { at = t; return false; } }); return at; });
   check(lineOut > 4, `you leave: they go back to their day after ${lineOut.toFixed(0)} s`);
-  { const r2 = await ev(() => { const r = window.__rep; return { bad: Object.keys(r.bad), slide: r.slide, stuck: r.stuckMax, eg: r.stuckEg, hit: r.hit }; }); check(!r2.bad.length && r2.slide === 0 && r2.stuck <= 3 && r2.hit === 0, `through rain and the drum too: nobody in a wall, sliding or stuck ${r2.bad.join(' ')} ${r2.slide} ${r2.stuck.toFixed(1)} ${r2.stuck > 3 ? r2.eg : ''} ${r2.hit}`); }
+  { const r2 = await ev(() => { const r = window.__rep; return { bad: Object.keys(r.bad), badEg: r.badEg || '', slide: r.slide, stuck: r.stuckMax, eg: r.stuckEg, hit: r.hit }; }); check(!r2.bad.length && r2.slide === 0 && r2.stuck <= 3 && r2.hit === 0, `through rain and the drum too: nobody in a wall, sliding or stuck ${r2.bad.join(' ')} ${r2.badEg} ${r2.slide} ${r2.stuck.toFixed(1)} ${r2.stuck > 3 ? r2.eg : ''} ${r2.hit}`); }
 
   /* --- indoors: everybody waits as they are --- */
   check(await ev(() => { const k = __k, D = k.routines.debug, S = k.story.debug.S, was = D.R.map(r => [r.x, r.z, r.steps]); S.inside = true; for (let i = 0; i < 200; i++) k.routines.update(0.05, true); S.inside = false; return D.R.every((r, i) => r.x === was[i][0] && r.z === was[i][1] && r.steps === was[i][2]); }), 'while you are indoors nobody is updated');

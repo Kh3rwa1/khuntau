@@ -11,7 +11,7 @@ export function initRoutines(C) {
   const KEEP = 2;                                   // dancers the story keeps on the line (the two a slow phone still draws)
   const G = 0.5, HALF = 40, N = 160, NN = N * N;    // the walking grid: half-metre cells over 80 x 80 m
   const R_IN = 13.7, R_OUT = 36.5, PAD = 0.5, STRIDE = 2.18; // ring and land edge; body room; metres a second the Walk clip covers at speed 1, per unit of a person's scale (measured on the standing foot: 1.09 m/s for the smallest, 1.22 for the tallest)
-  const WALK = 1.08, BRISK = 1.85, FAR2 = 42 * 42;
+  const WALK = 1.08, BRISK = 1.85, FAR2 = 42 * 42, EDGE = 0.36; // EDGE: a straight walk between two free cells can cut this far into a round place (half a cell's diagonal), so the places are drawn that much bigger
   const rand = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const gapA = (i) => 0.35 + (2 * Math.PI / 9) * i;
@@ -48,8 +48,8 @@ export function initRoutines(C) {
       houseWorld(h, 0, h.d / 2 + 1.0, _w); disc(blk, _w[0], _w[1], 1.1); }                  // nobody stands in a doorway
     for (const o of props) if (!o.rt) disc(blk, o.x, o.z, (o.r || 0.5) + PAD);
     for (const f of fenceList) lane(blk, f.ax, f.az, f.bx, f.bz, PAD + 0.15);
-    for (const [x, z, r] of P.hard) disc(blk, x, z, r);                                      // the story's places: kept clear
-    for (const [ax, az, bx, bz, r] of P.lanes) lane(blk, ax, az, bx, bz, r);
+    for (const [x, z, r] of P.hard) disc(blk, x, z, r + EDGE);                               // the story's places: kept clear
+    for (const [ax, az, bx, bz, r] of P.lanes) lane(blk, ax, az, bx, bz, r + EDGE);
     for (const [x, z, r] of P.soft) disc(soft, x, z, r);                                     // walked through if need be, never stood on
     for (const [ax, az, bx, bz, r] of P.softLanes) lane(soft, ax, az, bx, bz, r);
     // what can be reached from the open ground beside the ring (a fenced garden cannot)
