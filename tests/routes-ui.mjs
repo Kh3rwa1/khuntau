@@ -38,7 +38,7 @@ async function start(){
   await ev(()=>{__k.story.debug.S.dlg=null;document.getElementById('dlg').hidden=true;});
 }
 async function visit(id){
-  await tap('#pauseBtn');await tap('#travel'+id);await ready(id);
+  await tap('#pauseBtn');await tap('#dirBtn');await tap('#travel'+id);await ready(id);
 }
 async function approach(label){
   await ev(()=>{const r=__k.story.debug.W.routes;__k.game.p.pos.copy(r.target().pos);__k.story.debug.snapCam();});

@@ -4,6 +4,12 @@
 
 This history follows the gameplay phases. Android package numbers and web cache versions are tracked separately.
 
+## Village life, navigation and physics
+
+Villagers run errands, greet you and take shelter from rain. Explore the rebuilt River and Hill villages through **Pause → Things to do**. Use the same menu for directions to local activities. The ring has clearer charge warnings and landing reactions. Bikes bounce on impact, with a stronger reaction at speed.
+
+Travel, festival and decorating code loads after the home village is ready. The renderer skips hidden home scenery while you are indoors or in another village.
+
 ## Phase 10 · Festival games
 
 [PR #16](https://github.com/Kh3rwa1/khuntau/pull/16) adds a Baha flower trail, a Karam rhythm game and a Tusu paper tower. Collect a stamp and five coins on each first completion. Save a tower design, revisit it and replay any activity independently of the five-day Sohrai story.

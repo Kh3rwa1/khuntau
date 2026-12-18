@@ -20,8 +20,13 @@ export function impact(speed, offset, facing, dead, seed = 0) {
     : glance > .48 || Math.abs(Math.cos(facing)) < .45 ? 'side'
     : strength >= 1.17 ? 'high' : Math.cos(facing) > 0 ? 'forward' : 'backward';
   const sign = Math.abs(offset) > .05 ? Math.sign(offset) : (seed & 1) ? -1 : 1;
-  return { reaction, strength, sign, seed: seed >>> 0 };
+  // glance (how far out on the horn, 0..1) is for the picture only. Old pages ignore it; a room still on old code
+  // sends none and trajectory() falls back on the reaction.
+  return { reaction, strength, sign, seed: seed >>> 0, glance };
 }
+
+// How each reaction comes down: the lean it still has when the feet touch, as a share of a right angle.
+const leans = { stumble: .2, backward: .44, side: .36, forward: .5, high: .3, collapse: 0 };
 
 export function trajectory(hit) {
   const style = styles[hit.reaction];
@@ -29,8 +34,15 @@ export function trajectory(hit) {
   const flight = clamp(style.flight * scale, .36, .68);
   const bounce = Math.min(.22, .86 - flight);
   const flip = hit.reaction === 'high' && hit.strength >= 1.30;
+  // The picture varies from hit to hit by the seed alone, so every phone in a room draws the same toss.
+  // Nothing below feeds flightStep: height, flight and bounce (which decide where the body may touch) are as before.
+  const h = Math.imul((hit.seed >>> 0) ^ 0x9e3779b9, 0x85ebca6b) >>> 0, r1 = (h & 255) / 255, r2 = (h >>> 8 & 255) / 255;
+  const glance = Number.isFinite(hit.glance) ? clamp(hit.glance, 0, 1) : hit.reaction === 'side' ? .7 : 0;
   return { ...style, ...hit, height: flip ? 1.8 : style.height * scale,
-    twist: style.twist * hit.sign, flip, flight, bounce, duration: flight + bounce };
+    twist: style.twist * hit.sign * (.8 + .45 * r2), flip, flight, bounce, duration: flight + bounce,
+    // thrown off the line toward the horn that caught you: up to about 45 degrees for a hit on the very tip
+    lateral: hit.sign * glance * .8,
+    lean: leans[hit.reaction] * (.75 + .5 * r1), sway: (r2 > .5 ? 1 : -1) * (.1 + .16 * r1) * (hit.reaction === 'collapse' ? 0 : 1) };
 }
 
 const drag = -Math.log(.02);

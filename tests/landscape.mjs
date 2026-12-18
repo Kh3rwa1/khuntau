@@ -51,6 +51,8 @@ try {
         for (const record of records) for (const node of record.addedNodes) hints.push(node.textContent);
       }).observe(toast,{childList:true});
     });
+    // upright, a phone that has never played keeps the quick round behind More (18 Dec)
+    if (await page.evaluate(()=>document.getElementById('moreBtn').getClientRects().length>0)) await page.tap('#moreBtn');
     await page.tap('#quickBtn');
     await wait(() => __k.game.mode === 'play');
     assert.deepEqual(await page.evaluate(()=>requests),['fullscreen','landscape']);

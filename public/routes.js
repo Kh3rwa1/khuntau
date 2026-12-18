@@ -423,7 +423,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     if(bar.hidden)return;
     const state=routeState(meta.routes);
     const cargo=state[3]===1?3:state[4]===1?4:0;
-    $('travelTitle').textContent=tr(names[area])+' · '+(cargo?tr(goods[cargo]):W.farm.balance()+' '+tr('coins'));
+    $('travelTitle').textContent=tr('You are in')+' '+tr(names[area])+(cargo?' · '+tr(goods[cargo]):area!==1?' · '+W.farm.balance()+' '+tr('coins'):'');
     for(const id of [1,3,4]){
       const btn=$('travel'+id);
       btn.hidden=id===area;

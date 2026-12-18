@@ -27,7 +27,7 @@ await ev(()=>{
   const d=__k.story.debug;
   d.S.dlg=null;document.getElementById('dlg').hidden=true;d.S.mode='walk';
 });
-await click('pauseBtn');
+await click('pauseBtn');await click('dirBtn');
 await click('farmGo0');
 await wait(()=>document.getElementById('objText').textContent==='My farm');
 check(true,'pause menu guides the player to the farm');

@@ -22,7 +22,7 @@
 
 Wave the hide to draw a charge. Roll aside, then dash to the **khunt**, the wooden post, to grab a pitha while the bull is dizzy. Three pitha win the story round.
 
-Choose **Quick round at the khunt** to try it straight away. Choose **Play** to wake up at home and follow the five days of Sohrai, from painting the walls to fishing for the feast.
+Choose **Quick round at the khunt** to try it straight away. On a new phone in portrait, tap **More** to find it. Choose **Play** to wake up at home and follow the five days of Sohrai, from painting the walls to fishing for the feast. Open **Pause → Things to do** for directions, village travel and festival games.
 
 ## Around the village
 

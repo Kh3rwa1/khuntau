@@ -4,7 +4,7 @@
 
 ## Your first five days
 
-Choose **Play** on the home screen. Follow the marker and use the big action button or **E** when you reach it. Start by drinking the handi at home. The story opens one day at a time. After finishing a day, you can keep exploring while you wait for the next calendar day.
+Choose **Play** on the home screen or **Continue** to resume. On a new phone in portrait, tap **More** for quick rounds, friends and other options. Follow the marker and use the big action button or **E** when you reach it. Start by drinking the handi at home. The story opens one day at a time. After finishing a day, you can keep exploring while you wait for the next calendar day.
 
 | Day | What to do |
 | --- | --- |
@@ -20,27 +20,29 @@ Start with **Quick round at the khunt** to practise. Stand clear of the post and
 
 ## Home and farm
 
-Open **Pause → My farm** for directions. Plant paddy, maize or pumpkin. Water the plot once to speed up growth, or let the rain help. Harvest ripe crops, then choose **Pause → Produce market** to sell them. Coins pay for seeds, extra plots and furnishings.
+Open **Pause → Things to do** to see activities and destinations. Choose a local activity for directions. Tap it again in the list to clear the marker.
 
-After the first drink in the story, open **Pause → My house** to follow the marker home. Choose **ENTER** at the door, then **Decorate**. Pick a quilt, rug, wall decoration or floor finish to preview it in the room. Each has a fixed place.
+Choose **My farm** for directions. Plant paddy, maize or pumpkin. Water the plot once to speed up growth, or let the rain help. Harvest ripe crops, then choose **Pause → Things to do → Produce market** to sell them. Coins pay for seeds, extra plots and furnishings.
+
+After the first drink in the story, open **Pause → Things to do → My house** to follow the marker home. Choose **ENTER** at the door, then **Decorate**. Pick a quilt, rug, wall decoration or floor finish to preview it in the room. Each has a fixed place.
 
 The Sunrise quilt is free. Sell crops at the market to earn coins for the other designs (5–24 coins). **Buy and use** saves the change immediately. Switch between owned items and the original look for free with **Use**. Closing with ×, Escape or Android Back discards any unconfirmed preview. Your room is personal to your save.
 
 ## Visit neighbouring villages
 
-After the first drink, go outside on foot. Open **Pause** and tap **River village** or **Hill village**. Both villages work offline. Friends in the same room can meet by choosing the same destination.
+After the first drink, go outside on foot. Open **Pause → Things to do** and tap **River village** or **Hill village**. Both villages work offline. Friends in the same room can meet by choosing the same destination.
 
 1. Follow the marker to the pottery stall by the river or the cloth stall in the hills. Tap **COLLECT** or press **E**.
 2. Follow the marker to the flag-covered gate and choose **TRAVEL**. Deliver the parcel at the other stall for six farm coins.
-3. Carry the return parcel for another six coins. The gate leads home once both deliveries are done. **Pause → Home village** also works mid-trip.
+3. Carry the return parcel for another six coins. The gate leads home once both deliveries are done. **Pause → Things to do → Home village** also works mid-trip.
 
 Parcels and rewards are personal. You can start at either end and complete each delivery once per local calendar day. Reloading starts you at home with any unfinished parcel from that day. Park bikes before travelling. These visits leave your festival progress and leaderboard village unchanged.
 
 ## Festival games
 
-After the first drink, go outdoors on foot and choose **Pause → Festivals**. These optional games work offline and are available year-round. Each earns a stamp and five farm coins the first time you finish. Replays are free. Progress within an unfinished game resets when you leave it. The Sohrai calendar and delivery parcels stay separate.
+After the first drink, go outdoors on foot and choose **Pause → Things to do → Festivals**. These optional games work offline and are available year-round. Each earns a stamp and five farm coins the first time you finish. Replays are free. Progress within an unfinished game resets when you leave it. The Sohrai calendar and delivery parcels stay separate.
 
-- **Baha** starts a flower trail in River village. Walk to the three marked clusters and tap **Gather** or press **E** at each. Choose **End trail** in Pause to stop early.
+- **Baha** starts a flower trail in River village. Walk to the three marked clusters and tap **Gather** or press **E** at each. Choose **End trail** in **Pause → Things to do** to stop early.
 - **Karam** brings a dance group to Hill village. Use **Listen** to hear a pattern, then tap left and right or use the arrow keys to repeat it. A missed beat restarts that pattern. Finish all three rounds.
 - **Tusu** lets you decorate a three-tier paper tower in River village. Pick colours by tapping or pressing **1**, **2** or **3**. Use **Undo** to change a tier, then **Finish** to save. **Last design** restores your previous colours.
 

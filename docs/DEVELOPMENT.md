@@ -64,6 +64,8 @@ Browser tests write screenshots under `tests/out/`. The test servers listen on p
 | House and purchases | `node tests/house.mjs && node tests/house-ui.mjs` | Static |
 | Delivery routes | `node tests/routes.mjs && node tests/routes-ui.mjs` | Static |
 | Farm and market | `node tests/farm.mjs && node tests/farm-ui.mjs` | Static |
+| Home and activity directory | `node tests/menu.mjs` | Static |
+| Loading and retry | `node tests/loadorder.mjs` | Static |
 | Mobile orientation | `node tests/landscape.mjs` | Static |
 | Offline cache | `node tests/offline.mjs` | Own test server |
 | Two friends in the village | `LANDSCAPE=1 node tests/shared.mjs` | Worker |

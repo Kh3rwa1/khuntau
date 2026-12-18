@@ -26,7 +26,7 @@ async function start(){
 const coins=()=>ev(()=>__k.story.debug.W.farm.balance());
 async function open(id){
   await wait(()=>__k.story.debug.S.lock<=0);
-  await tap('#pauseBtn');await tap('#play-'+id);
+  await tap('#pauseBtn');await tap('#dirBtn');await tap('#play-'+id);
   await wait(id=>__k.story.debug.W.games.active===id,id);
 }
 const completed=()=>wait(()=>!__k.story.debug.W.games.active);
@@ -58,7 +58,15 @@ try{
   await open('baha');await shot('baha');
   assert.deepEqual(await stage('baha'),{meshes:3,people:0,own:0});
   for(let i=0;i<3;i++){
-    await ev(()=>__k.game.p.pos.copy(__k.story.debug.W.games.target().pos));
+    // Follow the marker with the same collision checks as a walker. Stop at the first chance to gather.
+    const remaining=await ev(()=>{
+      const d=__k.story.debug, p=__k.game.p.pos, goal=d.W.games.target().pos, dir=p.clone();
+      for(let n=0;n<160 && p.distanceTo(goal)>1.85;n++) {
+        dir.subVectors(goal,p).normalize(); p.addScaledVector(dir,.09); d.collide(p);
+      }
+      return p.distanceTo(goal);
+    });
+    assert(remaining<=1.85,'walk to flower '+(i+1)+' stopped '+remaining+' m away');
     await wait(()=>__k.story.debug.S.label==='GATHER'&&__k.story.debug.S.lock<=0);
     await tap('#actBtn');
     await wait(i=>!__k.story.debug.W.games.active||__k.story.debug.W.games.target().text.endsWith((i+1)+'/3'),i);

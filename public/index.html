@@ -46,6 +46,8 @@
     hold('room', /^[A-Za-z0-9]{4}$/.test(P.get('room') || ''));      // a room link opens the join box
     hold('day', (!/[?&]debug\b/.test(q) || /[?&]fest\b/.test(q)) && !(F && (F.fin || (F.on && F.on === today)))); // the festival day's name (story.dayOl())
     hold('remind', push && !meta.push && !off);                      // the evening reminder row (refreshRemind)
+    var st = json('khuntau-story'), room = /^[A-Za-z0-9]{4}$/.test(P.get('room') || '');
+    hold('new', !(st.ch > 0 || st.w || +get('khuntau-best') > 0 || meta.xp > 0) && !(beat > 0 && beat < 1000) && !room); // a phone that has never played: PLAY and little else (the rest is behind "More", see the CSS)
     hold('off', off); hold('notalk', off);                           // offline: no friends, no board, a note instead (netState); no village talk row (talk.js)
   } catch (e) {} // a browser that cannot do one of these: the game's script still shows and hides every row itself, as it always did
 })();
@@ -130,9 +132,6 @@ body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: non
 .seenlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; font-size: 13px; text-align: left; width: min(320px, 100%); } .seenlist li { opacity: .92; } .seenlist li.no { opacity: .5; font-style: italic; }
 /* The pause menu is a settings card (25 Nov): a panel in the colours of a Santal house wall (charcoal band with pink
    scallops at the top), Resume first, then what a player may want to change. Two columns when the screen is low and wide. */
-#gatherings {margin-top:6px;border-top:1px solid #ffffff25;padding-top:5px}
-#gatherTitle {display:block;color:#ffce70}
-#gatherings button {min-height:36px}
 html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:none !important}
 #gatherPanel {position:fixed;z-index:5;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:min(94vw,420px);border:1px solid #f3bc67;border-radius:18px;background:#132b29f2;color:#fff2d3;padding:9px;font:600 15px var(--font-ui);box-sizing:border-box}
 #gatherPanel button {cursor:pointer;margin:2px;border:0;border-radius:10px;background:#345350;color:#fff8e1;min-height:38px;font:inherit;padding:6px 12px}
@@ -164,6 +163,21 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 .set input[type=range]:focus-visible { outline: 2px solid var(--paste); outline-offset: 2px; border-radius: 8px; }
 .pcard .seenlist { width: 100%; font-size: 13px; line-height: 18px; padding: 8px 12px; border-radius: 12px; background: rgba(246, 238, 221, .07); }
 @media (max-height: 540px) and (min-width: 600px) { .card.pcard { width: min(720px, 100%); grid-template-columns: 1fr 1.15fr; column-gap: 16px; gap: 8px; padding-bottom: 12px; } .pc-head, #pauseNote { grid-column: 1 / -1; } .pc-a { grid-column: 1; grid-row: 3; } .pc-s { grid-column: 2; grid-row: 3 / span 2; align-self: start; } #quitBtn { grid-column: 1; grid-row: 4; align-self: end; } .pc-head { padding: 6px 18px 15px; } .pc-head h2 { font-size: 26px; line-height: 28px; } .set { min-height: 40px; } .pc-a .btn { padding-block: 10px; } }
+/* The directory ("Things to do"): the pause card turns its page. Every place and game of the village in one block, each a
+   button with a line saying what it is. A tap shows the way (the objective beam) or travels. Filled by farm.js, routes.js, gatherings.js. */
+.pcard.dir > :not(.pc-head):not(#dirBox) { display: none !important; }
+#dirBox { display: grid; gap: 10px; align-content: start; } #dirBox[hidden] { display: none; }
+.dir-sec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-content: start; } .dir-sec[hidden] { display: none; }
+#gatherings { display: contents; }
+.dir-h { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; margin: 2px 2px 0; font: 800 13px/18px var(--font-ui); color: #ffce70; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dir-h i { font-style: normal; flex: none; }
+#dirBox button:not(.btn) { all: unset; box-sizing: border-box; display: block; min-width: 0; min-height: 44px; padding: 6px 10px; border-radius: 12px; background: rgba(246, 238, 221, .08); border: 1px solid rgba(246, 238, 221, .18); font: 800 14px/18px var(--font-ui); color: var(--paste); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#dirBox button:not(.btn)::after { content: attr(data-d); display: block; font: 600 11px/14px var(--font-ui); opacity: .74; overflow: hidden; text-overflow: ellipsis; }
+#dirBox button:not(.btn).on { border-color: var(--saffron); background: rgba(255, 179, 71, .22); }
+#dirBox button:not(.btn):focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; }
+#dirBox button[hidden] { display: none; }
+#dirNote { margin: 0; text-align: left; } #dirNote[hidden] { display: none; }
+@media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; column-gap: 16px; gap: 6px 16px; } #dirBack, #dirNote { grid-column: 1 / -1; } #dirBox button:not(.btn) { min-height: 40px; padding-block: 4px; } #dirBack { padding-block: 7px; } }
 #hideBtn.cool { opacity: .45; }
 #leaveBtn { grid-area: leave; justify-self: end; width: 60px; height: 60px; background: #5f8a45; color: #f6eedd; font-size: 11px; box-shadow: 0 5px 0 #3d5c2a; }
 #rollBtn { grid-area: roll; } #grabBtn { grid-area: grab; }
@@ -429,6 +443,16 @@ html.hs-off #offlineNote[hidden] { display: block !important; }
 html.hs-room #onlineBox[hidden] { display: grid !important; }
 /* open rooms arrive from the server at any moment: on a phone they come in under "Play with friends" (they used to push
    that link down under a thumb), on a laptop they hang under the today panel without moving the centred columns */
+/* A phone that has never played gets one thing to do: PLAY. Today's panel, the quick round and the small links wait behind
+   "More" (same place as the quick-round link, so nothing above it moves when it is tapped). Only where the home screen is one
+   column: side by side (a phone held sideways, a laptop) the panel does not stand between the player and PLAY. The flag is
+   set before the first paint (hs-new), so nothing moves while the page loads. The card stays at the top, where the long card sits. */
+#moreBtn { display: none; }
+@media (orientation: portrait) and (max-width: 899px) {
+  html.hs-new .card.home { margin-block: 0 auto; }
+  html.hs-new .home:not(.more) :is(#today, #quickBtn, #keepBtn, #creditsBtn, #credits) { display: none !important; }
+  html.hs-new .home:not(.more) #moreBtn { display: inline-block; }
+}
 #rooms { order: 1; } #loadErr, #keepBtn, #creditsBtn, #credits { order: 2; }
 @media (max-width: 460px) { .hud-tl .chip small, #timerChip small { display: none; } .hud .chip { padding: 5px 9px; } .lamps svg { width: 18px; height: 18px; } }
 /* The 'pass <name>' chip has no room in the top row of a phone: with a long name it lay on the lamps, with a combo on the
@@ -534,13 +558,13 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <div class="home-a">
     <div class="olchiki" lang="sat">ᱥᱚᱦᱨᱟᱭ</div>
     <h1>Sohrai</h1>
-    <p class="tag">Snatch the pitha. Dodge the bull.</p>
+    <p class="tag" id="tagLine">Snatch the pitha. Dodge the bull.</p>
     <p class="challenge" id="challenge" hidden></p>
     <div class="playwrap"><button class="btn play" id="startBtn" disabled>Loading…</button><div class="bar" id="loadBar"><i></i></div></div>
     <p class="playsub" id="playSub"></p>
     <div class="langrow" id="langRow" aria-label="Language"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="hi" lang="hi">हिन्दी</button></div>
     <p class="olchiki day" id="dayOl" lang="sat" hidden></p>
-    <div class="storyrow"><button class="linkbtn" id="quickBtn" type="button" disabled>Quick round at the khunt</button><button class="linkbtn" id="gamesBtn" type="button" hidden style="display:none">Village Cup</button><!-- off the home screen since 18 Dec (Dulor); the cup is started from a friends room --></div>
+    <div class="storyrow"><button class="linkbtn" id="moreBtn" type="button" onclick="document.querySelector('#startScreen .home').classList.add('more')">More</button><!-- answers from the moment it is on screen: the game's script comes seconds later on a slow phone --><button class="linkbtn" id="quickBtn" type="button" disabled>Quick round at the khunt</button><button class="linkbtn" id="gamesBtn" type="button" hidden style="display:none">Village Cup</button><!-- off the home screen since 18 Dec (Dulor); the cup is started from a friends room --></div>
     <p class="bestline" id="bestLine" hidden></p>
     </div>
     <div class="home-r">
@@ -639,6 +663,14 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     </div>
   </div>
 </div>
+<script>
+// Before the first paint: the home screen's main lines in the phone's language from the start. The game's script and the
+// story's translator come seconds later on a slow phone, and a Hindi player read "Loading…", then "Play", in English until then.
+(function () { var l = null, H = window.HOME_HI = { 'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'Opening the village…': 'गाँव खुल रहा है…', 'More': 'और देखो', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो' };
+  try { l = localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : ''); } catch (e) {}
+  var b = document.querySelectorAll('#langRow button'), i; for (i = 0; i < b.length; i++) b[i].classList.toggle('on', b[i].getAttribute('data-l') === (l || 'en'));
+  if (l === 'hi') ['startBtn', 'tagLine', 'moreBtn', 'quickBtn', 'friendsBtn'].forEach(function (id) { var e = document.getElementById(id); if (e && H[e.textContent]) e.textContent = H[e.textContent]; }); })();
+</script>
 <div class="overlay" id="pauseScreen" hidden>
   <div class="card pcard" role="dialog" aria-labelledby="pauseTitle">
     <div class="pc-head"><h2 id="pauseTitle">Paused</h2></div>
@@ -649,22 +681,25 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <button class="btn ghost small" id="photoBtn" type="button" hidden>Photo</button>
         <button class="btn ghost small" id="seenBtn" type="button" hidden></button>
       </div>
-      <div id="farmGuide" hidden style="text-align:center">
-        <b id="farmBalance" style="color:#ffce70"></b>
-        <button class="linkbtn" id="farmGo2" type="button">My house</button>
-        <button class="linkbtn" id="farmGo0" type="button">My farm</button>
-        <button class="linkbtn" id="farmGo1" type="button">Produce market</button>
-      </div>
-      <div id="travelBar" hidden style="text-align:center;border-top:1px solid #ffffff30;padding-top:6px">
-        <b id="travelTitle" style="display:block;color:#ffce70"></b>
-        <button class="linkbtn" id="travel1" type="button"></button>
-        <button class="linkbtn" id="travel3" type="button"></button>
-        <button class="linkbtn" id="travel4" type="button"></button>
-        <div id="gatherings"><b id="gatherTitle"></b><button class="linkbtn" id="trailEnd" hidden></button></div>
-      </div>
+      <button class="btn ghost small" id="dirBtn" type="button" hidden>Things to do</button>
       <button class="linkbtn" id="howBtn" type="button">How to play</button>
       <ul class="seenlist" id="howList" hidden></ul>
       <ul class="seenlist" id="seenList" hidden></ul>
+    </div>
+    <!-- the directory: one page of the pause card (class "dir" on the card). The buttons keep the ids farm.js, routes.js and gatherings.js fill -->
+    <div id="dirBox" hidden>
+      <div class="dir-sec" id="farmGuide" hidden>
+        <b class="dir-h"><span id="dirWay">Show me the way</span><i id="farmBalance"></i></b>
+        <button id="farmGo3" type="button"></button><button id="farmGo4" type="button"></button><button id="farmGo5" type="button"></button><button id="farmGo6" type="button"></button>
+        <button id="farmGo0" type="button"></button><button id="farmGo1" type="button"></button><button id="farmGo2" type="button"></button>
+      </div>
+      <div class="dir-sec" id="travelBar" hidden>
+        <b class="dir-h" id="travelTitle"></b>
+        <button id="travel1" type="button"></button><button id="travel3" type="button"></button><button id="travel4" type="button"></button>
+        <div id="gatherings"><b class="dir-h" id="gatherTitle"></b><button id="trailEnd" type="button" hidden></button></div>
+      </div>
+      <p class="fine" id="dirNote" hidden></p>
+      <button class="btn ghost small" id="dirBack" type="button">Back</button>
     </div>
     <div class="pc-s" id="setBox">
       <label class="set" for="setLook"><span id="setLookL">Look speed</span><input type="range" id="setLook" min="-10" max="10" step="1" value="0"><b id="setLookV">100%</b></label>
@@ -714,6 +749,13 @@ import { tossSystem } from './toss.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+// The bull and the player are what PLAY waits for. They used to be asked for only after this script had built the whole world
+// (18 Dec, Fast 4G with a 4x slower CPU: asked for at 2.7 s, there at 3.3 s). Now they are asked for on the first line, and come down
+// while the world is built. When both are in, the network is free again: the two villager models and story.js are fetched then
+// (not parsed or run: that waits until PLAY is ready, as before), instead of after PLAY.
+const early = {}, earlyGet = u => { const p = early[u] = fetch(u).then(r => { if (!r.ok) throw new Error(u + ' returned ' + r.status); return r.arrayBuffer(); }); p.catch(() => {}); return p; };
+Promise.all(['models/bull.json', 'models/casual_male.json'].map(earlyGet)).then(() => { earlyGet('models/casual_female.json'); earlyGet('models/worker_female.json');
+  const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './story.js'; document.head.append(l); }, () => {});
 
 /* ---------- setup ---------- */
 const isTouch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -861,7 +903,32 @@ function farCullTick() { const now = performance.now(); if (now - farCull.t < 28
     scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const e = o.matrixWorld.elements, r = g.boundingSphere.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
       if (r > 0 && r < 1.1) { o.userData.farR = r; L.push(o); } else if (o.layers.mask === 0 && o.userData.farR) { o.layers.mask = 1; o.userData.farR = 0; } }); }
   const c = camera.position; let off = 0; for (const o of farCull.list) { const e = o.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z), far = o.userData.farR < d * FAR_K; o.layers.mask = far ? 0 : 1; if (far) off++; } farCull.off = off; }
-function draw() { renderer.info.reset(); farCullTick(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); }
+// Indoors (the room lies 40 m under the ground) and in the River and Hill villages (600 m down the road) nothing of the home
+// village can be seen, but most of it was drawn all the same (18 Dec, on a mid phone indoors: 74 draws, of them the grass alone
+// 118,800 triangles): instanced and skinned things are never frustum-culled, and the big baked meshes have bounds that reach
+// everywhere. For the length of one draw, whatever lies wholly outside the place you are in is switched off, then put back,
+// so the game's own use of `visible` is untouched. Judged by position: meshes and people when they have moved, instanced things about
+// once a second (pools that serve every place are marked `userData.everywhere`). Unknown things are drawn as before.
+const awayCull = { mesh: [], inst: [], hid: [], t: 0, area: 1, b: new THREE.Box3(), v: new THREE.Vector3() };
+function awayHide() { const H = awayCull.hid; H.length = 0;
+  const A = story && story.area && (game.mode === 'story' || (game.mode === 'paused' && game.pausedFrom === 'story')) ? story.area() : 1;
+  if (A === 1 || awayCull.off) { awayCull.area = 1; return H; }
+  const now = performance.now(), M = awayCull.mesh, I = awayCull.inst, b = awayCull.b, v = awayCull.v;
+  if (A !== awayCull.area || now - awayCull.t > 900) { awayCull.area = A; awayCull.t = now; M.length = I.length = 0;
+    scene.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.everywhere) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+      if (!o.isInstancedMesh) { if (o.isSkinnedMesh || o.frustumCulled) M.push(o); return; }
+      if (!o.visible || !o.count) return; const a = o.instanceMatrix.array, w = o.matrixWorld, pad = g.boundingSphere.radius * 8 + 2; let minY = Infinity, maxZ = -Infinity;
+      for (let i = 0, n = o.count * 16; i < n; i += 16) { v.set(a[i + 12], a[i + 13], a[i + 14]).applyMatrix4(w); if (v.y < minY) minY = v.y; if (v.z > maxZ) maxZ = v.z; }
+      if (A === 2 ? minY - pad > -15 : maxZ + pad < 300) I.push(o); }); }
+  for (const o of I) if (o.visible) { o.visible = false; H.push(o); }
+  for (const o of M) { if (!o.visible) continue; const e = o.matrixWorld.elements; let c = o.userData.away;
+    if (!c || c[0] !== e[12] || c[1] !== e[13] || c[2] !== e[14] || c[4] !== A) { // judged again only when it has moved (the box of every mesh on every frame cost 0.36 ms indoors)
+      if (!c) c = o.userData.away = [0, 0, 0, 0, 0]; c[0] = e[12]; c[1] = e[13]; c[2] = e[14]; c[4] = A;
+      if (o.isSkinnedMesh) c[3] = (A === 2 ? e[13] > -10 : e[14] < 300) ? 1 : 0;
+      else { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); c[3] = (A === 2 ? b.min.y > -15 : b.max.z < 300) ? 1 : 0; } } /* the box, not the sphere: the baked village is wide and flat */
+    if (c[3]) { o.visible = false; H.push(o); } }
+  return H; }
+function draw() { renderer.info.reset(); farCullTick(); const H = awayHide(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); for (let i = 0; i < H.length; i++) H[i].visible = true; }
 
 const UPV = new THREE.Vector3(0, 1, 0);
 const ARENA_R = 11.5, ROPE_L = 6.2, GRAB_R = 1.45, POST_H = 2.7;
@@ -1201,7 +1268,7 @@ function billboards(tex, n, blending) {
     s.vertexShader = 'attribute float bbAlpha;\nvarying float vBbA;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vBbA = bbAlpha;');
     s.fragmentShader = 'varying float vBbA;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= vBbA;');
   };
-  const im = new THREE.InstancedMesh(g, m, n); im.frustumCulled = false; im.renderOrder = 3; im.visible = false;
+  const im = new THREE.InstancedMesh(g, m, n); im.frustumCulled = false; im.renderOrder = 3; im.visible = false; im.userData.everywhere = 1; /* dust, sparks: wherever you are (awayHide) */
   const white = new THREE.Color(1, 1, 1);
   for (let i = 0; i < n; i++) { im.setMatrixAt(i, bbZero); im.setColorAt(i, white); }
   scene.add(im);
@@ -1745,7 +1812,7 @@ function updateParticles(dt) {
 
 // charge telegraph arrow on the ground
 const arrow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
-arrow.geometry.translate(0, 0.5, 0); arrow.geometry.rotateX(-Math.PI / 2);
+arrow.geometry.translate(0, 0.5, 0); arrow.geometry.rotateX(-Math.PI / 2); arrow.geometry.rotateY(Math.PI); /* out in front of him, toward where he will run: it used to lie behind him (z 0..-1), where nobody looks */
 arrow.position.y = 0.03; scene.add(arrow);
 
 // rope
@@ -1978,6 +2045,11 @@ Object.assign(sfx, {
     for (let i = 0; i < 2; i++) { const d = i * 0.26, k = i ? 0.75 : 1; noise(t + d, 0.13, 0.5 * v * k, 'bandpass', hi ? 1700 : 1100, 0.8, SB()); sweep(t + d, 0.17, 0.4 * v * k, hi ? 2600 : 1800, hi ? 900 : 500, 1, 0.008); voiced(t + d, 'sawtooth', hi ? 290 : 160, hi ? 200 : 105, 0.13, 0.16 * v * k, hi ? 1100 : 650, 1.5, 0, 6, 0.006); } },
   laugh(v = 1) { const t = AT(); if (t < 0) return; const f = rand(190, 280); for (let i = 0; i < 4; i++) voiced(t + i * 0.13, 'sawtooth', f * (1 - i * 0.05), f * 0.8, 0.09, 0.045 * v * (1 - i * 0.15), 900, 3, 0, 6, 0.01); }, /* a short laugh in a crowd */
   slowmo() { const t = AT(); if (t < 0) return; tone(t, 'sine', 170, 38, 0.9, 0.32, SB()); noise(t, 0.6, 0.16, 'lowpass', 300, 1, SB()); },
+  paw(v = 1) { const t = AT(); if (t < 0) return; sweep(t, 0.16, 0.11 * v, 260, 620, 0.9, 0.02); tone(t + 0.02, 'sine', 84, 52, 0.09, 0.12 * v, SB()); }, /* a hoof dragged back through the dirt: the windup, louder as the charge comes */
+  ooh(v = 1) { const t = AT(); if (t < 0) return; const n = 2 + (Math.random() * 2 | 0); /* a few people catching their breath: a short voiced 'ooh' that rises, then falls */
+    for (let i = 0; i < n; i++) { const f = [118, 150, 196, 232][(Math.random() * 4) | 0] * rand(0.95, 1.08), d = rand(0, 0.07); voiced(t + d, 'sawtooth', f, f * rand(1.22, 1.4), 0.16, 0.05 * v, 520, 3, 0, 6, 0.04); voiced(t + d + 0.15, 'sawtooth', f * 1.3, f * 0.9, 0.22, 0.04 * v, 640, 3, 0, 6, 0.02); } },
+  pass(v = 1) { const t = AT(); if (t < 0) return; sweep(t, 0.3, 0.16 * v, 420, 1500, 0.7, 0.1); tone(t, 'sine', 96, 58, 0.24, 0.16 * v, SB()); }, /* a big body going by close: air and weight */
+  skid(v = 1) { const t = AT(); if (t < 0) return; sweep(t, 0.34, 0.1 * v, 1400, 380, 0.8, 0.03); }, /* hooves braking in the dust */
   near(pos, R) { const p = game.p.pos, d = Math.hypot(pos.x - p.x, pos.z - p.z); return d >= R ? 0 : 1 - d / R; }, // loudness by distance from you
   gate,
 });
@@ -2289,7 +2361,7 @@ const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true
 const blobGeo = new THREE.PlaneGeometry(1, 1);
 // every soft shadow disc in one instanced draw (they were one mesh, one draw call each: 14 in a wide village view), and
 // none for characters that are culled off screen (their discs used to be drawn anyway)
-const blobIM = new THREE.InstancedMesh(blobGeo, blobMat, 48); blobIM.frustumCulled = false; blobIM.renderOrder = 2; blobIM.count = 0; scene.add(blobIM);
+const blobIM = new THREE.InstancedMesh(blobGeo, blobMat, 48); blobIM.frustumCulled = false; blobIM.renderOrder = 2; blobIM.count = 0; blobIM.userData.everywhere = 1; scene.add(blobIM);
 const _bz = new THREE.Matrix4().makeScale(0, 0, 0);
 function blobDraw() { let n = 0;
   for (const b of blobs) { if (n >= 48) break; let o = b, vis = true; while (o) { if (!o.visible) { vis = false; break; } o = o.parent; } const ow = b.userData.owner; if (vis && ow && ow.root && !ow.root.visible) vis = false;
@@ -2365,7 +2437,20 @@ function tint(a, map) {
 function shadows(a) { a.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
 
 let bull, player, story = null, life = null, routines = null; const crowd = [];
-function renderStoryBtn() { if (!story) return; if (album) album.refresh(); $('playSub').textContent = story.label(); const ol = story.dayOl ? story.dayOl() : ''; $('dayOl').textContent = ol; $('dayOl').hidden = !ol; homeHold('day', !!ol); }
+// The home screen's main button: "Play" on a phone that has not been in the village, "Continue" on one that has, with the
+// festival day under it. Its words follow the language (the story's translator; these few also before it has loaded).
+const HOME_HI = window.HOME_HI || {}; // set by the small script under the home screen's markup
+const homeT = s => story ? T2(s) : (() => { try { return (localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : '')) === 'hi' && HOME_HI[s]; /* the rule of the script under the home screen: a phone set to Hindi with nothing saved */ } catch (e) { return ''; } })() || s;
+const homeCont = () => { try { const s = JSON.parse(localStorage.getItem('khuntau-story') || '{}') || {}; return s.ch > 0 || !!s.w; } catch (e) { return false; } };
+const playLabel = () => homeT(homeCont() && !directRing ? 'Continue' : 'Play');
+function homeSub() { const parts = story.label().split(' · '), m = /^Sohrai Day (\d) of 5: (.+)$/.exec(parts[1] || ''); if (m) parts[1] = `Day ${m[1]} of Sohrai: ${m[2]}`; // the day card's own words: they have their Hindi
+  if (homeCont() && parts.length > 1) parts.shift(); /* "Continue" needs no "Into the village" */ return parts.map(T2).join(' · '); }
+function homeText() { const b = $('startBtn'); if (!b.disabled && !villageWanted && !b.classList.contains('wrap')) b.textContent = playLabel();
+  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round at the khunt'); $('moreBtn').textContent = T2('More'); $('friendsBtn').textContent = T2('Play with friends'); }
+// back on the home screen after playing: a phone that has now played is no longer "new" (never while the page loads: nothing may move then)
+function homeBack() { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} if (homeCont() || best > 0 || m.xp > 0) homeHold('new', false); }
+$('moreBtn').addEventListener('click', () => track('home.more')); // the rows themselves are opened by the button's own onclick, which works before this script is in
+function renderStoryBtn() { if (!story) return; if (album) album.refresh(); homeText(); $('playSub').textContent = homeSub(); const ol = story.dayOl ? story.dayOl() : ''; $('dayOl').textContent = ol; $('dayOl').hidden = !ol; homeHold('day', !!ol); }
 /* ---------- drum troupe: one dhamsa, two madal ---------- */
 const drummers = []; let drumHeat = 1;
 const leatherMat = Mat({ color: 0xe2cfa6, roughness: 0.85 });
@@ -2525,6 +2610,14 @@ function bullDetail(dt) {
   const sw = st === 'windup' ? 0.55 : st === 'charge' ? 0.12 : 0.28, sp = st === 'windup' ? 9 : st === 'charge' ? 14 : 2.2, lift = st === 'charge' ? -0.35 : 0;
   a._tail.forEach((bn, i) => { bn.rotation.z += Math.sin(t * sp - i * 0.7) * sw * (0.35 + i * 0.16); bn.rotation.x += lift * (i < 2 ? 1 : 0.3); });
   if (st === 'stunned' && a.head && b.t < 0.9) a.head.rotation.y += Math.sin(b.t * 32) * 0.3 * (1 - b.t / 0.9); // shakes off the bonk
+  { // the windup, told by the body: he draws back on his haunches, swings his horns and quivers harder as the charge comes, then lets go.
+    // Only the drawn model moves inside its wrap: b.pos, the windup's length, the charge and the hitbox are untouched.
+    if (a._rz === undefined) { a._rz = a.root.position.z; a._rx = a.root.position.x; a._coil = 0; a._wt = 0; }
+    a._wt = st === 'windup' ? a._wt + dt : 0;
+    const k = st === 'windup' && !reduceMotion && game.mode === 'play' ? clamp(game.online ? a._wt / 0.8 : b.t / (b.dur || 1), 0, 1) : 0, want = k * k * (3 - 2 * k);
+    a._coil += (want - a._coil) * Math.min(1, dt * (want > a._coil ? 10 : 16)); if (a._coil < 0.002) a._coil = 0;
+    a.root.position.z = a._rz - 0.34 * a._coil; a.root.position.x = a._rx + (k ? Math.sin(t * 41) * 0.02 * k * k : 0); a.windK = k;
+    if (k && a.head) { a.head.rotation.z += Math.sin(k * Math.PI * 4) * 0.26 * k; a.head.rotation.x += 0.12 * a._coil; } }
   // colours change only when their level does
   const fury = game.mode === 'play' ? Math.min(1, difficulty() * 1.15) : 0, dust = game.mode === 'play' ? Math.min(1, (game.charges || 0) / 10) : 0, deco = !!garland.visible;
   const key = Math.round(fury * 8) + '|' + Math.round(dust * 8) + '|' + deco + '|' + animal.id;
@@ -2546,6 +2639,7 @@ function impactContact(kind, speed) {
 
 function onLanding(pos, hit) {
   if (gate('landing', .15)) sfx.thud(.48 * hit.strength);
+  flames.shock = { x: pos.x, z: pos.z, t: 0, k: Math.min(1, hit.strength) }; /* the diyas near where you come down gutter in the gust (same instanced flames: no draw calls) */
   if (handi.visible && Math.hypot(handi.position.x - pos.x, handi.position.z - pos.z) < 2.2)
     handi.userData.wobble = .48;
   let cheer = false;
@@ -2620,7 +2714,7 @@ function onCoreLoaded() {
   player.mixer.addEventListener('finished', e => { if (game.p.state === 'free') player.play('Idle'); });
   buildDrummers(nCrowd);
   resetGame();
-  const btn = $('startBtn'); btn.disabled = false; btn.textContent = 'Play'; appReady(); if (directRing) $('quickBtn').hidden = true;
+  const btn = $('startBtn'); btn.disabled = false; btn.textContent = playLabel(); appReady(); if (directRing) $('quickBtn').hidden = true;
   { const t = performance.now() / 1000; track('ready.' + (t < 3 ? 'lt3' : t < 6 ? '3_6' : t < 10 ? '6_10' : t < 20 ? '10_20' : 'gt20')); } // seconds from opening the link to PLAY
   $('createBtn').disabled = false; $('joinBtn').disabled = false;
   $('loadBar').hidden = true;
@@ -2694,7 +2788,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -2707,21 +2801,23 @@ function onCrowdLoaded() {
       sights: () => ({ couple: market.couple ? { x: market.couple.x, z: market.couple.z, caught: !!market.couple.seenBy } : null, stall: market.spot ? { x: market.spot[0], z: market.spot[1] } : null,
         carrier: market.carrier ? market.carrier.a.wrap.position : null, dogs: life && life.dogPos ? life.dogPos : null }),
       track, startRing: () => { game.storyRun = true; game.storyWon = false; startGame(); setTimeout(() => { if (game.mode === 'play') toast('Snatch 3 pitha!', 1500); }, 900); },
-      toMenu: () => { if (net.village && net.ws) { leaveSharedVillage(); showLobby(); return; } /* quitting the shared village goes back to the room */ game.mode = 'menu'; resetGame(); $('startScreen').hidden = false; renderBestLine(); renderToday(); applyShirt(); setMusic('intro'); renderStoryBtn(); },
+      toMenu: () => { if (net.village && net.ws) { leaveSharedVillage(); showLobby(); return; } /* quitting the shared village goes back to the room */ game.mode = 'menu'; resetGame(); $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); applyShirt(); setMusic('intro'); renderStoryBtn(); },
     });
     $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn();
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
   }).catch(err => { console.error(err); $('playSub').textContent = ''; $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); musicLoad(); setTimeout(registerSW, 2500);
     // the village could not be loaded (asked for twice): PLAY must not wait for ever. It starts a round at the khunt, which needs nothing more
-    if (villageWanted && !$('startScreen').hidden) { villageWanted = false; $('startBtn').textContent = 'Play'; enterVillage(); } });
+    if (villageWanted && !$('startScreen').hidden) { villageWanted = false; $('startBtn').textContent = playLabel(); enterVillage(); } });
 }
 // Models ship as glTF JSON with the binary embedded. The artifact frame blocks fetching data: URLs,
 // so decode the buffer here and hand GLTFLoader an in-memory GLB instead.
 async function loadModel(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(url + ' returned ' + res.status);
-  const json = await res.json();
+  let json = null;
+  if (early[url]) { const p = early[url]; delete early[url]; try { json = JSON.parse(new TextDecoder().decode(await p)); } catch (e) {} } // already on its way; if that failed, ask again
+  if (!json) { const res = await fetch(url);
+    if (!res.ok) throw new Error(url + ' returned ' + res.status);
+    json = await res.json(); }
   const uri = json.buffers[0].uri; delete json.buffers[0].uri;
   const raw = atob(uri.slice(uri.indexOf(',') + 1));
   const bin = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
@@ -3319,13 +3415,13 @@ let villageWanted = false;
 let villageAt = 0;
 function enterVillage() { playTap(); if (performance.now() - villageAt < 1500) return;
   if (!story && storyFailed && !game.online) { track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); return; }
-  if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = 'Opening the village…'; return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
+  if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = homeT('Opening the village…'); return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
 $('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if (directRing) { track('play'); track('play.link'); game.storyRun = game.villageRun = false; startGame(); } else enterVillage(); });
 $('quickBtn').addEventListener('click', () => { playTap(); track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); });
 $('friendsBtn').addEventListener('click', () => { const box = $('onlineBox'); box.hidden = !box.hidden; if (!box.hidden) $('nameIn').focus(); });
 $('creditsBtn').addEventListener('click', () => { $('credits').hidden = !$('credits').hidden; });
 try { if (window.SohraiApp && window.SohraiApp.info) $('credits').append(' App ' + window.SohraiApp.info() + '.'); } catch (e) {} // which app build and which game files this phone is running
-$('menuBtn').addEventListener('click', () => { if (game.villageRun && story && !game.online) { story.back(); return; } game.mode = 'menu'; resetGame(); $('overScreen').hidden = true; $('startScreen').hidden = false; renderBestLine(); renderToday(); loadBoard(); applyShirt(); setMusic('intro'); });
+$('menuBtn').addEventListener('click', () => { if (game.villageRun && story && !game.online) { story.back(); return; } game.mode = 'menu'; resetGame(); $('overScreen').hidden = true; $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); loadBoard(); applyShirt(); setMusic('intro'); });
 $('againBtn').addEventListener('click', () => { if (game.online) netSend({ t: 'start' }); else startGame(); });
 $('copyBtn').addEventListener('click', () => {
   if (game.online) { showLobby(); return; }
@@ -3436,10 +3532,10 @@ function updateBull(dt) {
       { // he snorts and paws the ground before he comes
         const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), h = animal.h || 1.75;
         b.puff = (b.puff ?? 0) - dt; if (b.puff <= 0) { b.puff = 0.42; if (life) life.fx('breath', tmpV2.set(b.pos.x + fx * 1.4, h * 0.38, b.pos.z + fz * 1.4), tmpV3.set(fx, 0, fz)); }
-        b.paw = (b.paw ?? 0) - dt; if (b.paw <= 0) { b.paw = 0.33; emit(dustPool, tmpV2.set(b.pos.x + fx * 0.6 + fz * 0.18, 0.12, b.pos.z + fz * 0.6 - fx * 0.18), { life: 0.6, vel: new THREE.Vector3(-fx * 0.9 + rand(-0.3, 0.3), rand(0.4, 0.9), -fz * 0.9 + rand(-0.3, 0.3)), size: 0.35, grow: 0.9 }); }
+        b.paw = (b.paw ?? 0) - dt; if (b.paw <= 0) { b.paw = 0.33; if (gate('paw', 0.25)) sfx.paw(0.5 + 0.5 * clamp(b.t / (b.dur || 1), 0, 1)); emit(dustPool, tmpV2.set(b.pos.x + fx * 0.6 + fz * 0.18, 0.12, b.pos.z + fz * 0.6 - fx * 0.18), { life: 0.6, vel: new THREE.Vector3(-fx * 0.9 + rand(-0.3, 0.3), rand(0.4, 0.9), -fz * 0.9 + rand(-0.3, 0.3)), size: 0.35, grow: 0.9 }); }
       }
       b.yaw = turnTo(b.yaw, yawToP, 4.5, dt);
-      arrow.material.opacity = 0.35 + 0.45 * Math.abs(Math.sin(b.t * 14));
+      { const wk = clamp(b.t / (b.dur || 1), 0, 1); arrow.material.opacity = 0.3 + 0.2 * wk + 0.45 * Math.abs(Math.sin(b.t * (9 + 12 * wk))); } /* the warning arrow beats faster and brighter as the windup runs out (its length is not changed) */
       if (b.t > b.dur && !b.feinted && (stage() >= 2 || temper().feint > 0) && game.charges >= 1 && Math.random() < (stage() >= 5 ? 0.5 : stage() >= 2 ? 0.35 : 0) + temper().feint) {
         // the feint: a half-lunge and a stop, then a short second windup before the real charge
         b.feinted = true; b.pos.addScaledVector(tmpV2.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)), 0.7); sfx.snort(); game.shake = Math.max(game.shake || 0, 0.15); crowdReact('flinch');
@@ -3480,6 +3576,7 @@ function updateBull(dt) {
         b.pos.setLength(ROPE_L); setBull('stunned', lerp(1.5, 0.85, d) * temper().stun * mod().stun); againMaybe(); bull.play('Idle_HitReact2', { once: true, fade: 0.08 }); sfx.snap(); game.shake = 0.25;
         for (let i = 0; i < 6; i++) emit(dustPool, tmpV2.copy(b.pos).setY(0.2), { life: 0.9, vel: new THREE.Vector3(rand(-1.5, 1.5), rand(0.4, 1.4), rand(-1.5, 1.5)), size: 0.7, grow: 1.6 });
       } else if (b.dist <= 0) {
+        if (!b.hitDone) { if (gate('skid', 0.4)) sfx.skid(0.8); for (let i = 0; i < 4; i++) emit(dustPool, tmpV2.copy(b.pos).setY(0.15).addScaledVector(b.dir, 0.7), { life: 0.7, vel: new THREE.Vector3(b.dir.x * rand(1.5, 3) + rand(-0.5, 0.5), rand(0.3, 0.8), b.dir.z * rand(1.5, 3) + rand(-0.5, 0.5)), size: 0.5, grow: 1.5 }); } /* he missed: front hooves dig in */
         setBull('recover', lerp(1.7, 0.85, d) * temper().stun * mod().stun); againMaybe();
       }
       break;
@@ -3515,6 +3612,33 @@ function closeCall(b, p) {
     if (ringShot({ dur: 1.0, at(t, P, L) { P.copy(p.pos).addScaledVector(side, sg * 5.2).addScaledVector(b.dir, -1.2).setY(1.6 + t * 0.3); L.copy(mid).setY(0.9); return { zoom: 0.9, snap: 0.0004 }; } })) game.slow = 0.6; }
   else award(1, 'Close call!');
   crowdCheer(0.45, 1.15, 0, 'clap'); buzz(20);
+  if (!game.coach) dodgeReact(b, p); /* the taught round stays as it was */
+}
+// A dodge is felt, not only scored: his weight goes by, the people nearest his line start back and the rest breathe out,
+// and once you are on your feet you answer him. Which answer and which crowd sound turn with each dodge, so two in a row differ.
+// Shows and sounds only: nothing here moves you, him or the score.
+const FLAIRS = [['Victory', 1.7, 0.95], ['SwordSlash', 1.5, 0.7], ['Punch', 1.5, 0.75]];
+function dodgeReact(b, p) {
+  const n = game.dodgeN = (game.dodgeN || 0) + 1, daring = !!b.provoked;
+  if (gate('pass', 0.3)) sfx.pass(daring ? 1 : 0.7);
+  if (gate('ooh', 0.5)) { if (n % 3 === 2) sfx.laugh(0.5); else sfx.ooh(daring ? 1 : 0.7); }
+  p.flair = { n: (n - 1) % FLAIRS.length, from: game.t + 0.15, until: game.t + 1.7, on: false };
+  // the people his charge was pointing at start back; a few others throw their arms up. Clips only, each where they stand.
+  const list = [];
+  for (const c of crowd) { if (c.busy || c.goingHome || !c.wrap.visible || !c.root.visible || c.reaction) continue;
+    const hx = c.home.x - b.pos.x, hz = c.home.z - b.pos.z, d = Math.hypot(hx, hz) || 1; list.push([(hx * b.dir.x + hz * b.dir.z) / d, c]); }
+  list.sort((x, y) => y[0] - x[0]).slice(0, [3, 5, 8][QUALITY]).forEach(([ahead, c], k) => { const clip = ahead > 0.8 ? 'Jump' : (k + n) % 2 ? 'Victory' : 'RecieveHit';
+    setTimeout(() => { if (!c.busy && !c.goingHome && !c.reaction && game.mode === 'play') c.play(clip, { once: true, fade: 0.1, ts: clip === 'Jump' ? 1.4 : 1.6 }); }, 60 + k * 70); });
+}
+// standing still after a dodge: the answer plays once; any step, roll, hide or grab ends it (it never holds the controls)
+function dodgeFlair(p) {
+  const f = p.flair; if (!f) return false;
+  if (game.mode !== 'play' || game.t > f.until || game.b.state === 'windup' || game.b.state === 'charge') { p.flair = null; return false; }
+  if (game.t < f.from) return false;
+  if (!f.on) { f.on = true; const [clip, ts, len] = FLAIRS[f.n], b = game.b; f.until = Math.min(f.until, game.t + len);
+    p.yaw = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z); /* to his face */
+    player.play(clip, { once: true, fade: 0.1, ts }); if (f.n === 1) { player.flap = 0.9; if (gate('flairFlap', 0.5)) sfx.flap(); } }
+  return true;
 }
 // The ring simulation stays planar. Only the skinned actor lifts, never its
 // shadow, collision point, camera target or network coordinates.
@@ -3593,8 +3717,8 @@ function updatePlayer(dt) {
     } else {
       const speed = 5.4 * mag * ((p.boost || 0) > 0 ? 1.3 : 1);
       p.vel.copy(move).setLength(speed); p.stepD = (p.stepD || 0) + speed * dt; if (p.stepD > 1.15) { p.stepD = 0; sfx.step(0.6); }
-      if (mag > 0.08) { p.yaw = turnTo(p.yaw, Math.atan2(move.x, move.z), 12, dt); player.play(mag > 0.55 ? 'Run' : 'Walk', { ts: mag > 0.55 ? 1 : 1.2 }); }
-      else { p.vel.set(0, 0, 0); player.play('Idle'); }
+      if (mag > 0.08) { p.flair = null; p.yaw = turnTo(p.yaw, Math.atan2(move.x, move.z), 12, dt); player.play(mag > 0.55 ? 'Run' : 'Walk', { ts: mag > 0.55 ? 1 : 1.2 }); }
+      else { p.vel.set(0, 0, 0); if (!dodgeFlair(p)) player.play('Idle'); }
       p.pos.addScaledVector(p.vel, dt);
     }
   } else if (p.state === 'celebrate') {
@@ -3923,8 +4047,10 @@ function updateCamera(dt) {
 function updateFlames(dt) {
   // diya flames: flicker in height and brightness, lean with a slow breeze, gutter when you run or roll past
   { const P = flames, wind = Math.sin(game.t * 0.37) * 0.5 + Math.sin(game.t * 1.3) * 0.2, pp = game.p.pos, fast = game.p.state === 'roll' || game.p.vel.lengthSq() > 4;
+    let sh = P.shock; if (sh && (sh.t += dt) >= 0.55) sh = P.shock = null;
     for (let i = 0; i < P.items.length; i++) { const u = P.items[i]; u.life += dt * 9; const t = u.life;
       let gust = 0; if (fast) { const d = Math.hypot(u.pos.x - pp.x, u.pos.z - pp.z); if (d < 1.6) gust = (1.6 - d) / 1.6; }
+      if (sh) { const d = Math.hypot(u.pos.x - sh.x, u.pos.z - sh.z); if (d < 4.2) gust = Math.max(gust, (1 - d / 4.2) * sh.k * (1 - sh.t / 0.55)); }
       const h = 0.34 * u.size * (1 + Math.sin(t) * 0.1 + Math.sin(t * 2.3) * 0.07 + Math.sin(t * 5.1) * 0.04) * (1 - gust * 0.45), w = 0.17 * u.size * (1 + gust * 0.25);
       bbS.set(u.pos.x + (wind + Math.sin(t * 1.7) * 0.25) * 0.025, u.pos.y + h * 0.3, u.pos.z + (wind * 0.6) * 0.025);
       P.im.setMatrixAt(i, bbM.compose(bbS, camera.quaternion, tmpV3.set(w, h, 1))); P.al.array[i] = 0.82 + Math.sin(t * 1.9) * 0.1 + Math.sin(t * 4.3) * 0.08 - gust * 0.3; }
@@ -4459,7 +4585,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -4471,7 +4597,7 @@ function openPause() {
   $('howList').hidden = true; pauseText(); setPaint(); $('langRow2').hidden = $('langBtn').hidden; $('fsRow').hidden = $('fsBtn2').hidden;
   $('photoBtn').hidden = game.mode !== 'paused'; /* a photo needs the world to stand still: not in an online round */
   { const n = [...$('pcTwo').children].filter(b => !b.hidden).length; $('pcTwo').hidden = !n; $('pcTwo').classList.toggle('one', n === 1); }
-  $('pauseScreen').hidden = false; $('pauseScreen').scrollTop = 0; $('resumeBtn').focus();
+  dirShow(false); $('pauseScreen').hidden = false; $('pauseScreen').scrollTop = 0; $('resumeBtn').focus();
 }
 function closePause() {
   if (!game.menuOpen) return;
@@ -4486,7 +4612,7 @@ function quitToMenu() {
   game.storyRun = game.villageRun = false; if (story && story.active()) { story.stop(); story.toMenu(); return; }
   game.mode = 'menu'; resetGame(); gallop(false); renderStoryBtn();
   ['overScreen', 'hudScore'].forEach(id => $(id).hidden = true);
-  $('startScreen').hidden = false; renderBestLine(); setMusic('intro');
+  $('startScreen').hidden = false; homeBack(); renderBestLine(); setMusic('intro');
 }
 $('pauseBtn').addEventListener('click', openPause);
 $('resumeBtn').addEventListener('click', closePause);
@@ -4502,9 +4628,21 @@ function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.mut
   $('setLook').value = Math.round(Math.log(SET.look) / Math.log(2.5) * 10); $('setLookV').textContent = pc(SET.look); $('setSnd').value = Math.round(snd * 100); $('setSndV').textContent = pc(snd); $('setMus').value = Math.round(SET.mus * 100); $('setMusV').textContent = pc(SET.mus);
   for (const id of ['setLook', 'setSnd', 'setMus']) { const el = $(id); el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); } }
 $('skyMode').onchange = e => { SET.sky = e.target.value; saveSet(); track('sky.set'); };
-function pauseText() {
+// The directory's lines: what each place is. The names come from the modules that own the buttons.
+const DIR = { farmGo3: 'Snatch pitha from the bull', farmGo4: 'Beat tamak and tumdak', farmGo5: 'Shoot at the banana trunk', farmGo6: 'Catch fish at the pond', farmGo0: 'Plant, water and harvest', farmGo1: 'Sell your harvest, buy seed', farmGo2: 'Decorate it your way',
+  travel1: 'Walk back home', travel3: 'Carry goods there for coins', travel4: 'Carry goods there for coins', trailEnd: 'Stop following the flowers' };
+function dirShow(on) { on = !!on && !$('dirBtn').hidden; $('pauseScreen').querySelector('.pcard').classList.toggle('dir', on); $('dirBox').hidden = !on; $('pauseTitle').textContent = T2(on ? 'Things to do' : 'Paused'); $('pauseScreen').scrollTop = 0; if (on) { track('dir.open'); $('dirBack').focus({ preventScroll: true }); } }
+$('dirBtn').addEventListener('click', () => dirShow(true)); $('dirBack').addEventListener('click', () => { dirShow(false); $('resumeBtn').focus(); });
+function refreshDirectory() {
   $('travelBar').hidden = $('farmGuide').hidden = true;
   if (game.pausedFrom === 'story') story?.farmLabels();
+  { const farm = !$('farmGuide').hidden, far = !$('travelBar').hidden; $('dirBtn').hidden = !farm && !far; $('dirBtn').textContent = T2('Things to do'); $('dirBack').textContent = T2('Back'); $('dirWay').textContent = T2('Show me the way');
+    $('dirNote').hidden = far; $('dirNote').textContent = T2('Travel and the festival games open when you are outdoors and on foot.');
+    for (const b of $('dirBox').querySelectorAll('button:not(.btn)')) b.dataset.d = DIR[b.id] ? T2(DIR[b.id]) : b.title || '';
+    if ($('dirBtn').hidden) dirShow(false); }
+}
+function pauseText() {
+  refreshDirectory();
   $('skyLabel').textContent = T2('Weather');
   $('skyMode').replaceChildren(...skies.map(s => new Option(T2(s), s)));
   $('skyMode').value = SET.sky;
@@ -4530,12 +4668,12 @@ function openPhoto() { if (game.mode !== 'paused') return; photoP = photoP || im
   photoP.then(ph => { if (game.mode === 'paused' && game.menuOpen) { $('pauseScreen').hidden = true; ph.open(); } }).catch(e => { console.error(e); photoP = null; }); }
 $('photoBtn').addEventListener('click', openPhoto);
 // the Android app's back button: pause or resume; false tells the app there was nothing to close, so it may leave
-window.__appBack = () => { if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
+window.__appBack = () => { if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' && e.code !== 'KeyP') return;
   if (document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'range') return;
   if (photo && photo.isOpen()) { photo.back(); return; }
-  if (game.menuOpen) closePause();
+  if (game.menuOpen) { if (!$('dirBox').hidden && e.code === 'Escape') dirShow(false); else closePause(); }
   else if (game.mode === 'play' || game.mode === 'story') openPause();
   else if (game.mode === 'over' && !game.online && e.code === 'Escape') quitToMenu();
 });

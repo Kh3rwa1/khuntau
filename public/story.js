@@ -1,6 +1,13 @@
-import { festivalGames } from './gatherings.js';
-import { villages, ROAD_Z } from './routes.js';
-import { decorate } from './house.js';
+// routes.js (the River and Hill villages), gatherings.js (the Baha, Karam and Tusu games) and house.js (Decorate, indoors) are
+// not needed to stand in the village: they are fetched once the village is ready (18 Dec; `later()` below), three requests and
+// their parsing fewer on the way to PLAY. Until they are in, W.routes, W.games and W.house are stand-ins that do nothing.
+const LATER = { p: null, m: null, on: [], tries: 0 };
+function later() { // one go for all three; if it fails, once more under another address the next time somebody needs them (a failed import() is remembered)
+  if (LATER.p || LATER.tries >= 2) return LATER.p;
+  const q = LATER.tries++ ? '?again' : '', get = f => import('./' + f + q);
+  return LATER.p = Promise.all([get('routes.js'), get('gatherings.js').catch(e => { console.error(e); return null; }), get('house.js')])
+    .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
+}
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
 import { courtyard } from './courtyard.js';
@@ -214,6 +221,12 @@ export function initStory(C) {
     'Tie this one to the khunt': 'इसे खूँटे से बाँधो', 'Paused': 'रुका हुआ', 'Resume': 'खेल जारी रखो', 'Online rounds keep going while this menu is open.': 'यह मेन्यू खुला रहने पर भी ऑनलाइन खेल चलता रहता है।', 'Look speed': 'देखने की गति', 'Sound': 'आवाज़', 'Music': 'संगीत', 'Language': 'भाषा', 'Full screen': 'पूरी स्क्रीन', 'On': 'चालू', 'Off': 'बंद',
     'Weather': 'मौसम', 'Auto': 'अपने आप', 'Daylight': 'दिन', 'Rain': 'बारिश', 'Thunderstorm': 'गरज और बारिश', 'Night': 'रात',
     'My farm': 'मेरा खेत', 'Produce market': 'फ़सल बाज़ार', 'FARM': 'खेती', 'TRADE': 'बाज़ार', 'Paddy': 'धान', 'Maize': 'मक्का', 'Pumpkin': 'कद्दू', 'Water': 'पानी दें', 'Watered': 'पानी दिया', 'Planted': 'बो दिया', 'Harvest': 'काटें', 'Basket': 'टोकरी', 'Seeds': 'बीज', 'Buy seed': 'बीज खरीदें', 'Sell all': 'सब बेचें', 'Unlock plot': 'नई क्यारी', 'Plot': 'क्यारी', 'Plant seed': 'बीज बोएँ', 'Stored in your basket': 'टोकरी में रखा', 'Free': 'मुफ़्त', 'coins': 'सिक्के', 'sec': 'सेकंड', 'Close': 'बंद करें', 'Water once to grow faster. Rain waters your plots too.': 'जल्दी उगाने के लिए एक बार पानी दें। बारिश से भी सिंचाई होती है।', 'Sell your harvest or buy seed for one plot.': 'फ़सल बेचें या एक क्यारी के लिए बीज खरीदें।',
+    // the home screen's main button and the lines round it (index.html homeText/homeSub)
+    'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'More': 'और देखो', 'Opening the village…': 'गाँव खुल रहा है…', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो',
+    'Things to do': 'क्या करें', 'Back': 'वापस', 'Show me the way': 'रास्ता दिखाओ', 'You are in': 'तुम यहाँ हो:', 'The khunt': 'खूँटा', 'The drums': 'तामाक और तुमदाक', 'Travel and the festival games open when you are outdoors and on foot.': 'यात्रा और पर्व के खेल तब खुलते हैं जब तुम बाहर और पैदल हो।',
+    'Snatch pitha from the bull': 'बैल से पीठा झपटो', 'Beat tamak and tumdak': 'तामाक और तुमदाक बजाओ', 'Shoot at the banana trunk': 'केले के तने पर तीर चलाओ', 'Catch fish at the pond': 'तालाब में मछली पकड़ो', 'Plant, water and harvest': 'बोओ, पानी दो, काटो', 'Sell your harvest, buy seed': 'फ़सल बेचो, बीज खरीदो',
+    'Decorate it your way': 'अपनी पसंद से सजाओ', 'Walk back home': 'घर लौट चलो', 'Carry goods there for coins': 'सामान पहुँचाओ, सिक्के पाओ', 'Stop following the flowers': 'फूलों की राह छोड़ो',
+    'Into the village': 'गाँव में चलो', 'Day # opens tomorrow': 'दिन # कल खुलेगा', '#/# done today': 'आज #/# पूरा', 'Sohrai Day #/#': 'सोहराय का दिन #/#', 'Sohrai Day': 'सोहराय का दिन',
     'How to play': 'कैसे खेलें', 'Photo': 'फ़ोटो', 'Quit to menu': 'मेन्यू पर लौटो', 'Leave room': 'कमरा छोड़ो',
     'Drag the left side to walk, the right side to look around': 'चलने के लिए बायाँ हिस्सा खींचो, चारों ओर देखने के लिए दायाँ', 'Pinch with two fingers to zoom': 'पास या दूर देखने के लिए दो उँगलियों से चुटकी लो', 'JUMP hops over a garden fence': 'कूदो: बाड़ी की बाड़ फाँदो',
     'The big button does what is near: talk, drink, paint, cut grass and paddy': 'बड़ा बटन पास का काम करता है: बात करो, पियो, रँगो, घास और धान काटो',
@@ -311,7 +324,7 @@ export function initStory(C) {
   const DOOR_OUT = homeW(0, H.d / 2 + 1.0), STEP_OUT = homeW(0, H.d / 2 + 2.6), YARD = homeW(0, H.d / 2 + 4.4);
   // the shed and the drum ground sit in the gaps between houses, between the ring and the house row
   const GA = 0.35 + (2 * Math.PI / 9) * 3.5, AA = 0.35 + (2 * Math.PI / 9) * 6.5;
-  const GOHAL = polar(GA, 19), AKHRA = polar(AA, 19.4);
+  const GOHAL = polar(GA, 19), AKHRA = polar(AA, 19.4); const KHUNT0 = polar(0, 0); // the post, for the directory's beam
   const FACE_Y = 1.45;
   const gap = (i) => 0.35 + (2 * Math.PI / 9) * i;
   const ARCH = polar(gap(1.5), 18.5), TARGET = polar(gap(1.5), 25.5), POND = polar(gap(4.5), 24.6), FSTAND = polar(gap(4.5), 20.7);
@@ -366,9 +379,11 @@ export function initStory(C) {
   function build() {
     if (S.built) return; S.built = true;
     W.rides = rides(C, S, {collide,homeW,hint,tr});
-    W.farm = villageFarm(C,S,tr,DOOR_OUT);
-    W.routes = villages(C,S,W,save,tr,YARD,snapCam,pick);
-    W.games = festivalGames(C,S,W,tr,snapCam,drumSound);
+    W.farm = villageFarm(C,S,tr,DOOR_OUT,[ // the directory in the pause menu shows the way to these too
+      { title: 'The khunt', pos: () => KHUNT0, near: 10.4 }, { title: 'The drums', pos: () => W.drumStand, near: 1.9, ok: () => save.ch >= 3 },
+      { title: 'Archery contest', pos: () => ARCH, near: 1.7, ok: () => save.ch >= 1 }, { title: 'Fishing', pos: () => FSTAND, near: 1.7, ok: () => save.ch >= 1 }]);
+    W.routes = { stub: 1, away: false, area: 1, canTravel: () => false, labels() { later(); }, action: () => null, target: () => null, collide() {}, travel() {}, blocked: () => false, stop() {} };
+    W.games = { stub: 1, active: '', labels() {}, stop: () => false, back: () => false, target: () => null, action: () => null, update() {} };
     W.court = courtyard(C, AA, { hint, toast, pop });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
@@ -452,7 +467,15 @@ export function initStory(C) {
     const bx = -2.85, bz = 0.75;
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
     for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), Mat({ color: 0xa88a44, roughness: 1 }), bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
-    W.house = decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
+    W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
+    { const put = ([r, f, h]) => {
+        W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
+        // Use the module that loaded successfully, even after retrying routes.js under a new URL.
+        if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r);
+        W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
+        if (game.menuOpen && S.on) C.refreshDirectory();
+      };
+      if (LATER.m) put(LATER.m); else { LATER.on.push(put); later(); } }
     W.inside = {
       box: { x: kx, z: kz, hx: 1.05, hz: 0.6 },
       circles: [[cx, cz, 0.62], [hx, hz, 0.5], [hx - 0.75, hz + 0.1, 0.36], [px, pz, 0.42], [bx, bz, 0.72]],
@@ -1404,7 +1427,7 @@ export function initStory(C) {
     }
     const circ = [[POND.x, POND.z, 3.0], [TARGET.x, TARGET.z, 0.5], [0, 0, 0.5], [game.b.pos.x, game.b.pos.z, 1.15], [AKHRA.x, AKHRA.z, 0.75], [majhi.wrap.position.x, majhi.wrap.position.z, 0.35], [W.tumdak.position.x, W.tumdak.position.z, 0.45]];
     for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { t3.copy(GOHAL).addScaledVector(W.gR, sx * 2.1).addScaledVector(W.gF, sz * 1.7); circ.push([t3.x, t3.z, 0.3]); }
-    for (const c of dancers) if (c.wrap.visible) circ.push([c.wrap.position.x, c.wrap.position.z, 0.35]);
+    for (const c of dancers) if (c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden)) circ.push([c.wrap.position.x, c.wrap.position.z, 0.35]);
     for (const o of C.props || []) circ.push([o.x, o.z, o.r]); // hand pump, cart, clothesline, trees // hidden dancers (slow phones) don't block
     for (const [cx, cz, r] of circ) pushOut(p, cx, cz, r + 0.32, v, step);
     fenceBlock(p);
@@ -1739,6 +1762,7 @@ export function initStory(C) {
     camTarget(portrait);
     camera.position.lerp(camPos, 1 - Math.pow(0.002, dt)); camLook.lerp(t3, 1 - Math.pow(0.001, dt)); camera.lookAt(camLook);
     if (S.tipsy > 0 && !C.reduceMotion) camera.rotateZ(Math.sin(now() * 2.1) * 0.035 * Math.min(1, S.tipsy / 2));
+    if (W.rides && W.rides.kick && !C.reduceMotion) camera.rotateX(W.rides.kick * 0.022); /* a ride bumped into something: the view nods once */
   }
   // drag anywhere that is not a control to look around
   // drag sideways to swing round, up and down to tilt; a second finger pinches to zoom (mouse wheel on laptops)
@@ -1776,6 +1800,7 @@ export function initStory(C) {
     if (k === 'KeyE' || k === 'Enter') { e.preventDefault(); if (!e.repeat) S.act = true; }
   }
 
+  setTimeout(later, 0); // the village is ready when initStory returns: now the three late files may come
   return {
     ridePacket: () => W.rides?.packet() || {},
     peerBike: (r,...args) => W.rides?.sync(r,...args),
@@ -1784,7 +1809,7 @@ export function initStory(C) {
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
     farmLabels: () => { W.farm?.labels(); W.routes?.labels(); W.games?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
-    roadOffset: () => W.routes?.away ? ROAD_Z : 0,
+    roadOffset: () => W.routes?.away ? LATER.m[0].ROAD_Z : 0,
     panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it

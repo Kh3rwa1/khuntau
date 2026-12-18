@@ -22,7 +22,7 @@ async function start() {
   await ev(()=>{__k.story.debug.S.dlg=null;document.getElementById('dlg').hidden=true;});
 }
 async function enter() {
-  await tap('#pauseBtn');await tap('#farmGo2');
+  await tap('#pauseBtn');await tap('#dirBtn');await tap('#farmGo2');
   await until(()=>__k.story.debug.W.farm.target()?.pos);
   await ev(()=>__k.game.p.pos.copy(__k.story.debug.W.farm.target().pos));
   await until(()=>__k.story.debug.S.label==='ENTER');
