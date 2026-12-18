@@ -224,16 +224,18 @@ export function villageFarm(C,S,tr,door){
     if(key!==stamp){art[0].paint(f,now);stamp=key;}
   }
   art[1].paint(f,Date.now());
+  function changeBalance(delta){
+    if(!Number.isSafeInteger(delta)||f.coins+delta<0||f.coins+delta>1e9)return false;
+    const prev=C.meta.farm;
+    f.coins+=delta; C.meta.farm=f;
+    if(!C.saveMeta()){f.coins-=delta; C.meta.farm=prev; return false;}
+    C.backupProgress();return true;
+  }
   return {sites,action,update,sheaves,labels,close,ui,
     balance:()=>f.coins,
     // Save the purchase and balance together with the existing farm progress.
-    spend(cost){
-      if(!Number.isSafeInteger(cost)||cost<0||cost>f.coins)return false;
-      const prev=C.meta.farm;
-      f.coins-=cost; C.meta.farm=f;
-      if(!C.saveMeta()){f.coins+=cost; C.meta.farm=prev; return false;}
-      C.backupProgress();return true;
-    },
+    spend:cost=>Number.isSafeInteger(cost)&&cost>=0&&changeBalance(-cost),
+    credit:amount=>Number.isSafeInteger(amount)&&amount>=0&&changeBalance(amount),
     target:()=>route===2?{pos:door,text:tr('My house')}:route===null?null:{pos:sites[route],text:tr(titles[route])},
     stop(){close();route=null;for(const a of art)a.mesh.visible=false;}
   };

@@ -11,7 +11,7 @@ const ROUND_SECS = 120, MAX_PLAYERS = 6;
 const COLORS = ["#e8b33c", "#d9472b", "#3d8bd9", "#4caf50", "#b05cd6", "#f2f2f2"];
 const SHIRT_COLORS = ["#ffb347", "#3f8a4f", "#c8372d", "#2f5fa8", "#e8b33c"];
 const ANIMS = new Set(["Idle", "Walk", "Run", "Roll", "Jump", "RecieveHit", "Death", "Victory", "Defeat", "SwordSlash", "Shoot_OneHanded", "PickUp", "SitDown", "StandUp", "Punch", "Walk_Carry", "Run_Carry"]);
-const VILLAGE_R = 46.5; // friends walking the village together between rounds (v: 1 outside, 2 inside the house); the land grew from 30.5 to 46 m on 25 Nov
+const VILLAGE_R = 46.5; // friends walking the village together between rounds (v: 1 outside, 2 inside the house, 3 river, 4 hill); the land grew from 30.5 to 46 m on 25 Nov
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -189,13 +189,13 @@ export class Room extends DurableObject {
       case "p":
         p.lastP = Date.now();
         if (typeof m.x === "number" && typeof m.z === "number") {
-          p.v = this.phase === "play" ? 0 : (m.v | 0) & 3;
+          p.v = this.phase === "play" || ![1,2,3,4].includes(m.v) ? 0 : m.v;
           const ride = p.v === 1 && (m.ride === 1 || m.ride === 2) ? m.ride : 0;
           if (p.ride !== ride) p.prevRide = null;
           p.ride = ride;
           p.speed = ride ? clamp(m.speed | 0,-26,ride === 2 ? 130 : 80) : 0;
           p.lean = ride ? clamp(m.lean | 0,-30,30) : 0;
-          const lim = p.v ? VILLAGE_R : ARENA_R, r = Math.hypot(m.x, m.z), k = r > lim ? lim / r : 1;
+          const lim = p.v >= 3 ? 24 : p.v ? VILLAGE_R : ARENA_R, r = Math.hypot(m.x, m.z), k = r > lim ? lim / r : 1;
           p.x = m.x * k; p.z = m.z * k;
         }
         if (typeof m.yaw === "number") p.yaw = m.yaw;
@@ -245,7 +245,7 @@ export class Room extends DurableObject {
         break;
       }
       case "vev": { // something a friend does in the shared village (a drum hit, a clap): relayed to the others, lightly rate-limited
-        const now = Date.now(); if (this.phase === "play" || !p.v || now - (p.vevAt || 0) < 70) break; p.vevAt = now;
+        const now = Date.now(); if (this.phase === "play" || p.v !== 1 || now - (p.vevAt || 0) < 70) break; p.vevAt = now;
         this.broadcast({ t: "ev", e: "v", id: p.id, k: String(m.k || "").replace(/[^a-z]/g, "").slice(0, 8), n: Math.max(0, Math.min(9, m.n | 0)) });
         break; }
       case "tease":

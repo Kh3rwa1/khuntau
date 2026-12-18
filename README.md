@@ -26,6 +26,18 @@ The Sunrise quilt is free. Sell crops at the market to earn coins for the other 
 
 Run `node tests/house.mjs` for prices and save validation. With `npm run serve` running, use `node tests/house-ui.mjs` for the phone playthrough or prefix it with `HI=1` for Hindi.
 
+## Visit neighbouring villages
+
+After the first drink, go outside on foot. Open **Pause** and tap **River village** or **Hill village**. Both villages work offline. Friends in the same room can meet by choosing the same destination.
+
+1. Follow the marker to the pottery stall by the river or the cloth stall in the hills. Tap **COLLECT** or press **E**.
+2. Follow the marker to the flag-covered gate and choose **TRAVEL**. Deliver the parcel at the other stall for six farm coins.
+3. Carry the return parcel for another six coins. The gate leads home once both deliveries are done. **Pause → Home village** also works mid-trip.
+
+Parcels and rewards are personal. You can start at either end and complete each delivery once per local calendar day. Reloading starts you at home with any unfinished parcel from that day. Park bikes before travelling. These visits leave your festival progress and leaderboard village unchanged.
+
+Run `node tests/routes.mjs` to check both delivery orders and daily resets. With `npm run serve` running, use `node tests/routes-ui.mjs` or `HI=1 node tests/routes-ui.mjs`. The local Worker tests in `tests/online.mjs` and `tests/shared.mjs` cover meeting friends across villages.
+
 ## Phone orientation
 
 The Android app opens in landscape and supports either side up. Installed web apps request landscape. A phone browser asks for fullscreen and landscape on the first play or room tap. If the browser blocks the request, turn the phone sideways or keep playing in portrait.

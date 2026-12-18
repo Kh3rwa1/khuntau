@@ -47,6 +47,22 @@ check(await A.until(() => { const r = [...__k.net.remotes.values()][0]; return M
 await B.ev(() => { __k.story.debug.S.inside = true; });
 check(await A.until(() => { const r = [...__k.net.remotes.values()][0]; return !r.a.wrap.visible; }), 'a friend who goes into the house is not drawn outside');
 await B.ev(() => { __k.story.debug.S.inside = false; }); await A.until(() => [...__k.net.remotes.values()][0].a.wrap.visible);
+// Two remote maps use the same local coordinates but only friends in the same place are visible.
+async function visit(P,id){
+  await P.until(()=>__k.story.debug.S.lock<=0);
+  await P.ev(id=>__k.story.debug.W.routes.travel(id),id);
+  check(await P.until(id=>__k.story.area()===id,10000,id),'arrived in area '+id);
+}
+await visit(B,3);
+check(await A.until(()=>![...__k.net.remotes.values()][0].a.wrap.visible),'home no longer sees a friend at the river');
+await visit(A,3);
+check(await A.until(()=>{ const r=[...__k.net.remotes.values()][0];
+  return r.a.wrap.visible && Math.abs(r.a.wrap.position.z-__k.game.p.pos.z)<.2;
+}),'friends meet at the river using local coordinates');
+await visit(B,4);
+check(await A.until(()=>![...__k.net.remotes.values()][0].a.wrap.visible),'the hill village is separate from the river');
+await visit(A,1);await visit(B,1);
+check(await A.until(()=>[...__k.net.remotes.values()][0].a.wrap.visible),'friends meet again at home');
 // One friend rolls, the other stands the pot back up.
 const interact = P => P.ev(() => document.getElementById('actBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
 // Each friend has their own ride. An arriving snapshot must also restore
