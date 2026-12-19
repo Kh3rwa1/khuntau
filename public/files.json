@@ -1,5 +1,5 @@
 {
- "v": "114eaa0921",
+ "v": "d49e1b03bf",
  "files": {
   "album.js": "7986ac39f59b240c778cc027bac03c33e94805db0987afcc94b2420f95256003",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -117,6 +117,6 @@
   "vendor/three/examples/jsm/utils/BufferGeometryUtils.js": "c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6",
   "vendor/three/examples/jsm/utils/SkeletonUtils.js": "ee412be1aa05f3051c2bda8ea89612c1ba70c5c87de62b56040282120d5eb991",
   "wardrobe.js": "5f50a64fc8592d2bf03ee966d08c46176499654b01e7e4d7af594916bd2915eb",
-  "weather.js": "d587eb610700ee53d0d821e87506a609d23d3d8cdbf8dd109b51147e2bf4f938"
+  "weather.js": "d014f43410f222cded6db18fcd871dfd78e7c2a03b295071c0728006e6369f55"
  }
 }

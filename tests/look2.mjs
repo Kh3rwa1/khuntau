@@ -40,6 +40,10 @@ const lum = hide => ev(hide => { const m = hide && __k.scene.getObjectByName(hid
   for (let i = 0; i < d.length; i += 4) s += 0.3 * d[i] + 0.55 * d[i + 1] + 0.15 * d[i + 2]; return s / (d.length / 4); }, hide);
 await quiet();
 
+// what the weather's own things cost in draw calls: the same frame drawn without them and with them. (19 Dec: comparing with a
+// reading taken a minute earlier failed on the merged game, 72 against 69: villagers on their rounds had walked into view meanwhile.)
+const cost = names => ev(names => { const ms = names.map(n => __k.scene.getObjectByName(n)).filter(Boolean), was = ms.map(m => m.visible);
+  ms.forEach(m => m.visible = false); __k.draw(); const without = __k.renderer.info.render.calls; ms.forEach((m, i) => m.visible = was[i]); __k.draw(); return __k.renderer.info.render.calls - without; }, names);
 // ---- 1. home, by day: the baseline the weather must give back
 await stand(0, 13, 0); await frames(8);
 const day = { ...(await info()), fog: await ev(() => ({ near: __k.scene.fog.near, far: __k.scene.fog.far, c: __k.scene.fog.color.getHex() })), ground: await ev(() => G().material.color.getHex()),
@@ -50,7 +54,7 @@ check(!(await named('lamp light')) && !(await named('wet ground')), 'by day ther
 await sky('Night'); await until(() => __k.weather.lamps > 0, 20000); await frames(6);
 { const w = await ev(() => ({ lamps: __k.weather.lamps, houses: __k.houses.length, diyas: __k.flames.live, sunY: __k.weather.sunY })), l = await named('lamp light'), i = await info();
   check(l && l.visible && w.lamps === w.houses * 3 + w.diyas, `night: a pool of light under each of the ${w.diyas} diyas and at each of the ${w.houses} doors (${w.lamps} lights)`);
-  check(i.calls <= day.calls + 1, `night: the lamps are one draw call (${i.calls}, by day ${day.calls})`);
+  { const c = await cost(['lamp light']); check(c === 1, `night: the lamps are one draw call (${c}; ${i.calls} in all, by day ${day.calls})`); }
   const lit = await lum(), unlit = await lum('lamp light');
   check(lit > unlit + 0.4, `night: the frame is brighter with the lamps than without (${lit.toFixed(1)} against ${unlit.toFixed(1)})`);
   check(lit > 14 && lit < day.lum * 0.75, `night: dark, but you can see (brightness ${lit.toFixed(1)} of 255; by day ${day.lum.toFixed(1)})`);
@@ -65,7 +69,7 @@ await sky('Rain'); check(await soaked(), 'rain: the ground is soaked after a whi
   const dark = (a, b) => ((a >> 16) & 255) < ((b >> 16) & 255) && ((a >> 8) & 255) < ((b >> 8) & 255);
   check(p && p.visible && w.puddles > 14 && w.puddles <= 76, `rain: puddles and drop rings on the ground (${w.puddles}, one draw)`);
   check(dark(w.ground, day.ground) && (w.rough === undefined || w.rough < 1), `rain: the earth is darker (${w.ground.toString(16)} from ${day.ground.toString(16)})`);
-  check(i.calls <= day.calls + 2 && w.drops <= 420, `rain: two draw calls more than by day at most (${i.calls} against ${day.calls}), ${w.drops} drops`);
+  { const c = await cost(['rain', 'wet ground']); check(c >= 1 && c <= 2 && w.drops <= 420, `rain: the drops and the wet ground are two draw calls at most (${c}; ${i.calls} in all, by day ${day.calls}), ${w.drops} drops`); }
   check(w.lamps === 0, 'rain by day: no lamps are lit'); await shot('rain-home'); }
 
 // ---- 4. the ring is always dry and bright, whatever sky is chosen
@@ -84,7 +88,7 @@ await until(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0); awa
 await sky('Daylight'); await stand(0, 13, 0); await frames(8);
 { const now = { ...(await info()), fog: await ev(() => ({ near: __k.scene.fog.near, far: __k.scene.fog.far, c: __k.scene.fog.color.getHex() })), ground: await ev(() => G().material.color.getHex()), sun: await ev(() => __k.weather.sunY) };
   check(now.ground === day.ground && now.fog.near === day.fog.near && now.fog.far === day.fog.far && now.fog.c === day.fog.c && Math.abs(now.sun - day.sun) < 0.001, 'daylight again: the ground, the haze and the sun are as they were');
-  check(now.calls <= day.calls + 1, `daylight again: ${now.calls} draw calls (were ${day.calls})`); }
+  { const c = await cost(['lamp light', 'rain', 'wet ground']); check(c <= 1, `daylight again: what the weather left behind costs ${c} draw call(s) (${now.calls} in all, were ${day.calls})`); } }
 
 // ---- 6. the sounds of places are in, late, and the birds know the hour
 check(await until(() => __k.soundscape, 60000), 'the sounds of places arrive after the village is up');

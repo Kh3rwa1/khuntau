@@ -33,7 +33,7 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
     geo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(count*6),3).setUsage(THREE.DynamicDrawUsage));
     for(let i=0;i<count;i++)seed.push([Math.random()*22,Math.random()*22,Math.random()*14,9+Math.random()*6]);
     drops=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xc6e7ff,transparent:true,depthWrite:false}));
-    drops.frustumCulled=false;scene.add(drops);
+    drops.frustumCulled=false;drops.name='rain';scene.add(drops);
   }
   function shower(w,t,inside){
     if(drops)drops.visible=false;
