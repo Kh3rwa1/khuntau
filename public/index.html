@@ -1931,7 +1931,7 @@ function updateParticles(dt) {
 // charge telegraph arrow on the ground
 const arrow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false, opacity: 0 }));
 arrow.geometry.translate(0, 0.5, 0); arrow.geometry.rotateX(-Math.PI / 2); arrow.geometry.rotateY(Math.PI); /* out in front of him, toward where he will run: it used to lie behind him (z 0..-1), where nobody looks */
-arrow.position.y = 0.03; scene.add(arrow);
+arrow.name = 'chargeWarning'; arrow.position.y = 0.03; scene.add(arrow);
 
 // rope
 // twisted jute: hangs with its slack, lies in the dust when the bull is near the post, goes straight when he pulls,
