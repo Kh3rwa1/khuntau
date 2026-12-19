@@ -4902,7 +4902,7 @@ function swapPlayer(kind) { if (!player || !loaded[kind]) return player; bodies[
   const old = player, a = bodies[kind] || (() => { const n = actor(loaded[kind], kind === 'man' ? 1.72 : 1.66, true); n.kind = kind; shadows(n); giveHide(n); n.mixer.addEventListener('finished', () => { if (player === n && game.p.state === 'free' && game.mode !== 'story') n.play('Idle'); }); return n; })();
   a.wrap.position.copy(old.wrap.position); a.wrap.rotation.copy(old.wrap.rotation); a.wrap.visible = old.wrap.visible; if (a.hide && old.hide) a.hide.visible = old.hide.visible;
   scene.remove(old.wrap); scene.add(a.wrap); if (old.sticks) old.sticks.forEach(s => s.visible = false); a.play(old.curName && a.actions[old.curName] ? old.curName : 'Idle', { fade: 0 });
-  old.wrap.visible = false; player = a; localToss = makeToss(a); if (perf.cheapen) perf.cheapen(); return a; }
+  old.wrap.visible = false; old.toss = old.toss || localToss; player = a; localToss = a.toss || (a.toss = makeToss(a)); /* one per body: makeToss wraps the body in its own group */ if (perf.cheapen) perf.cheapen(); return a; }
 function remoteBody(r, kind) { if ((r.kind || 'man') === kind || !loaded[kind]) return; const o = r.a, a = actor(loaded[kind], 1.72, true); if (QUALITY > 0) shadows(a); giveHide(a);
   a.wrap.position.copy(o.wrap.position); a.wrap.rotation.copy(o.wrap.rotation); a.wrap.visible = o.wrap.visible; if (a.hide && o.hide) a.hide.visible = o.hide.visible; a.wrap.add(r.tag);
   o.wrap.visible = false; scene.remove(o.wrap); scene.add(a.wrap); a.play(a.actions[r.anim] ? r.anim : 'Idle', { fade: 0 }); r.a = a; r.fx = makeToss(a); r.kind = kind; if (perf.cheapen) perf.cheapen(); }

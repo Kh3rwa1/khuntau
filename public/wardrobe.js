@@ -143,9 +143,11 @@ export function initWardrobe(C) {
     if (cur !== B.g) C0.set(cur.attributes.color.array.subarray(0, n * 3)); // colours the game gave it since (a room's player colour)
     const plain = kind === 'man' ? L.cp === 0 && !L.ck && !L.vs && !L.wf && L.hs === 0 : L.hs === 0 && !L.fl && L.nk > 0 && L.bg > 0;
     const ex = plain ? [] : extras(K, kind, L); let xn = 0; for (const e of ex) xn += e.geo.attributes.position.count;
-    let g = B.g, col = C0, pos = null;
-    for (const nm of a.wx || []) delete a.mats[nm]; a.wx = [];
-    if (!plain) {
+    // the same look as last time (a new round, a new roster): the mesh stays, only the colours are written again
+    const key = kind + encode(L) + '|' + (opt.top != null ? opt.top : '') + '|' + (opt.col || ''), same = a.wkey === key && cur === (plain ? B.g : a.wg); a.wkey = key;
+    let g = same ? cur : B.g, col = same ? cur.attributes.color.array : C0, pos = null;
+    if (!same) { for (const nm of a.wx || []) delete a.mats[nm]; a.wx = []; }
+    if (!plain && !same) {
       g = new THREE.BufferGeometry(); const N = n + xn, src = B.g.attributes;
       const cp = (k, T, size) => { const o = new T(N * size); o.set(src[k].array.subarray(0, n * size)); return o; };
       pos = cp('position', Float32Array, 3); const nor = cp('normal', Float32Array, 3), si = cp('skinIndex', Uint16Array, 4), sw = cp('skinWeight', Float32Array, 4), bp = cp('bp', Float32Array, 3), bk = cp('bk', Float32Array, 3); col = cp('color', Float32Array, 3);
@@ -167,6 +169,7 @@ export function initWardrobe(C) {
       g.setAttribute('position', A(pos, 3)); g.setAttribute('normal', A(nor, 3)); g.setAttribute('skinIndex', A(si, 4)); g.setAttribute('skinWeight', A(sw, 4)); g.setAttribute('bp', A(bp, 3)); g.setAttribute('bk', A(bk, 3)); g.setAttribute('color', A(col, 3));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.userData.parts = parts; g.userData.skinBox = B.g.userData.skinBox; g.userData.dressed = true;
       for (const p of parts.slice(B.parts.length)) if (!a.mats[p.name]) { a.mats[p.name] = { part: p }; a.wx.push(p.name); }
+      a.wg = g;
     }
     // colours
     const paint = (p, c) => { if (!p) return; hex.set(c); for (let i = p.start, e = i + p.count; i < e; i++) { col[i * 3] = hex.r; col[i * 3 + 1] = hex.g; col[i * 3 + 2] = hex.b; } };
@@ -209,11 +212,12 @@ export function initWardrobe(C) {
       lvl: (n, h) => `इसे पहनने के लिए लेवल ${n} तक पहुँचो (अभी लेवल ${h})`, best: (n, h) => `इसे पहनने के लिए खूँटे पर एक दौर में ${n} अंक बनाओ (तुम्हारा सबसे अच्छा: ${h})`, days: (n, h) => n >= 5 ? `इसे पहनने के लिए पर्व के पाँचों दिन मनाओ (मनाए: ${h})` : `इसे पहनने के लिए पर्व के ${n} दिन मनाओ (मनाए: ${h})`, finds: (n, h) => `इसे पहनने के लिए गाँव में ${n} चीज़ें खोजो (खोजीं: ${h})`,
       count: (a, b) => `${b} में से ${a} मिल चुके`, online: 'कमरे में तुम्हारा खिलाड़ी-रंग कमीज़ या साड़ी की किनारी पर दिखता है।' },
   };
-  const lang = () => (C.lang() === 'hi' ? 'hi' : 'en'), t = k => STR[lang()][k];
+  // Hindi from the table above; Santali, once a speaker has given the words (design/santali-strings.csv, rows ui.wardrobe), through the story's translator; English otherwise
+  const lang = () => (C.lang() === 'hi' ? 'hi' : 'en'), sat = v => { const st = C.story(); return typeof v === 'string' && C.lang() === 'sat' && st && st.tr ? st.tr(v) : v; }, t = k => sat(STR[lang()][k]);
   // the plain name of a colour, for screen readers and the line under the choices
   const CN = { en: { [0xf3ede2]: 'Paste white', [0xffb347]: 'Saffron', [0x3f8a4f]: 'Sal green', [0xc8372d]: 'Red', [0x2f5fa8]: 'Indigo', [0xe8b33c]: 'Gold', [0x2f6b3a]: 'Green', [0xf1ead9]: 'Cream', [0x8a5a2b]: 'Brown', [0x3b3a36]: 'Charcoal', [0x1f5e8a]: 'Blue', [0xe8c547]: 'Yellow', [0xb8302a]: 'Red', [0x2f7a46]: 'Green', [0xe0b552]: 'Gold', [0x1c1a18]: 'Black', [0x3a6db8]: 'Blue', [0xd8352a]: 'Red', [0xf2b134]: 'Yellow', [0x2f7ad9]: 'Blue', [0xc9c9c9]: 'Silver grey', [0x15100c]: 'Black', [0x2e1c10]: 'Dark brown', [0x6f6a64]: 'Grey', [0xd2cdc4]: 'White' },
     hi: { [0xf3ede2]: 'सफ़ेद', [0xffb347]: 'केसरिया', [0x3f8a4f]: 'साल हरा', [0xc8372d]: 'लाल', [0x2f5fa8]: 'नीला', [0xe8b33c]: 'सुनहरा', [0x2f6b3a]: 'हरा', [0xf1ead9]: 'मलाई', [0x8a5a2b]: 'भूरा', [0x3b3a36]: 'स्लेटी', [0x1f5e8a]: 'नीला', [0xe8c547]: 'पीला', [0xb8302a]: 'लाल', [0x2f7a46]: 'हरा', [0xe0b552]: 'सुनहरा', [0x1c1a18]: 'काला', [0x3a6db8]: 'नीला', [0xd8352a]: 'लाल', [0xf2b134]: 'पीला', [0x2f7ad9]: 'नीला', [0xc9c9c9]: 'चाँदी', [0x15100c]: 'काले', [0x2e1c10]: 'गहरे भूरे', [0x6f6a64]: 'खिचड़ी', [0xd2cdc4]: 'सफ़ेद' } };
-  const cname = c => CN[lang()][c] || '';
+  const cname = c => sat(CN[lang()][c] || '');
 
   /* ---------- the screen ---------- */
   const css = el('style'); css.textContent = `
@@ -334,5 +338,5 @@ export function initWardrobe(C) {
     if (ui.changed) { C.backupProgress(); C.sendMe(); } C.renderToday(); C.closed(ui.from); }
 
   return { open, close, isOpen: () => ui.open, frame, dressPlayer, dressRemote, parse, encode,
-    debug: { ui, dress, stats, earned, need, NEED, FIELDS, MAX, DEF, mine, kits, studio: () => studio, isPlain } };
+    debug: { STR, CN, ui, dress, stats, earned, need, NEED, FIELDS, MAX, DEF, mine, kits, studio: () => studio, isPlain } };
 }
