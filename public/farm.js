@@ -82,6 +82,15 @@ export function trade(f,action,i,k,now=Date.now()){
 }
 
 export const ROW2=[-5.3,-.9];
+// The big button opens a panel on touch-down; the click that ends that same touch would land on whatever panel button is now
+// under the thumb (with more rows in the market that was 'Give' or 'Buy'). A click is ignored until a new touch has begun.
+export function ghostGuard(ui){
+  let fresh=false;
+  addEventListener('pointerdown',()=>{fresh=false;},true);
+  ui.addEventListener('click',e=>{if(fresh&&e.detail){e.stopPropagation();e.preventDefault();}},true);
+  const show=ui.showModal.bind(ui);
+  ui.showModal=()=>{fresh=true;show();};
+}
 // How far along a crop is: 0 sprout, 1 young, 2 tall, 3 ripe.
 export const stage=(p,now)=>now>=p.end?3:Math.min(2,Math.max(0,2-Math.floor((p.end-now)/(crops[p.kind].seconds*1000/3))));
 // The beds and produce counter each share one instanced draw, only near the player.
@@ -282,6 +291,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     render();ui.showModal();$('farmClose').focus({preventScroll:true});ui.scrollTop=0;timer=setInterval(countdown,350);
   }
   ui.oncancel=e=>{e.preventDefault();close();};
+  ghostGuard(ui);
   addEventListener('keydown',e=>{if(ui.open){e.stopImmediatePropagation();if(e.code==='Escape'){e.preventDefault();close();}}},true);
   function action(p){
     const i=sites.findIndex((v,i)=>p.distanceTo(v)<(i?2.25:3));

@@ -5,7 +5,7 @@
 // taken away. An unfed hen still lays (feed only makes her faster). A clock set forward fills one nest at most; a clock set
 // back pauses the laying for as long as it was set back (two days at most), so the same hours are never laid twice.
 // Daily things (fresh water, the three orders, sheaves into the basket) belong to the latest day this phone has seen.
-import {crops,tools,trade,dayOf,daily} from './farm.js';
+import {crops,tools,trade,dayOf,daily,ghostGuard} from './farm.js';
 
 // ---- every number in one place ----
 export const TUNE={
@@ -43,7 +43,7 @@ const ASK=[
   [[1,8,12],[EGGS,5,8],[2,4,8]],
   [[2,8,12],[EGGS,8,12],[1,12,16]]];
 export function orderList(d,seed,tier){
-  const rnd=k=>{let h=(Math.imul(d,2654435761)^Math.imul(seed+1,40503)^Math.imul(k+1,97))>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h^=h>>>13;return h/4294967296;};
+  const rnd=k=>{let h=(Math.imul(d,2654435761)^Math.imul(seed+1,40503)^Math.imul(k+1,97))>>>0;h^=h>>>15;h=Math.imul(h,2246822519)>>>0;h=(h^h>>>13)>>>0;return h/4294967296;};
   const first=Math.floor(rnd(9)*WHO.length);
   return ASK[tier].map(([item,lo,hi],i)=>{
     const n=lo+Math.floor(rnd(i)*(hi-lo+1));
@@ -135,7 +135,7 @@ const HI={
   'Build':'बनाओ','room for':'जगह','hens':'मुर्गियाँ','nest holds':'घोंसले में','Fill':'पूरे करो','orders first':'ऑर्डर पहले','orders filled':'ऑर्डर पूरे',
   'In your basket':'तुम्हारी टोकरी में','Sell eggs at the produce market, or fill an order there.':'अंडे फ़सल बाज़ार में बेचो, या वहाँ कोई ऑर्डर पूरा करो।',
   'The nest is full. Collect the eggs.':'घोंसला भरा है। अंडे उठा लो।','The nest is empty':'घोंसला खाली है','Next egg in about':'अगला अंडा लगभग','Could not save. Try again.':'सहेजा नहीं जा सका। फिर कोशिश करो।',
-  'Orders today':'आज के ऑर्डर','Give':'दे दो','Done':'हो गया','asks for':'को चाहिए','You have':'तुम्हारे पास',
+  'Orders today':'आज के ऑर्डर','Give':'दे दो','Done':'हो गया','You have':'तुम्हारे पास',
   'Gogo':'गोगो','The water carrier':'पानी वाली','The drummers':'ढोल वाले','A village elder':'गाँव के बुज़ुर्ग','River village':'नदी गाँव','Hill village':'पहाड़ी गाँव',
   'New hand':'नया हाथ','Grower':'किसान','Supplier':'सप्लायर','Village provider':'गाँव का भंडारी','Standing':'साख',
   'For the farm':'खेत के लिए','Buy a hen':'मुर्गी खरीदो','No room: build a bigger shelter':'जगह नहीं: बड़ा दड़बा बनाओ','Meet your hen first':'पहले अपनी मुर्गी से मिलो',
@@ -280,7 +280,7 @@ export function villageStock(C,S,W,tr,{words,toast}){
   const ui=document.createElement('dialog');
   ui.id='stockPanel';
   ui.innerHTML=`<style>
-  #stockPanel{box-sizing:border-box;width:min(440px,100vw);max-width:100vw;max-height:84dvh;overflow:auto;margin:auto auto 0;background:#183d32;color:#fff4d5;border:1px solid #dba660;border-bottom:0;border-radius:21px 21px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));pointer-events:auto;touch-action:pan-y;font:600 15px/1.35 system-ui}
+  #stockPanel{box-sizing:border-box;scroll-padding-top:64px;width:min(440px,100vw);max-width:100vw;max-height:84dvh;overflow:auto;margin:auto auto 0;background:#183d32;color:#fff4d5;border:1px solid #dba660;border-bottom:0;border-radius:21px 21px 0 0;padding:0 16px;pointer-events:auto;touch-action:pan-y;font:600 15px/1.35 system-ui}
   #stockPanel::backdrop{background:#0b1e1988}
   #stockPanel header,#stockPanel section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
   #stockPanel h2{text-shadow:none;font:bold 22px Georgia;margin:0}
@@ -291,19 +291,23 @@ export function villageStock(C,S,W,tr,{words,toast}){
   #stockPanel button:disabled{background:#385c50;color:#bdd0be;cursor:default}
   #stockPanel small{color:#e5dab9;font-size:13.5px;width:100%}
   #stockPanel meter{width:100%;height:9px}
-  #stockPanel footer{display:flex;gap:8px;margin-top:10px}
+  #stockPanel footer{display:flex;gap:8px;margin-top:6px;padding:0 0 calc(14px + env(safe-area-inset-bottom))}
+  #stockPanel header{position:sticky;top:0;z-index:1;background:#183d32;padding:12px 0 4px;flex-wrap:nowrap}
+  #stockPanel header b{margin-left:auto;white-space:nowrap}
+  #stockPanel #stockX{flex:none;width:42px;min-height:42px;padding:0;background:#fff3d8;font-size:18px}
   #stockPanel footer button:last-child{background:#fff3d8}
   #stockPanel output{display:block;color:#ffdb89;min-height:20px;margin-top:6px}
   @media (orientation:landscape) and (max-height:520px){
-    #stockPanel{width:min(700px,96vw);max-height:94dvh;margin:auto;border-bottom:1px solid #dba660;border-radius:18px;padding:10px 14px}
+    #stockPanel{width:min(700px,96vw);max-height:94dvh;margin:auto;border-bottom:1px solid #dba660;border-radius:18px;padding:0 14px}
     #stockPanel main{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
     #stockPanel section{padding:7px 0}
   }
   @media (min-width:760px) and (min-height:521px){#stockPanel{margin:auto;border-bottom:1px solid #dba660;border-radius:21px}}
-  </style><header><h2></h2><b></b></header><p></p><main></main><output aria-live="polite"></output><footer></footer>`;
+  </style><header><h2></h2><b></b><button type="button" id="stockX" aria-label="Close">✕</button></header><p></p><main></main><output aria-live="polite"></output><footer></footer>`;
   document.body.append(ui);
   const el=q=>ui.querySelector(q);
-  let timer=0;
+  let timer=0,drawn='';
+  const face=()=>[y.nest,y.feed>0,y.water.n,y.ord.d].join();
   function button(parent,text,fn,id,disabled=false){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.id=id;b.onclick=fn;b.disabled=disabled;parent.append(b);return b;
   }
@@ -311,7 +315,7 @@ export function villageStock(C,S,W,tr,{words,toast}){
   const nextEgg=()=>(EGG_MS-y.acc)/(y.hens*(y.feed>0?TUNE.FED_X:1));
   function render(){
     if(!ui.open)return;
-    advance(y);today(y);
+    advance(y);today(y);drawn=face();
     const main=el('main'),L=y.coop;main.replaceChildren();
     el('h2').textContent=tr('My hens');el('header b').textContent=f.coins+' '+tr('coins');
     el('p').textContent=tr('Hens')+' '+y.hens+' / '+TUNE.HENS[L]+' · '+tr(TUNE.SHELTER_NAME[L]);
@@ -336,8 +340,8 @@ export function villageStock(C,S,W,tr,{words,toast}){
   }
   function tick(){
     if(!ui.open)return;
-    const n=y.nest,fed=y.feed>0;advance(y);
-    if(n!==y.nest||fed!==(y.feed>0))return render();
+    advance(y);
+    if(drawn!==face())return render();   // an egg came, the feed ran out, a new day began
     const a=$('stockNext'),b=$('stockFed');
     if(a&&y.nest<TUNE.NEST[y.coop])a.textContent=tr('Next egg in about')+' '+mins(nextEgg());
     if(b&&y.feed>0)b.textContent=tr('Fed for')+' '+mins(y.feed);
@@ -356,11 +360,12 @@ export function villageStock(C,S,W,tr,{words,toast}){
     const foot=el('footer');foot.replaceChildren();
     button(foot,tr('→ Produce market'),()=>{close();farm.way(1);},'stockRoute');
     button(foot,tr('Close'),close,'stockClose');
-    ui.showModal();
+    $('stockX').onclick=close;$('stockX').ariaLabel=tr('Close');ui.showModal();
     if(!y.hens&&act('hello'))note(tr('This hen is yours. She lays now and then, and twice as often when fed.'));else render();
     $('stockClose').focus({preventScroll:true});ui.scrollTop=0;timer=setInterval(tick,1000);
   }
   ui.oncancel=e=>{e.preventDefault();close();};
+  ghostGuard(ui);
   addEventListener('keydown',e=>{if(ui.open){e.stopImmediatePropagation();if(e.code==='Escape'){e.preventDefault();close();}}},true);
   function collectNow(){
     const n=y.nest;
@@ -381,7 +386,7 @@ export function villageStock(C,S,W,tr,{words,toast}){
     { const row=section(tr('Orders today')+' · '+tr('Standing')+': '+tr(TUNE.STANDING_NAME[tier])+' ('+y.filled+')');
       list.forEach((o,i)=>{
         const have=o.item===EGGS?y.eggs:f.stock[o.item],done=!!y.ord.done[i],s=document.createElement('small');
-        s.textContent=tr(o.who)+' '+tr('asks for')+' '+o.n+' '+tr(itemName(o.item))+(done?'':' · '+tr('You have')+' '+have);s.id='orderLine'+i;row.append(s);
+        s.textContent=tr(o.who)+': '+o.n+' '+tr(itemName(o.item))+(done?'':' · '+tr('You have')+' '+have);s.id='orderLine'+i;row.append(s);
         button(row,done?'✓ '+tr('Done'):tr('Give')+'  +'+o.pay,()=>act('order',i),'order'+i,done||have<o.n);
       });
       if(y.ord.done.every(Boolean)){const s=document.createElement('small');s.textContent=tr('Tomorrow brings new orders.');row.append(s);} }
