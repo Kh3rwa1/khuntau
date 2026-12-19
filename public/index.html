@@ -2599,26 +2599,78 @@ function renderStoryBtn() { if (!story) return; if (album) album.refresh(); if (
 /* ---------- drum troupe: one dhamsa, two madal ---------- */
 const drummers = []; let drumHeat = 1;
 const leatherMat = Mat({ color: 0xe2cfa6, roughness: 0.85 });
-function dhamsaMesh() {
-  const g = new THREE.Group();
-  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), Mat({ color: 0x5a3b22, roughness: 0.45, metalness: 0.5 }));
-  bowl.position.y = 0.42; // lower hemisphere: rounded bottom, open rim at the top
-  const head = new THREE.Mesh(new THREE.CircleGeometry(0.42, 22), leatherMat); head.rotation.x = -Math.PI / 2; head.position.y = 0.425;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.025, 6, 22), Mat({ color: 0x3b2716, roughness: 0.6 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.425;
-  const stand = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 6, 14), Mat({ color: 0xc9b07a, roughness: 1 })); stand.rotation.x = Math.PI / 2; stand.position.y = 0.04;
+// Both drums follow Dulor's photos (design/instruments/, 19 Dec): the tamak a deep wooden bowl laced all round with
+// leather straps under a red-brown hide; the tumdak a long tapering barrel wrapped end to end in red and pale strips.
+let drumTex = null;
+function drumTextures() {
+  if (drumTex) return drumTex;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const tamakBody = canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#3f2716'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${rnd(70, 110) | 0},${rnd(42, 62) | 0},${rnd(22, 34) | 0},${rnd(0.15, 0.4)})`; g.fillRect(rnd(0, w), rnd(0, h), rnd(1, 3), rnd(6, 30)); }
+    const n = 30, st = w / n; // straps from the braided rim down to the foot; near the foot they cross into a lattice
+    for (let k = 0; k < n; k++) { const x = k * st + st / 2;
+      g.strokeStyle = '#2a190d'; g.lineWidth = 4; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, h * 0.72); g.stroke();
+      g.strokeStyle = '#b48d5c'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(x, 6); g.lineTo(x, h * 0.72); g.stroke();
+      g.strokeStyle = '#a07a4c'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, h * 0.72); g.lineTo(x + st / 2, h - 4); g.moveTo(x, h * 0.72); g.lineTo(x - st / 2, h - 4); g.stroke(); }
+    g.fillStyle = '#8c6a42'; g.fillRect(0, 0, w, 6); g.fillStyle = '#7a5a36'; g.fillRect(0, h - 5, w, 5);
+  });
+  const tamakHead = canvasTex(128, 128, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, '#b0573a'); r.addColorStop(0.75, '#93452c'); r.addColorStop(1, '#6e3220');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(${rnd(60, 120) | 0},${rnd(25, 45) | 0},${rnd(15, 30) | 0},${rnd(0.08, 0.25)})`; g.beginPath(); g.arc(rnd(0, w), rnd(0, h), rnd(2, 9), 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(225,190,150,.18)'; g.beginPath(); g.ellipse(w * 0.45, h * 0.42, 22, 16, 0.4, 0, 7); g.fill(); // worn pale where the sticks land
+  });
+  const tumdakBody = canvasTex(256, 128, (g, w, h) => {
+    g.fillStyle = '#2b1a10'; g.fillRect(0, 0, w, h);
+    const n = 42, st = w / n;
+    for (let k = 0; k < n; k++) { const x = k * st, red = k % 3 !== 1;
+      g.fillStyle = red ? (Math.random() < 0.5 ? '#a8392a' : '#b9483a') : '#c8b07a'; g.fillRect(x + 0.8, 0, st - 1.8, h);
+      g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(x + st - 2, 0, 1, h);
+      for (let i = 0; i < 4; i++) { g.fillStyle = `rgba(235,215,170,${rnd(0.08, 0.22)})`; g.fillRect(x + 1, rnd(0, h), st - 2, rnd(4, 18)); } }
+    for (const y of [0, h - 9]) { g.fillStyle = '#7d6238'; g.fillRect(0, y, w, 9); g.strokeStyle = '#4e3a1e'; g.lineWidth = 1;
+      for (let x = 0; x < w; x += 5) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + 5, y + 9); g.stroke(); } } // the braided rings at both heads
+  });
+  const tumdakHead = canvasTex(128, 128, (g, w, h) => {
+    const c = w / 2;
+    g.fillStyle = '#6f5332'; g.fillRect(0, 0, w, h); // the leather lapped over the rim: brown, mottled
+    for (let i = 0; i < 160; i++) { const a = rnd(0, 7), r = rnd(c * 0.66, c); g.fillStyle = [`rgba(40,26,14,${rnd(0.3, 0.7)})`, `rgba(160,130,90,${rnd(0.3, 0.6)})`, `rgba(150,45,32,${rnd(0.2, 0.5)})`][i % 3]; g.beginPath(); g.arc(c + Math.cos(a) * r, c + Math.sin(a) * r, rnd(1.5, 4), 0, 7); g.fill(); }
+    g.fillStyle = '#d9cfa8'; g.beginPath(); g.arc(c, c, c * 0.68, 0, 7); g.fill(); // a thin pale ring where the skin meets the rim
+    const r = g.createRadialGradient(c, c, 2, c, c, c * 0.64); r.addColorStop(0, '#c2b585'); r.addColorStop(1, '#a99a68');
+    g.fillStyle = r; g.beginPath(); g.arc(c, c, c * 0.64, 0, 7); g.fill(); // the drum skin itself, khaki
+    for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(90,70,40,${rnd(0.04, 0.12)})`; g.beginPath(); g.arc(rnd(c * 0.45, c * 1.55), rnd(c * 0.45, c * 1.55), rnd(2, 6), 0, 7); g.fill(); }
+  });
+  return (drumTex = { tamakBody, tamakHead, tumdakBody, tumdakHead });
+}
+function dhamsaMesh() { // the tamak
+  const T = drumTextures(), g = new THREE.Group();
+  const pts = []; for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push(new THREE.Vector2(0.42 * (0.4 + 0.6 * Math.pow(Math.sin(t * Math.PI / 2), 0.45)), 0.06 + t * 0.5)); } // deep, as in the photo
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry(pts, 24), Mat({ map: T.tamakBody, roughness: 0.8 }));
+  const head = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), Mat({ map: T.tamakHead, roughness: 0.75 })); head.rotation.x = -Math.PI / 2; head.position.y = 0.562;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.028, 6, 24), Mat({ color: 0x9a7448, roughness: 0.9 })); rim.rotation.x = Math.PI / 2; rim.position.y = 0.56;
+  const stand = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.05, 6, 14), Mat({ color: 0x6e5030, roughness: 1 })); stand.rotation.x = Math.PI / 2; stand.position.y = 0.05; // the foot
   g.add(bowl, head, rim, stand); g.traverse(o => { if (o.isMesh) o.castShadow = true; });
   return g;
 }
-function madalMesh() {
-  // barrel drum: fatter in the middle, leather heads both ends, red clay body with cord lacing
-  const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(0.13 + Math.sin(t * Math.PI) * 0.05 - t * 0.02, -0.29 + t * 0.58)); }
+function madalMesh(strap = false) { // the tumdak
+  // a long barrel tapering from the big head to the small one, wrapped end to end in strips; leather heads at both ends.
+  // With strap: the cord over the drummer's neck that holds it across the body (Dulor's photos), folded into the body's
+  // mesh with its texture coordinates on a pale strip, so it costs no draw call.
+  const T = drumTextures(), pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(0.145 - 0.05 * t + Math.sin(t * Math.PI) * 0.012, -0.31 + t * 0.62)); }
   const g = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), Mat({ color: 0x9b3b24, roughness: 0.7, side: THREE.DoubleSide }));
-  const capA = new THREE.Mesh(new THREE.CircleGeometry(0.13, 16), leatherMat); capA.position.y = -0.29; capA.rotation.x = Math.PI / 2;
-  const capB = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), leatherMat); capB.position.y = 0.29; capB.rotation.x = -Math.PI / 2;
-  const cordM = new THREE.MeshBasicMaterial({ color: 0xe8dcc0 });
-  g.add(new THREE.Mesh(mergeGeometries(Array.from({ length: 6 }, (_, i) => { const a = i / 6 * Math.PI * 2; return new THREE.CylinderGeometry(0.006, 0.006, 0.6, 3).translate(Math.cos(a) * 0.17, 0, Math.sin(a) * 0.17); })), cordM)); // the six cords in one draw
-  g.add(body, capA, capB); g.rotation.z = Math.PI / 2; // lies across the drummer's waist
+  let geo = new THREE.LatheGeometry(pts, 18);
+  if (strap) { // drum axis = local y; up = local +x; toward the drummer = local -z (see the rotation below)
+    const P = (x, y, z) => new THREE.Vector3(x, y, z);
+    const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([P(0.12, -0.24, -0.03), P(0.28, -0.14, -0.15), P(0.38, -0.07, -0.23), P(0.42, 0, -0.27), P(0.38, 0.07, -0.23), P(0.28, 0.14, -0.15), P(0.1, 0.24, -0.03)]), 24, 0.011, 4);
+    const uv = tube.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 1.5 / 42, 0.5); // a pale strip of the body's picture
+    geo = mergeGeometries([geo, tube]);
+  }
+  const body = new THREE.Mesh(geo, Mat({ map: T.tumdakBody, roughness: 0.75, side: THREE.DoubleSide }));
+  // the heads keep a little light of their own: facing away from the sun on a phone's cheap material they went black and the drum read as hollow
+  const headM = Mat({ map: T.tumdakHead, roughness: 0.85, side: THREE.DoubleSide, emissive: 0x2e2818 });
+  const capA = new THREE.Mesh(new THREE.CircleGeometry(0.145, 18), headM); capA.position.y = -0.312; capA.rotation.x = Math.PI / 2;
+  const capB = new THREE.Mesh(new THREE.CircleGeometry(0.095, 18), headM); capB.position.y = 0.312; capB.rotation.x = -Math.PI / 2;
+  g.add(body, capA, capB); g.rotation.z = Math.PI / 2; // lies across the drummer's body
   return g;
 }
 function stickFor(a) {
@@ -2643,8 +2695,8 @@ function buildDrummers(nCrowd) {
       drum.position.set(x + f.x * 0.62, 0, z + f.z * 0.62); scene.add(drum);
       stickFor(d); d.play('SwordSlash', { ts: d.base });
     } else {
-      const drum = madalMesh(); drum.position.set(0, 0.92, 0.3); d.wrap.add(drum);
-      d.play('Punch', { ts: d.base });
+      const drum = madalMesh(true); drum.scale.setScalar(0.85); drum.position.set(0, 0.62, 0.22); drum.rotation.x = 0.08; d.wrap.add(drum); // across the belly, the big head to his right, held up by the cord round his neck
+      d.drum = drum; d.beat = rand(0, 6); d.play('Idle', { ts: 1 });
     }
     if (d.current) d.current.time = rand(0, 0.4);
     scene.add(d.wrap); drummers.push(d);
@@ -2654,7 +2706,48 @@ function updateDrummers(dt) {
   const st = game.b.state, live = game.mode === 'play' || game.online;
   const target = game.mode === 'story' && story ? 0.2 + story.energy() * 1.5 : live && (st === 'windup' || st === 'charge') ? 1.8 : live ? 1.15 : 0.9;
   drumHeat = lerp(drumHeat, target, 1 - Math.pow(0.1, dt));
-  for (const d of drummers) { if (d.current) d.current.timeScale = d.base * drumHeat; if (d.root.visible) d.mixer.update(dt); }
+  for (const d of drummers) { if (d.drum) { if (!d.root.visible) continue; d.mixer.update(dt); d.beat += dt * 5.2 * drumHeat; tumdakHands(d); continue; }
+    if (d.current) d.current.timeScale = d.base * drumHeat; if (d.root.visible) d.mixer.update(dt); }
+}
+// The tumdak players hold the drum across the belly and play both heads with the hands (Dulor's photos, 19 Dec): the stock
+// clips have nothing like it, so each arm is bent to its head every frame (two-bone reach), and the hands lift and fall
+// on alternate beats.
+const _ik = { s: new THREE.Vector3(), e: new THREE.Vector3(), h: new THREE.Vector3(), t: new THREE.Vector3(), d: new THREE.Vector3(), p: new THREE.Vector3(), w: new THREE.Vector3(), q: new THREE.Quaternion(), pq: new THREE.Quaternion(), a: new THREE.Vector3(), b: new THREE.Vector3() };
+function turnBone(bone, from, to) { // turn a bone (in world terms) so that the direction `from` becomes `to`
+  const q = _ik.q.setFromUnitVectors(from, to); bone.parent.getWorldQuaternion(_ik.pq);
+  bone.quaternion.premultiply(_ik.pq).premultiply(q).premultiply(_ik.pq.invert()); bone.updateMatrixWorld(true); }
+function reach(U, L, F, target, pole) {
+  U.getWorldPosition(_ik.s); L.getWorldPosition(_ik.e); F.getWorldPosition(_ik.h);
+  const la = _ik.s.distanceTo(_ik.e), lb = _ik.e.distanceTo(_ik.h);
+  const dist = clamp(_ik.d.subVectors(target, _ik.s).length(), 0.02, la + lb - 0.002); _ik.d.normalize();
+  const ca = clamp((la * la + dist * dist - lb * lb) / (2 * la * dist), -1, 1), sa = Math.sqrt(1 - ca * ca);
+  _ik.p.copy(pole).addScaledVector(_ik.d, -pole.dot(_ik.d)).normalize();                          // the side the elbow goes
+  _ik.w.copy(_ik.d).multiplyScalar(ca).addScaledVector(_ik.p, sa);                                 // shoulder to elbow, wanted
+  turnBone(U, _ik.a.subVectors(_ik.e, _ik.s).normalize(), _ik.w);
+  L.getWorldPosition(_ik.e); F.getWorldPosition(_ik.h);
+  turnBone(L, _ik.a.subVectors(_ik.h, _ik.e).normalize(), _ik.b.subVectors(target, _ik.e).normalize());
+}
+const _tA = new THREE.Vector3(), _tB = new THREE.Vector3(), _ax = new THREE.Vector3(), _pl = new THREE.Vector3();
+function tumdakHands(d) {
+  const B = d.bones || (d.bones = {}), g = n => B[n] !== undefined ? B[n] : (B[n] = d.root.getObjectByName(n) || null);
+  const UR = g('UpperArmR'), LR = g('LowerArmR'), FR = g('FistR'), UL = g('UpperArmL'), LL = g('LowerArmL'), FL = g('FistL'); if (!UR || !UL) return;
+  d.wrap.updateMatrixWorld(true);
+  // in the drummer's own frame (wrap: +x his left, +y up, +z forward) the heads face out sideways at x = +-0.265, y 0.62, z 0.22.
+  // The wrist sits just outside and above each head so the fist lies flat on the leather (Dulor's photos); lifted on its beat
+  const up = n => Math.max(0, Math.sin(d.beat + n * Math.PI)) * 0.06, hx = d.drumHx || 0.265;
+  d.wrap.localToWorld(_tA.set(hx + 0.13 + up(0) * 0.5, 0.66 + up(0), 0.21)); d.wrap.localToWorld(_tB.set(-hx - 0.13 - up(1) * 0.5, 0.66 + up(1), 0.21));
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(d.wrap.quaternion);                     // the drummer's left, in fact: the model faces +z
+  const rS = g('ShoulderR') || UR; rS.getWorldPosition(_ax);
+  const nearA = _ax.distanceTo(_tA) < _ax.distanceTo(_tB);                                           // each hand takes the head on its own side
+  _pl.set(0, -0.6, 0).addScaledVector(right, -1).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(d.wrap.quaternion), 0.3).normalize();
+  reach(UR, LR, FR, nearA ? _tA : _tB, _pl);
+  _pl.set(0, -0.6, 0).addScaledVector(right, 1).addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(d.wrap.quaternion), 0.3).normalize();
+  reach(UL, LL, FL, nearA ? _tB : _tA, _pl);
+  // the hand turns in from the wrist and lies on the leather: point each fist at its head's middle
+  for (const [F, L, t] of [[FR, LR, nearA ? _tA : _tB], [FL, LL, nearA ? _tB : _tA]]) {
+    const cx = t === _tA ? hx : -hx; d.wrap.localToWorld(_ik.t.set(cx, 0.6, 0.22));
+    F.getWorldPosition(_ik.h); L.getWorldPosition(_ik.e);
+    turnBone(F, _ik.a.subVectors(_ik.h, _ik.e).normalize(), _ik.b.subVectors(_ik.t, _ik.h).normalize()); }
 }
 // dried cow hide, waved to excite the bull
 const hideTex = canvasTex(128, 128, (ctx, w, h) => {
@@ -2878,7 +2971,8 @@ function onCrowdLoaded() {
   for (let i = 0; i < nCrowd; i++) {
     const [kind, colors] = looks[i % looks.length];
     const c = actor(loaded[kind], rand(1.55, 1.75), true);
-    tint(c, colors); tint(c, { Necklace: pick(BEADS, i), Bangles: pick(BANGLES, i + 1), Gamchha: pick(GAMCHHA, i) }); // their own beads, bangles, cloth
+    tint(c, colors); if (i === 0) tint(c, { Hair: 0x4a4541 }); // Gogo is about 50 (Dulor, 19 Dec): her hair is going grey
+    tint(c, { Necklace: pick(BEADS, i), Bangles: pick(BANGLES, i + 1), Gamchha: pick(GAMCHHA, i) }); // their own beads, bangles, cloth
     // women wear a sari in their own colours: sari and pallu from the shirt colour, border and blouse from the trousers
     // (or the vest when they match); the trousers under it take the sari colour so nothing shows at the hem
     if (kind !== 'man') { const edge = colors.Pants !== colors.Shirt ? colors.Pants : colors.Vest || colors.Belt, own = i < looks.length ? colors.Shirt : pick([0xd9b54a, 0x8a3b6e, 0x2f6f8a, 0xc0562a], i); // second time round the looks: her own sari colour, so nobody dresses exactly like Gogo
@@ -4895,7 +4989,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {

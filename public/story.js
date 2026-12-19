@@ -1174,7 +1174,7 @@ export function initStory(C) {
     drumSound(lane); if (C.netVev) C.netVev('drum', lane === 'T' ? 0 : 1); /* friends in the village hear it */
     if (now() - (dance.peerT || -9) < 2) { dance.duet = (dance.duet || 0) + 1; /* a friend is drumming with you: twelve hits together is worth a bonus once a day */
       if (dance.duet === 4) pop('Together!', 'You and a friend on the drums'); if (dance.duet === 12 && !today().duet) { today().duet = 1; persist(); C.addXp(10, 'Drummed together'); if (C.track) C.track('duet'); setTimeout(() => pop('+10 XP', 'Drummed together'), 600); } }
-    const dp = (lane === 'T' ? W.tamak.position : W.tumdak.position).clone(); dp.y = lane === 'T' ? 0.62 : 0.6;
+    const dp = (lane === 'T' ? W.tamak.position : W.tumdak.position).clone(); dp.y = lane === 'T' ? 0.78 : 0.6;
     C.emit(C.dustPool, dp, { life: 0.35, vel: V(0, 1.4, 0), size: 0.25, grow: 0.7 });
     let power = 1;
     if (drum.lesson) { power = 0.45; const want = drum.lesson === 1 ? 'T' : drum.lesson === 2 ? 'U' : ''; /* the lesson: the ball waits in the ring until its drum is hit */

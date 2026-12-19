@@ -53,7 +53,7 @@ check(!(await named('lamp light')) && !(await named('wet ground')), 'by day ther
 // ---- 2. night: lamps
 await sky('Night'); await until(() => __k.weather.lamps > 0, 20000); await frames(6);
 { const w = await ev(() => ({ lamps: __k.weather.lamps, houses: __k.houses.length, diyas: __k.flames.live, sunY: __k.weather.sunY })), l = await named('lamp light'), i = await info();
-  check(l && l.visible && w.lamps === w.houses * 3 + w.diyas, `night: a pool of light under each of the ${w.diyas} diyas and at each of the ${w.houses} doors (${w.lamps} lights)`);
+  check(l && l.visible && w.lamps === w.diyas, `night: a pool of light under each of the ${w.diyas} diyas of the ring, none at the ${w.houses} doors (Dulor, 19 Dec) (${w.lamps} lights)`);
   { const c = await cost(['lamp light']); check(c === 1, `night: the lamps are one draw call (${c}; ${i.calls} in all, by day ${day.calls})`); }
   const lit = await lum(), unlit = await lum('lamp light');
   check(lit > unlit + 0.4, `night: the frame is brighter with the lamps than without (${lit.toFixed(1)} against ${unlit.toFixed(1)})`);
@@ -116,8 +116,8 @@ await go(3); await stand(-4, -6.5, 0.45, 1); await frames(8);
   check(farV > 0 && farV < nearV * 0.6, `the river is quieter away from the bank (${farV.toFixed(3)} against ${nearV.toFixed(3)})`);
   await stand(-4, -6.5, 0.45, 1); check(await tickTo(() => ['lap', 'moor', 'riverFish'].some(n => window.__sfxLog.includes(n)), 900), 'water laps, a boat creaks or a fish rises now and then');
   await shot('river'); }
-await sky('Night'); await until(() => __k.weather.lamps > 0, 20000); await stand(5, -1, -0.5, 1); await frames(6);
-{ const w = await ev(() => __k.weather.lamps), i = await info(); check(w === 15, `River village at night: a lamp at each of its five doors (${w} lights)`);
+await sky('Night'); await until(() => __k.weather.night > 0.5, 20000); await stand(5, -1, -0.5, 1); await frames(6);
+{ const w = await ev(() => __k.weather.lamps), i = await info(); check(w === 0 && !(await ev(() => !!__k.scene.getObjectByName('lamp light')?.visible)), `River village at night: no lamps at its doors (${w} lights)`);
   check(i.calls <= 28, `River village at night: ${i.calls} draw calls`);
   await clear(); check(await tickTo(() => __k.soundscape.state.crickets > 0 && __k.soundscape.state.beds.includes('crickets')), 'night: crickets');
   await clear(); await ev(() => { for (let i = 0; i < 6; i++) __k.soundscape.sfx.chirp(1); }); check(await ev(() => !window.__sfxLog.includes('chirp')), 'night: the day birds are silent');
@@ -136,8 +136,8 @@ await go(4); await stand(0, 9, 0, 1); await frames(8);
   await clear(); check(await tickTo(() => __k.soundscape.state.gust > 0.02 && __k.soundscape.state.water === 0 && __k.soundscape.state.beds.includes('wind')), 'on the hill the wind is heard, the river is not');
   check(await tickTo(() => ['caw', 'birdcall', 'rustle', 'cowbell'].some(n => window.__sfxLog.includes(n)), 900), 'a crow, a bird in the sal, leaves or a far bell now and then');
   await shot('hill'); }
-await sky('Night'); await until(() => __k.weather.lamps > 0, 20000); await stand(4, -2, 0.6, 1); await frames(6);
-{ const w = await ev(() => __k.weather.lamps); check(w === 33, `Hill village at night: lamps at all eleven doors, up on the steps too (${w} lights)`); await shot('hill-night'); }
+await sky('Night'); await until(() => __k.weather.night > 0.5, 20000); await stand(4, -2, 0.6, 1); await frames(6);
+{ const w = await ev(() => __k.weather.lamps); check(w === 0, `Hill village at night: no lamps at its doors (${w} lights)`); await shot('hill-night'); }
 await sky('Daylight');
 await go(1); await frames(6);
 check(await ev(() => !__k.scene.userData.air && __k.scene.fog.far === 165 && !__k.scene.userData.lampsAt && !__k.scene.userData.waterDist), 'home again: the home village\'s own haze');

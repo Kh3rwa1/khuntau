@@ -55,8 +55,8 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
     drops.material.opacity=(reduced ? .19 : .42)*Math.min(1,w.rain*4);
   }
   // --- lamp light at night: no real lights (every lit material would pay for them on a phone). One instanced draw of
-  // soft additive discs: a pool of warm light on the ground under each diya of the ring and before each door, a wash
-  // up the wall beside the door, and the flame itself. Built when night first falls; nothing is drawn by day.
+  // soft additive discs: a pool of warm light on the ground under each diya of the ring (no lamps at the doors: Dulor,
+  // 19 Dec). Built when night first falls; nothing is drawn by day.
   const hash=n=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v);};
   const m4=new THREE.Matrix4(),q4=new THREE.Quaternion(),e4=new THREE.Euler(),v4=new THREE.Vector3(),s4=new THREE.Vector3(),c4=new THREE.Color();
   const lamp={mesh:null,at:undefined,items:[],lit:0};
@@ -69,17 +69,9 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
   }
   function lampSpots(){
     const list=[], away=U.lampsAt;
-    // kind 0: flat on the ground, 1: upright against a wall (ry = which way it faces), 2: the flame, upright
-    const door=(h,i)=>{
-      const sn=Math.sin(h.rot),cs=Math.cos(h.rot),y=h.y||0,side=i%2?1:-1, f=h.d/2;
-      const px=h.x+sn*(f+.34)+cs*side*.95, pz=h.z+cs*(f+.34)-sn*side*.95;            // on the plinth beside the door
-      list.push({k:0,x:h.x+sn*(f+1.7)+cs*side*.5,y:y+.05,z:h.z+cs*(f+1.7)-sn*side*.5,r:3.1,ry:0,g:.5,ph:i*1.7});
-      list.push({k:1,x:h.x+sn*(f+.07)+cs*side*.95,y:y+1.25,z:h.z+cs*(f+.07)-sn*side*.95,r:1.5,ry:h.rot,g:.42,ph:i*1.7});
-      list.push({k:2,x:px,y:y+.47,z:pz,r:.3,ry:h.rot,g:1.5,ph:i*1.7});
-    };
-    if(away)away.forEach(door);
-    else{
-      (env.houses||[]).forEach(door);
+    // kind 0: flat on the ground. Only the ring's diyas: no lamp at the doors (Dulor, 19 Dec: 'not necessary'), so the
+    // River and Hill villages are dark at night.
+    if(!away){
       const n=env.flames?.live||0, r=env.ringR||0;
       for(let i=0;i<n;i++){const a=i/n*Math.PI*2;list.push({k:0,x:Math.cos(a)*r,y:.05,z:Math.sin(a)*r,r:1.25,ry:0,g:.34,ph:i*2.3});}
     }
@@ -93,6 +85,8 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
     const where=U.lampsAt||null, n0=env.flames?.live||0;
     if(!lamp.mesh || lamp.at!==where || lamp.n0!==n0){
       const items=lampSpots();
+      if(!items.length){ lamp.at=where; lamp.n0=n0; lamp.items=[]; }
+      else {
       if(lamp.mesh && lamp.mesh.instanceMatrix.count<items.length){scene.remove(lamp.mesh);lamp.mesh.dispose();lamp.mesh=null;}
       if(!lamp.mesh){
         lamp.mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({map:lamp.tex||(lamp.tex=glowTex()),transparent:true,
@@ -106,7 +100,9 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
       });
       lamp.mesh.count=items.length;lamp.mesh.instanceMatrix.needsUpdate=true;
       lamp.items=items;lamp.at=where;lamp.n0=n0;
+      }
     }
+    if(!lamp.items.length){ if(lamp.mesh) lamp.mesh.visible=false; return; }   // away from home there are no diyas: nothing to light
     const k=Math.min(1,(night-.12)/.5);
     lamp.items.forEach((o,i)=>{   // an oil flame is never still: two slow waves and a quick one, each lamp on its own
       const f=reduced?1:.86+.09*Math.sin(t*5.1+o.ph)+.05*Math.sin(t*13.7+o.ph*2.1), g=o.g*k*f;
