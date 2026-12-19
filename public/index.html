@@ -80,6 +80,8 @@ body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: non
 .hud { position: fixed; z-index: 5; pointer-events: none; display: flex; gap: 10px; align-items: center; }
 .hud-tl { top: calc(10px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); }
 .hud-tr { top: calc(10px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); }
+/* the speaker and full-screen buttons answer on the home screen too (QA 19 Dec: they were drawn under the home card, so they showed but a tap went to the card) */
+html:has(#startScreen:not([hidden])) .hud-tr { z-index: 11; }
 .chip { background: var(--glass); border: 1px solid rgba(246, 238, 221, .14); border-radius: 14px; padding: 6px 12px; display: flex; align-items: center; gap: 8px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .score-num { font-family: var(--font-display); font-size: 30px; line-height: 1; color: var(--saffron); font-variant-numeric: tabular-nums; min-width: 1.2ch; }
 .chip small { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .75; line-height: 1.1; }
@@ -482,7 +484,8 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 519px) and (pointer: coarse) {
   #startScreen { padding-block: 10px; }
   .card.home { width: min(920px,100%); grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 18px; }
-  .home-a, .home-r, .home-b { display: grid; justify-items: center; width: 100%; min-width: 0; gap: 6px; }
+  .home-a, .home-r, .home-b { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; min-width: 0; gap: 6px; } /* one track as wide as the column: an auto track grew to the panel's unwrapped lines (485 px) and pushed it off the right edge */
+  .home-b { grid-template-columns: repeat(3, auto); justify-content: center; column-gap: 6px; } .home-b > * { grid-column: 1 / -1; } .home-b > .linkbtn.tiny { grid-column: auto; } /* the three small links side by side, as on a laptop: stacked they ran under the bottom edge */
   .home-a, .home-b { grid-column: 1; }
   .home-a { align-self: end; }
   .home-b { align-self: start; }
@@ -492,6 +495,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
   .home .btn.play { min-width: 200px; padding: 8px 30px; margin-top: 3px; }
   .home .langrow button { padding-inline: 8px; }
   .home .today, .home .online-box { box-sizing: border-box; max-width: 100%; }
+  #today .today-head { padding-right: 92px; } /* the level and 'days played' line keeps clear of the speaker and full-screen buttons above it */
   #controls { height: 58%; }
   #sports #sportMenu { display: grid; width: min(92%,620px); grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px; }
   #sportMenu :is(h2,p,small) { grid-column: 1 / -1; margin: 0; }
@@ -1989,10 +1993,10 @@ function bendRope(len, y0, y1, dt) {
 // own level on top of that (1 = as before, up to 2).
 const skies = ['Auto','Daylight','Rain','Thunderstorm','Night']; // as in weather.js
 const SET = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('khuntau-set') || '{}') || {}; } catch (e) {} const n = (v, a, b, d) => (typeof v === 'number' && v >= a && v <= b ? v : d);
-  return { sky: skies.includes(o.sky) ? o.sky : "Daylight", look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1) }; })();
+  return { sky: skies.includes(o.sky) ? o.sky : "Daylight", look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1), mute: o.mute === true }; })(); // mute: the speaker button, kept (QA 19 Dec: a phone muted on the bus played the music again on the next open)
 const saveSet = () => { try { localStorage.setItem('khuntau-set', JSON.stringify(SET)); } catch (e) {} };
 const masterVol = () => (audio.muted ? 0 : 0.8 * SET.snd);
-const audio = { ctx: null, master: null, muted: false, intensity: 0, next: 0, step: 0, noise: null };
+const audio = { ctx: null, master: null, muted: SET.mute, intensity: 0, next: 0, step: 0, noise: null };
 // The weather is fetched only when a sky other than Daylight is chosen (18 Dec): most players never ask for it.
 const weather = { state: {}, sys: null, p: null,
   update(...a) { if (this.sys) { this.sys.update(...a); Object.assign(this.state, this.sys.state); }
@@ -2257,7 +2261,9 @@ $('muteBtn').addEventListener('click', () => {
   $('waves').style.opacity = audio.muted ? 0 : 1;
   $('muteBtn').setAttribute('aria-label', audio.muted ? 'Unmute sound' : 'Mute sound');
   if (audio.ctx) audio.next = audio.ctx.currentTime + 0.05;
+  SET.mute = audio.muted; saveSet();
 });
+if (audio.muted) { $('waves').style.opacity = 0; $('muteBtn').setAttribute('aria-label', 'Unmute sound'); }
 
 /* ---------- characters ---------- */
 const loader = new GLTFLoader();
@@ -5004,7 +5010,11 @@ function lookSync() { if (wardrobe) wardrobe.dressPlayer(); else if (meta.look &
 function openWardrobe(from) { if (!player || game.online) return; loadWardrobe().then(w => { if (from === 'pause') { if (game.mode !== 'paused' || !game.menuOpen) return; $('pauseScreen').hidden = true; } else { if (game.mode !== 'menu' || $('startScreen').hidden) return; $('startScreen').hidden = true; } w.open(from); }).catch(e => { console.error(e); toast(T2('Could not open. Try again.'), 1600); }); }
 $('wardBtn').addEventListener('click', () => openWardrobe('pause')); $('lookBtn').addEventListener('click', () => openWardrobe('home'));
 // the Android app's back button: pause or resume; false tells the app there was nothing to close, so it may leave
-window.__appBack = () => { if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (wardrobe && wardrobe.isOpen()) { wardrobe.close(); return true; } if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
+window.__appBack = () => { if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (wardrobe && wardrobe.isOpen()) { wardrobe.close(); return true; } if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (todayList && todayList.isOpen()) { todayList.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; }
+  // the home screen's own cards and the results (QA 19 Dec: back on any of them put the app in the background with the card still open)
+  for (const [card, btn] of [['boardScreen', 'boardClose'], ['keepScreen', 'keepClose'], ['villageScreen', 'vilClose']]) if (!$(card).hidden) { $(btn).click(); return true; }
+  if (!$('overScreen').hidden) { const b = !$('menuBtn').hidden ? $('menuBtn') : !$('copyBtn').hidden ? $('copyBtn') : null; if (b) { b.click(); return true; } }
+  return false; };
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' && e.code !== 'KeyP') return;
   if (document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'range') return;
