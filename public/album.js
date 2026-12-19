@@ -134,7 +134,7 @@ export function initAlbum(C) {
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); return (A.urls[key] = { blob, url: URL.createObjectURL(blob), painted: ok });
   }
   async function show(kind, n, fresh) { // kind: 'day' | 'fin' | 'find'
-    const d = data(); A.view = { kind, n, fresh: !!fresh }; vNote.textContent = ''; { const c = count(); vHead.textContent = fresh ? t('added') : ''; if (fresh) vNote.textContent = t('now')(c.have, c.all); } // what the album holds now: the day just kept is one of sixteen vClose.textContent = fresh ? t('go') : t('close'); vShare.textContent = t('share');
+    const d = data(); A.view = { kind, n, fresh: !!fresh }; vNote.textContent = ''; { const c = count(); vHead.textContent = fresh ? t('added') : ''; if (fresh) vNote.textContent = t('now')(c.have, c.all); /* what the album holds now: the day just kept is one of sixteen */ } vClose.textContent = fresh ? t('go') : t('close'); vShare.textContent = t('share');
     if (kind === 'find') { const i = d.sights.findIndex(q => q.id === n), q = d.sights[i]; if (!q) { A.view = null; return; } vImg.hidden = true; vSq.hidden = false; vSq.style.backgroundImage = `url(${FINDS})`; vSq.style.backgroundPosition = cell(i);
       vTitle.textContent = q.name; vSub.textContent = t('seen') + ' · ' + d.sights.filter(s => s.seen).length + '/' + d.sights.length; vShare.hidden = true; view.hidden = false; vClose.focus({ preventScroll: true }); return; }
     vSq.hidden = true; vImg.hidden = false; vShare.hidden = false; vImg.removeAttribute('src'); vImg.style.backgroundImage = `url(${kind === 'fin' ? 'art/complete.webp' : `art/day${n}.webp`})`;
