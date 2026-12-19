@@ -293,6 +293,7 @@ function* scenery(C,W,id,P,root){
       for(const t of [-.22,.2])bucket.vc.push(place(K.vc(new T.BoxGeometry(.16,.03,.86),0x8a6f50).translate(t*len,.4,0)));
       bucket.vc.push(place(K.vc(new T.CylinderGeometry(.022,.028,len*.95,5),bamboo).rotateZ(Math.PI/2).translate(.1,.47,.3)));
     };
+    P.made={boats:3,palms:10,net:1};
     boat(-1.55,-11.6,Math.PI/2+.06,4.4);                 // tied up at the jetty behind the stall
     boat(-13.75,-3.4,1.92,3.9,.2,.16);                   // drawn up on the west bank, leaning on its side
     boat(-21.5,9.8,1.5,4.2);                             // out on the far side
@@ -365,6 +366,7 @@ function* scenery(C,W,id,P,root){
       stone(x+s*rnd(.8,1.2),s*.2,z+s*rnd(-.9,.9),s*.5,s*.4,s*.5,GREY[(R()*5)|0]);
       stone(x-s*rnd(.5,1),s*.14,z+s*rnd(.6,1.1),s*.34,s*.28,s*.34,GREY[(R()*5)|0]);
     }
+    P.made={crags:7,piers:2,stair:1};
     // crags standing out of the upper steps, seen over the roofs
     for(const [x,z,sc] of [[14,-28.5,3],[-14.5,-30.5,3.4],[-27.5,-13,3.6],[-25.5,13.5,3],[3,-37,4.6],[-34,-29,5.2],[25,-33,3.8]]){
       const y=terrace(x,z)*STEP;
@@ -458,7 +460,7 @@ function* scenery(C,W,id,P,root){
 export function villages(C,S,W,save,tr,home,snapCam,pick){
   const {game,$,meta,THREE:T}=C;
   const counter=new T.Vector3(0,0,ROAD_Z-1.2),gate=new T.Vector3(0,0,ROAD_Z+12);
-  const scenes=new Map();
+  const scenes=new Map(), lamps=new Map();
   let area=1,origin=null;
   const canTravel=()=>S.on && save.ch>=1 && !S.inside && !W.rides.current && !S.dlg && !pick.on &&
     !S.rest && !S.dayCard && !S.cut && !(S.jy>0) && S.mode==='walk' && S.lock<=0;
@@ -475,8 +477,9 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       return scenes.get(id);
     }
     const P=plan(id), root=new T.Group();
+    lamps.set(id,P.houses.map(h=>({x:h.x,z:h.z+ROAD_Z,rot:h.rot,d:h.d,y:h.y})));
     root.position.z=ROAD_Z;root.name=names[id];C.scene.add(root);
-    const build=scenery(C,W,id,P,root), place={root,walls:P.walls,roofs:P.roofs,people:P.people,done:false,ms:[]};
+    const build=scenery(C,W,id,P,root), place={root,walls:P.walls,roofs:P.roofs,people:P.people,done:false,ms:[],plan:P};
     const step=()=>{
       const t=performance.now(), last=build.next().done;
       place.ms.push(Math.round(performance.now()-t));   // what each step cost, for the tests
@@ -503,6 +506,8 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     area=id;air(id);
     C.skyMesh.position.z=id===1?0:ROAD_Z;
     if(id!==1)visit(id).root.visible=true;
+    U.waterDist=id===3?(x,z)=>BEND.r-shore(x,z-ROAD_Z):null;   // metres from the river's edge, for its sound (soundscape.js)
+    U.lampsAt=id===1?null:Object.assign(lamps.get(id),{z0:ROAD_Z});   // where a lamp burns by a door at night (weather.js)
   }
   function travel(id){
     if(!canTravel() || ![1,3,4].includes(id) || id===area)return;
@@ -587,6 +592,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     get away(){return area!==1;},get area(){return area;},
     get built(){return area===1 || scenes.get(area).done;},
     get steps(){return area===1?[]:scenes.get(area).ms;},
+    get made(){return area===1?{}:scenes.get(area).plan.made||{};},   // what stands here beyond houses and trees (for the tests)
     // called every frame while away (from the festival games' update): the people here breathe and shift
     update(dt){if(area!==1)for(const a of scenes.get(area).people)a.mixer.update(dt);},
     // the camera keeps clear of walls from the ground up, and of roofs, canopies and the hill's steps at their height

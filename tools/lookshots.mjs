@@ -25,11 +25,11 @@ const go = async id => { await page.waitForFunction(() => __k.story.debug.W.rout
   await page.waitForFunction(id => __k.story.area() === id && __k.story.debug.S.lock <= 0 && __k.story.debug.W.routes.built, { timeout: 90000 }, id); await frames(20); };
 await quiet();
 await shot('home', 0, 13, 0); await shot('homepond', Math.cos(3.4916) * 20.7, Math.sin(3.4916) * 20.7, 3.4916);
-for (const m of ['Night', 'Rain', 'Thunderstorm']) { await sky(m); await shot('home-' + m, 0, 13, 0); await shot('yard-' + m, 6, 20, 2.4); }
+for (const m of ['Night', 'Rain', 'Thunderstorm']) { await sky(m); if (m !== 'Night') await page.evaluate(async () => { for (let i = 0; i < 400 && !(__k.weather.wet > 0.9); i++) await new Promise(requestAnimationFrame); }); await shot('home-' + m, 0, 13, 0); await shot('yard-' + m, 6, 20, 2.4); }
 await sky('Daylight'); await frames(10);
 await go(3); await shot('river-a', 0, 9, 0, 1); await shot('river-b', 6, 2, 0.9, 1); await shot('river-c', -6, 8, 2.6, 1); await shot('river-d', -2, -5, 3.6, 1); await shot('river-e', -4, -6.5, 0.45, 1); await shot('river-f', -11.5, -3, 1.1, 1); await shot('river-g', 5, -1, -0.5, 1); await shot('river-h', -12, 8, 1.9, 1);
-await sky('Night'); await shot('river-Night', 0, 9, 0, 1); await sky('Daylight'); await frames(10);
+await sky('Night'); await shot('river-Night', 0, 9, 0, 1); await shot('river-Night2', 5, -1, -0.5, 1); await sky('Rain'); await page.evaluate(async () => { for (let i = 0; i < 400 && !(__k.weather.wet > 0.9); i++) await new Promise(requestAnimationFrame); }); await shot('river-Rain', -4, -6.5, 0.45, 1); await shot('river-Rain2', 3, 4, 2.2, 1); await sky('Daylight'); await frames(10);
 await go(4); await shot('hill-a', 0, 9, 0, 1); await shot('hill-b', 6, 2, 0.9, 1); await shot('hill-c', -6, 8, 2.6, 1); await shot('hill-d', 8, -4, 3.9, 1); await shot('hill-e', -1, -9, 0, 1); await shot('hill-f', -8, 2, 1.3, 1); await shot('hill-g', 4, -2, 0.6, 1); await shot('hill-h', 0, 4, 3.14, 1);
-await sky('Rain'); await shot('hill-Rain', 0, 9, 0, 1); await sky('Daylight');
+await sky('Night'); await shot('hill-Night', -1, -9, 0, 1); await shot('hill-Night2', 4, -2, 0.6, 1); await sky('Rain'); await page.evaluate(async () => { for (let i = 0; i < 400 && !(__k.weather.wet > 0.9); i++) await new Promise(requestAnimationFrame); }); await shot('hill-Rain', 0, 9, 0, 1); await sky('Daylight');
 console.log(JSON.stringify(out)); fs.writeFileSync(`tests/out/look2-${q}-${tag}.json`, JSON.stringify(out, null, 1));
 await browser.close();
