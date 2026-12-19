@@ -63,7 +63,7 @@ const HI = {
   'Football': 'फ़ुटबॉल', 'Bicycle race': 'साइकिल दौड़', 'Motorcycle race': 'मोटरसाइकिल दौड़', 'Play all three events': 'तीनों खेल खेलो', 'Back': 'वापस', 'Exit': 'बाहर', 'Next': 'आगे', 'Help': 'मदद', 'Boost': 'ज़ोर', 'Shoot': 'मारो', 'Fire': 'मारो', 'Score': 'स्कोर', 'Title': 'ख़िताब', 'Winner': 'विजेता', 'Draw': 'बराबर',
   'Practise against Biru or host a cup from a friends room.': 'बिरू के साथ अभ्यास करो, या दोस्तों के कमरे से कप कराओ।', 'Start an event for everyone in the lobby.': 'कमरे में सबके लिए एक खेल शुरू करो।', 'Football · # points for a win, # for a draw': 'फ़ुटबॉल · जीत के # अंक, बराबरी का #', 'Highest total wins the cup': 'सबसे ज़्यादा अंक वाला कप जीतता है',
   'Racing · # / # / # for the top three': 'दौड़ · पहले तीन को # / # / #', 'SOLO': 'अकेले', 'FRIENDS ROOM': 'दोस्तों का कमरा', 'Cup standings': 'कप की तालिका', 'End for all': 'सबके लिए ख़त्म करो', 'Returning to the lobby shortly': 'थोड़ी देर में कमरे में वापसी', 'Finished ##': 'पूरा किया, नंबर #',
-  'Orange': 'नारंगी', 'Teal': 'हरा-नीला', 'Attack ↑': 'हमला ↑', 'Attack ↓': 'हमला ↓', 'Drag to move. Hold shoot near the ball.': 'खींचकर चलो। गेंद के पास "मारो" दबाए रखो।', '← Inner': '← अंदर', 'Outer → Follow gold strips. Boost #%': 'बाहर → सुनहरी पट्टियों पर चलो। ज़ोर #%', 'Orange # – # Teal': 'नारंगी # – # हरा-नीला',
+  'Orange': 'नारंगी', 'Teal': 'हरा-नीला', 'Orange # – # Teal': 'नारंगी # – # हरा-नीला', 'Two laps': 'दो चक्कर', 'Attack ↑': 'हमला ↑', 'Attack ↓': 'हमला ↓', 'Drag to move. Hold shoot near the ball.': 'खींचकर चलो। गेंद के पास "मारो" दबाए रखो।', '← Inner': '← अंदर', 'Outer → Follow gold strips. Boost #%': 'बाहर → सुनहरी पट्टियों पर चलो। ज़ोर #%', 'Orange # – # Teal': 'नारंगी # – # हरा-नीला',
   'Lap #/#': 'चक्कर #/#', '#s': '# से', '#/# · Football': '#/# · फ़ुटबॉल', '#/# · Bicycle race': '#/# · साइकिल दौड़', '#/# · Motorcycle race': '#/# · मोटरसाइकिल दौड़', 'GOAL!': 'गोल!', 'Watching': 'देख रहे हो',
   // results and the ring's own notices
   '{a} scored #. Beat it!': '{a} का स्कोर #। इससे आगे जाओ!', 'You beat {a}!': 'तुमने {a} को हरा दिया!', 'You beat them!': 'तुमने उन्हें हरा दिया!', 'You beat your friend!': 'तुमने अपने दोस्त को हरा दिया!', 'You passed {a}!': 'तुम {a} से आगे निकल गए!', 'Golden pitha! +#': 'सुनहरा पीठा! +#',
@@ -80,7 +80,7 @@ export function initWords({ tr, lang }) {
   // one line: the story's table first (Hindi or Santali), then this module's Hindi
   const raw = k => { const l = lang(); if (l === 'en') return null; if (l === 'hi' && HI[k] != null) return HI[k]; const v = tr(k); return v !== k && v != null ? v : null; };
   const fill = (v, nums, names) => { let i = 0; v = v.replace(/\{(\d)\}/g, (_, n) => nums[n - 1] ?? ''); v = v.replace(/#/g, () => nums[i++] ?? ''); return names ? v.replace(/\{([a-z])\}/g, (_, n) => names[n] ?? '') : v; };
-  function one(s) { let v = raw(s); if (v != null) return v;
+  function one(s) { s = s.replace(/\s+/g, ' '); let v = raw(s); if (v != null) return v; // the Village Cup pads its score line with double spaces
     const nums = s.match(/\d+/g) || [], k = key(s); if (nums.length && (v = raw(k)) != null) return fill(v, nums);
     if (/[a-z]/.test(s)) for (const [re, pk] of PAT) { const m = re.exec(s); if (!m) continue; v = raw(pk); if (v == null) continue; let rest = s; for (const n in m.groups) rest = rest.replace(m.groups[n], ''); // numbers outside the names, in order
       return fill(v, rest.match(/\d+/g) || [], Object.fromEntries(Object.entries(m.groups).map(([n, x]) => [n, one(x) ?? x]))); }

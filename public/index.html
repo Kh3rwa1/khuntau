@@ -2970,12 +2970,12 @@ const loadFail = (err) => { console.error(err); appReady(); $('startBtn').classL
 // opens the village when the last of them is in. A failed fetch is tried once more under another address (a failed import() is remembered).
 let storyModP = null, storyFailed = false;
 // words.js puts the lines this page writes in English (home rows, boards, friends' room, results) into the player's language.
-// Fetched only when the language is not English; called again whenever the language changes (the story's applyLang too).
+// Fetched only when the language is not English, as soon as PLAY is ready (beside story.js, never before); called again whenever the language changes (the story's applyLang too).
 let words = null, wordsP = null; const wordsLang = () => { if (story && story.lang) return story.lang(); try { return localStorage.getItem('khuntau-lang') || 'en'; } catch (e) { return 'en'; } };
 function loadWords() { if (words) return words.refresh(); if (wordsLang() === 'en' || wordsP) return;
   wordsP = import('./words.js').then(m => { words = m.initWords({ tr: s => (story && story.tr ? story.tr(s) : s), lang: wordsLang }); }).catch(() => { wordsP = null; }); }
 const importStory = () => import('./story.js').catch(() => new Promise(r => setTimeout(r, 1500)).then(() => import('./story.js?again')));
-loadSet(['bull', 'man']).then(() => { coreDone = true; onCoreLoaded(); storyModP = importStory(); storyModP.catch(() => {}); if (document.hidden) track('open.bg'); return loadSet(['woman', 'worker']); })
+loadSet(['bull', 'man']).then(() => { coreDone = true; onCoreLoaded(); storyModP = importStory(); storyModP.catch(() => {}); loadWords(); if (document.hidden) track('open.bg'); return loadSet(['woman', 'worker']); })
   .then(() => { crowdDone = true; onCrowdLoaded(); }).catch(loadFail);
 
 /* ---------- game state ---------- */
