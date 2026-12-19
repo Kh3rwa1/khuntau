@@ -696,6 +696,7 @@ export function initStory(C) {
       W.water = mesh(new THREE.CircleGeometry(PR, 32).rotateX(-Math.PI / 2), Mat({ map: waterTex, roughness: 0.2, transparent: true, opacity: 0.94, polygonOffset: true, polygonOffsetFactor: -2 }), POND.x, 0.03, POND.z, scene);
       const waveTex = C.canvasTex(128, 128, (c, w) => { c.lineWidth = 1.4; for (let i = 0; i < 46; i++) { const x = rand(0, w), y = rand(0, w), l = rand(8, 22); c.strokeStyle = `rgba(235,248,255,${rand(0.15, 0.4).toFixed(2)})`; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y - 2.5, x + l, y); c.stroke(); } });
       waveTex.wrapS = waveTex.wrapT = THREE.RepeatWrapping; waveTex.repeat.set(3, 3);
+      scene.userData.waterMat = W.water.material; /* the weather dulls the water's glitter in rain (weather.js) */
       W.waves = mesh(new THREE.CircleGeometry(PR * 0.97, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: waveTex, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3 }), POND.x, 0.034, POND.z, scene);
       // ripple rings (one draw, hidden when still): faded by dimming their colour, as they add light
       const RN = 14; W.rip = new THREE.InstancedMesh(new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), RN);

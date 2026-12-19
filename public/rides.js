@@ -86,6 +86,8 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   // Others may listen: rides.onBump(fn) and the window event 'sohrai:ridebump', both with {x,z,speed,motor}.
   const listeners=[], dustV=V();
   let kick=0;
+  let snd=null, sndP=null;
+  const sound=()=>{if(!snd && !sndP)sndP=import('./soundscape.js').then(m=>{snd=m.rideSound(C);}).catch(()=>{sndP=null;});};
   function bump(v,speed){
     const s=Math.abs(speed), p=game.p, way=Math.sign(speed)||1;
     v.speed=-way*Math.min(1,s*.12);
@@ -119,6 +121,7 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   function mount(v){
     const p=game.p;
     ride=v; braking=false; v.speed=0; S.join=0; S.jumpAsk=false; C.track?.(v.motor?'ride.moto':'ride.cycle');
+    sound(); snd?.mount(v);
     p.vel.set(0,0,0); p.pos.copy(v.mesh.position); p.yaw=v.mesh.rotation.y;
     collide(p.pos,zero,0);
     v.mesh.position.copy(p.pos);
@@ -132,6 +135,7 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   function park(exit=true){
     if(!ride)return;
     const p=game.p,v=ride;
+    snd?.park();
     ride=null; v.speed=0; v.mesh.rotation.z=v.mesh.rotation.x=0; v.bump=v.fall=null; v.lean=0; kick=0; p.vel.set(0,0,0);
     const pl=C.player(); pl.wrap.rotation.z=pl.wrap.rotation.x=0; pl.wrap.rotation.order="XYZ";
     brakeLabel(false); S.jumpAsk=false;
@@ -156,7 +160,8 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   }
   function drive(dt,free){
     const v=ride,p=game.p;
-    if(v.motor && C.audio.ctx && !C.audio.muted && C.audio.ctx.currentTime >= (v.nextBeat||0)){
+    // the engine and the bicycle's own noises (soundscape.js, fetched on the first ride); until it is in, the old put-put
+    if(!snd && v.motor && C.audio.ctx && !C.audio.muted && C.audio.ctx.currentTime >= (v.nextBeat||0)){
       const hz=57+Math.abs(v.speed)*6;
       const t=C.audio.ctx.currentTime;
       C.tone(t,'triangle',hz*1.15,hz,.18,.085,C.audio.sfxBus);
@@ -167,6 +172,7 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     if(v.fall){v.fall.t+=dt; if(v.fall.t>=.75)v.fall=null;}
     const throttle=free && !(v.fall && v.fall.t<.45)?-input.y:0, steer=free?input.x:0; /* off the saddle: no throttle for a moment */
     const aim=brake?0:throttle*(throttle<0?2.6:v.top);
+    snd?.drive(v,throttle,brake && Math.abs(v.speed)>.3,dt);
     const rate=brake?32:aim*v.speed<0?16:Math.abs(throttle)<.05?(v.motor?4:2.4):v.motor?9:5;
     v.speed+=C.clamp(aim-v.speed,-rate*dt,rate*dt);
     const turn=-steer*(v.speed<-.2?-1:1)*(2.5-.065*Math.abs(v.speed))*dt;
@@ -257,6 +263,6 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   function show(outside){
     for(const v of fleet)v.mesh.visible=outside && (ride===v || v.mesh.position.distanceToSquared(game.p.pos)<15**2);
   }
-  return {packet,sync,drop,fleet,action,drive,pose,show,brakeLabel,get current(){return ride;},stop(){park(false);show(false);},
+  return {packet,sync,drop,fleet,action,drive,pose,show,brakeLabel,get current(){return ride;},get sound(){return snd?.state;},stop(){park(false);show(false);},
     onBump(f){listeners.push(f);},get kick(){return ride?kick:0;}};
 }

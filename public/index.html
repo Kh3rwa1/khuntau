@@ -1973,7 +1973,7 @@ const audio = { ctx: null, master: null, muted: false, intensity: 0, next: 0, st
 // The weather is fetched only when a sky other than Daylight is chosen (18 Dec): most players never ask for it.
 const weather = { state: {}, sys: null, p: null,
   update(...a) { if (this.sys) { this.sys.update(...a); Object.assign(this.state, this.sys.state); }
-    else if (a[0] && a[4] !== 'Daylight' && !this.p) this.p = import('./weather.js').then(m => { this.sys = m.weatherSystem(THREE, scene, camera, skyMesh, sun, hemi, fill, audio, CHEAP, reduceMotion); }).catch(e => { console.error(e); setTimeout(() => { this.p = null; }, 5000); }); } };
+    else if (a[0] && a[4] !== 'Daylight' && !this.p) this.p = import('./weather.js').then(m => { this.sys = m.weatherSystem(THREE, scene, camera, skyMesh, sun, hemi, fill, audio, CHEAP, reduceMotion, { sunDir, houses, flames, ringR: ARENA_R + 0.7, wet: () => [ground.material, dirt.material, worldKit.road] }); }).catch(e => { console.error(e); setTimeout(() => { this.p = null; }, 5000); }); } };
 function initAudio() {
   if (audio.ctx) { audio.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -2049,6 +2049,8 @@ function loadSamples() {
   const loadBuf = n => fetch('audio/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => audio.ctx.decodeAudioData(b)).then(d => { audio.buf[n] = d; }).catch(() => {});
   for (const n of SFX_FILES) loadBuf(n);
   setTimeout(() => { for (const n of REAL_FILES) loadBuf(n); }, 3500); /* the everyday sounds' recordings: after the first rush, the synthesized ones cover until then */
+  { const late = () => { if ($('startBtn').dataset.village !== 'ready') return setTimeout(late, 1500); /* the sound of each place (river, hill, farm, night, rain) and what you walk on: after the village is up */
+      import('./soundscape.js').then(m => { const sc = m.initSoundscape({ audio, sfx, game, tone, noise, scene, market, weather: weather.state, story: () => story }); if (window.__k) window.__k.soundscape = sc; }).catch(e => console.error(e)); }; setTimeout(late, 4200); } /* the everyday sounds' recordings: after the first rush, the synthesized ones cover until then */
 }
 function play(name, { vol = 1, rate = 1, when = 0 } = {}) {
   const b = audio.buf[name]; if (!b || !audio.ctx || audio.muted) return !!b;
