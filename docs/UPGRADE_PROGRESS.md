@@ -138,3 +138,23 @@ and what waits for Dulor's customs check is in `CLAUDE.md`, status-board row 'Up
   wet ground 2; a dressed character costs the same draws as a plain one (46 = 46 in one view); coop + hens 2 draws within 11 m.
   Before PLAY: index.html +1.9 KB zipped, rides.js +0.2 KB, farm.js 12.1 -> 18.5 KB raw. soundscape.js (5.2 KB zipped),
   wardrobe.js (16.4 KB), livestock.js (11.7 KB) load after the village or on first use.
+
+## Wave 3 (19 Dec 2026)
+
+Three engineers on `quality/v3-return`, `quality/v3-social`, `quality/v3-culture`. All three first sittings stopped on a
+usage limit; each was finished by a second engineer who checked the first one's work before building on it. Merged on
+`quality/sohrai-v2` (merge commits keep each branch's history). What each built, what is weak and what waits for Dulor is in
+`CLAUDE.md`, status-board row 'Upgrade plan, Wave 3'.
+
+- Conflicts at the merge: the same four lists as before, plus one real clash: both `return` and `social` created an element
+  `id="inviteBtn"` (home screen and pause menu). The pause-menu one is now `#pcInviteBtn`. `tools/strings-audit.mjs` (culture)
+  did not know `today.js` or `social.js` (written in parallel); it reads them now, and 32 rows were appended to the sheet.
+- A test that kept failing at random (`routines.mjs`, about one run in three, on three different checks) was a real fault in
+  `routines.js`: villagers walk where they face, and a late turn at a corner cut up to 0.7 m into the ring's edge, a doorway,
+  a kept-clear place or a lane. A step that goes deeper into one of those is now refused (`deeper()`). 1 failure in 12 runs
+  remains: a vehicle sidestep brushing a prop.
+- Not done from the brief: a returning-player line in the village; shared objective lists for friends (too few players);
+  a public village for strangers (the brief said not to); Santali text (needs a speaker; the plumbing is complete).
+- Measured: nothing added to the 3D scene; before PLAY index.html +2.3 KB zipped (social hooks); `today.js` 14 KB zipped
+  after boot, `social.js` 5 KB on demand, `words.js` 9.4 KB for non-English players only, when PLAY is ready.
+- Next: the merged suites, `main`, CI, live check, then final QA (Agent 12).
