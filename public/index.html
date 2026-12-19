@@ -117,6 +117,7 @@ body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: non
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
 #hint { position: fixed; z-index: 5; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: none; font-size: 15px; background: var(--glass); padding: 6px 14px; border-radius: 999px; opacity: 0; transition: opacity .3s; width: max-content; max-width: min(88vw, 520px); text-align: center; box-sizing: border-box; }
 #hint.show { opacity: 1; }
+html.lang-sat { --font-ui: "Baloo 2", "Noto Sans Ol Chiki", system-ui, sans-serif; } #langRow [data-l=sat] { font-family: var(--font-olchiki); } /* Santali anywhere else on the page (words.js) finds the Ol Chiki font after Baloo 2 */
 .lang-sat #dlg, .lang-sat #toast, .lang-sat #pop, .lang-sat #hint, .lang-sat #objText, .lang-sat #actBtn, .lang-sat #prompt, .lang-sat #tapHint, .lang-sat .story-ui { font-family: var(--font-olchiki); } /* Santali story text in Ol Chiki */
 @media (orientation: portrait) { .touch:not(.story-on) #hint { bottom: calc(232px + env(safe-area-inset-bottom, 0px)); } } /* above the HIDE / ROLL / GRAB buttons it talks about; in landscape they sit to the side */
 
@@ -179,7 +180,7 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #dirNote { margin: 0; text-align: left; } #dirNote[hidden] { display: none; }
 @media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; column-gap: 16px; gap: 6px 16px; } #dirBack, #dirNote { grid-column: 1 / -1; } #dirBox button:not(.btn) { min-height: 40px; padding-block: 4px; } #dirBack { padding-block: 7px; } }
 #hideBtn.cool { opacity: .45; }
-#leaveBtn { grid-area: leave; justify-self: end; width: 60px; height: 60px; background: #5f8a45; color: #f6eedd; font-size: 11px; box-shadow: 0 5px 0 #3d5c2a; }
+#leaveBtn { grid-area: leave; justify-self: end; width: 60px; height: 60px; background: #47703a; color: #f6eedd; font-size: 11px; box-shadow: 0 5px 0 #2f4b26; }
 #rollBtn { grid-area: roll; } #grabBtn { grid-area: grab; }
 .act { border: 0; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-ui); font-weight: 800; letter-spacing: .06em; color: var(--ink); cursor: pointer; touch-action: none; }
 #rollBtn { width: 74px; height: 74px; background: var(--paste); font-size: 14px; box-shadow: 0 6px 0 #bfb39b; }
@@ -217,11 +218,11 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 .btn.ghost { background: transparent; color: var(--paste); box-shadow: inset 0 0 0 2px rgba(246, 238, 221, .4); }
 .bar { width: 220px; height: 6px; border-radius: 6px; background: rgba(246, 238, 221, .15); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--saffron); transition: width .2s; }
-.fine { font-size: 12px; opacity: .6; margin: 0; }
+.fine { font-size: 12px; opacity: .75; margin: 0; }
 .big-score { font-family: var(--font-display); font-size: 84px; line-height: 1; color: var(--saffron); }
 .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .only-keys { display: contents; } .only-touch { display: none; } .touch .only-touch { display: contents; } .touch .only-keys { display: none; }
-@media (prefers-reduced-motion: reduce) { #grabBtn.ready { animation: none; } #pop.show { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #grabBtn.ready { animation: none; } }
 #micBtn.on { background: var(--leaf); border-color: transparent; }
 #micBtn.muted { background: var(--ochre); border-color: transparent; }
 /* minimal home */
@@ -284,6 +285,21 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 #pop.show { animation: popup 1s ease-out forwards; }
 @keyframes popup { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 70% { opacity: 1; transform: translate(-50%, -10px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -26px) scale(1); } }
 .combo .score-num { color: var(--paste); font-size: 22px; }
+/* Reduce motion: the score popup only fades (it used to be switched off by a rule the popup's own rule, written later, overrode) */
+@keyframes popFade { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #pop.show { animation-name: popFade; } }
+/* Readable and tappable (tests/a11y.mjs, measured at 360x640): the home lines over the live village get a dark halo (a shadow, so the
+   look and the line heights stay), the faded ones fade less; small buttons get an invisible margin that answers a finger (::before) */
+#startScreen .tag, #startScreen .playsub, #startScreen .olchiki, #startScreen .bestline, #startScreen .langrow button, #startScreen .linkbtn, .tabs button:not(.on), #boardNote { text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.5); }
+#startScreen .tag, #startScreen .playsub, #startScreen .olchiki.day { opacity: 1; }
+#startScreen .olchiki, #startScreen .tag { text-shadow: 0 0 2px #000, 0 1px 3px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.8), 0 0 20px rgba(0,0,0,.6); } /* thin letters, wide spacing: a closer halo */
+#startScreen .langrow button { opacity: .92; }
+.icon-btn, #langRow button, #moreBtn, #overScreen .linkbtn { position: relative; } /* #langRow, not .langrow: its buttons are 'all: unset' further down */
+#today .lookbtn { height: 34px; line-height: 32px; } .tabs button { min-width: 50px; text-align: center; box-sizing: border-box; }
+.icon-btn::before, #langRow button::before, #moreBtn::before, #overScreen .linkbtn::before { content: ""; position: absolute; inset: -5px; }
+#langRow button::before { inset: -4px -3px; } #moreBtn::before { inset: -4px -6px; } #overScreen .linkbtn::before { inset: -5px -10px; }
+#pop b { -webkit-text-stroke: 2.5px #3a1608; paint-order: stroke fill; text-shadow: 0 4px 0 var(--ochre), 0 0 3px #3a1a0c, 0 0 10px rgba(0,0,0,.8), 0 0 22px rgba(0,0,0,.85), 0 0 34px rgba(0,0,0,.7), 0 10px 26px rgba(0,0,0,.5); }
+
 .combo { background: var(--ochre); }
 /* results */
 .rank { margin: 0; font-family: var(--font-display); font-size: 26px; color: var(--paste); }
@@ -298,7 +314,7 @@ select.vil { font: 700 16px var(--font-ui); color: var(--ink); background: var(-
 .vilform input { width: min(300px, 100%); text-align: center; }
 .vilhow { font-size: 13px; opacity: .8; max-width: 320px; margin: 0; }
 .playsub { margin: -6px 0 0; font-size: 13px; opacity: .85; min-height: 1em; }
-#codeIn { width: 120px; text-align: center; letter-spacing: .3em; text-transform: uppercase; }
+#codeIn { width: 120px; text-align: center; letter-spacing: .3em; text-transform: uppercase; } #codeIn::placeholder, #restoreIn::placeholder { letter-spacing: normal; } /* spaced-out letters split a Hindi word ('को ड') */
 .btn.small { min-width: 0; font-size: 15px; padding: 10px 18px; }
 .or { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
 .code { font-family: var(--font-display); font-size: clamp(56px, 16vw, 88px); letter-spacing: .12em; color: var(--saffron); line-height: 1; text-shadow: 0 4px 0 var(--ochre); }
@@ -352,7 +368,7 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 #objChip { max-width: min(calc(100vw - 150px), 420px); align-items: center; gap: 10px; padding: 7px 14px 7px 10px; }
 #objChip svg { flex: none; width: 22px; height: 22px; color: var(--saffron); transition: transform .12s linear; }
 #objText { font-weight: 800; font-size: 15px; line-height: 1.15; }
-#objDist { font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#objDist { font-size: 12px; opacity: .9; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #prompt { position: fixed; z-index: 5; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: none; font-weight: 800; font-size: 16px; background: var(--glass); border: 1px solid rgba(255, 179, 71, .5); padding: 8px 16px; border-radius: 999px; white-space: nowrap; }
 #prompt kbd { font: inherit; background: var(--saffron); color: var(--ink); border-radius: 6px; padding: 0 7px; margin-right: 8px; }
 .touch #prompt { display: none; }
@@ -2917,11 +2933,12 @@ function onCrowdLoaded() {
   import('./routines.js').then(m => { routines = m.initRoutines({ THREE, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
   import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
   { let l = null; try { l = localStorage.getItem('khuntau-lang'); if (!l && /^hi\b/i.test(navigator.language || '')) { l = 'hi'; localStorage.setItem('khuntau-lang', l); } } catch (e) {} // before the story loads: it reads the saved language
+    loadWords();
     const row = $('langRow'), mark = v => row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === v)); mark(l || 'en');
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
-      if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); }); }
+      if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); loadWords(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -2937,7 +2954,9 @@ function onCrowdLoaded() {
       track, startRing: () => { game.storyRun = true; game.storyWon = false; startGame(); setTimeout(() => { if (game.mode === 'play') toast('Snatch 3 pitha!', 1500); }, 900); },
       toMenu: () => { if (net.village && net.ws) { leaveSharedVillage(); showLobby(); return; } /* quitting the shared village goes back to the room */ game.mode = 'menu'; resetGame(); $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); applyShirt(); setMusic('intro'); renderStoryBtn(); },
     });
-    $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn();
+    document.documentElement.classList.toggle('lang-sat', story.lang() === 'sat'); // the page's own lines in Santali find the Ol Chiki font from the home screen on
+    if (story.langs && story.langs().includes('sat') && !document.querySelector('#langRow [data-l=sat]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.l = 'sat'; b.lang = 'sat'; b.textContent = story.langName('sat'); b.classList.toggle('on', story.lang() === 'sat'); $('langRow').append(b); } // only once a Santali speaker has filled the sheet
+    $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn(); loadWords();
     try { if (qs.get('room') || localStorage.getItem('khuntau-friends')) loadSocial().catch(() => {}); } catch (e) {} // friends played with before, or an invitation: have social.js in hand
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
@@ -2978,8 +2997,13 @@ const loadFail = (err) => { console.error(err); appReady(); $('startBtn').classL
 // story.js is asked for as soon as PLAY is ready, beside the two villager models, not after them and four other files (12 Dec): a tap on PLAY
 // opens the village when the last of them is in. A failed fetch is tried once more under another address (a failed import() is remembered).
 let storyModP = null, storyFailed = false;
+// words.js puts the lines this page writes in English (home rows, boards, friends' room, results) into the player's language.
+// Fetched only when the language is not English, as soon as PLAY is ready (beside story.js, never before); called again whenever the language changes (the story's applyLang too).
+let words = null, wordsP = null; const wordsLang = () => { if (story && story.lang) return story.lang(); try { return localStorage.getItem('khuntau-lang') || 'en'; } catch (e) { return 'en'; } };
+function loadWords() { if (words) return words.refresh(); if (wordsLang() === 'en' || wordsP) return;
+  wordsP = import('./words.js').then(m => { words = m.initWords({ tr: s => (story && story.tr ? story.tr(s) : s), lang: wordsLang }); }).catch(() => { wordsP = null; }); }
 const importStory = () => import('./story.js').catch(() => new Promise(r => setTimeout(r, 1500)).then(() => import('./story.js?again')));
-loadSet(['bull', 'man']).then(() => { coreDone = true; onCoreLoaded(); storyModP = importStory(); storyModP.catch(() => {}); if (document.hidden) track('open.bg'); return loadSet(['woman', 'worker']); })
+loadSet(['bull', 'man']).then(() => { coreDone = true; onCoreLoaded(); storyModP = importStory(); storyModP.catch(() => {}); loadWords(); if (document.hidden) track('open.bg'); return loadSet(['woman', 'worker']); })
   .then(() => { crowdDone = true; onCrowdLoaded(); }).catch(loadFail);
 
 /* ---------- game state ---------- */
@@ -3626,7 +3650,7 @@ async function shareScore() {
 }
 async function scoreCard(pts, rank) {
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  try { await Promise.all([document.fonts.load('120px "Rubik Dirt"'), document.fonts.load('800 40px "Baloo 2"')]); } catch (e) {}
+  try { await Promise.all([document.fonts.load('120px "Rubik Dirt"'), document.fonts.load('800 40px "Baloo 2"'), document.fonts.load('600 34px "Noto Sans Ol Chiki"', 'ᱠᱷᱩᱱᱴᱟᱣ')]); } catch (e) {} // the Ol Chiki name too: a canvas draws boxes, without a word, when its font is not in yet
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a1d10'); g.addColorStop(1, '#1a0c06'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   // the Khuntau painted on a Santal house wall (art/card.webp, made from Dulor's photos): title on the plain wall at
   // the top, the painted strip across the middle, the score below it. Without it (offline, not cached): the old card

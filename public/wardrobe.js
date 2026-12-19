@@ -243,6 +243,7 @@ export function initWardrobe(C) {
 .wd-opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .wd-sw { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(246, 238, 221, .4); padding: 0; cursor: pointer; position: relative; flex: none; }
 .wd-sw.none { background: none; } .wd-sw.none::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 2px solid rgba(246, 238, 221, .7); transform: rotate(-45deg); }
+.wd-sw::after { content: ""; position: absolute; inset: -4px; } /* a finger gets 44 px (tests/a11y.mjs) */
 .wd-sw.on, .wd-chip.on { border-color: var(--saffron, #ffb347); box-shadow: 0 0 0 2px var(--saffron, #ffb347); }
 .wd-chip.on { background: rgba(255, 179, 71, .22); }
 .wd-lock { opacity: .45; } .wd-lock::after { content: ""; position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: #120a06 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='4.5' y='7' width='7' height='5.5' rx='1' fill='%23f6eedd'/%3E%3Cpath d='M6 7V5.5a2 2 0 0 1 4 0V7' fill='none' stroke='%23f6eedd' stroke-width='1.4'/%3E%3C/svg%3E") center / 14px no-repeat; }

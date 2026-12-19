@@ -22,7 +22,7 @@ export function initRoutines(C) {
   const good = (x, z) => { const i = cell(x, z); return i >= 0 && !blk[i] && !soft[i] && comp[i] === 1; }; // a place to stand: free, not a kept-clear spot, reachable
 
   /* ---------- the grid, from the game's collision data ---------- */
-  let I = null, P = null, fenceList = [], builtFor = '';
+  let I = null, P = null, fenceList = [], builtFor = '', doorC = [];
   const houseLocal = (h, x, z, out) => { const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = x - h.x, dz = z - h.z; out[0] = dx * c - dz * s; out[1] = dx * s + dz * c; return out; };
   const houseWorld = (h, lx, lz, out) => { const c = Math.cos(h.rot), s = Math.sin(h.rot); out[0] = h.x + lx * c + lz * s; out[1] = h.z - lx * s + lz * c; return out; };
   const segD = (x, z, ax, az, bx, bz) => { const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez, t = L2 ? clamp(((x - ax) * ex + (z - az) * ez) / L2, 0, 1) : 0; return Math.hypot(x - ax - ex * t, z - az - ez * t); };
@@ -43,9 +43,9 @@ export function initRoutines(C) {
     const disc = (arr, x, z, r) => { for (let iz = Math.max(0, ci(z - r)); iz <= Math.min(N - 1, ci(z + r)); iz++) for (let ix = Math.max(0, ci(x - r)); ix <= Math.min(N - 1, ci(x + r)); ix++) if (Math.hypot(cc(ix) - x, cc(iz) - z) < r) arr[iz * N + ix] = 1; };
     const lane = (arr, ax, az, bx, bz, r) => { for (let iz = Math.max(0, ci(Math.min(az, bz) - r)); iz <= Math.min(N - 1, ci(Math.max(az, bz) + r)); iz++) for (let ix = Math.max(0, ci(Math.min(ax, bx) - r)); ix <= Math.min(N - 1, ci(Math.max(ax, bx) + r)); ix++) if (segD(cc(ix), cc(iz), ax, az, bx, bz) < r) arr[iz * N + ix] = 1; };
     for (let iz = 0; iz < N; iz++) for (let ix = 0; ix < N; ix++) { const r = Math.hypot(cc(ix), cc(iz)); if (r < R_IN || r > R_OUT) blk[iz * N + ix] = 1; }
-    for (const h of houses) { const R = Math.hypot(h.w, h.d) / 2 + PAD + 0.3;
+    doorC = []; for (const h of houses) { const R = Math.hypot(h.w, h.d) / 2 + PAD + 0.3;
       for (let iz = Math.max(0, ci(h.z - R)); iz <= Math.min(N - 1, ci(h.z + R)); iz++) for (let ix = Math.max(0, ci(h.x - R)); ix <= Math.min(N - 1, ci(h.x + R)); ix++) { houseLocal(h, cc(ix), cc(iz), _l); if (Math.abs(_l[0]) < h.w / 2 + PAD + 0.1 && Math.abs(_l[1]) < h.d / 2 + PAD + 0.1) blk[iz * N + ix] = 1; }
-      houseWorld(h, 0, h.d / 2 + 1.0, _w); disc(blk, _w[0], _w[1], 1.1); }                  // nobody stands in a doorway
+      houseWorld(h, 0, h.d / 2 + 1.0, _w); disc(blk, _w[0], _w[1], 1.1); doorC.push([_w[0], _w[1], 1.1]); }                  // nobody stands in a doorway
     for (const o of props) if (!o.rt) disc(blk, o.x, o.z, (o.r || 0.5) + PAD);
     for (const f of fenceList) lane(blk, f.ax, f.az, f.bx, f.bz, PAD + 0.15);
     for (const [x, z, r] of P.hard) disc(blk, x, z, r + EDGE);                               // the story's places: kept clear
@@ -181,6 +181,10 @@ export function initRoutines(C) {
 
   /* ---------- one step of one person ---------- */
   function bodyAhead(r, dirx, dirz, reach, n = dn) { for (let k = 0; k < n; k++) { const bx = dynX[k] - r.x, bz = dynZ[k] - r.z, d = Math.hypot(bx, bz); if (d < 0.05 || d > dynR[k] + reach) continue; if ((bx * dirx + bz * dirz) / d > 0.35) return k; } return -1; }
+  // a step that goes deeper into the ring's edge or a place the story keeps clear (paths keep out; a late turn at a corner could cut in)
+  const deeper = (x0, z0, x1, z1) => { const r1 = Math.hypot(x1, z1); if (r1 < R_IN - 0.4 && r1 < Math.hypot(x0, z0)) return true;
+    for (const L of [P.hard, doorC]) for (const h of L) { const d1 = Math.hypot(x1 - h[0], z1 - h[1]); if (d1 < h[2] - 0.2 && d1 < Math.hypot(x0 - h[0], z0 - h[1])) return true; }
+    for (const l of P.lanes) { const d1 = segD(x1, z1, l[0], l[1], l[2], l[3]); if (d1 < l[4] - 0.2 && d1 < segD(x0, z0, l[0], l[1], l[2], l[3])) return true; } return false; };
   function move(r, dt) {
     if (r.k >= r.n) { if (r.st === 'toLine') { if (Math.hypot(r.base.x - r.x, r.base.z - r.z) < 0.2) { r.v = 0; anim(r, 'Idle'); r.yaw = turnTo(r.yaw, r.c.sYaw, 6, dt); if (Math.abs(wrapA(r.c.sYaw - r.yaw)) < 0.12) toLine(r); return; } r.path[0] = r.base.x; r.path[1] = r.base.z; r.n = 1; r.k = 0; }
       else if (!r.whole && r.spot) { const s = r.spot; if (!go(r, s, r.sp)) next(r); return; } else { arrive(r); return; } }
@@ -192,6 +196,7 @@ export function initRoutines(C) {
     if (b >= 0) { sp = 0; r.wait += dt; if (r.wait > 0.7) { r.wait = 0; sidestep(r, b, dx / d, dz / d); } } else r.wait = Math.max(0, r.wait - dt * 0.5);
     let st = Math.min(d, sp * dt); const nx = r.x + fx * st, nz = r.z + fz * st;
     if (st > 0 && solid(nx, nz) && !solid(r.x, r.z)) st = 0;                                                       // never into a wall, a fence or a prop
+    if (st > 0 && deeper(r.x, r.z, nx, nz)) st = 0;                                                               // turning late at a corner: never deeper into the ring or a kept-clear place
     r.x += fx * st; r.z += fz * st; r.v = st / dt;
     if (r.v > 0.12) anim(r, 'Walk', r.v / r.stride); else anim(r, 'Idle');
     // stuck? no ground made for a while: look for another way, then for something else to do

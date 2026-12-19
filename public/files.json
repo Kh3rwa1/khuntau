@@ -1,7 +1,7 @@
 {
- "v": "1bd0e1c585",
+ "v": "c756dd2042",
  "files": {
-  "album.js": "831dbee68a22cf8aabd3cb8867ce8037cda3342a8f832bbf2d9b7e51ee18a829",
+  "album.js": "df76b39475c6d867a7fc2f59412568e1066d3de92fd47221bf270626613963d4",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
   "art/chars.webp": "2b4b542dd7316c52fd538ffff522f478e06a14a550f35c47e5631613a6d89bd5",
   "art/complete.webp": "c11cf6306fd006d3197a32f926accbfcd32c08bcf9e7cfd36257a4c8e4b3d371",
@@ -90,9 +90,9 @@
   "icon-512.png": "6cb783592cc5ac41153eba360c73dcffc1e40c7203012c190a4ac546d6610283",
   "icon-maskable-512.png": "721ffb7fa1f80b53d67c2a7b60685b21472b5f5bb0499f87d0902e788d3c89de",
   "impacts.js": "c5a0715e36c761bf1c57cfd50c5e530aeb3990393744088b261eac79a9015065",
-  "index.html": "7c0b934f1c4019492a1f68fd0725ada2e72023851b11066edff1d125edbf702b",
+  "index.html": "96d3009fdb25a8c9f5f3eed02b54d072f5925bfd32595d0b3cf0a6e84067e310",
   "life.js": "ce3c1e75f835c304ae1d4112a230bbbaae6157e8f8c7af9184a47765d16a4791",
-  "livestock.js": "a6e3da44a6d21987e48a699d909c98b1a77a7669d217ab32dfd242b3fffc4f5f",
+  "livestock.js": "7fb12c37b98c1c23480e9f4abfc3dc61e03aa73dd3b880607636ee128ff0bce4",
   "manifest.webmanifest": "b034a0fb27e5ffbd15f067221b1553f4ea0f84970a69c2f49296b9721db8b13e",
   "models/bull.json": "2e113ce4e4fb204e1971e8ec087dec2682ec31fb54cefbfe7948bf4ec8f361e9",
   "models/casual_female.json": "217b8a816cf64da6c4c25e95cd89edb7fed5452bb78f3c97d808acb962eba1f8",
@@ -104,12 +104,12 @@
   "privacy.html": "9ab1c476a21ffb1d84fbd44d7a88355dc2333f13fa2a4085328a0110450fcf74",
   "rides.js": "7bc14401c13bb76f67714f6344b6cfc3eff5a4018908aa15142c9bedbad8c395",
   "routes.js": "d50471e6db444aa7f2815e0fc0df0f1760a02b8e832c5a79fc343ced0a47c64d",
-  "routines.js": "8cd54fe0ab0c2ba0034b85cb0453172bdf6c7a0bbc4731d75ef72f5d261e1e68",
+  "routines.js": "a10921a1811f7f914f85e0026d488e4a13e4329e89b42f88b40a8974f237f889",
   "social.js": "07ab3704df1fc5bfdd6d49b23fd3d62b24068a1678d7c0d892d912ebe5b63140",
   "soundscape.js": "a6b7a3dda2990efffe4db0c1bd55b3c5b75ef2a6ade7d9ab018b87f8ae54ddd8",
   "sports.js": "107b794b9d68806c4ac6c621c5473a30804546432453fba820c011982b91c0fb",
   "stats.html": "c7c0b9aa731f1d5dc688718635303fb80a8a90c5896cd16e7f454f6a26a71400",
-  "story.js": "4e6643261c3263edc34ae9efb53913d9e51efcd616fb82138e593cec6504727f",
+  "story.js": "004c6839958bed7e72cd1d5e21a961b3a386b964e2c8ef52f0520918bc689075",
   "talk.js": "b0f26f9f0da4c8e66dc04fb1313de8c3a2f929d74be1f825732bbbe21c6989d9",
   "today.js": "1b830946d8f5fa907284302735aacbdba754d5e80a9a157aa9435c75318eeaf8",
   "toss.js": "80149953e6123caa62f806a214b4d5f2fbcfb09a8824049cb83e9f061d4de49f",
@@ -118,7 +118,8 @@
   "vendor/three/examples/jsm/loaders/GLTFLoader.js": "45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44",
   "vendor/three/examples/jsm/utils/BufferGeometryUtils.js": "c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6",
   "vendor/three/examples/jsm/utils/SkeletonUtils.js": "ee412be1aa05f3051c2bda8ea89612c1ba70c5c87de62b56040282120d5eb991",
-  "wardrobe.js": "5f50a64fc8592d2bf03ee966d08c46176499654b01e7e4d7af594916bd2915eb",
-  "weather.js": "d014f43410f222cded6db18fcd871dfd78e7c2a03b295071c0728006e6369f55"
+  "wardrobe.js": "996aa00f5cd9042f73e3bd69e40cee68e76eea1e5b797b56818979efa446fd7e",
+  "weather.js": "d014f43410f222cded6db18fcd871dfd78e7c2a03b295071c0728006e6369f55",
+  "words.js": "18fa234a85dfe6aab45398da89224ff5a8baa1c11f60215c57ccb438eb8ec4f3"
  }
 }
