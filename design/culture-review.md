@@ -20,7 +20,7 @@ No bindi, no religious symbol, no Santali sentence was found in the game's code 
 | 7 | A vermilion mark on the bull's forehead once decorated | The bull | Engineer (books said vermilion with the oil) | open | Is a vermilion mark on the bull's forehead right? |
 | 8 | Majhi and godet lead the animal to the khunt | Story | Your answer (customs 6) | checked | — |
 | 9 | Pitha on the post; the player waves a dried hide | Ring | Your answer (customs 8) | checked | — |
-| 10 | Your own painting of the Khuntau (`design/murals/khuntau.jpg`) shows a **yellow cloth**, not a hide | House murals, share card, link preview | Painting made from your photo | open | Hide, cloth, or both? |
+| 10 | Your own painting of the Khuntau (`design/murals/khuntau.jpg`) shows a **yellow cloth**, not a hide | House murals, share card, link preview | Painting made from your photo | decided by your written answer | Your customs answer 8 said a dried hide; the painting is the image tool's reading of your photo. The game keeps the hide. Say if the cloth is also used. |
 | 11 | The khunt is a wooden post with rope wrapped round it; your painting shows a **green bamboo** post | Ring and village centre | Engineer | open | Should the khunt be green bamboo? |
 | 12 | 30 clay diyas in a circle round the ring, marigold petals in the dust | Ring | Engineer | open | Are diyas set round the khunt? |
 | 13 | No dancing at the khunt; dancing at the akhra when the drums play | Akhra | Your answer (customs 7) | checked | — |
@@ -78,7 +78,7 @@ No instrument was changed: the repo has paintings made from your photos, not the
 | 48 | Man: gamchha three ways, head cloth, vest, fold of cloth at the waist | Wardrobe | Engineer, from the murals | open | Right? What do men wear on Khuntau day? (customs 11 asked; not answered) |
 | 49 | Some clothes unlock by keeping festival days (1, 2, 3 or all 5) | Wardrobe | Engineer | open | Is it fine to tie clothes to festival days kept? |
 | 50 | Gogo is drawn as a young mother | Everywhere | Engineer (customs 11 asked; not answered) | open | Right age? |
-| 51 | A shirt colour named "Sindoor red" | Home shirts, wardrobe | Engineer | open | Keep the name, or "Red"? (sindoor is a married woman's mark for many people) |
+| 51 | A shirt colour named "Sindoor red" | Home shirts, wardrobe | Engineer | decided by Claude, 19 Dec | Renamed "Red ochre" (गेरू लाल), the colour of your walls' foot: sindoor is a married woman's and a Hindu mark, and the game already took bindis out. Saves keep the shirt (stored by number). |
 | 52 | Village Cup: football, bicycle and motorcycle races | Friends' room | Engineer | open | Fine in a Sohrai game? |
 
 ## Repairs made on 19 Dec

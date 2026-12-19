@@ -24,7 +24,7 @@ const HI = {
   'Sly: she fakes from the very first charge': 'चालाक: पहले ही हमले से झाँसा देती है', 'Restless: she gives you no rest between charges': 'बेचैन: हमलों के बीच साँस नहीं लेने देती', 'Could not load that animal': 'वह जानवर खुल नहीं पाया',
   // ranks, levels, shirts, missions
   'Calf': 'बछड़ा', 'Herder': 'चरवाहा', 'Drum Beater': 'नगाड़ा बजाने वाला', 'Hide Waver': 'खाल लहराने वाला', 'Bull Teaser': 'बैल छेड़ने वाला', 'Bull Tamer': 'बैल साधने वाला', 'Ring Master': 'खूँटे का उस्ताद', 'Khuntau Hero': 'खुंटाउ का वीर', 'Village Pride': 'गाँव की शान', 'Sohrai Legend': 'सोहराय का महारथी',
-  'Paste white': 'चावल-लेप सफ़ेद', 'Saffron': 'केसरिया', 'Sal green': 'साल हरा', 'Sindoor red': 'सिंदूरी लाल', 'Indigo': 'नीला', 'Festival gold': 'पर्व का सुनहरा',
+  'Paste white': 'चावल-लेप सफ़ेद', 'Saffron': 'केसरिया', 'Sal green': 'साल हरा', 'Red ochre': 'गेरू लाल', 'Indigo': 'नीला', 'Festival gold': 'पर्व का सुनहरा',
   '{a} unlocks at level #': '{a} लेवल # पर खुलेगा', '{a}: unlocks at level #': '{a}: लेवल # पर खुलेगा', 'New shirt: {a}': 'नई कमीज़: {a}', 'Level #: {a}': 'लेवल #: {a}', 'Level #! {a}': 'लेवल #! {a}',
   'Snatch # pithas': '# पीठा झपटो', 'Dodge # charges': '# हमलों से बचो', 'Play # runs': '# दौर खेलो', 'Score # in one run': 'एक दौर में # अंक लाओ', 'Reach a ×# combo': '×# लगातार तक पहुँचो', 'Drink a handi': 'एक हँड़िया पियो', 'Drink # handi': '# हँड़िया पियो', 'Play a round with friends': 'दोस्तों के साथ एक दौर खेलो',
   'Mission done: {a}': 'काम पूरा: {a}', 'All # missions: +# bonus': 'तीनों काम पूरे: +{2} इनाम',

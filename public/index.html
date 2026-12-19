@@ -3094,7 +3094,7 @@ const LEVEL_NAMES = ['Calf', 'Herder', 'Drum Beater', 'Hide Waver', 'Bull Teaser
 const xpFor = (lvl) => 20 * lvl * (lvl - 1);                       // total XP needed to reach a level: 0, 40, 120, 240, 400…
 function levelOf(xp) { let l = 1; while (xpFor(l + 1) <= xp) l++; return l; }
 const levelName = (l) => LEVEL_NAMES[Math.min(l, LEVEL_NAMES.length) - 1];
-const SHIRTS = [[1, 0xf3ede2, 'Paste white'], [2, 0xffb347, 'Saffron'], [3, 0x3f8a4f, 'Sal green'], [5, 0xc8372d, 'Sindoor red'], [7, 0x2f5fa8, 'Indigo'], [10, 0xe8b33c, 'Festival gold']];
+const SHIRTS = [[1, 0xf3ede2, 'Paste white'], [2, 0xffb347, 'Saffron'], [3, 0x3f8a4f, 'Sal green'], [5, 0xc8372d, 'Red ochre'], [7, 0x2f5fa8, 'Indigo'], [10, 0xe8b33c, 'Festival gold']];
 // three missions a day, the same for everyone, picked from the date
 const MISSION_POOL = {
   easy: [['pitha', 5, 'Snatch 5 pithas'], ['pitha', 8, 'Snatch 8 pithas'], ['dodge', 6, 'Dodge 6 charges'], ['runs', 3, 'Play 3 runs']],
