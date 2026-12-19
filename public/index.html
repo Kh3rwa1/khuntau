@@ -2048,7 +2048,7 @@ audio.buf = {};
 function loadSamples() {
   const loadBuf = n => fetch('audio/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => audio.ctx.decodeAudioData(b)).then(d => { audio.buf[n] = d; }).catch(() => {});
   for (const n of SFX_FILES) loadBuf(n);
-  setTimeout(() => { for (const n of REAL_FILES) loadBuf(n); }, 3500);
+  setTimeout(() => { for (const n of REAL_FILES) loadBuf(n); }, 3500); /* the everyday sounds' recordings: after the first rush, the synthesized ones cover until then */
   { const late = () => { if ($('startBtn').dataset.village !== 'ready') return setTimeout(late, 1500); /* the sound of each place (river, hill, farm, night, rain) and what you walk on: after the village is up */
       import('./soundscape.js').then(m => { const sc = m.initSoundscape({ audio, sfx, game, tone, noise, scene, market, weather: weather.state, story: () => story }); if (window.__k) window.__k.soundscape = sc; }).catch(e => console.error(e)); }; setTimeout(late, 4200); } /* the everyday sounds' recordings: after the first rush, the synthesized ones cover until then */
 }
