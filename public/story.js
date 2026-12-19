@@ -346,6 +346,7 @@ export function initStory(C) {
     if (W.rides) W.rides.brakeLabel(!!W.rides.current);
     else if ($('jumpBtn')) $('jumpBtn').textContent = tr('JUMP');
     $('langBtn').textContent = langName(LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]); document.documentElement.classList.toggle('lang-sat', LANG === 'sat'); S.objKey = ''; S.label = '\u0000';
+    if (C.words) C.words(); // the page's own English lines follow the language too (words.js)
   }
   $('langBtn').addEventListener('click', () => { LANG = LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length]; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); });
 
