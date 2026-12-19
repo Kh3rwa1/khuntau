@@ -187,8 +187,10 @@ export class Room extends DurableObject {
   }
   // tell the home-screen list about this room (who hosts, how many, whether it takes requests)
   report() {
-    if (!this.code) return; const host = this.players.get(this.hostId);
-    const body = JSON.stringify({ code: this.code, host: host ? host.name : "", n: this.players.size, phase: this.phase, open: this.open !== false && !!host });
+    if (!this.code) return; const host = this.players.get(this.hostId), here = [...this.players.values()].filter(q => !q.away).length;
+    // players who are away (a dropped connection, kept for a while) are not counted: a room whose people are all away is not
+    // offered, and nobody is asked to knock at a door whose host cannot answer
+    const body = JSON.stringify({ code: this.code, host: host ? host.name : "", n: here, phase: this.phase, open: this.open !== false && !!host && !host.away });
     if (body === this.lastReport && Date.now() - this.lastReportAt < 10000) return; // chatty clients can't hammer the board
     this.lastReport = body; this.lastReportAt = Date.now();
     this.ctx.waitUntil(this.env.BOARD.getByName("global").fetch(new Request("https://board/internal/room", { method: "POST", body })).catch(() => {}));

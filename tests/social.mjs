@@ -112,17 +112,29 @@ const key = () => (rid() + rid()).slice(0, 16);
   check(j.mine && j.mine.length === 1 && j.mine[0].code === code && j.mine[0].n === 1 && !('mine' in k) && !JSON.stringify(k).includes(code), `a phone that holds a room's code is told somebody is there now; nobody else is told the code (${JSON.stringify(j.mine)})`);
   A.send({ t: 'bye' }); A.kill();
 }
+{ // a room whose people all lost the connection is not offered to strangers, and comes back when they do
+  const code = newCode('L').slice(0, 4), ka = key(), A = await player(code, 'Lali', ka).hello();
+  const listed = async () => { const j = await (await fetch(`${BASE}/api/rooms`)).json(); return j.rooms.some(r => r.host === 'Lali'); };
+  const poll = async (want, ms = 8000) => { const t = Date.now(); for (;;) { if (await listed() === want) return true; if (Date.now() - t > ms) return false; await sleep(150); } };
+  check(await poll(true), 'a room with its host in it is in the "Playing now" list');
+  const aid = A.id; A.kill();
+  check(await poll(false), 'its only player loses the connection: the room leaves the list at once (nobody can answer a knock)');
+  const A2 = await player(code, 'Lali', ka, aid).hello();
+  check(A2.id === aid && await poll(true), 'the player comes back: the room is offered again');
+  A2.send({ t: 'bye' }); A2.kill();
+}
 if (process.env.ONLY === 'api') await finish();
 
 // ---------- two and three phones ----------
 const LOOK = '1131100110001110'; // a woman: skin 4, brown hair, a bun with white flowers (all free from the start)
 const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-async function phone(tag, name, meta, url) {
+async function phone(tag, name, meta, url, fresh) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = [];
   page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: phoneViewport, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   if (process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const e = performance.now() + ms; while (performance.now() < e); cb(t); }); }, +process.env.SLOW);
-  await page.evaluateOnNewDocument((n, meta) => { if (!localStorage.getItem('khuntau-name')) localStorage.setItem('khuntau-name', n); localStorage.setItem('khuntau-tutorial', '1'); localStorage.setItem('khuntau-seen-tips', '1'); if (meta && !localStorage.getItem('khuntau-meta')) localStorage.setItem('khuntau-meta', JSON.stringify(meta));
+  if (fresh) await page.evaluateOnNewDocument(() => { window.__shared = []; navigator.share = d => { window.__shared.push(d); return Promise.resolve(); }; }); // a phone that has never opened the game
+  else await page.evaluateOnNewDocument((n, meta) => { if (!localStorage.getItem('khuntau-name')) localStorage.setItem('khuntau-name', n); localStorage.setItem('khuntau-tutorial', '1'); localStorage.setItem('khuntau-seen-tips', '1'); if (meta && !localStorage.getItem('khuntau-meta')) localStorage.setItem('khuntau-meta', JSON.stringify(meta));
     if (!localStorage.getItem('khuntau-story')) localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 }));
     window.__shared = []; navigator.share = d => { window.__shared.push(d); return Promise.resolve(); }; }, name, meta);
   const P = { page, logs, tag, name };
@@ -293,5 +305,19 @@ check(await C.until(() => __k.game.mode === 'play' && __k.game.online, 30000), '
 await C.shot('7-handed');
 // a phone that cannot come back at all goes on alone in the village (the host's page here: its room is unreachable for it)
 check(await A.ev(() => __k.game.mode === 'menu' && !__k.net.ws), 'the first host is at home after leaving');
-for (const P of [A, B, C]) { const e = realErrors(P.logs); check(!e.length, `no page errors (${P.name}) ` + e.join(' | ')); }
+// 10. the invitation reaches somebody who has never played: one tap, and they start the festival in the village with the friend
+await A.tap('#startBtn'); await A.inVillage(); await A.free(); await A.tap('#pauseBtn'); await A.tap('#inviteBtn');
+check(await A.until(() => window.__shared.length === 2 && __k.net.ws && __k.net.ws.readyState === 1 && __k.net.host === __k.net.id, 15000), 'back home, the first host opens a new room from the village');
+const link2 = ((await A.ev(() => window.__shared[1].text)).match(/https?:\/\/\S+/) || [''])[0];
+const N = await phone('new', '', null, null, true);
+await N.open(link2 + '&debug&q=low&test');
+check(await N.until(() => { const b = document.querySelector('#inviteBar button'); return b && !b.disabled; }, 20000), 'a new phone sees the invitation on its first screen');
+await N.tap('#inviteBar button');
+check(await N.until(() => __k.game.mode === 'story' && __k.net.village && __k.net.ws && __k.net.ws.readyState === 1, 40000), 'one tap: the new player is in the village, connected to the room');
+check(await N.ev(() => __k.story.debug.save.ch === 0 && __k.story.debug.S.inside), 'and starts the festival where every new player does: waking in the house (their own story)');
+check(await A.until(() => { const b = document.querySelector('#socWho button'); return b && /in the house/.test(b.textContent); }, 20000), 'the friend is told the new player is in the house, not left guessing');
+await N.free();
+check(await A.until(() => [...__k.net.remotes.values()].some(r => r.a.wrap.visible), 20000), 'when the new player steps out, the friend sees them');
+await N.shot('1-joined');
+for (const P of [A, B, C, N]) { const e = realErrors(P.logs); check(!e.length, `no page errors (${P.name || 'new phone'}) ` + e.join(' | ')); }
 await finish(browser);
