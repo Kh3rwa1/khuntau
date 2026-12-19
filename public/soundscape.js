@@ -22,7 +22,7 @@ function bed(audio,type,freq,q=1,out=audio.sfxBus){
 export function initSoundscape(C){
   const {audio,sfx,game,tone,noise}=C, U=C.scene.userData;
   const SB=()=>audio.microBus||audio.sfxBus, live=()=>audio.ctx && !audio.muted && audio.noise;
-  const state={area:0,water:0,gust:0,crickets:0,night:0,rain:0,surface:''};
+  const state={area:0,water:0,gust:0,crickets:0,night:0,rain:0,surface:'',beds:[]};
   let water,gust,crick,last=0;
   // --- new small sounds, in the same shape as the game's own (short, quiet, through the small-sounds bus)
   const voiced=(t,type,f0,f1,dur,vol,ff,q=2)=>{
@@ -79,12 +79,12 @@ export function initSoundscape(C){
     Object.assign(state,{area:a,night,rain});
     // the river: a steady run of water, louder at the bank
     const d=a===3 && U.waterDist?U.waterDist(game.p.pos.x,game.p.pos.z):99, wv=a===3?.05*clamp(1-d/15,.16,1):0;
-    if(wv>0 && !water){water=bed(audio,'bandpass',850,.5);water.hi=bed(audio,'highpass',3200,.6);log('riverBed');}
+    if(wv>0 && !water){water=bed(audio,'bandpass',850,.5);water.hi=bed(audio,'highpass',3200,.6);state.beds.push('river');}
     if(water){water.set(wv);water.hi.set(wv*.22);water.f.frequency.setTargetAtTime(780+140*Math.sin(now/2300),audio.ctx.currentTime,.5);}
     state.water=wv;
     // the hill: wind that comes in gusts through the sal
     const gv=a===4?.03+.028*(.5+.5*Math.sin(now/3100)*Math.sin(now/1370)):0;
-    if(gv>0 && !gust){gust=bed(audio,'lowpass',520,.7);log('hillWind');}
+    if(gv>0 && !gust){gust=bed(audio,'lowpass',520,.7);state.beds.push('wind');}
     if(gust){gust.set(gv,.8);gust.f.frequency.setTargetAtTime(420+260*(.5+.5*Math.sin(now/2100)),audio.ctx.currentTime,.8);}
     state.gust=gv;
     // night: crickets, a thin steady ringing that swells and thins (not in heavy rain, not indoors)
@@ -93,7 +93,7 @@ export function initSoundscape(C){
       const c=audio.ctx,o=c.createOscillator(),am=c.createGain(),l=c.createOscillator(),ld=c.createGain(),g=c.createGain();
       o.type='sine';o.frequency.value=4350;l.type='square';l.frequency.value=31;ld.gain.value=.5;am.gain.value=.5;
       l.connect(ld);ld.connect(am.gain);o.connect(am);am.connect(g);g.gain.value=0;g.connect(audio.sfxBus);o.start();l.start();
-      crick={g,set(v){g.gain.setTargetAtTime(v,c.currentTime,.6);}};log('crickets');
+      crick={g,set(v){g.gain.setTargetAtTime(v,c.currentTime,.6);}};state.beds.push('crickets');
     }
     if(crick)crick.set(cv*(.75+.25*Math.sin(now/900)));
     state.crickets=cv;
@@ -138,7 +138,7 @@ export function initSoundscape(C){
     }
   }
   const timer=setInterval(tick,250);
-  return {state,tick,stop(){clearInterval(timer);for(const b of [water,water?.hi,gust])b?.stop();}};
+  return {state,tick,sfx,stop(){clearInterval(timer);for(const b of [water,water?.hi,gust])b?.stop();}};
 }
 
 // The rides. rides.js calls mount(v) when you get on, drive(v, throttle, braking, dt) every frame you ride and
