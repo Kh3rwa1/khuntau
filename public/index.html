@@ -769,6 +769,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <button class="btn ghost small" id="wardBtn" type="button" hidden>Wardrobe</button>
       </div>
       <button class="btn ghost small" id="dirBtn" type="button" hidden>Things to do</button>
+      <button class="btn ghost small" id="inviteBtn" type="button" hidden>Invite a friend</button>
       <button class="linkbtn" id="howBtn" type="button">How to play</button>
       <ul class="seenlist" id="howList" hidden></ul>
       <ul class="seenlist" id="seenList" hidden></ul>
@@ -2921,6 +2922,7 @@ function onCrowdLoaded() {
         track('play'); track('play.khunt'); game.storyRun = false; game.villageRun = true; game.online = false; game.mod = buildMod(src); startGame(); },
       festDone: async (d) => { try { const r = await fetch('/api/fest', { method: 'POST', body: JSON.stringify({ pid: meta.pid, d }) }); if (!r.ok) return; const j = await r.json();
           if (j.n > 1 && meta.vil) setTimeout(() => toast(L(j.n + ' from your village kept the festival today'), 2800), 5200); loadVillages(); } catch (e) {} }, /* the village's festival count */
+      social: (k, n) => { if (net.village && net.ws) loadSocial().then(s => s.did(k, n), () => {}); }, // routes.js and the story tell social.js what was done (a delivery, a thing found)
       netVev: (k, n) => { if (net.village && net.ws) netSend({ t: 'vev', k, n }); }, shared: () => !!(net.village && net.ws),
       // the small scenes that already live in the village, for the story's journal of things seen
       sights: () => ({ couple: market.couple ? { x: market.couple.x, z: market.couple.z, caught: !!market.couple.seenBy } : null, stall: market.spot ? { x: market.spot[0], z: market.spot[1] } : null,
@@ -2929,6 +2931,7 @@ function onCrowdLoaded() {
       toMenu: () => { if (net.village && net.ws) { leaveSharedVillage(); showLobby(); return; } /* quitting the shared village goes back to the room */ game.mode = 'menu'; resetGame(); $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); applyShirt(); setMusic('intro'); renderStoryBtn(); },
     });
     $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn();
+    try { if (qs.get('room') || localStorage.getItem('khuntau-friends')) loadSocial().catch(() => {}); } catch (e) {} // friends played with before, or an invitation: have social.js in hand
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
   }).catch(err => { console.error(err); $('playSub').textContent = ''; $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); musicLoad(); setTimeout(registerSW, 2500);
@@ -2990,7 +2993,15 @@ const qs = new URLSearchParams(location.search);
 const challenge = (() => { const b = parseInt(qs.get('beat'), 10); if (!(b > 0 && b < 1000)) return null; const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14); return { beat: b, from: f }; })();
 if (challenge) { const c = $('challenge'); c.textContent = `${challenge.from || 'Your friend'} scored ${challenge.beat}. Beat it!`; c.hidden = false; }
 // a room link (?room=ABCD) opens the join box. Its room on the home screen is kept from the first paint (hs-room in the <head>)
-{ const q = qs.get('room'); if (q && /^[A-Za-z0-9]{4}$/.test(q)) { $('onlineBox').hidden = false; $('codeIn').value = q.toUpperCase(); $('joinBtn').classList.remove('ghost'); $('createBtn').classList.add('ghost'); $('joinBtn').textContent = 'Join ' + q.toUpperCase(); } homeHold('room', false); }
+{ const q = qs.get('room'); if (q && /^[A-Za-z0-9]{4}$/.test(q)) { $('onlineBox').hidden = false; $('codeIn').value = q.toUpperCase(); $('joinBtn').classList.remove('ghost'); $('createBtn').classList.add('ghost'); $('joinBtn').textContent = 'Join ' + q.toUpperCase();
+  const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14); let hi = false; try { hi = localStorage.getItem('khuntau-lang') === 'hi'; } catch (e) {}
+  if (f) { $('netNote').textContent = hi ? f + ' ने तुम्हें बुलाया है। Join दबाओ।' : f + ' invites you. Tap Join.';
+    // on a phone the join box is below the first screen: the invitation gets a bar of its own, fixed at the bottom (nothing on the home screen moves)
+    const bar = document.createElement('div'), b = document.createElement('button'), t = document.createElement('span'); bar.id = 'inviteBar'; b.type = 'button'; b.className = 'btn small'; b.disabled = true;
+    bar.style.cssText = 'position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(30,18,12,.94);color:#f6eedd;font-size:15px;line-height:20px';
+    t.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; t.textContent = hi ? f + ' ने तुम्हें अपने गाँव बुलाया है' : f + ' invites you to the village'; b.textContent = hi ? 'चलो' : 'Join'; b.style.flex = 'none';
+    bar.append(t, b); document.body.appendChild(bar); b.onclick = () => { bar.remove(); $('joinBtn').click(); };
+    const iv = setInterval(() => { b.disabled = $('joinBtn').disabled; if (game.mode !== 'menu' || $('startScreen').hidden || !bar.isConnected) { bar.remove(); clearInterval(iv); } }, 250); } } homeHold('room', false); }
 function renderBestLine() { const el = $('bestLine'); el.hidden = best <= 0; homeHold('best', best > 0); el.textContent = `Best ${best} · ${rankOf(best)}`; }
 renderBestLine();
 /* ---------- reasons to come back: daily board, streak, missions, levels ---------- */
@@ -4304,34 +4315,46 @@ const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let savedName = ''; try { savedName = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
 $('nameIn').value = savedName;
 function myName() { const n = $('nameIn').value.trim().slice(0, 14); try { localStorage.setItem('khuntau-name', n); } catch (e) {} return n || 'Player'; }
-function roomLink() { return location.origin + location.pathname + '?room=' + net.code; }
+// the invitation: the room, who invites (shown on the friend's home screen) and, from the village, 'go=v': the friend lands in the village too
+function roomLink() { const n = myName(); return location.origin + location.pathname + '?room=' + net.code + (n !== 'Player' ? '&from=' + encodeURIComponent(n) : '') + (net.village ? '&go=v' : ''); }
+// social.js (friends: invitations, who is where, things done together) comes with the first room, or a tap that needs it
+let social = null, socialP = null; const SL = s => social ? social.t(s) : s;
+function loadSocial() { return socialP = socialP || import('./social.js').then(m => social = m.initSocial({ $, net, netSend, game, toast, hint, track, meta, saveMeta, addXp, myName, roomLink, connect, closePause, istDay, isTouch, story: () => story, villageRoom, enterSharedVillage })).catch(e => { socialP = null; throw e; }); }
+function villageRoom() { if (net.ws || !story || game.mode !== 'story') return false; let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; track('room.create'); track('village.shared'); net.village = true; connect(c); return true; } // a room opened from inside the village: you stay where you are
 function netSend(m) { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(m)); }
 function nameOf(id) { const r = net.roster.find(p => p.id === id); return r ? r.name : 'Someone'; }
 
 function connect(code, isRetry) {
-  initAudio(); if (!isRetry) net.retries = 0;
+  initAudio(); clearTimeout(net.rT); if (!isRetry) { net.retries = 0; net.downAt = undefined; net.id = 0; net.key = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); }
   net.code = code; net.wantClose = false; net.snaps = []; net.off = undefined; net.jit = undefined; $('netNote').textContent = 'Connecting…';
-  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/' + code);
-  net.ws = ws;
-  ws.onopen = () => { net.retries = 0; netSend({ t: 'hello', name: myName() }); sendMe(); $('netNote').innerHTML = '&nbsp;'; };
-  ws.onmessage = (ev) => { let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onNet(m); };
-  ws.onclose = () => {
-    if (net.ws !== ws) return;
-    cup?.close(); net.ws = null;
-    if (net.village) {
-      clearBikes(); net.snaps = [];
-      for (const r of net.remotes.values()) r.a.wrap.visible = false;
-    }
-    if (!net.wantClose && net.retries < 4) { // brief network blip: rejoin the same room
-      net.retries++; toast('Reconnecting…', 1200);
-      setTimeout(() => { if (!net.wantClose) connect(net.code, true); }, 800 * net.retries);
-      return;
-    }
-    if (!net.wantClose) toast('Connection lost', 1600);
-    leaveOnline(true);
-  };
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/' + code + '?k=' + net.key + (isRetry && net.id ? '&re=' + net.id : '')); // the key and the id bring the same player back after a dropped connection
+  net.ws = ws; net.lastMsg = performance.now();
+  ws.onopen = () => { netSend({ t: 'hello', name: myName() }); sendMe(); $('netNote').innerHTML = '&nbsp;'; };
+  ws.onmessage = (ev) => { if (net.ws !== ws) return; net.lastMsg = performance.now(); let m; try { m = JSON.parse(ev.data); } catch (e) { return; } onNet(m); };
+  ws.onclose = () => netDrop(ws);
   ws.onerror = () => { $('netNote').textContent = 'Could not reach the room. Check your internet and try again.'; };
 }
+// The connection is gone (closed, or silent for 6 s: a phone back from a locked screen or a hole in mobile data holds a dead
+// socket for a long time). Keep trying for a minute, two in the village (where you go on walking); the room keeps your place.
+function netDrop(ws) {
+  if (net.ws !== ws) return;
+  ws.onclose = ws.onmessage = ws.onerror = null; try { ws.close(); } catch (e) {}
+  cup?.close(); net.ws = null; net.snaps = [];
+  if (net.village) { clearBikes(); for (const r of net.remotes.values()) r.a.wrap.visible = false; }
+  const now = performance.now(); if (net.downAt === undefined) net.downAt = now;
+  if (!net.wantClose && now - net.downAt < (net.village ? 120000 : 60000)) {
+    net.retries++; if (net.retries <= 2 || net.retries % 5 === 0) toast(SL('Reconnecting…'), 1200);
+    net.rT = setTimeout(netRetry, [400, 1000, 2000, 3000, 4000][Math.min(net.retries - 1, 4)]);
+    return;
+  }
+  if (!net.wantClose) { track('soc.lost'); if (net.village) hint(SL('Connection lost. You are on your own in the village.'), 3600); else toast(SL('Connection lost'), 1600); }
+  if (net.village && story?.active() && !net.wantClose) { net.wantClose = true; net.village = false; for (const r of net.remotes.values()) scene.remove(r.a.wrap); net.remotes.clear(); net.roster = []; crowdBudget(); social?.alone(); return; } // the village goes on without the room
+  leaveOnline(true);
+}
+function netRetry() { clearTimeout(net.rT); if (!net.wantClose && !net.ws && net.code && net.downAt !== undefined) connect(net.code, true); }
+addEventListener('online', netRetry);
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; net.lastMsg = Math.max(net.lastMsg || 0, performance.now() - 3000); netRetry(); }); // back from a locked screen: try at once, and give a live socket 3 s to prove itself
+addEventListener('pagehide', (e) => { if (!e.persisted) netSend({ t: 'bye' }); }); // closing the game: the friends see you leave at once
 function clearBikes() {
   $('friendGuide').hidden = true;
   for (const r of net.remotes.values()) if (r.bike) story.dropBike(r);
@@ -4342,7 +4365,8 @@ function leaveOnline(keepCode) {
   clearBikes(); net.village = false;
   stopVoice();
   game.menuOpen = false; $('pauseScreen').hidden = true;
-  net.wantClose = true; if (net.ws) { try { net.ws.close(); } catch (e) {} net.ws = null; }
+  net.wantClose = true; clearTimeout(net.rT); net.downAt = undefined; if (net.ws) { netSend({ t: 'bye' }); try { net.ws.close(); } catch (e) {} net.ws = null; }
+  social?.alone();
   for (const r of net.remotes.values()) scene.remove(r.a.wrap);
   net.remotes.clear(); crowdBudget();
   game.online = false; game.mode = 'menu'; game.spectator = false; setMusic('intro');
@@ -4365,7 +4389,7 @@ function renderLobby() {
     const li = document.createElement('li');
     const dot = document.createElement('span'); dot.className = 'dot'; dot.style.background = p.col; li.appendChild(dot);
     li.appendChild(document.createTextNode(p.name + (p.id === net.id ? ' (you)' : '')));
-    if (p.id === net.host || p.voice) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = [p.id === net.host ? 'host' : '', p.voice ? 'voice' : ''].filter(Boolean).join(' · '); li.appendChild(t); }
+    if (p.id === net.host || p.voice || p.away) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = [p.id === net.host ? 'host' : '', p.voice ? 'voice' : '', p.away ? 'reconnecting…' : ''].filter(Boolean).join(' · '); li.appendChild(t); }
     ul.appendChild(li);
   }
   const amHost = net.host === net.id;
@@ -4441,15 +4465,23 @@ function onNet(m) {
     case 'gamesNote': cup?.close(); toast(m.message, 2500); break;
     case 'full': $('netNote').textContent = 'That room is full (6 players).'; net.wantClose = true; break;
     case 'welcome':
-      net.id = m.id; net.phase = m.phase;
+      { const same = !!m.re && m.id === net.id; net.id = m.id; net.phase = m.phase; net.retries = 0; net.downAt = undefined; loadSocial().catch(() => {});
+        if (same) { // the room kept my place: same player, same lamps and score
+          if (voice.on) { [...voice.pcs.keys()].forEach(closePeer); netSend({ t: 'voice', on: true }); }
+          track('soc.re');
+          if (game.mode === 'play' && m.phase !== 'play') { showLobby(); hint(SL('The round ended while you were away'), 3200); }
+          else if (game.mode === 'play' && !m.round) { game.spectator = true; game.p.state = 'dead'; }
+          else toast(SL('Reconnected'), 1200);
+          break; } }
       if (voice.on) { [...voice.pcs.keys()].forEach(closePeer); netSend({ t: 'voice', on: true }); } // rejoined with a new id
       history.replaceState(null, '', '?room=' + net.code);
       if (game.mode === 'play' && m.phase === 'play') { game.spectator = true; game.p.state = 'dead'; hint('Reconnected. You will be back in next round.', 2600); }
+      else if (net.goV && story && m.phase !== 'play') { net.goV = false; track('soc.go'); enterSharedVillage(); } // invited from the village: straight in
       else if (!(net.village && game.mode === 'story')) showLobby();
       if (m.phase === 'play') hint('A round is in progress. You will join the next one.', 3000);
       break;
     case 'roster':
-      net.roster = m.players; net.host = m.host; net.phase = m.phase; net.open = m.open !== false; syncVoice();
+      { const was = net.host, old = net.roster; net.roster = m.players; net.host = m.host; net.phase = m.phase; net.open = m.open !== false; syncVoice(); social?.roster(old, was); }
       if (net.host !== net.id && knockIn.length) { knockIn.length = 0; showKnock(); }
       syncRemotes(); if (game.mode === 'lobby') renderLobby();
       if (game.mode === 'over') updateOverButtons();
@@ -4505,7 +4537,8 @@ function onNetEvent(m) {
       else toast(nameOf(m.id) + ' got it!', 900);
       break;
     }
-    case 'v': if (m.id !== net.id && net.village && story && story.peer) story.peer(m.k, m.n, net.remotes.get(m.id)); break;
+    case 'v': if (m.id !== net.id && net.village && story && story.peer) { if (m.k === 'sight') social?.sight(m); else story.peer(m.k, m.n, net.remotes.get(m.id)); } break;
+    case 'co': social?.together(m); break;
     case 'stage': if (game.mode === 'play') { game.stage = m.n; setTimeout(() => stageShow(m.n), 900); } break;
     case 'hit': if (m.id !== net.id) {
       const r = net.remotes.get(m.id);
@@ -4549,7 +4582,7 @@ function updateOverButtons() {
 
 $('createBtn').addEventListener('click', () => { track('room.create'); let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; connect(c); });
 $('joinBtn').addEventListener('click', () => { track('room.join');
-  const c = $('codeIn').value.trim().toUpperCase();
+  const c = $('codeIn').value.trim().toUpperCase(); { const mine = (qs.get('room') || '').toUpperCase() === c; net.goV = mine && qs.get('go') === 'v'; if (mine && qs.get('from')) track('soc.link'); }
   if (!/^[A-Z0-9]{4}$/.test(c)) { $('netNote').textContent = 'Room codes have 4 letters or numbers.'; $('codeIn').focus(); return; }
   connect(c);
 });
@@ -4563,10 +4596,12 @@ function enterSharedVillage() { if (!story || !net.ws) return; playTap(); net.vi
   setTimeout(() => { if (net.village) hint(L(net.roster.length > 1 ? 'Your friends are in the village with you.' : 'Friends who join the room appear here.'), 2600); }, 2500); }
 function leaveSharedVillage() { if (!net.village) return; clearBikes(); net.village = false; netSend({ t: 'p', x: 0, z: 8, yaw: 0, a: 'Idle', st: 'free', v: 0 }); }
 $('walkBtn').addEventListener('click', enterSharedVillage);
+$('inviteBtn').addEventListener('click', () => { loadSocial().then(s => s.invite(), () => toast('Could not load. Try again.', 2200)); });
+$('friendsBtn').addEventListener('click', () => { loadSocial().then(s => s.recent(), () => {}); });
 $('leaveRoomBtn').addEventListener('click', () => leaveOnline(false));
 $('outLobbyBtn').addEventListener('click', () => { gallop(false); showLobby(); toast(net.phase === 'play' ? 'The round is finishing. The next one starts from here.' : 'Back in the lobby', 2200); });
 $('shareBtn').addEventListener('click', () => { track('share.room');
-  const text = `Come play Sohrai with me! Snatch the pitha before the bull gets you. Room ${net.code}: ${roomLink()}`;
+  const text = `Come play Sohrai with me! Snatch the pitha before the bull gets you. Room ${net.code}:\n${roomLink()}`;
   if (navigator.share) { navigator.share({ title: 'Sohrai', text }).catch(() => {}); return; }
   window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
 });
@@ -4679,6 +4714,7 @@ function netFrame(dt) {
     }
   }
   if (inVil && smp) guideFriends(smp);
+  if (social) social.frame(inVil ? smp : null);
   // tell the room where I am
   net.sendT -= dt;
   if ((inVil || (game.mode === 'play' && game.online)) && net.sendT <= 0) {
@@ -4688,6 +4724,7 @@ function netFrame(dt) {
   }
 }
 setInterval(() => { if (net.ws) netSend({ t: 'ping', c: Date.now() }); }, 5000);
+setInterval(() => { const ws = net.ws; if (ws && (ws.readyState > 1 || (ws.readyState === 1 && !document.hidden && performance.now() - net.lastMsg > 6000))) netDrop(ws); }, 1000); // the room speaks 20 times a second: 6 s of silence is a dead line
 
 /* ---------- voice chat: direct player-to-player audio (WebRTC), signalled through the room ---------- */
 const voice = { on: false, muted: false, stream: null, pcs: new Map(), audios: new Map(), tries: new Map() };
@@ -4812,7 +4849,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get wardrobe() { return wardrobe; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -4876,7 +4913,7 @@ function pauseText() {
   $('skyMode').value = SET.sky;
   $('pauseTitle').textContent = T2('Paused'); $('resumeBtn').textContent = T2('Resume'); $('pauseNote').textContent = T2('Online rounds keep going while this menu is open.');
   $('setLookL').textContent = T2('Look speed'); $('setSndL').textContent = T2('Sound'); $('setMusL').textContent = T2('Music'); $('setLangL').textContent = T2('Language'); $('setFsL').textContent = T2('Full screen');
-  $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
+  $('inviteBtn').hidden = !(game.pausedFrom === 'story' || (net.village && game.mode === 'story')) || !navigator.onLine; $('inviteBtn').textContent = story?.lang?.() === 'hi' ? 'दोस्त को बुलाओ' : 'Invite a friend'; $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
   $('howList').innerHTML = ''; for (const l of HOW[game.pausedFrom === 'story' ? 'village' : 'ring'][isTouch ? 'touch' : 'keys']) { const li = document.createElement('li'); li.textContent = T2(l); $('howList').appendChild(li); } }
 $('setLook').addEventListener('input', e => { SET.look = clamp(Math.round(Math.pow(2.5, +e.target.value / 10) * 20) / 20, 0.4, 2.5); /* 40% to 250%, 100% in the middle of the track, in steps of 5% */ setPaint(); saveSet(); track('set.look'); });
 let sndBlip = 0;
