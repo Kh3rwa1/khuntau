@@ -58,8 +58,8 @@ export function initWardrobe(C) {
   // what this kind of body is like in its rest pose: where the bones are, which way it faces, its head and its hair
   function kit(a, kind) { if (kits[kind]) return kits[kind];
     const mesh = a.body, sk = mesh.skeleton, g = a.wb.g, P = g.attributes.position, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight, parts = g.userData.parts, n = P.count;
-    const bi = nm => sk.bones.findIndex(b => b.name.replace(/\./g, '') === nm.replace(/\./g, '')), inv = new THREE.Matrix4();
-    const at = nm => { const i = bi(nm); if (i < 0) return null; inv.copy(sk.boneInverses[i]).invert().premultiply(mesh.bindMatrixInverse); return new V3().setFromMatrixPosition(inv); };
+    const bi = nm => sk.bones.findIndex(b => b.name.replace(/\./g, '') === nm.replace(/\./g, '')), inv = new THREE.Matrix4(), bmi = mesh.bindMatrix.clone().invert(); // not bindMatrixInverse: three.js rewrites that every frame with where the mesh stands now
+    const at = nm => { const i = bi(nm); if (i < 0) return null; inv.copy(sk.boneInverses[i]).invert().premultiply(bmi); return new V3().setFromMatrixPosition(inv); };
     const part = nm => parts.find(p => p.name === nm) || null;
     const dom = new Int16Array(n), pos = []; for (let i = 0; i < n; i++) { let b = SI.getX(i), w = SW.getX(i); for (let j = 1; j < 4; j++) if (SW.getComponent(i, j) > w) { w = SW.getComponent(i, j); b = SI.getComponent(i, j); } dom[i] = b; pos.push(new V3().fromBufferAttribute(P, i)); }
     const neck = at('Neck'), hips = at('Hips'), head = at('Head'), sl = at('Shoulder.L'), sr = at('Shoulder.R'); if (!neck || !hips || !head || !sl || !sr) return null;
@@ -70,8 +70,8 @@ export function initWardrobe(C) {
     const iHead = bi('Head'), skin = part('Skin'), hair = part('Hair'), inPart = (p, i) => p && i >= p.start && i < p.start + p.count;
     const set = names => new Set(names.map(bi).filter(i => i >= 0));
     const chestB = set(['Abdomen', 'Torso', 'Neck', 'Shoulder.L', 'Shoulder.R']), hipB = set(['Hips', 'Abdomen', 'UpperLeg.L', 'UpperLeg.R', 'Body']), armB = set(['UpperArm.L', 'UpperArm.R', 'LowerArm.L', 'LowerArm.R', 'Fist.L', 'Fist.R']);
-    const skull = [], headAll = [], chest = [], hipV = [];
-    for (let i = 0; i < n; i++) { if (dom[i] === iHead) { if (inPart(skin, i)) skull.push(pos[i]); if (inPart(skin, i) || inPart(hair, i)) headAll.push(pos[i]); } if (chestB.has(dom[i]) && !inPart(hair, i)) chest.push(pos[i]); if (hipB.has(dom[i]) && !inPart(hair, i)) hipV.push(pos[i]); }
+    const skull = [], headAll = [], chest = [], hipV = [], coreP = ['Skin', 'Shirt', 'Pants', 'Belt', 'Vest'].map(part).filter(Boolean), core = i => coreP.some(p => inPart(p, i)); // the body itself, not what it already wears
+    for (let i = 0; i < n; i++) { if (dom[i] === iHead) { if (inPart(skin, i)) skull.push(pos[i]); if (inPart(skin, i) || inPart(hair, i)) headAll.push(pos[i]); } if (!core(i)) continue; if (chestB.has(dom[i])) chest.push(pos[i]); if (hipB.has(dom[i])) hipV.push(pos[i]); }
     const hc = new V3(); let t0 = 1e9, t1 = -1e9; for (const v of skull) { hc.add(v); const y = v.dot(up); t0 = Math.min(t0, y); t1 = Math.max(t1, y); } hc.divideScalar(skull.length || 1);
     const hh = t1 - t0;
     // how far the body reaches along dir from c (looking only near that ray: within dh along axis, lat sideways)
@@ -105,14 +105,14 @@ export function initWardrobe(C) {
         const lat = K.sl.clone().sub(K.neck).dot(right) * 0.62, base = K.neck.clone().addScaledVector(right, lat); let top = -1e9; const w = new V3();
         for (const q of K.chest) { w.subVectors(q, base); if (Math.abs(w.dot(right)) < T * 0.09) top = Math.max(top, w.dot(up)); } top += T * 0.03;
         const at = (h, dir) => { const p = base.clone().addScaledVector(up, top - h), r = K.reach(K.chest, p, dir, up, T * 0.06, T * 0.1); return p.addScaledVector(dir, (r > 0 ? r : T * 0.2) + T * 0.03); };
-        const bk = fwd.clone().negate(), pts = [at(T * 0.5, bk), at(T * 0.3, bk), at(T * 0.12, bk), base.clone().addScaledVector(up, top).addScaledVector(fwd, -T * 0.06), base.clone().addScaledVector(up, top).addScaledVector(fwd, T * 0.08), at(T * 0.14, fwd), at(T * 0.32, fwd), at(T * 0.5, fwd), at(T * 0.66, fwd)];
-        add('XCloth', strip(pts, right, T * 0.2, T * 0.035), iTorso, two); }
+        const bk = fwd.clone().negate(), pts = [at(T * 0.62, bk), at(T * 0.36, bk), at(T * 0.14, bk), base.clone().addScaledVector(up, top).addScaledVector(fwd, -T * 0.06), base.clone().addScaledVector(up, top).addScaledVector(fwd, T * 0.08), at(T * 0.14, fwd), at(T * 0.36, fwd), at(T * 0.58, fwd), at(T * 0.8, fwd)];
+        add('XCloth', strip(pts, right, T * 0.3, T * 0.05), iTorso, two); }
       if (L.cp === 2) { // tied round the head, the ends hanging at the side
-        const c = hc.clone().addScaledVector(up, hh * 0.2), N = 14, bh = hh * 0.2, band = []; let rs = 0;
+        const c = hc.clone().addScaledVector(up, hh * 0.34), N = 14, bh = hh * 0.17, band = []; let rs = 0;
         for (let j = 0; j < N; j++) { const th = j / N * Math.PI * 2, rad = right.clone().multiplyScalar(Math.sin(th)).addScaledVector(fwd, Math.cos(th)), tan = right.clone().multiplyScalar(Math.cos(th)).addScaledVector(fwd, -Math.sin(th));
-          let r = K.reach(K.headAll, c, rad, up, bh * 0.6, hh * 0.2); if (r < 0) r = K.skullR; r += hh * 0.02; rs = r; band.push(box(c.clone().addScaledVector(rad, r), tan, up, rad, 2 * r * Math.tan(Math.PI / N) * 1.25, bh, hh * 0.06)); }
+          let r = K.reach(K.headAll, c, rad, up, bh * 0.5, hh * 0.09); if (r < 0) r = K.skullR; r = Math.min(r, K.skullR * 1.16) + hh * 0.012; rs = r; band.push(box(c.clone().addScaledVector(rad, r), tan, up, rad, 2 * r * Math.tan(Math.PI / N) * 1.25, bh, hh * 0.06)); }
         add('XCloth', band, K.iHead, two);
-        const kd = right.clone().multiplyScalar(0.8).addScaledVector(fwd, -0.6).normalize(); let kr = K.reach(K.headAll, c, kd, up, bh * 0.6, hh * 0.2); if (kr < 0) kr = rs; const kp = c.clone().addScaledVector(kd, kr + hh * 0.07);
+        const kd = right.clone().multiplyScalar(0.8).addScaledVector(fwd, -0.6).normalize(); let kr = K.reach(K.headAll, c, kd, up, bh * 0.5, hh * 0.09); if (kr < 0) kr = rs; kr = Math.min(kr, K.skullR * 1.16); const kp = c.clone().addScaledVector(kd, kr + hh * 0.07);
         add('XCloth', [ball(kp, hh * 0.085)], K.iHead, cloth);
         const tl = [0.1, -0.12].map(s => { const dir = up.clone().multiplyScalar(-1).addScaledVector(kd, 0.22).addScaledVector(fwd, s).normalize(); return strip([kp.clone(), kp.clone().addScaledVector(dir, hh * 0.3), kp.clone().addScaledVector(dir, hh * 0.58)], new V3().crossVectors(dir, kd).normalize(), hh * 0.13, hh * 0.03); }).flat();
         add('XCloth', tl, K.iHead, L.ck ? [other(cloth), cloth] : cloth); }
@@ -122,10 +122,12 @@ export function initWardrobe(C) {
         for (let k = 0; k <= 3; k++) { const p = c.clone().addScaledVector(up, -T * 0.15 * k), r = K.reach(K.hipV, p, fwd, up, T * 0.07, T * 0.1); pts.push(p.addScaledVector(fwd, (r > 0 ? r : T * 0.22) + T * 0.03 + k * T * 0.012)); }
         add('XFold', strip(pts, right, T * 0.26, T * 0.04), iHips, LOWER[L.lo]); }
     } else {
-      if (L.hs === 1) add('XHair', [ball(K.bun.c, K.bun.r, 1, 0.9, 0.8, K)], K.iHead, HAIR[L.hc]); // a bun at the back of the head
+      if (L.hs === 1) add('XHair', [ball(K.bun.c, K.bun.r, 1.05, 0.95, 0.85, K)], K.iHead, HAIR[L.hc]); // a bun at the back of the head
       if (L.fl) { const cols = FLOWERS[L.fl], fl = []; // flowers at the side of the bun, as the dancers on the wall wear them
-        [[0.42, 0.34], [0.2, 0.02], [0.44, -0.28]].forEach(([s, u]) => { const d = right.clone().multiplyScalar(0.72).addScaledVector(fwd, -0.7 + s * 0.3).addScaledVector(up, u).normalize(); let r = K.reach(K.headAll, hc, d, new V3().crossVectors(d, up).normalize(), hh * 0.2, hh * 0.2); if (r < 0) r = K.skullR; if (L.hs === 1) r = Math.max(r, K.skullR * 1.02);
-          const q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), d), g = new THREE.SphereGeometry(hh * 0.075, 6, 4); g.scale(1, 1, 0.45); g.applyQuaternion(q); const p = hc.clone().addScaledVector(d, r + hh * 0.015); g.translate(p.x, p.y, p.z); fl.push(g); });
+        const bun = L.hs === 1, o = bun ? K.bun.c : hc;
+        [[0.5, 0.52], [0.72, 0.05], [0.5, -0.5]].forEach(([s, u]) => { const d = right.clone().multiplyScalar(s).addScaledVector(fwd, bun ? -0.45 : -0.75).addScaledVector(up, u * (bun ? 1 : 0.6)).normalize();
+          let r = bun ? K.bun.r * 0.92 : Math.min(K.skullR * 1.22, K.reach(K.headAll, hc, d, new V3().crossVectors(d, up).normalize(), hh * 0.07, hh * 0.07)); if (r < 0) r = K.skullR * 1.1;
+          const q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), d), g = new THREE.SphereGeometry(hh * 0.055, 6, 4); g.scale(1, 1, 0.5); g.applyQuaternion(q); const p = o.clone().addScaledVector(d, r + hh * 0.012); g.translate(p.x, p.y, p.z); fl.push(g); });
         add('XFlower', fl, K.iHead, cols); }
     }
     return out; }
@@ -135,7 +137,8 @@ export function initWardrobe(C) {
   function dress(a, kind, L, opt = {}) { if (!a || !a.body) return false; const B = baseOf(a), K = kit(a, kind); if (!K) return false;
     if (kind === 'woman' && !K.bun) { // the ponytail: hair behind and below the head; a bun takes its place
       const tail = [], hair = K.part('Hair'), w = new V3(); if (hair) for (let i = hair.start; i < hair.start + hair.count; i++) { w.subVectors(K.pos[i], K.hc); if (w.dot(K.up) < -K.hh * 0.2 && w.dot(K.fwd) < -K.skullR * 0.25) tail.push(i); }
-      let rb = K.reach(K.skull, K.hc, K.fwd.clone().negate(), K.up, K.hh * 0.2, K.hh * 0.25); if (rb < 0) rb = K.skullR; K.bun = { tail, r: K.hh * 0.27, c: K.hc.clone().addScaledVector(K.fwd, -rb * 0.98).addScaledVector(K.up, K.hh * 0.02) }; }
+      const ts = new Set(tail), rest = []; if (hair) for (let i = hair.start; i < hair.start + hair.count; i++) if (!ts.has(i)) rest.push(K.pos[i]);
+      const bc = K.hc.clone().addScaledVector(K.up, -K.hh * 0.04); let rb = K.reach(rest, bc, K.fwd.clone().negate(), K.up, K.hh * 0.1, K.hh * 0.12); if (rb < 0) rb = K.skullR * 1.1; const r = K.hh * 0.2; K.bun = { tail, r, c: bc.addScaledVector(K.fwd, -(rb + r * 0.35)) }; }
     const cur = a.body.geometry, n = B.n, C0 = B.g.attributes.color.array;
     if (cur !== B.g) C0.set(cur.attributes.color.array.subarray(0, n * 3)); // colours the game gave it since (a room's player colour)
     const plain = kind === 'man' ? L.cp === 0 && !L.ck && !L.vs && !L.wf && L.hs === 0 : L.hs === 0 && !L.fl && L.nk > 0 && L.bg > 0;
@@ -152,7 +155,7 @@ export function initWardrobe(C) {
       for (let t = 0; t < bi.length; t += 3) if (!gone(bi[t])) idx.push(bi[t], bi[t + 1], bi[t + 2]);
       // hair shapes move hair, nothing else
       const hair = K.part('Hair'), w = new V3();
-      if (hair && L.hs === 1 && kind === 'man') for (let i = hair.start; i < hair.start + hair.count; i++) { w.subVectors(K.pos[i], K.hc); const r = w.length(), rs = K.grid[K.cell(w)] * 1.04; if (r > rs) { w.multiplyScalar((rs + (r - rs) * 0.3) / r).add(K.hc); pos[i * 3] = w.x; pos[i * 3 + 1] = w.y; pos[i * 3 + 2] = w.z; } }
+      if (hair && L.hs === 1 && kind === 'man') for (let i = hair.start; i < hair.start + hair.count; i++) { w.subVectors(K.pos[i], K.hc); const r = w.length(), rs = K.grid[K.cell(w)] * 1.1; if (r > rs) { w.multiplyScalar((rs + (r - rs) * 0.4) / r).add(K.hc); pos[i * 3] = w.x; pos[i * 3 + 1] = w.y; pos[i * 3 + 2] = w.z; } }
       if (hair && L.hs === 1 && kind === 'woman') for (const i of K.bun.tail) { pos[i * 3] = K.bun.c.x; pos[i * 3 + 1] = K.bun.c.y; pos[i * 3 + 2] = K.bun.c.z; }
       let v = n; const parts = B.parts.slice(), ch = bk[0];
       for (const e of ex) { const eg = e.geo, m = eg.attributes.position.count; pos.set(eg.attributes.position.array, v * 3); nor.set(eg.attributes.normal.array, v * 3); hex.set(e.color);
@@ -196,13 +199,13 @@ export function initWardrobe(C) {
     en: { title: 'Wardrobe', done: 'Done', body: 'Body', hair: 'Hair', clothes: 'Clothes', extras: 'Extras', model: 'Body', man: 'Man', woman: 'Woman', skin: 'Skin', hcol: 'Hair colour', hstyle: 'Hair',
       stock: 'As it is', short: 'Short', bun: 'Bun', loose: 'Tied back', flowers: 'Flowers in the hair', none: 'None', white: 'White', marigold: 'Marigold', redwhite: 'Red and white',
       shirt: 'Shirt', sari: 'Sari', shorts: 'Shorts', belt: 'Belt', border: 'Border and blouse', top: 'Top', sleeves: 'Shirt', vest: 'Vest', cloth: 'Cloth (gamchha)', neck: 'Neck', shoulder: 'Shoulder', headc: 'Head', ccol: 'Cloth colour', pattern: 'Cloth pattern', plainp: 'Plain', stripes: 'Stripes',
-      fold: 'Waist fold', off: 'Off', on: 'On', beads: 'Bead necklace', bangles: 'Bangles', pose: ['Stand', 'Walk', 'Run'], drag: 'Drag to turn', worn: 'You wear this',
+      fold: 'Waist fold', off: 'Off', on: 'On', beads: 'Bead necklace', bangles: 'Bangles', pose: ['Stand', 'Walk', 'Run'], drag: 'Drag to turn · pinch to look closer', worn: 'You wear this',
       lvl: (n, h) => `Reach level ${n} to wear this (you are level ${h})`, best: (n, h) => `Score ${n} in one round at the khunt to wear this (your best: ${h})`, days: (n, h) => n >= 5 ? `Keep all five festival days to wear this (kept: ${h})` : `Keep ${n} festival day${n > 1 ? 's' : ''} to wear this (kept: ${h})`, finds: (n, h) => `Find ${n} things in the village to wear this (found: ${h})`,
       count: (a, b) => `${a} of ${b} earned`, online: 'In a room your player colour shows on your shirt or sari border.' },
     hi: { title: 'पहनावा', done: 'हो गया', body: 'शरीर', hair: 'बाल', clothes: 'कपड़े', extras: 'और चीज़ें', model: 'शरीर', man: 'पुरुष', woman: 'महिला', skin: 'रंगत', hcol: 'बालों का रंग', hstyle: 'बाल',
       stock: 'जैसे हैं', short: 'छोटे', bun: 'जूड़ा', loose: 'पीछे बँधे', flowers: 'बालों में फूल', none: 'नहीं', white: 'सफ़ेद', marigold: 'गेंदा', redwhite: 'लाल और सफ़ेद',
       shirt: 'कमीज़', sari: 'साड़ी', shorts: 'निकर', belt: 'पेटी', border: 'किनारी और ब्लाउज़', top: 'ऊपर', sleeves: 'कमीज़', vest: 'बनियान', cloth: 'गमछा', neck: 'गले में', shoulder: 'कंधे पर', headc: 'सिर पर', ccol: 'गमछे का रंग', pattern: 'गमछे का नमूना', plainp: 'सादा', stripes: 'धारीदार',
-      fold: 'कमर की चुन्नट', off: 'नहीं', on: 'हाँ', beads: 'मोतियों की माला', bangles: 'चूड़ियाँ', pose: ['खड़े', 'चलते', 'दौड़ते'], drag: 'घुमाने के लिए खींचो', worn: 'तुमने यह पहना है',
+      fold: 'कमर की चुन्नट', off: 'नहीं', on: 'हाँ', beads: 'मोतियों की माला', bangles: 'चूड़ियाँ', pose: ['खड़े', 'चलते', 'दौड़ते'], drag: 'घुमाने के लिए खींचो · पास से देखने के लिए चुटकी', worn: 'तुमने यह पहना है',
       lvl: (n, h) => `इसे पहनने के लिए लेवल ${n} तक पहुँचो (अभी लेवल ${h})`, best: (n, h) => `इसे पहनने के लिए खूँटे पर एक दौर में ${n} अंक बनाओ (तुम्हारा सबसे अच्छा: ${h})`, days: (n, h) => n >= 5 ? `इसे पहनने के लिए पर्व के पाँचों दिन मनाओ (मनाए: ${h})` : `इसे पहनने के लिए पर्व के ${n} दिन मनाओ (मनाए: ${h})`, finds: (n, h) => `इसे पहनने के लिए गाँव में ${n} चीज़ें खोजो (खोजीं: ${h})`,
       count: (a, b) => `${b} में से ${a} मिल चुके`, online: 'कमरे में तुम्हारा खिलाड़ी-रंग कमीज़ या साड़ी की किनारी पर दिखता है।' },
   };
@@ -257,7 +260,7 @@ export function initWardrobe(C) {
   const tabsEl = el('div', 'wd-tabs'), list = el('div', 'wd-list'), note = el('div', 'wd-note'); note.setAttribute('aria-live', 'polite'); panel.append(headEl, tabsEl, list, note);
   root.append(stageEl, panel); doc.body.appendChild(root);
 
-  const ui = { open: false, from: '', tab: 0, L: null, yaw: 0.5, pose: 0, saved: null, changed: false, S: null };
+  const ui = { open: false, from: '', tab: 0, L: null, yaw: 0.5, zoom: 1, pose: 0, saved: null, changed: false, S: null };
   const hx = c => '#' + c.toString(16).padStart(6, '0');
   // the rows of a tab: [label, field, options]; an option is [value, {col} | {text}]
   function rows() { const L = ui.L, w = L.m === 1, sw = (arr, off = 0) => arr.map((c, i) => [i + off, { col: c }]), chips = (...names) => names.map((n, i) => [i, { text: t(n) }]);
@@ -288,18 +291,21 @@ export function initWardrobe(C) {
     if (b.dataset.tab != null) { ui.tab = +b.dataset.tab; render(); list.scrollTop = 0; say(''); return; }
     if (b.dataset.f) choose(b.dataset.f, +b.dataset.v); });
   // turn the character: drag on the picture, or the arrow keys
-  { let id = null, x0 = 0; stageEl.addEventListener('pointerdown', e => { if (e.target === poseBtn) return; id = e.pointerId; x0 = e.clientX; try { stageEl.setPointerCapture(id); } catch (er) {} });
-    stageEl.addEventListener('pointermove', e => { if (e.pointerId !== id) return; ui.yaw += (e.clientX - x0) * 0.012; x0 = e.clientX; });
-    const up = e => { if (e.pointerId === id) id = null; }; stageEl.addEventListener('pointerup', up); stageEl.addEventListener('pointercancel', up); }
+  { const pts = new Map(); let x0 = 0, d0 = 0, z0 = 1; const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    stageEl.addEventListener('pointerdown', e => { if (e.target === poseBtn) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); x0 = e.clientX; if (pts.size === 2) { d0 = gap(); z0 = ui.zoom; } try { stageEl.setPointerCapture(e.pointerId); } catch (er) {} });
+    stageEl.addEventListener('pointermove', e => { const p = pts.get(e.pointerId); if (!p) return; p.x = e.clientX; p.y = e.clientY;
+      if (pts.size === 2) { if (d0 > 10) ui.zoom = Math.min(2.4, Math.max(1, z0 * gap() / d0)); } else { ui.yaw += (e.clientX - x0) * 0.012; x0 = e.clientX; } });
+    const up = e => { pts.delete(e.pointerId); const r = [...pts.values()][0]; if (r) x0 = r.x; }; stageEl.addEventListener('pointerup', up); stageEl.addEventListener('pointercancel', up);
+    stageEl.addEventListener('wheel', e => { e.preventDefault(); ui.zoom = Math.min(2.4, Math.max(1, ui.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); }, { passive: false }); }
   addEventListener('keydown', e => { if (!ui.open) return; if (e.code === 'ArrowLeft') ui.yaw -= 0.2; else if (e.code === 'ArrowRight') ui.yaw += 0.2; else return; e.preventDefault(); e.stopPropagation(); }, true);
 
   /* ---------- the picture: the player alone, in a small scene of its own ---------- */
   let studio = null;
   function makeStudio() { const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
-    s.add(new THREE.HemisphereLight(0xcfd8ea, 0x8a6a46, 1.25)); const sun = new THREE.DirectionalLight(0xffdcb0, 2.6); sun.position.set(2.2, 3.4, 4); s.add(sun); const back = new THREE.DirectionalLight(0xffc890, 0.9); back.position.set(-3, 2.5, -4); s.add(back);
+    s.add(new THREE.HemisphereLight(0xdfe6f2, 0xa07a52, 2.1)); const sun = new THREE.DirectionalLight(0xffe2bd, 3.6); sun.position.set(2.2, 3.4, 4); s.add(sun); const back = new THREE.DirectionalLight(0xffc890, 1.4); back.position.set(-3, 2.5, -4); s.add(back);
     const bg = doc.createElement('canvas'); bg.width = 4; bg.height = 128; const x = bg.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#3a2a20'); gr.addColorStop(0.74, '#7a5238'); gr.addColorStop(0.79, '#4a3020'); gr.addColorStop(1, '#2a1a10'); x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
     const tex = new THREE.CanvasTexture(bg); tex.colorSpace = THREE.SRGBColorSpace; s.background = tex;
-    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.62, 28), new THREE.MeshBasicMaterial({ color: 0x1c110a, transparent: true, opacity: 0.55 })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.01; s.add(disc);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28), new THREE.MeshBasicMaterial({ color: 0x1c110a, transparent: true, opacity: 0.55 })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.01; s.add(disc);
     return { s, cam }; }
   function stage() { const pl = C.player(); studio = studio || makeStudio(); const w = pl.wrap;
     ui.saved = { pl, parent: w.parent, pos: w.position.clone(), rot: w.rotation.clone(), vis: w.visible, hide: pl.hide ? pl.hide.visible : null, anim: pl.curName, sticks: pl.sticks ? pl.sticks.map(s => s.visible) : null };
@@ -314,15 +320,15 @@ export function initWardrobe(C) {
   function frame(dt) { if (!ui.open || !studio) return; const pl = C.player(), r = C.renderer, cam = studio.cam, gl = r.domElement;
     pl.wrap.rotation.y = ui.yaw; pl.mixer.update(dt);
     const b = stageEl.getBoundingClientRect(), k = gl.width / (gl.clientWidth || innerWidth), sw = Math.max(40, Math.min(b.width, gl.clientWidth || innerWidth)), sh = Math.max(40, Math.min(b.height, gl.clientHeight || innerHeight));
-    cam.aspect = sw / sh; const view = Math.max(2.05, 1.5 / cam.aspect), d = view / (2 * Math.tan(cam.fov * Math.PI / 360)); // the whole person, a little air round them
-    cam.position.set(0, 1.0, d); cam.lookAt(0, 0.88, 0); cam.updateProjectionMatrix();
+    cam.aspect = sw / sh; const view = Math.max(1.98, 1.35 / cam.aspect), d = view / (2 * Math.tan(cam.fov * Math.PI / 360)); // the whole person, a little air round them
+    const z = ui.zoom, ty = 0.9 + (z - 1) * 0.36; cam.position.set(0, ty + 0.15 / z, d / z); cam.lookAt(0, ty, 0); // closer = higher: toward the face cam.updateProjectionMatrix();
     const rt = r.getRenderTarget(), st = r.getScissorTest(); r.getViewport(_vp); r.getScissor(_sc);
     r.setRenderTarget(null); r.setViewport(0, 0, sw, sh); r.setScissor(0, 0, sw, sh); r.setScissorTest(true); r.info.reset(); r.render(studio.s, cam); ui.calls = r.info.render.calls;
     const pw = Math.round(sw * k), ph = Math.round(sh * k); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     cx.drawImage(gl, 0, gl.height - ph, pw, ph, 0, 0, pw, ph); ui.frames = (ui.frames || 0) + 1;
     r.setViewport(_vp); r.setScissor(_sc); r.setScissorTest(st); r.setRenderTarget(rt); }
 
-  function open(from) { if (ui.open || !C.player()) return; ui.open = true; ui.from = from; ui.L = mine(); ui.changed = false; ui.pose = 0; ui.yaw = 0.45; ui.tab = 0;
+  function open(from) { if (ui.open || !C.player()) return; ui.open = true; ui.from = from; ui.L = mine(); ui.changed = false; ui.pose = 0; ui.yaw = 0.45; ui.zoom = 1; ui.tab = 0;
     stage(); render(); say(C.net && C.net.ws ? t('online') : ''); root.hidden = false; doneBtn.focus({ preventScroll: true }); C.track('look.open'); }
   function close() { if (!ui.open) return; ui.open = false; root.hidden = true; unstage();
     if (ui.changed) { C.backupProgress(); C.sendMe(); } C.renderToday(); C.closed(ui.from); }
