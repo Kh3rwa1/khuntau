@@ -76,8 +76,8 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
   await page.screenshot({ path: 'tests/out/menu-pause.jpg', type: 'jpeg', quality: 80 });
   await tap('#dirBtn'); await until(() => !document.getElementById('dirBox').hidden); c = await card(); let r = await rows();
   check(fits(c), `390x780: the directory fits the screen (${c.top} to ${c.bottom} of ${c.h})`);
-  const want = ['farmGo3', 'farmGo4', 'farmGo5', 'farmGo6', 'farmGo0', 'farmGo1', 'farmGo2', 'travel3', 'travel4', 'play-baha', 'play-karam', 'play-tusu'];
-  check(want.every(id => r.some(x => x.id === id)) && r.length === want.length, 'it lists the khunt, drums, archery, fishing, farm, market, house, two villages and three festival games: ' + r.map(x => x.name).join(', '));
+  const want = ['farmGo3', 'farmGo4', 'farmGo5', 'farmGo6', 'farmGo0', 'farmGo7', 'farmGo1', 'farmGo2', 'travel3', 'travel4', 'play-baha', 'play-karam', 'play-tusu'];
+  check(want.every(id => r.some(x => x.id === id)) && r.length === want.length, 'it lists the khunt, drums, archery, fishing, farm, hens, market, house, two villages and three festival games: ' + r.map(x => x.name).join(', '));
   check(r.every(x => x.name && x.d && !x.cut && x.h >= 40), 'every one has a name and a line saying what it is, none cut off, each at least 40 px tall' + r.filter(x => !x.d || x.cut || x.h < 40).map(x => ' ' + x.id + (x.cut ? ' cut' : !x.d ? ' no line' : ' ' + x.h + ' px')).join(','));
   check(await ev(() => document.getElementById('pauseTitle').textContent === 'Things to do' && document.getElementById('resumeBtn').getBoundingClientRect().height === 0), 'the card has turned its page: the title says so, Resume and the settings are away');
   await page.screenshot({ path: 'tests/out/menu-dir.jpg', type: 'jpeg', quality: 80 });
@@ -113,7 +113,7 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
   // Hindi
   await ev(() => __k.story.setLang('hi')); await dir(); r = await rows();
   const latin = await ev(() => [...document.querySelectorAll('#dirBox *')].filter(e => e.getBoundingClientRect().height > 0 && !e.children.length).map(e => e.textContent + ' ' + (e.dataset.d || '')).filter(s => /[A-Za-z]{3,}/.test(s)));
-  check(r.length === 12 && !latin.length && r.every(x => !x.cut), 'Hindi: every name and line in the list is in Hindi, none cut off' + (latin.length ? ': ' + latin.join(' | ') : ''));
+  check(r.length === 13 && !latin.length && r.every(x => !x.cut), 'Hindi: every name and line in the list is in Hindi, none cut off' + (latin.length ? ': ' + latin.join(' | ') : ''));
   check(await ev(() => !/[A-Za-z]{3,}/.test(document.getElementById('pauseTitle').textContent + document.getElementById('dirBack').textContent)), 'Hindi: the title and Back too');
   await page.screenshot({ path: 'tests/out/menu-dir-hi.jpg', type: 'jpeg', quality: 80 });
   await tap('#dirBack'); check(await ev(() => !/[A-Za-z]{3,}/.test(document.getElementById('dirBtn').textContent)), 'Hindi: the button on the pause card');
@@ -123,7 +123,7 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
   for (const [w, h] of [[780, 390], [360, 640]]) { await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }); await ev(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await tap('#pauseBtn'); const c0 = await card(); await tap('#dirBtn'); await until(() => !document.getElementById('dirBox').hidden); c = await card(); r = await rows();
     check(fits(c0) && fits(c), `${w}x${h}: the pause card (${c0.top} to ${c0.bottom}) and the directory (${c.top} to ${c.bottom}) fit the screen (${c.h})`);
-    check(r.length === 12 && r.every(x => !x.cut && x.h >= 38), `${w}x${h}: all twelve rows, none cut off` + r.filter(x => x.cut).map(x => ' ' + x.id).join(','));
+    check(r.length === 13 && r.every(x => !x.cut && x.h >= 38), `${w}x${h}: all thirteen rows, none cut off` + r.filter(x => x.cut).map(x => ' ' + x.id).join(','));
     await page.screenshot({ path: `tests/out/menu-dir-${w}x${h}.jpg`, type: 'jpeg', quality: 80 });
     await ev(() => { window.__appBack(); window.__appBack(); }); await free(); }
   check(!realErrors(P.logs).length, 'no page errors ' + realErrors(P.logs).join(' | ')); await P.ctx.close(); }

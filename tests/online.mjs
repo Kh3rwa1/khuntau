@@ -88,6 +88,12 @@ const setV = (p, name, dist = 'Dumka') => j('/api/village', { pid: p, name, dist
     const d = (await j('/api/stats?days=1')).d.days[today] || {};
     check(P10.every(k => d[k] >= 1) && !('farm.steal' in d) && !('cup.' in d) && !('go.moon' in d), 'farm, house, travel, festival games, rides, yard, cup and sky steps are counted (' + P10.filter(k => !(d[k] >= 1)).join(' ') + ')');
   }
+  { // the hens, the orders and the long buys are counted
+    const ST = ['open','hello','collect','feed','water','build','hen','sell','order','tool','cart'].map(k => 'stock.' + k);
+    await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...ST, 'stock.steal', 'stock.'] }) });
+    const d = (await j('/api/stats?days=1')).d.days[today] || {};
+    check(ST.every(k => d[k] >= 1) && !('stock.steal' in d) && !('stock.' in d), 'hens, eggs, orders, tools and the handcart are counted (' + ST.filter(k => !(d[k] >= 1)).join(' ') + ')');
+  }
   // 25 Nov: the jump, the sickle, the settings and photo mode
   const NEW = ['jump', 'cut.grass', 'cut.paddy', 'cut.load', 'set.look', 'set.snd', 'set.mus', 'how.open', 'photo.open', 'photo.shot', 'photo.share', 'open.photo'];
   await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...NEW, 'cut.tree', 'set.', 'photo.steal'] }) });
