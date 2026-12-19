@@ -10,8 +10,9 @@ async function phone(meta, { w = 390, h = 780, touch = true, lang = '' } = {}) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.on('pageerror', e => logs.push(e.message)); page.on('console', m => { if (/shader error|validate_status|error: 0:/i.test(m.text())) logs.push(m.text()); });
   if (touch) await page.emulate({ viewport: { width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' }); else await page.setViewport({ width: w, height: h });
   await page.evaluateOnNewDocument((meta, lang, slow) => { // a clock the test can move (kept through a reload), a save put there once
-    const real = Date.now.bind(Date); let k = +(sessionStorage.getItem('skew') || 0); Date.now = () => real() + k; window.__skew = v => { k += v; sessionStorage.setItem('skew', k); };
+    const real = Date.now.bind(Date); let k = +(sessionStorage.getItem('skew') || 0), held = 0; Date.now = () => held || real() + k; window.__skew = v => { k += v; sessionStorage.setItem('skew', k); }; window.__hold = on => { held = on ? real() + k : 0; }; // __hold: the clock stands still, so a slow machine cannot ripen a crop while the test looks at it
     if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 3, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); if (meta) localStorage.setItem('khuntau-meta', JSON.stringify(meta)); if (lang) localStorage.setItem('khuntau-lang', lang); }
+    new MutationObserver(() => { const b = document.getElementById('startBtn'); if (b && b.dataset.village === 'ready' && !window.__vilAt) window.__vilAt = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-village'] });
     window.__sent = []; navigator.sendBeacon = (u, b) => { if (/api\/ev/.test(u)) b.text().then(t => window.__sent.push(...JSON.parse(t).k)); return true; };
     if (slow) { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const e = performance.now() + slow; while (performance.now() < e); cb(t); }); }
   }, meta, lang, +process.env.SLOW || 0);
@@ -43,6 +44,8 @@ async function phone(meta, { w = 390, h = 780, touch = true, lang = '' } = {}) {
 
 { // ---------- a new player with no coins, on a phone held upright ----------
   const P = await phone(null);
+  { const o = await P.ev(() => ({ vil: window.__vilAt, at: performance.getEntriesByType('resource').filter(e => /\/livestock\.js/.test(e.name)).map(e => e.startTime), kb: performance.getEntriesByType('resource').filter(e => /\/livestock\.js/.test(e.name)).map(e => e.decodedBodySize)[0] }));
+    check(o.at.length === 1 && o.at[0] >= o.vil, `livestock.js (${(o.kb / 1024).toFixed(1)} KB) is asked for once, ${Math.round(o.at[0] - o.vil)} ms after the village is ready: nothing new before PLAY`); }
   await P.page.tap('#pauseBtn'); await P.page.waitForSelector('#dirBtn', { visible: true }); await P.page.tap('#dirBtn'); await P.page.waitForSelector('#farmGo7', { visible: true });
   check(await P.ev(() => document.getElementById('farmGo7').textContent === 'My hens' && /eggs/.test(document.getElementById('farmGo7').dataset.d) && document.getElementById('farmBalance').textContent === '0 coins'), '"Things to do" lists My hens with what you do there');
   await P.shot('hens-dir'); await P.page.tap('#farmGo7'); await P.wait(() => document.getElementById('objText').textContent === 'My hens' && !__k.game.menuOpen); check(true, 'tapping it closes the menu and shows the way');
@@ -110,12 +113,20 @@ async function phone(meta, { w = 390, h = 780, touch = true, lang = '' } = {}) {
   await P.closeAll(); const field = () => P.ev(async () => { const d = __k.story.debug, s = d.W.farm.sites[0], m = __k.scene.children.find(o => o.isInstancedMesh && o.position.distanceTo(s) < 0.01), fr = () => new Promise(requestAnimationFrame);
     __k.game.p.pos.set(s.x * 0.45, 0, s.z * 0.45); d.snapCam(); for (let i = 0; i < 40; i++) await fr(); const far = m.visible; __k.game.p.pos.set(s.x * 0.86 - 1, 0, s.z * 0.86 - 2); d.S.camYaw = Math.atan2(s.x, s.z) + Math.PI; d.snapCam(); for (let i = 0; i < 40; i++) await fr(); return { far, near: m.visible, n: m.count, ready: m.userData.ready }; });
   const grow = left => P.ev(left => { const W = __k.story.debug.W; W.farm.state().plots.forEach((p, i) => { p.end = Date.now() + left[i % 3] * 1000; }); W.farm.redraw(); }, left); /* seconds each crop still has to go: the test does not wait out the clock */
-  await grow([40, 70, 110]); await P.frames(40); const young = await field(); await P.shot('farm-young'); await grow([-1, 20, 60]); await P.frames(40); const mid = await field(); await P.shot('farm-mid');
-  await grow([-1, -1, -1]); await P.frames(40); const ripe = await field(); await P.shot('farm-ripe');
+  await P.ev(() => window.__hold(true)); await grow([40, 70, 110]); await P.frames(40); const young = await field(); await P.shot('farm-young'); await grow([-1, 20, 60]); await P.frames(40); const mid = await field(); await P.shot('farm-mid');
+  await grow([-1, -1, -1]); await P.frames(40); const ripe = await field(); await P.shot('farm-ripe'); await P.ev(() => window.__hold(false));
   check(!young.far && young.near && !young.ready && ripe.ready && ripe.far && ripe.n > young.n && mid.n !== young.n && mid.n !== ripe.n, `sprouts are drawn from near only (${young.n} boxes, one draw); half grown ${mid.n}; ripe ${ripe.n}, and with the harvest flag up the field is drawn from 18 m too`);
   await P.farm(); check(await P.ev(() => /\+4/.test(document.getElementById('harvest0').textContent) && /\+5/.test(document.getElementById('harvest1').textContent)), 'the fence: every harvest gives one more'); await P.tap('harvest0'); await P.wait(() => __k.story.debug.W.farm.state().stock[0] === 34);
   await P.ev(() => { __k.game.menuOpen || document.getElementById('farmClose').click(); }); await P.page.tap('#pauseBtn'); await P.page.waitForSelector('#dirBtn', { visible: true }); await P.page.tap('#dirBtn'); await P.page.waitForSelector('#farmGo0', { visible: true });
   check(/Ready/.test(await P.ev(() => document.getElementById('farmGo0').textContent)), '"Things to do" says the farm is ready: ' + await P.ev(() => document.getElementById('farmGo0').textContent)); await P.shot('hens-dir-wide');
+  // the handcart on the road: a delivery to the other village pays double
+  await P.ev(() => document.getElementById('resumeBtn').click()); await P.wait(() => !__k.game.menuOpen && __k.story.debug.W.routes.canTravel());
+  await P.page.waitForFunction(() => __k.crowd.length > 0 && __k.murals, { timeout: 120000 }); /* the other villages are built from the villagers' models and the wall paintings */
+  const there = id => P.page.waitForFunction(id => __k.game.mode === 'story' && __k.story.area() === id && __k.story.debug.S.lock <= 0 && __k.story.debug.W.routes.built, { timeout: 120000 }, id);
+  const stall = async label => { await P.ev(() => { const d = __k.story.debug; __k.game.p.pos.copy(d.W.routes.target().pos); d.snapCam(); }); await P.wait(l => __k.story.debug.S.label === l, label); await P.act(); };
+  await P.ev(() => __k.story.debug.W.routes.travel(3)); await there(3); await stall('COLLECT'); await P.wait(() => JSON.parse(localStorage.getItem('khuntau-meta')).routes?.[3] === 1);
+  await P.wait(() => __k.story.debug.W.routes.canTravel()); await P.ev(() => __k.story.debug.W.routes.travel(4)); await there(4); const c0 = (await P.f()).coins; await stall('DELIVER'); await P.wait(() => JSON.parse(localStorage.getItem('khuntau-meta')).routes?.[3] === 2);
+  check((await P.f()).coins - c0 === 12, `with the handcart the delivery to the Hill village pays ${(await P.f()).coins - c0} coins (6 without)`);
   await P.ctx.close(); }
 
 { // ---------- Hindi, on a small phone ----------

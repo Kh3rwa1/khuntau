@@ -126,7 +126,7 @@ export function deal(y,f,op,i,now=Date.now()){
   return true;
 }
 
-const HI={
+export const HI={   // Hindi for every line here and for the new rows in the farm panels; English + Hindi are in design/santali-strings.csv (Santali waits for a speaker)
   'My hens':'मेरी मुर्गियाँ','HENS':'मुर्गियाँ','COLLECT':'उठाओ','Collect the eggs':'अंडे उठाओ','Feed them, collect the eggs':'दाना दो, अंडे उठाओ',
   'Eggs':'अंडे','eggs':'अंडे','Hens':'मुर्गियाँ','Nest':'घोंसला','Collect':'उठाओ','Feed':'दाना','Fed for':'दाना बचा है','min':'मिनट','Not fed: they still lay, only slower':'दाना नहीं: फिर भी अंडे देंगी, बस धीरे',
   'Feed paddy':'धान खिलाओ','Feed maize':'मक्का खिलाओ','Fresh water':'ताज़ा पानी','Fresh water given today':'आज ताज़ा पानी दे दिया','The trough is full':'नाँद भरी है',
