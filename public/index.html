@@ -202,6 +202,7 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
   .card.home { width: min(1000px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 420px); grid-template-areas: "a r" "b r"; column-gap: 56px; align-items: center; }
   .home-a, .home-r, .home-b { display: grid; gap: 14px; justify-items: center; width: 100%; }
   .home-a { grid-area: a; align-self: end; } .home-b { grid-area: b; align-self: start; } .home-r { grid-area: r; }
+  .home-b { grid-template-columns: repeat(3, auto); justify-content: center; column-gap: 6px; } .home-b > * { grid-column: 1 / -1; } .home-b > .linkbtn.tiny { grid-column: auto; } /* the three small links side by side: a third row of them (Invite a friend) made the window scroll */
   .card.home h1 { font-size: clamp(96px, 11vw, 150px); }
   .home-r { position: relative; } .home-r #rooms { position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%); box-sizing: border-box; max-width: 356px; }
 }
@@ -452,10 +453,10 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 #moreBtn { display: none; }
 @media (orientation: portrait) and (max-width: 899px) {
   html.hs-new .card.home { margin-block: 0 auto; }
-  html.hs-new .home:not(.more) :is(#today, #quickBtn, #keepBtn, #creditsBtn, #credits) { display: none !important; }
+  html.hs-new .home:not(.more) :is(#today, #quickBtn, #inviteBtn, #keepBtn, #creditsBtn, #credits) { display: none !important; }
   html.hs-new .home:not(.more) #moreBtn { display: inline-block; }
 }
-#rooms { order: 1; } #loadErr, #keepBtn, #creditsBtn, #credits { order: 2; }
+#rooms { order: 1; } #loadErr, #inviteBtn, #keepBtn, #creditsBtn, #credits { order: 2; }
 @media (max-width: 460px) { .hud-tl .chip small, #timerChip small { display: none; } .hud .chip { padding: 5px 9px; } .lamps svg { width: 18px; height: 18px; } }
 /* The 'pass <name>' chip has no room in the top row of a phone: with a long name it lay on the lamps, with a combo on the
    score as well. Below 760 px it sits under the pause button (the village's talk button uses that place, never in a round). */
@@ -683,6 +684,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
       <p class="fine" id="netNote">&nbsp;</p>
     </div>
     <p class="fine" id="loadErr"></p>
+    <button class="linkbtn tiny" id="inviteBtn" type="button">Invite a friend</button><!-- a WhatsApp message with a link that says what the first minute is (today.js) -->
     <button class="linkbtn tiny" id="keepBtn" type="button">Keep my progress</button>
     <button class="linkbtn tiny" id="creditsBtn" type="button">Credits</button>
     <p class="fine" id="credits" hidden>Made by Dulor (Tumdah). Music: Dulor (Tumdah), all rights reserved. Bull, cow &amp; villagers: Quaternius (CC0). Sound effects via Openverse: Freesound, CC0; bull bellow by confusion_music (CC BY 4.0). three.js (MIT). Fonts: SIL Open Font License. <a href="/privacy.html" style="color:inherit">Privacy policy</a></p>
@@ -752,10 +754,10 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 <script>
 // Before the first paint: the home screen's main lines in the phone's language from the start. The game's script and the
 // story's translator come seconds later on a slow phone, and a Hindi player read "Loading…", then "Play", in English until then.
-(function () { var l = null, H = window.HOME_HI = { 'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'Opening the village…': 'गाँव खुल रहा है…', 'More': 'और देखो', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो' };
+(function () { var l = null, H = window.HOME_HI = { 'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'Opening the village…': 'गाँव खुल रहा है…', 'More': 'और देखो', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो', 'Invite a friend': 'दोस्त को बुलाओ' };
   try { l = localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : ''); } catch (e) {}
   var b = document.querySelectorAll('#langRow button'), i; for (i = 0; i < b.length; i++) b[i].classList.toggle('on', b[i].getAttribute('data-l') === (l || 'en'));
-  if (l === 'hi') ['startBtn', 'tagLine', 'moreBtn', 'quickBtn', 'friendsBtn'].forEach(function (id) { var e = document.getElementById(id); if (e && H[e.textContent]) e.textContent = H[e.textContent]; }); })();
+  if (l === 'hi') ['startBtn', 'tagLine', 'moreBtn', 'quickBtn', 'friendsBtn', 'inviteBtn'].forEach(function (id) { var e = document.getElementById(id); if (e && H[e.textContent]) e.textContent = H[e.textContent]; }); })();
 </script>
 <div class="overlay" id="pauseScreen" hidden>
   <div class="card pcard" role="dialog" aria-labelledby="pauseTitle">
@@ -2562,6 +2564,7 @@ function tint(a, map) {
 function shadows(a) { a.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
 
 let todayList = null, todayFailed = false; // today.js: today's list on the home screen and in the pause menu, see renderToday()
+const isHi = () => { try { return (story && story.lang ? story.lang() : localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : '')) === 'hi'; } catch (e) { return false; } };
 let bull, player, story = null, life = null, routines = null; const crowd = [];
 // The home screen's main button: "Play" on a phone that has not been in the village, "Continue" on one that has, with the
 // festival day under it. Its words follow the language (the story's translator; these few also before it has loaded).
@@ -2572,7 +2575,7 @@ const playLabel = () => homeT(homeCont() && !directRing ? 'Continue' : 'Play');
 function homeSub() { const parts = story.label().split(' · '), m = /^Sohrai Day (\d) of 5: (.+)$/.exec(parts[1] || ''); if (m) parts[1] = `Day ${m[1]} of Sohrai: ${m[2]}`; // the day card's own words: they have their Hindi
   if (homeCont() && parts.length > 1) parts.shift(); /* "Continue" needs no "Into the village" */ return parts.map(T2).join(' · '); }
 function homeText() { const b = $('startBtn'); if (!b.disabled && !villageWanted && !b.classList.contains('wrap')) b.textContent = playLabel();
-  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round at the khunt'); $('moreBtn').textContent = T2('More'); $('lookBtn').textContent = T2('Wardrobe'); $('friendsBtn').textContent = T2('Play with friends'); }
+  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round at the khunt'); $('moreBtn').textContent = T2('More'); $('lookBtn').textContent = T2('Wardrobe'); $('friendsBtn').textContent = T2('Play with friends'); $('inviteBtn').textContent = isHi() ? HOME_HI['Invite a friend'] || 'Invite a friend' : 'Invite a friend'; }
 // back on the home screen after playing: a phone that has now played is no longer "new" (never while the page loads: nothing may move then)
 function homeBack() { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} if (homeCont() || best > 0 || m.xp > 0) homeHold('new', false); }
 $('moreBtn').addEventListener('click', () => track('home.more')); // the rows themselves are opened by the button's own onclick, which works before this script is in
@@ -2996,9 +2999,12 @@ const challenge = (() => { const b = parseInt(qs.get('beat'), 10); if (!(b > 0 &
 if (challenge) { const c = $('challenge'); c.textContent = `${challenge.from || 'Your friend'} scored ${challenge.beat}. Beat it!`; c.hidden = false; }
 // an invitation (?src=inv&from=Name, sent from the Today list in today.js): one line saying who asks and what the first minute is
 const invited = !challenge && qs.get('src') === 'inv' ? { from: (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) } : null;
-function inviteLine() { if (!invited) return; const c = $('challenge'), hi = (() => { try { return (story && story.lang ? story.lang() : localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : '')) === 'hi'; } catch (e) { return false; } })();
+function inviteLine() { if (!invited) return; const c = $('challenge'), hi = isHi();
   c.textContent = hi ? `${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल` : `${invited.from || 'A friend'} invites you: first the village, then the bull`; c.hidden = false; }
 inviteLine();
+// 'Invite a friend' on the home screen: the same message as in the Today list; a plain one until today.js is in
+$('inviteBtn').addEventListener('click', () => { if (todayList) return todayList.invite(); track('inv.share'); const text = 'Johar! Play Sohrai with me, a free game about the Santal harvest festival: ' + location.origin + '/?src=inv';
+  if (window.SohraiApp && window.SohraiApp.share) { try { window.SohraiApp.share(text); } catch (e) {} return; } window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); });
 // a room link (?room=ABCD) opens the join box. Its room on the home screen is kept from the first paint (hs-room in the <head>)
 { const q = qs.get('room'); if (q && /^[A-Za-z0-9]{4}$/.test(q)) { $('onlineBox').hidden = false; $('codeIn').value = q.toUpperCase(); $('joinBtn').classList.remove('ghost'); $('createBtn').classList.add('ghost'); $('joinBtn').textContent = 'Join ' + q.toUpperCase(); } homeHold('room', false); }
 function renderBestLine() { const el = $('bestLine'); el.hidden = best <= 0; homeHold('best', best > 0); el.textContent = `Best ${best} · ${rankOf(best)}`; }

@@ -43,7 +43,7 @@ export function initToday(C) {
       stamps: (who, n) => `${who}: 3 में से ${n} मोहर`, stampNext: what => `अगली मोहर: ${what}`, book: n => `खूँटे की मोहरें: 15 में से ${n}`,
       wait: 'तुम्हारा इंतज़ार', crops: n => `${n} फ़सल कटने को तैयार`, eggs: n => `घोंसले में ${n} अंडे रखे हैं`,
       orders: 'मुर्गियों के पास माँगें', ordersDone: 'मुर्गियों के पास माँगें: तीनों पूरी', coins: 'सिक्के',
-      keep: 'जो तुमने सँजोया', album: (a, b) => `एल्बम: ${b} में से ${a}`, clue: c => `अभी ढूँढना है: ${c}`, level: (l, name) => `स्तर ${l} · ${name}`,
+      keep: 'जो तुमने सँजोया', album: (a, b) => `एल्बम: ${b} में से ${a}`, clue: c => `अभी ढूँढना है: ${c}`, level: (l) => `स्तर ${l}`,
       ward: w => `पहनावा: नई चीज़ ${w} पर`, wLvl: n => `स्तर ${n}`, wBest: n => `${n} के सबसे अच्छे स्कोर`, wDays: n => `${n} पर्व-दिन मनाने`, wFinds: n => `${n} चीज़ें ढूँढने`,
       nott: 'अभी तक नहीं आज़माया', nottHome: w => `अभी नहीं आज़माया: ${w}`, allSeen: 'तुमने यहाँ सब आज़मा लिया। जोहार!',
       next: w => `अगला: ${w}`, done: 'आज हो गया', never: 'अभी नहीं आज़माया', todayBtn: 'आज: पूरी सूची',
@@ -269,7 +269,7 @@ export function initToday(C) {
     const by = {}; for (const s of secs) if (s.h === t('today') || s.h === t('wait')) for (const r of s.rows) if (r.way) (by[r.way] = by[r.way] || []).push(r);
     for (const [k, , way] of TRY) if (way && !tried[k] && !by[way]) by[way] = [{ never: true }];
     for (const b of box.querySelectorAll('button:not(.btn)')) { const rows = by[b.id]; b.classList.remove('td-next'); if (!rows) { delete b.dataset.p; continue; }
-      b.dataset.p = rows[0].never ? t('never') : rows.every(r => r.done) ? '✓' : rows.filter(r => !r.done).length > 1 ? `${rows.filter(r => r.done).length}/${rows.length}` : (rows.find(r => !r.done).r || '').replace(/ · .*$/, '') || '!'; }
+      b.dataset.p = rows[0].never ? t('never') : rows.every(r => r.done) ? '✓' : rows.length > 1 && rows.every(r => r.k === rows[0].k) ? `${rows.filter(r => r.done).length}/${rows.length}` : ((rows.find(r => !r.done && r.r) || {}).r || '').replace(/ · .*$/, '') || '•'; }
     const n = next(S, true), target = n && $(n.way), usable = target && !target.hidden && !target.disabled && !$(target.parentNode.id).hidden;
     if (nb) { nb.hidden = !usable; if (usable) { nb.textContent = t('next')(n.t); nb.dataset.way = n.way; target.classList.add('td-next'); } }
     if (tb) tb.textContent = t('todayBtn'); }
