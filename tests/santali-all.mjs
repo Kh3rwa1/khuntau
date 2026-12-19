@@ -35,6 +35,7 @@ function scanner(allow) {
 const SAVE = { ch: 3, w: 1, kh: 1, dl: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 }, META = { farm: { coins: 400, stock: [3, 2, 1] } };
 async function open(url = '/?debug&q=low') { const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = []; page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
+  if (process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const e = performance.now() + ms; while (performance.now() < e); cb(t); }); }, +process.env.SLOW); // SLOW=90: a runner drawing about 9 frames a second
   await page.evaluateOnNewDocument(scanner, ALLOW);
   await page.evaluateOnNewDocument((save, meta) => { if (localStorage.getItem('khuntau-seen-tips')) return; localStorage.setItem('khuntau-seen-tips', '1'); localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-best', '14'); localStorage.setItem('khuntau-meta', JSON.stringify(meta)); }, SAVE, META);
   await page.goto('http://127.0.0.1:8796' + url, { waitUntil: 'domcontentloaded' });

@@ -50,12 +50,13 @@ async function contrast(page, s) { await page.addStyleTag({ content: '*,*::befor
         for (let j = 0; j < H; j += st) for (let i = 0; i < W; i += st) { const o = (j * W + i) * 4, a = it.col[3], fr = it.col[0] * a + d[o] * (1 - a), fg = it.col[1] * a + d[o + 1] * (1 - a), fb = it.col[2] * a + d[o + 2] * (1 - a), l1 = lum(fr, fg, fb), l2 = lum(d[o], d[o + 1], d[o + 2]); rs.push((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)); } }
       rs.sort((a, b) => a - b); return rs.length ? +rs[Math.floor(rs.length * 0.05)].toFixed(2) : null; }); }, b64, s.text); }
 
-const results = [];
+const results = [], colour = []; // the action button: orange, calm green (CUT) or grey; colour must never be the only sign
 async function screen(P, name, scope, opt = {}) { await P.frames(4); const s = await P.ev(survey, scope || ''); const cr = await contrast(P.page, s); s.text.forEach((t, i) => t.cr = cr[i]);
   await P.page.screenshot({ path: `tests/out/a11y-${name.replace(/\W+/g, '-')}.jpg`, type: 'jpeg', quality: 75 }); results.push({ name, lang: P.lang, s, opt }); if (V) console.log(`-- ${name} (${P.lang}): ${s.text.length} lines, ${s.targets.length} targets`); return s; }
 async function open(lang, { save = SAVE, url = '/?debug&q=low', store = {}, w = 360, h = 640, reduce = false } = {}) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = []; page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
+  if (process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const e = performance.now() + ms; while (performance.now() < e); cb(t); }); }, +process.env.SLOW); // SLOW=90: a runner drawing about 9 frames a second
   if (reduce) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   await page.evaluateOnNewDocument((save, store, lang) => { if (localStorage.getItem('khuntau-seen-tips')) return; localStorage.setItem('khuntau-seen-tips', '1'); localStorage.setItem('khuntau-lang', lang);
     if (save) { localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-best', '14'); } for (const k in store) localStorage.setItem(k, JSON.stringify(store[k])); }, save, store, lang);
@@ -79,6 +80,10 @@ for (const lang of ['en', 'hi']) { if (ONLY && !ONLY.includes(lang)) continue;
     await P.ev(() => document.getElementById('dayCard').click()); await P.until(() => !document.getElementById('dlg').hidden); await P.frames(20); await screen(P, 'dialogue', '#dlg'); await P.ctx.close(); }
   { const P = await open(lang, { store: { 'khuntau-meta': META } }); await P.village(); await P.frames(30); await screen(P, 'village', '');
     await P.ev(() => __k.hint && 0); await P.ev(() => { const s = __k.story; if (s.debug && s.debug.S) __k.game.p.pos.set(0.5, 0, 3.4); __k.story.debug.snapCam(); }); await P.frames(30); await screen(P, 'village at the khunt', '');
+    { const b = await P.ev(() => { const e = document.getElementById('actBtn'), c = getComputedStyle(e); return { off: e.classList.contains('off'), soft: e.classList.contains('soft'), t: e.textContent.trim(), op: parseFloat(c.opacity) }; });
+      colour.push([P.lang, 'at the khunt', b]); }
+    await P.ev(() => { __k.game.p.pos.set(20, 0, 20); __k.story.debug.snapCam(); }); await P.frames(30);
+    { const b = await P.ev(() => { const e = document.getElementById('actBtn'), c = getComputedStyle(e); return { off: e.classList.contains('off'), soft: e.classList.contains('soft'), t: e.textContent.trim(), op: parseFloat(c.opacity) }; }); colour.push([P.lang, 'in the grass', b]); }
     await P.tap('#pauseBtn'); await P.frames(8); await screen(P, 'pause card', '#pauseScreen'); await P.tap('#howBtn'); await P.frames(5); await screen(P, 'how to play', '#pauseScreen');
     await P.tap('#dirBtn'); await P.until(() => !document.getElementById('dirBox').hidden); await P.frames(5); await screen(P, 'things to do', '#pauseScreen'); await P.ev(() => document.getElementById('dirBack').click()); await P.ev(() => document.getElementById('resumeBtn').click()); await P.frames(5);
     await P.until(() => __k.story.debug.W.stock && !__k.story.debug.W.stock.stub);
@@ -111,5 +116,6 @@ check(!small.length, `size: no text under 11 px on a 360x640 phone` + show(small
 check(!aa.length, `targets: none under 24 x 24 px (WCAG 2.2 AA)` + show(aa));
 check(!tiny.length, `targets: every tap target is at least 44 px one way and 30 px the other (rows of the today panel and the shirt dots excepted, below)` + show(tiny));
 console.log(`\nexcepted, WCAG 2.2 AA only (the today panel's rows are full-width lines 24 px tall, the shirt dots 24 px with 6 px between, the two small links under the results 27 px tall and 150 px wide; 44 px would push the home screen past a 640 px phone): ${uniq(dense).length}`);
+check(colour.length >= 2 && colour.every(([, , b]) => b.off ? b.op <= 0.6 : b.t.length > 0), 'colour is not the only sign on the action button: lit means a word on it (' + colour.map(([l, w, b]) => `${l} ${w}: ${b.off ? 'off, faded to ' + b.op : (b.soft ? 'green ' : 'orange ') + '"' + b.t + '"'}`).join('; ') + ')');
 console.log(`\nlines cut with … (${cuts.size}):` + [...cuts.values()].map(x => '\n     ' + x).join(''));
 await finish(browser);
