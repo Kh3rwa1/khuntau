@@ -67,7 +67,7 @@ No instrument was changed: the repo has paintings made from your photos, not the
 | # | What | Where | Source | Status | Question |
 |---|---|---|---|---|---|
 | 39 | Baha as a mini-game: follow a flower trail | Things to do > Baha | Engineer | open | Should Baha be in the game? If yes, what do people do at Baha? |
-| 40 | Karam as a mini-game: echo a drum rhythm | Things to do > Karam | Engineer | open | Should Karam be in the game? What happens at Karam? |
+| 40 | Karam as a mini-game: echo a drum rhythm, beside a tree on a raised stone platform with people round it (you said the akhra has no special tree or platform) | Things to do > Karam | Engineer | open | Should Karam be in the game? What happens at Karam? |
 | 41 | Tusu as a mini-game: decorate a paper tower | Things to do > Tusu | Engineer | open | Is Tusu kept by Santals in your area, or should it go? |
 | 42 | Two other villages: "River village" (boats, nets, fish traps, palmyra palms, a jetty) and "Hill village" (rocks, stone stair, stone gate piers) | Travel | Engineer | open | Are these right for villages near yours? Real names you want? |
 | 43 | Goods carried between them: clay pots (River), woven cloth (Hill) | Deliveries | Engineer | open | Right goods? |
