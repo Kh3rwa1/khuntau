@@ -180,7 +180,7 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #dirNote { margin: 0; text-align: left; } #dirNote[hidden] { display: none; }
 @media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; column-gap: 16px; gap: 6px 16px; } #dirBack, #dirNote { grid-column: 1 / -1; } #dirBox button:not(.btn) { min-height: 40px; padding-block: 4px; } #dirBack { padding-block: 7px; } }
 #hideBtn.cool { opacity: .45; }
-#leaveBtn { grid-area: leave; justify-self: end; width: 60px; height: 60px; background: #5f8a45; color: #f6eedd; font-size: 11px; box-shadow: 0 5px 0 #3d5c2a; }
+#leaveBtn { grid-area: leave; justify-self: end; width: 60px; height: 60px; background: #47703a; color: #f6eedd; font-size: 11px; box-shadow: 0 5px 0 #2f4b26; }
 #rollBtn { grid-area: roll; } #grabBtn { grid-area: grab; }
 .act { border: 0; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-ui); font-weight: 800; letter-spacing: .06em; color: var(--ink); cursor: pointer; touch-action: none; }
 #rollBtn { width: 74px; height: 74px; background: var(--paste); font-size: 14px; box-shadow: 0 6px 0 #bfb39b; }
@@ -217,11 +217,11 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 .btn.ghost { background: transparent; color: var(--paste); box-shadow: inset 0 0 0 2px rgba(246, 238, 221, .4); }
 .bar { width: 220px; height: 6px; border-radius: 6px; background: rgba(246, 238, 221, .15); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0; background: var(--saffron); transition: width .2s; }
-.fine { font-size: 12px; opacity: .6; margin: 0; }
+.fine { font-size: 12px; opacity: .75; margin: 0; }
 .big-score { font-family: var(--font-display); font-size: 84px; line-height: 1; color: var(--saffron); }
 .row { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 .only-keys { display: contents; } .only-touch { display: none; } .touch .only-touch { display: contents; } .touch .only-keys { display: none; }
-@media (prefers-reduced-motion: reduce) { #grabBtn.ready { animation: none; } #pop.show { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #grabBtn.ready { animation: none; } }
 #micBtn.on { background: var(--leaf); border-color: transparent; }
 #micBtn.muted { background: var(--ochre); border-color: transparent; }
 /* minimal home */
@@ -284,6 +284,21 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 #pop.show { animation: popup 1s ease-out forwards; }
 @keyframes popup { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.7); } 15% { opacity: 1; transform: translate(-50%, 0) scale(1.08); } 70% { opacity: 1; transform: translate(-50%, -10px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -26px) scale(1); } }
 .combo .score-num { color: var(--paste); font-size: 22px; }
+/* Reduce motion: the score popup only fades (it used to be switched off by a rule the popup's own rule, written later, overrode) */
+@keyframes popFade { 0% { opacity: 0; } 15% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #pop.show { animation-name: popFade; } }
+/* Readable and tappable (tests/a11y.mjs, measured at 360x640): the home lines over the live village get a dark halo (a shadow, so the
+   look and the line heights stay), the faded ones fade less; small buttons get an invisible margin that answers a finger (::before) */
+#startScreen .tag, #startScreen .playsub, #startScreen .olchiki, #startScreen .bestline, #startScreen .langrow button, #startScreen .linkbtn, .tabs button:not(.on), #boardNote { text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.5); }
+#startScreen .tag, #startScreen .playsub, #startScreen .olchiki.day { opacity: 1; }
+#startScreen .olchiki, #startScreen .tag { text-shadow: 0 0 2px #000, 0 1px 3px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.8), 0 0 20px rgba(0,0,0,.6); } /* thin letters, wide spacing: a closer halo */
+#startScreen .langrow button { opacity: .92; }
+.icon-btn, #langRow button, #moreBtn, #overScreen .linkbtn { position: relative; } /* #langRow, not .langrow: its buttons are 'all: unset' further down */
+#today .lookbtn { height: 34px; line-height: 32px; } .tabs button { min-width: 50px; text-align: center; box-sizing: border-box; }
+.icon-btn::before, #langRow button::before, #moreBtn::before, #overScreen .linkbtn::before { content: ""; position: absolute; inset: -5px; }
+#langRow button::before { inset: -4px -3px; } #moreBtn::before { inset: -4px -6px; } #overScreen .linkbtn::before { inset: -5px -10px; }
+#pop b { -webkit-text-stroke: 2.5px #3a1608; paint-order: stroke fill; text-shadow: 0 4px 0 var(--ochre), 0 0 3px #3a1a0c, 0 0 10px rgba(0,0,0,.8), 0 0 22px rgba(0,0,0,.85), 0 0 34px rgba(0,0,0,.7), 0 10px 26px rgba(0,0,0,.5); }
+
 .combo { background: var(--ochre); }
 /* results */
 .rank { margin: 0; font-family: var(--font-display); font-size: 26px; color: var(--paste); }
@@ -352,7 +367,7 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 #objChip { max-width: min(calc(100vw - 150px), 420px); align-items: center; gap: 10px; padding: 7px 14px 7px 10px; }
 #objChip svg { flex: none; width: 22px; height: 22px; color: var(--saffron); transition: transform .12s linear; }
 #objText { font-weight: 800; font-size: 15px; line-height: 1.15; }
-#objDist { font-size: 12px; opacity: .75; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#objDist { font-size: 12px; opacity: .9; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #prompt { position: fixed; z-index: 5; left: 50%; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: none; font-weight: 800; font-size: 16px; background: var(--glass); border: 1px solid rgba(255, 179, 71, .5); padding: 8px 16px; border-radius: 999px; white-space: nowrap; }
 #prompt kbd { font: inherit; background: var(--saffron); color: var(--ink); border-radius: 6px; padding: 0 7px; margin-right: 8px; }
 .touch #prompt { display: none; }

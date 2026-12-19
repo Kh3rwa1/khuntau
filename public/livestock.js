@@ -294,7 +294,7 @@ export function villageStock(C,S,W,tr,{words,toast}){
   #stockPanel footer{display:flex;gap:8px;margin-top:6px;padding:0 0 calc(14px + env(safe-area-inset-bottom))}
   #stockPanel header{position:sticky;top:0;z-index:1;background:#183d32;padding:12px 0 4px;flex-wrap:nowrap}
   #stockPanel header b{margin-left:auto;white-space:nowrap}
-  #stockPanel #stockX{flex:none;width:42px;min-height:42px;padding:0;background:#fff3d8;font-size:18px}
+  #stockPanel #stockX{flex:none;width:44px;min-height:44px;padding:0;background:#fff3d8;font-size:18px}
   #stockPanel footer button:last-child{background:#fff3d8}
   #stockPanel output{display:block;color:#ffdb89;min-height:20px;margin-top:6px}
   @media (orientation:landscape) and (max-height:520px){

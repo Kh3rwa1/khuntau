@@ -35,7 +35,7 @@ export function initAlbum(C) {
 .alb-top { display: flex; align-items: center; gap: 10px; position: sticky; top: calc(-12px - env(safe-area-inset-top, 0px)); padding: calc(10px + env(safe-area-inset-top, 0px)) 0 8px; margin-top: calc(-10px - env(safe-area-inset-top, 0px)); background: #120a06; z-index: 1; }
 .alb-top h2 { margin: 0; font: 400 clamp(26px, 7vw, 34px) var(--font-display); color: var(--saffron); text-shadow: 0 2px 0 #7a2a14; }
 .alb-top span { font-weight: 800; font-size: 14px; opacity: .8; margin-right: auto; padding-top: 6px; }
-.alb-x { all: unset; cursor: pointer; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: rgba(246, 238, 221, .12); font-size: 22px; font-weight: 800; }
+.alb-x { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: rgba(246, 238, 221, .12); font-size: 22px; font-weight: 800; }
 .alb-x:focus-visible, .alb-card:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
 #album h3 { margin: 4px 0 0; font: 800 15px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; opacity: .85; display: flex; justify-content: space-between; }
 .alb-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
