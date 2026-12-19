@@ -775,7 +775,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
       <div class="dir-sec" id="farmGuide" hidden>
         <b class="dir-h"><span id="dirWay">Show me the way</span><i id="farmBalance"></i></b>
         <button id="farmGo3" type="button"></button><button id="farmGo4" type="button"></button><button id="farmGo5" type="button"></button><button id="farmGo6" type="button"></button>
-        <button id="farmGo0" type="button"></button><button id="farmGo1" type="button"></button><button id="farmGo2" type="button"></button>
+        <button id="farmGo0" type="button"></button><button id="farmGo7" type="button"></button><button id="farmGo1" type="button"></button><button id="farmGo2" type="button"></button>
       </div>
       <div class="dir-sec" id="travelBar" hidden>
         <b class="dir-h" id="travelTitle"></b>
@@ -1454,7 +1454,7 @@ const talkSpot = { x: 0, z: 0, a: 0 }; // the talking place: the log seat betwee
 const pump = {};
 function nearFarm(x,z) {
   const [fx,fz]=market.farm, [mx,mz]=market.produce;
-  return Math.hypot(x-fx,z-fz)<4.2 || Math.hypot(x-mx,z-mz)<2.6;
+  return Math.hypot(x-fx,z-fz)<4.2 || Math.hypot(x-mx,z-mz)<2.6 || Math.hypot(x-market.coop[0],z-market.coop[1])<3.5 || Math.hypot(x-market.farm2[0],z-market.farm2[1])<3.9; // coop: the hen shelter (livestock.js); farm2: plots 4 to 6 (farm.js ROW2)
 }
 const villageProps = [], villageFences = [], market = { people: [] }; // market: the backyard pork stall (props here, people once the villagers load)
 {
@@ -1514,7 +1514,7 @@ const villageProps = [], villageFences = [], market = { people: [] }; // market:
   // on sal-leaf plates on a low bamboo table, a bamboo tripod with a hanging balance scale, and the singed pig on leaves.
   { const h = houses[7], c = Math.cos(h.rot), sn = Math.sin(h.rot), B = (lx, lb) => { const z = h.d / 2 + lb; return [h.x + lx * c - z * sn, h.z - lx * sn - z * c]; };
     const at = (lx, lb, y, geo, hex, ry = 0, rx = 0, rz = 0) => { const [x, z] = B(lx, lb); return put(geo, hex, x, y, z, h.rot + ry, rx, rz); };
-    market.farm = [30,13]; market.produce = B(4.4,4.8);
+    market.farm = [30,13]; market.farm2 = [32.93,8.5]; market.coop = [31.95,1.73]; market.produce = B(4.4,4.8);
     for (const dx of [-1,0,1]) { const [x,z] = B(4.4+dx,5.54); villageProps.push({x,z,r:.52,top:1.2}); }
     market.spot = B(0, 2.6); market.rot = h.rot; market.B = B; const LB = 2.6;
     at(0, LB, 0.3, new THREE.CylinderGeometry(0.34, 0.38, 0.6, 12), 0x6e5238); at(0, LB, 0.605, new THREE.CylinderGeometry(0.33, 0.33, 0.012, 12), 0x8a3a2a); // block, stained top
@@ -4847,7 +4847,7 @@ function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.mut
   for (const id of ['setLook', 'setSnd', 'setMus']) { const el = $(id); el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); } }
 $('skyMode').onchange = e => { SET.sky = e.target.value; saveSet(); track('sky.set'); };
 // The directory's lines: what each place is. The names come from the modules that own the buttons.
-const DIR = { farmGo3: 'Snatch pitha from the bull', farmGo4: 'Beat tamak and tumdak', farmGo5: 'Shoot at the banana trunk', farmGo6: 'Catch fish at the pond', farmGo0: 'Plant, water and harvest', farmGo1: 'Sell your harvest, buy seed', farmGo2: 'Decorate it your way',
+const DIR = { farmGo3: 'Snatch pitha from the bull', farmGo4: 'Beat tamak and tumdak', farmGo5: 'Shoot at the banana trunk', farmGo6: 'Catch fish at the pond', farmGo0: 'Plant, water and harvest', farmGo1: 'Sell your harvest, buy seed', farmGo2: 'Decorate it your way', farmGo7: 'Feed them, collect the eggs',
   travel1: 'Walk back home', travel3: 'Carry goods there for coins', travel4: 'Carry goods there for coins', trailEnd: 'Stop following the flowers' };
 function dirShow(on) { on = !!on && !$('dirBtn').hidden; $('pauseScreen').querySelector('.pcard').classList.toggle('dir', on); $('dirBox').hidden = !on; $('pauseTitle').textContent = T2(on ? 'Things to do' : 'Paused'); $('pauseScreen').scrollTop = 0; if (on) { track('dir.open'); $('dirBack').focus({ preventScroll: true }); } }
 $('dirBtn').addEventListener('click', () => dirShow(true)); $('dirBack').addEventListener('click', () => { dirShow(false); $('resumeBtn').focus(); });

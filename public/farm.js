@@ -4,49 +4,89 @@ export const crops = [
   {name:'Maize',seed:5,price:6,seconds:75,yield:4,colour:0xffda47},
   {name:'Pumpkin',seed:10,price:12,seconds:120,yield:4,colour:0xf57824}
 ];
-const costs=[0,18,45],valid=i=>Number.isInteger(i)&&i>=0&&i<crops.length;
+// Plots 4 to 6 lie in a second row on the village side of the path. Prices rise steeply: every plot is more coins a minute.
+export const costs=[0,18,45,120,260,480],PLOTS=costs.length;
+// Farm improvements, bought once at the market (a bit each in `tools`).
+export const tools=[
+  {name:'Iron hoe',cost:60,note:'Crops grow a fifth faster'},      // HOE_X
+  {name:'Second bucket',cost:90,note:'One watering reaches every plot'},
+  {name:'Bamboo fence',cost:150,note:'Nothing is nibbled: +1 on every harvest'}
+];
+export const HOE_X=.8,SHEAF_DAY=25,FLAG_FAR=26; // FLAG_FAR: from how far the field is drawn while its harvest flag is up (10 m otherwise); // SHEAF_DAY: sheaves cut in the paddy fields that go into the basket each day (the fields grow back on every load)
+const valid=i=>Number.isInteger(i)&&i>=0&&i<crops.length;
 const qty=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9?n:0;
+const has=(f,t)=>!!(f.tools>>t&1);
+export const growMs=(f,k)=>Math.round(crops[k].seconds*1000*(has(f,0)?HOE_X:1));
+export const dayNo=(now=Date.now())=>Math.floor((now-new Date(now).getTimezoneOffset()*6e4)/864e5);
+// The day a daily limit belongs to. A clock set back opens no new day: the latest day seen stays until the real date
+// passes it. A clock that was more than a week ahead is forgiven, and the day's counts are carried over, not emptied.
+export function dayOf(saved,now=Date.now()){
+  const d=dayNo(now);
+  return Number.isSafeInteger(saved)&&saved>d&&saved-d<=7?saved:d;
+}
+// A daily counter {d,n} as it stands today: kept for its own day (or carried from a far-future day), else empty.
+export function daily(raw,now=Date.now()){
+  const d=dayOf(raw?.d,now);
+  return {d,n:Number.isSafeInteger(raw?.d)&&(raw.d===d||raw.d>d)?qty(raw.n):0};
+}
 export function readFarm(raw,now=Date.now()){
   const bag=key=>crops.map((_,i)=>qty(raw?.[key]?.[i]));
-  const plots=[null];
-  if(Array.isArray(raw?.plots))for(let i=0;i<Math.min(3,raw.plots.length);i++){
+  const plots=[null],f={coins:qty(raw?.coins),stock:bag('stock'),seeds:bag('seeds'),plots,
+    tools:Number.isInteger(raw?.tools)&&raw.tools>0?raw.tools&(1<<tools.length)-1:0,reap:daily(raw?.reap,now)};
+  if(Array.isArray(raw?.plots))for(let i=0;i<Math.min(PLOTS,raw.plots.length);i++){
     const p=raw.plots[i];
     plots[i]=p&&valid(p.kind)&&Number.isSafeInteger(p.end)&&p.end>0?
       {kind:p.kind,end:Math.min(p.end,now+crops[p.kind].seconds*1000),wet:p.wet===true}:null;
   }
-  return {coins:qty(raw?.coins),stock:bag('stock'),seeds:bag('seeds'),plots};
+  return f;
+}
+// Sheaves from the paddy fields: at most SHEAF_DAY a day reach the basket. Returns how many did.
+export function reap(f,n,now=Date.now()){
+  f.reap=daily(f.reap,now);
+  const got=Math.max(0,Math.min(qty(n),SHEAF_DAY-f.reap.n,1e9-f.stock[0]));
+  f.reap.n+=got;f.stock[0]+=got;return got;
 }
 export function trade(f,action,i,k,now=Date.now()){
-  if(!valid(i))return false;
-  const p=f.plots[i];
+  if(!Number.isInteger(i)||i<0)return false;
+  const p=f.plots[i],crop=valid(i);
   switch(action){
     case 'sell':
-      if(!f.stock[i]||f.coins+f.stock[i]*crops[i].price>1e9)return false;
+      if(!crop||!f.stock[i]||f.coins+f.stock[i]*crops[i].price>1e9)return false;
       f.coins+=f.stock[i]*crops[i].price;f.stock[i]=0;break;
     case 'buy':
-      if(!i||f.coins<crops[i].seed||f.seeds[i]>=1e9)return false;
+      if(!crop||!i||f.coins<crops[i].seed||f.seeds[i]>=1e9)return false;
       f.coins-=crops[i].seed;f.seeds[i]++;break;
     case 'expand':
-      if(i!==f.plots.length||f.coins<costs[i])return false;
+      if(i!==f.plots.length||i>=PLOTS||f.coins<costs[i])return false;
       f.coins-=costs[i];f.plots.push(null);break;
+    case 'tool':
+      if(i>=tools.length||has(f,i)||f.coins<tools[i].cost)return false;
+      f.coins-=tools[i].cost;f.tools|=1<<i;break;
     case 'plant':
       if(p!==null||!valid(k)||(k&&!f.seeds[k]))return false;
       if(k)f.seeds[k]--;
-      f.plots[i]={kind:k,end:now+crops[k].seconds*1000,wet:false};break;
-    case 'water':
-      if(!p||p.wet||now>=p.end)return false;
-      p.wet=true;p.end-=Math.floor(crops[p.kind].seconds*1000/3);break;
-    case 'harvest':
-      if(!p||now<p.end||f.stock[p.kind]+crops[p.kind].yield>1e9)return false;
-      f.stock[p.kind]+=crops[p.kind].yield;f.plots[i]=null;break;
+      f.plots[i]={kind:k,end:now+growMs(f,k),wet:false};break;
+    case 'water':{
+      const wet=q=>{if(!q||q.wet||now>=q.end)return false;q.wet=true;q.end-=Math.floor(crops[q.kind].seconds*1000/3);return true;};
+      if(!wet(p))return false;
+      if(has(f,1))f.plots.forEach(wet);   // the second bucket: the other plots get theirs on the same walk
+      break;}
+    case 'harvest':{
+      if(!p||now<p.end)return false;
+      const n=crops[p.kind].yield+(has(f,2)?1:0);
+      if(f.stock[p.kind]+n>1e9)return false;
+      f.stock[p.kind]+=n;f.plots[i]=null;break;}
     default:return false;
   }
   return true;
 }
 
+export const ROW2=[-5.3,-.9];
+// How far along a crop is: 0 sprout, 1 young, 2 tall, 3 ripe.
+export const stage=(p,now)=>now>=p.end?3:Math.min(2,Math.max(0,2-Math.floor((p.end-now)/(crops[p.kind].seconds*1000/3))));
 // The beds and produce counter each share one instanced draw, only near the player.
 function scenery(C,pos,market){
-  const T=C.THREE,mesh=new T.InstancedMesh(new T.BoxGeometry(),C.Mat({roughness:1}),240);
+  const T=C.THREE,mesh=new T.InstancedMesh(new T.BoxGeometry(),C.Mat({roughness:1}),market?240:560);
   const m=new T.Object3D(),colour=new T.Color();
   mesh.position.copy(pos);mesh.rotation.y=market?C.market.rot:Math.atan2(-pos.x,-pos.z);
   mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;C.scene.add(mesh);
@@ -70,21 +110,51 @@ function scenery(C,pos,market){
         box((i-1)*.92,1.06,-.28,.87,.13,.06,0x603c26);
       });
     }else{
-      for(let i=0;i<3;i++){
-        const x=(i-1)*1.62,p=f.plots[i];
-        box(x,.08,-1.4,1.53,.16,2.55,p===undefined?0x8e874c:p?.wet?0x53321f:0x97532e);
-        for(const side of [-1,1])box(x+side*.72,.19,-1.4,.08,.14,2.56,0xd29d5e);
+      let ready=false;
+      for(let i=0;i<PLOTS;i++){
+        // three beds as before, three more in a second field beside them (ROW2: its middle, in the field's own metres)
+        const x=(i%3-1)*1.62+(i<3?0:ROW2[0]),zc=i<3?-1.4:ROW2[1],p=f.plots[i],bz=zc;
+        if(p===undefined&&i>=Math.max(3,f.plots.length+1))continue;   // the second row appears one plot at a time
+        box(x,.08,bz,1.53,.16,2.55,p===undefined?0x8e874c:p?.wet?0x53321f:0x97532e);
+        for(const side of [-1,1])box(x+side*.72,.19,bz,.08,.14,2.56,0xd29d5e);
         if(p===undefined)continue;
-        for(let j=0;j<4;j++)box(x,.17,-.5-j*.6,1.36,.10,.29,0x704028);
+        for(let j=0;j<4;j++)box(x,.17,zc+.9-j*.6,1.36,.10,.29,p?.wet?0x4a2c1c:0x704028);
         if(!p)continue;
-        const ripe=p.end<=now,h=ripe ? .9 : p.end-now<crops[p.kind].seconds*500 ? .55 : .26;
+        // four stages you can tell apart from the path: sprout, young, tall and green, ripe in the crop's own colour
+        const st=stage(p,now),k=p.kind,ripe=st===3;
+        if(ripe)ready=true;
+        const h=st===0?.13:k===1?[0,.42,.95,1.15][st]:k===2?[0,.2,.24,.24][st]:[0,.3,.62,.7][st];
+        const stem=ripe&&!k?0xc49436:ripe&&k===2?0x7d8a3a:0x5f942f,leaf=ripe&&!k?0xd8b24a:ripe&&k===2?0x9aa544:0x85b443;
         for(let j=0;j<12;j++){
-          const a=x+(j%3-1)*.43,z=-.5-Math.floor(j/3)*.6;
-          box(a,.2+h/2,z,.06,h,.06,ripe&&!p.kind?0xc49436:0x5f942f);
-          for(const side of [-1,1])box(a+side*.083,.2+h*.58,z,.075,h*.55,.12,0x85b443,-side*.65);
-          if(ripe)box(a,p.kind===2?.39:1.12,z,p.kind===2?.36:.15,.28,p.kind===2?.36:.14,crops[p.kind].colour,.2);
+          const a=x+(j%3-1)*.43,z=zc+.9-Math.floor(j/3)*.6;
+          box(a,.2+h/2,z,st?.06:.04,h,st?.06:.04,stem);
+          if(k===2&&st){   // pumpkin: broad leaves low over the bed, the fruit on the ground
+            for(const side of [-1,1])box(a+side*.13,.2+h,z,.24+st*.03,.03,.22+st*.03,leaf,-side*.22);
+            if(st>1)box(a,ripe?.38:.29,z+.02,ripe?.36:.16,ripe?.28:.14,ripe?.36:.16,ripe?crops[2].colour:0x8fae3c,.2);
+          }else{
+            for(const side of [-1,1])box(a+side*(st?.083:.05),.2+h*.58,z,st?.075:.05,h*.55,st?.12:.07,leaf,-side*.65);
+            if(k===1&&st>1){   // maize: a second pair of leaves, the cob at the stalk, a tassel when ripe
+              for(const side of [-1,1])box(a-side*.1,.2+h*.82,z,.07,h*.3,.1,leaf,side*.8);
+              box(a+.07,.2+h*.55,z,.09,ripe?.3:.18,.09,ripe?crops[1].colour:0xa9c95a,-.3);
+              if(ripe)box(a,.2+h+.08,z,.05,.2,.05,0xe9d28a);
+            }else if(!k&&st>1)box(a+.05,.2+h+.04,z,ripe?.15:.08,ripe?.28:.2,ripe?.14:.08,ripe?crops[0].colour:0x9dbb4f,ripe?.75:.2);   // paddy: the head fills, turns gold and bows
+          }
         }
       }
+      // a harvest flag at the corner of the field: up while anything is ripe, so you can tell from the village
+      box(-2.75,1.1,-2.5,.07,2.2,.07,0xb98a4e);
+      if(ready){box(-2.48,2.02,-2.5,.5,.3,.04,0xffd23c);box(-2.48,1.84,-2.5,.5,.06,.045,0xc8372d);}
+      if(f.tools&2){box(2.62,.17,-.1,.3,.3,.3,0x8b8f96);box(2.62,.34,-.1,.34,.03,.34,0x6c7078);}   // the second bucket
+      if(f.tools&4){   // the bamboo fence: posts and two rails round three sides, open toward the village path
+        const rail=(x0,z0,x1,z1)=>{
+          const len=Math.hypot(x1-x0,z1-z0),nn=Math.round(len/1.1);
+          for(let k=0;k<=nn;k++)box(x0+(x1-x0)*k/nn,.42,z0+(z1-z0)*k/nn,.07,.84,.07,0xc9a25e);
+          for(const y of [.36,.7])box((x0+x1)/2,y,(z0+z1)/2,x0===x1?.04:len,.05,z0===z1?.04:len,0xd9b574);
+        };
+        const x0=f.plots.length>3?ROW2[0]-3.1:-2.95;
+        rail(x0,-2.95,2.95,-2.95);rail(x0,-2.95,x0,.7);rail(2.95,-2.95,2.95,.7);
+      }
+      mesh.userData.ready=ready;
     }
     mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
   }
@@ -115,12 +185,15 @@ export function villageFarm(C,S,tr,door,more=[]){
   </style><header><h2></h2><b></b></header><p></p><main></main><output aria-live="polite"></output><footer></footer>`;
   document.body.append(ui);
   let site=0,route=null,next=0,stamp='',timer=0;
+  const extras=[];   // livestock.js adds rows to the two panels: {market(ctx),field(ctx)}
   const el=q=>ui.querySelector(q),coins=()=>f.coins+' '+tr('coins');
   function save(){
     C.meta.farm=f;C.saveMeta();C.backupProgress();stamp='';
   }
   function sheaves(n){
-    if(n>0){f.stock[0]=Math.min(1e9,f.stock[0]+n);save();}
+    const got=n>0?reap(f,n):0;
+    if(got)save();
+    return got;
   }
   const places=[...sites.map((p,i)=>({title:titles[i],pos:()=>p})),{title:'My house',pos:()=>door},...more];
   function guide(i){
@@ -135,7 +208,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     places.forEach((place,i)=>{
       const btn=$('farmGo'+i);
       btn.hidden=i===2?!!S.inside:!!place.ok&&!place.ok();
-      btn.textContent=tr(place.title);
+      btn.textContent=tr(place.title)+(!i&&f.plots.some(p=>p&&Date.now()>=p.end)?' · '+tr('Ready'):'');
       btn.classList.toggle('on',route===i);
       btn.onclick=()=>guide(i);
     });
@@ -167,20 +240,21 @@ export function villageFarm(C,S,tr,door,more=[]){
         if(i)button(row,tr('Buy seed')+'  −'+c.seed,()=>act('buy',i),'buy'+i,f.coins<c.seed);
       });
       const n=f.plots.length;
-      if(n<3)button(main,tr('Unlock plot')+' '+(n+1)+'  −'+costs[n],()=>act('expand',n),'expandPlot',f.coins<costs[n]);
+      if(n<PLOTS)button(main,tr('Unlock plot')+' '+(n+1)+'  −'+costs[n],()=>act('expand',n),'expandPlot',f.coins<costs[n]);
     }else{
       f.plots.forEach((p,i)=>{
         const row=section(tr('Plot')+' '+(i+1)+(p?' · '+tr(crops[p.kind].name):' · '+tr('Plant seed')));
         if(!p){
-          crops.forEach((c,k)=>button(row,tr(c.name)+(k?' × '+f.seeds[k]:' · '+tr('Free'))+' · '+c.seconds+' '+tr('sec'),()=>act('plant',i,k),'plant'+i+'-'+k,!!k&&!f.seeds[k]));
+          crops.forEach((c,k)=>button(row,tr(c.name)+(k?' × '+f.seeds[k]:' · '+tr('Free'))+' · '+Math.round(growMs(f,k)/1000)+' '+tr('sec'),()=>act('plant',i,k),'plant'+i+'-'+k,!!k&&!f.seeds[k]));
         }else if(now>=p.end){
-          button(row,tr('Harvest')+'  +'+crops[p.kind].yield,()=>act('harvest',i),'harvest'+i);
+          button(row,tr('Harvest')+'  +'+(crops[p.kind].yield+(f.tools&4?1:0)),()=>act('harvest',i),'harvest'+i);
         }else{
           const t=document.createElement('small');t.dataset.plot=i;row.append(t);
           button(row,tr(p.wet?'Watered':'Water'),()=>act('water',i),'water'+i,p.wet);
         }
       });
     }
+    for(const x of extras)x[site?'market':'field']?.({f,section,button,main,tr,render,say:t=>{el('output').textContent=t;}});
     const bag=section(tr('Basket'));
     bag.append(crops.map((c,i)=>tr(c.name)+' '+f.stock[i]).join(' · '));
     const seeds=document.createElement('small');
@@ -217,7 +291,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     if (route===2 && S.inside) route=null;
     const now=Date.now(),p=game.p.pos;
     if (route>2 && !S.inside && p.distanceTo(places[route].pos())<places[route].near) route=null; // arrived: the big button offers it now
-    art.forEach((a,i)=>a.mesh.visible=!S.inside&&p.distanceTo(sites[i])<(i?16:10));
+    art.forEach((a,i)=>a.mesh.visible=!S.inside&&p.distanceTo(sites[i])<(i?16:a.mesh.userData.ready?FLAG_FAR:10));
     if(now<next&&stamp)return;
     next=now+500;
     if(C.weather.rain>.2){
@@ -225,7 +299,9 @@ export function villageFarm(C,S,tr,door,more=[]){
       f.plots.forEach((_,i)=>{if(trade(f,'water',i,null,now))changed=true;});
       if(changed){save();if(ui.open)render();}
     }
-    const key=f.plots.map(p=>p?p.kind+':'+p.wet+':'+(now>=p.end?2:p.end-now<crops[p.kind].seconds*500?1:0):'-').join(',');
+    // a clock set back while the game is open: no crop waits longer than its own growing time
+    for(const q of f.plots)if(q&&q.end>now+crops[q.kind].seconds*1000)q.end=now+crops[q.kind].seconds*1000;
+    const key=f.tools+'|'+f.plots.map(p=>p?p.kind+':'+p.wet+':'+stage(p,now):'-').join(',');
     if(key!==stamp){art[0].paint(f,now);stamp=key;}
   }
   art[1].paint(f,Date.now());
@@ -237,6 +313,8 @@ export function villageFarm(C,S,tr,door,more=[]){
     C.backupProgress();return true;
   }
   return {sites,action,update,sheaves,labels,close,ui,
+    // livestock.js: the farm's own state (coins, basket), rows in the two panels, a repaint after a change, the way to a place
+    state:()=>f,extend:x=>{extras.push(x);if(ui.open)render();},redraw:()=>{stamp='';if(ui.open)render();},way:i=>{route=i;C.track?.('dir.way');},
     balance:()=>f.coins,
     // Save the purchase and balance together with the existing farm progress.
     spend:cost=>Number.isSafeInteger(cost)&&cost>=0&&changeBalance(-cost),
