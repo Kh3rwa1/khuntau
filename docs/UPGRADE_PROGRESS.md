@@ -158,3 +158,8 @@ usage limit; each was finished by a second engineer who checked the first one's 
 - Measured: nothing added to the 3D scene; before PLAY index.html +2.3 KB zipped (social hooks); `today.js` 14 KB zipped
   after boot, `social.js` 5 KB on demand, `words.js` 9.4 KB for non-English players only, when PLAY is ready.
 - Next: the merged suites, `main`, CI, live check, then final QA (Agent 12).
+
+## Final QA and Dulor's 19 Dec answers (19 Dec 2026)
+- Agent 12 (`quality/qa`, merged): five phone bugs fixed (landscape home panel off-screen, dead speaker/full-screen buttons on the home screen, mute not kept, Android back leaving the app from home cards and results, damaged story saves stopping the game for good); Wave 2/3 panels in the game's fonts; new tests `homefit`, `appback`, `savecompat` in `npm test`. Rated 6.5/10. Open: 29-31 px pause-menu buttons, black house interior at q=low, restore overwriting a higher best, nothing on the A34. Details: CLAUDE.md status board, row 'Final QA'.
+- Dulor's customs answers applied (`design/culture-review.md`, 'Dulor, 19 Dec'); drums rebuilt from his photos (deep tamak; tumdak with leather heads, held across the belly with a hand on each head); no door lamps at night; Gogo about 50. Row 'Dulor's customs answers and drum photos'.
+- Not declared 10/10: the game has not been played on the target phone or by players since these waves.
