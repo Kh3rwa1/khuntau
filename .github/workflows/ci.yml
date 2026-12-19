@@ -12,7 +12,7 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 80 # the suite took about 33 to 39 minutes before world.mjs and settings.mjs were added (25 Nov, about 10 more); a slow runner needs the room
+    timeout-minutes: 120 # Wave 3 (19 Dec) added hindi-all, santali-all, olchiki, a11y, return, social: run 314 passed 80 min; the suite took about 33 to 39 minutes before world.mjs and settings.mjs were added (25 Nov, about 10 more); a slow runner needs the room
     env:
       SWGL: '1' # no GPU on the runner: software WebGL
     steps:
