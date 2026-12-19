@@ -277,7 +277,7 @@ export function initToday(C) {
   for (const e of [sheet, card]) e.addEventListener('pointerdown', ev => ev.stopPropagation()); // or a drag here swings the camera behind
   sX.addEventListener('click', close); bClose.addEventListener('click', close); bInv.addEventListener('click', invite); bCopy.addEventListener('click', copy);
   cClose.addEventListener('click', closeCard); cShare.addEventListener('click', share); card.addEventListener('click', e => { if (e.target === card) closeCard(); });
-  addEventListener('keydown', e => { if (!A.open && !A.card) return; if (e.key === 'Escape') { close(); e.preventDefault(); } e.stopPropagation(); }, true);
+  addEventListener('keydown', e => { if (!A.open && !A.card) return; if (e.key === 'Escape') { close(); e.preventDefault(); } e.stopImmediatePropagation(); }, true); // immediate: the album's own listener on window must not see the Escape that closed a card over it (which runs first depends on which file loaded first)
   addEventListener('keyup', e => { if (A.open || A.card) e.stopPropagation(); }, true);
   { const ul = $('missions'); if (ul) { ul.addEventListener('click', () => { if (ul.classList.contains('td-home')) { C.track('today.home'); open('home'); } }); ul.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && ul.classList.contains('td-home')) { e.preventDefault(); e.stopPropagation(); open('home'); } }); } }
   if ($('dirNext')) $('dirNext').addEventListener('click', () => { const b = $($('dirNext').dataset.way); C.track('dir.next'); if (b) b.click(); });

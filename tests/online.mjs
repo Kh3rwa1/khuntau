@@ -94,6 +94,12 @@ const setV = (p, name, dist = 'Dumka') => j('/api/village', { pid: p, name, dist
     const d = (await j('/api/stats?days=1')).d.days[today] || {};
     check(ST.every(k => d[k] >= 1) && !('stock.steal' in d) && !('stock.' in d), 'hens, eggs, orders, tools and the handcart are counted (' + ST.filter(k => !(d[k] >= 1)).join(' ') + ')');
   }
+  { // 19 Dec: the Today list, the ring stamps, the stamp and album cards, the invitation (today.js)
+    const RT = ['mark.pitha','mark.dodge','mark.combo','mark.all','mark.book','today.open','today.home','today.dir','dir.next','card.ring','card.album','card.share','inv.share','inv.copy','open.card','open.inv','album.ring'];
+    await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...RT, 'mark.steal', 'today.', 'inv.farm', 'open.cards'] }) });
+    const d = (await j('/api/stats?days=1')).d.days[today] || {};
+    check(RT.every(k => d[k] >= 1) && !('mark.steal' in d) && !('today.' in d) && !('inv.farm' in d) && !('open.cards' in d), 'the Today list, ring stamps, cards and invitations are counted, nothing else under their names (' + RT.filter(k => !(d[k] >= 1)).join(' ') + ')');
+  }
   // 25 Nov: the jump, the sickle, the settings and photo mode
   const NEW = ['jump', 'cut.grass', 'cut.paddy', 'cut.load', 'set.look', 'set.snd', 'set.mus', 'how.open', 'photo.open', 'photo.shot', 'photo.share', 'open.photo'];
   await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...NEW, 'cut.tree', 'set.', 'photo.steal'] }) });
