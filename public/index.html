@@ -149,7 +149,7 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 .pc-head h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 38px; color: var(--paste); text-shadow: 0 2px 0 var(--ochre); }
 .pc-a, .pc-s { display: grid; gap: 10px; justify-items: stretch; align-content: start; }
 .pc-a .btn { min-width: 0; } .pcard .linkbtn { justify-self: center; padding: 4px 8px; font-size: 15px; }
-.pc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pc-two.one { grid-template-columns: 1fr; }
+.pc-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pc-two.one { grid-template-columns: 1fr; } .pc-two.three { grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .pc-two.three .btn { padding: 10px 4px; font-size: 14px; }
 .pc-two .btn { padding: 10px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-s { padding: 4px 12px; border-radius: 16px; background: rgba(246, 238, 221, .07); gap: 0; }
 .set { display: grid; grid-template-columns: minmax(92px, 34%) 1fr 46px; align-items: center; gap: 10px; min-height: 46px; text-align: left; font: 700 15px/20px var(--font-ui); border-top: 1px solid rgba(246, 238, 221, .1); } .set:first-child { border-top: 0; }
@@ -245,6 +245,8 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 .shirts button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(246,238,221,.35); padding: 0; cursor: pointer; position: relative; }
 .shirts button.on { border-color: var(--saffron); box-shadow: 0 0 0 2px var(--saffron); }
 .shirts button.locked { opacity: .35; cursor: default; }
+.shirtrow { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 0; } .shirtrow .shirts { flex: none; gap: 6px; padding: 0; }
+.lookbtn { flex: 0 1 auto; min-width: 0; height: 28px; line-height: 26px; padding: 0 10px; border-radius: 14px; border: 1px solid rgba(246,238,221,.45); background: rgba(246,238,221,.1); color: var(--cream, #f6eedd); font: 700 13px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 .shirts button.locked::after { content: attr(data-lvl); position: absolute; inset: 0; display: grid; place-items: center; font: 800 10px var(--font-ui); color: #fff; text-shadow: 0 0 3px #000; }
 .dayrank { margin: 0; font-weight: 800; font-size: 16px; color: var(--saffron); }
 .gains { margin: 0; font-size: 13px; opacity: .9; display: flex; flex-direction: column; gap: 1px; }
@@ -427,7 +429,7 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 #today .today-head span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; } #today .today-head b { flex: none; }
 #today .missions { min-height: 69px; } /* three missions a day */
 #today .missions li { line-height: 21px; white-space: nowrap; } #today .missions li span:first-child { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
-#today .shirts { min-height: 26px; }
+#today .shirts { min-height: 26px; } #today .shirtrow { height: 30px; }
 #today .boardline { line-height: 21px; white-space: nowrap; }
 #today .boardline > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 /* the loading bar lies in the room of the line under PLAY, which is empty until the village is ready: it was a row of
@@ -656,7 +658,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
       <div class="today-head"><span id="lvlLine">&nbsp;</span><b id="streakLine"></b></div><!-- filled by renderToday(): "Level 1" here showed a wrong level to everyone above it until the script ran -->
       <div class="xpbar"><i id="xpFill"></i></div>
       <ul class="missions" id="missions"></ul>
-      <div class="shirts" id="shirts" aria-label="Shirt colour"></div>
+      <div class="shirtrow"><div class="shirts" id="shirts" aria-label="Shirt colour"></div><button class="lookbtn" id="lookBtn" type="button">Wardrobe</button></div><!-- the wardrobe (wardrobe.js) shares the shirt dots' row: no new row, nothing moves -->
       <!-- in the page from the first paint, unseen, so the rows under it never jump when the talk answers (talk.js shows it) -->
       <button class="boardline" id="talkBtn" type="button" style="visibility:hidden"><span>Village talk</span><u>Talk</u></button>
       <button class="boardline" id="animalBtn" type="button"><span>In the ring: <b id="animalName">Brown bull</b></span><u>Change</u></button>
@@ -764,6 +766,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
       <div class="pc-two" id="pcTwo">
         <button class="btn ghost small" id="photoBtn" type="button" hidden>Photo</button>
         <button class="btn ghost small" id="seenBtn" type="button" hidden></button>
+        <button class="btn ghost small" id="wardBtn" type="button" hidden>Wardrobe</button>
       </div>
       <button class="btn ghost small" id="dirBtn" type="button" hidden>Things to do</button>
       <button class="linkbtn" id="howBtn" type="button">How to play</button>
@@ -1679,6 +1682,7 @@ for (const l of [houseWalls, housePlinth.concat(houseWood), houseTiles, houseDoo
    and carries the story's motifs. Lit exactly like the wall (same shading, eave, shadows) so each panel's charcoal
    background disappears into the band. Neighbouring panels use different cells, and every other one is mirrored. */
 const MURAL = { y0: 0.88, y1: 1.94, door: 0.72, edge: 0.2, off: 0.012 };
+let wardrobe = null, wardrobeP = null, lookLate = false; // the wardrobe (wardrobe.js), see loadWardrobe()
 let murals = null, muralsP = null, talk = null, album = null, photo = null, photoP = null;
 // where a point of the world is on the screen (CSS pixels), or null when it is behind the camera or off screen
 const toScreenV = new THREE.Vector3();
@@ -2564,7 +2568,7 @@ const playLabel = () => homeT(homeCont() && !directRing ? 'Continue' : 'Play');
 function homeSub() { const parts = story.label().split(' · '), m = /^Sohrai Day (\d) of 5: (.+)$/.exec(parts[1] || ''); if (m) parts[1] = `Day ${m[1]} of Sohrai: ${m[2]}`; // the day card's own words: they have their Hindi
   if (homeCont() && parts.length > 1) parts.shift(); /* "Continue" needs no "Into the village" */ return parts.map(T2).join(' · '); }
 function homeText() { const b = $('startBtn'); if (!b.disabled && !villageWanted && !b.classList.contains('wrap')) b.textContent = playLabel();
-  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round at the khunt'); $('moreBtn').textContent = T2('More'); $('friendsBtn').textContent = T2('Play with friends'); }
+  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round at the khunt'); $('moreBtn').textContent = T2('More'); $('lookBtn').textContent = T2('Wardrobe'); $('friendsBtn').textContent = T2('Play with friends'); }
 // back on the home screen after playing: a phone that has now played is no longer "new" (never while the page loads: nothing may move then)
 function homeBack() { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} if (homeCont() || best > 0 || m.xp > 0) homeHold('new', false); }
 $('moreBtn').addEventListener('click', () => track('home.more')); // the rows themselves are opened by the button's own onclick, which works before this script is in
@@ -2896,6 +2900,7 @@ function onCrowdLoaded() {
     for (const a of [boy, girl]) { scene.add(a.wrap); a.play('Idle'); a.actions.Idle.time = rand(0, 2); }
     market.couple = { boy, girl, x: cx, z: cz, tan, out: [Math.cos(ang), Math.sin(ang)], k: 0, away: 9, seenBy: false }; }
   import('./talk.js').then(m => { talk = m.initTalk({ $, meta, game, track, sfx, spot: talkSpot, story: () => story, project: toScreen, named: n => { if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; } }); }).catch(e => console.error(e)); // village talk
+  lookLate = true; lookSync(); // a saved look is put on now, after PLAY is ready: nothing of the wardrobe loads before that
   import('./album.js').then(m => { album = m.initAlbum({ $, track, story: () => story, pause: () => openPause() }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
@@ -3069,7 +3074,7 @@ function progress(k, v = 1, max = false) {
 function markPlayedToday() { const d = rollDay(); if (meta.lastDay === d) return;
   meta.streak = meta.lastDay === istDay(-1) ? meta.streak + 1 : 1; meta.bestStreak = Math.max(meta.bestStreak, meta.streak); meta.lastDay = d;
   addXp(Math.min(50, 5 * meta.streak), meta.streak > 1 ? `Day ${meta.streak} streak: +${Math.min(50, 5 * meta.streak)} XP` : ''); }
-function applyShirt() { if (!player || game.online) return; const sh = SHIRTS[meta.shirt] || SHIRTS[0]; if (levelOf(meta.xp) < sh[0]) { meta.shirt = 0; } tint(player, { Shirt: (SHIRTS[meta.shirt] || SHIRTS[0])[1] }); }
+function applyShirt() { if (!player || game.online) return; const sh = SHIRTS[meta.shirt] || SHIRTS[0]; if (levelOf(meta.xp) < sh[0]) { meta.shirt = 0; } tint(player, { Shirt: (SHIRTS[meta.shirt] || SHIRTS[0])[1] }); lookSync(); }
 let boardData = null, boardTab = 'day';
 function renderToday() {
   rollDay(); const lvl = levelOf(meta.xp), a = xpFor(lvl), b = xpFor(lvl + 1);
@@ -3193,7 +3198,7 @@ $('boardNameBtn').addEventListener('click', async () => { const n = $('boardName
   try { localStorage.setItem('khuntau-name', n); } catch (e) {} if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; $('nameRow').hidden = true;
   if (game.online) netSend({ t: 'hello', name: n });
   const d = runTicket ? await postScore(Math.max(0, game.score | 0)) : await loadBoard(); if (d && d.me) toast(`Saved. You are #${d.me.rank} today`, 1600); else toast('Saved. Your next run goes on the board', 1600); });
-function sendMe() { const sh = SHIRTS[meta.shirt] || SHIRTS[0], lvl = levelOf(meta.xp); netSend({ t: 'me', village: meta.vil?.v || '', pid: meta.pid, lvl, col: meta.shirt > 0 && lvl >= sh[0] ? '#' + sh[1].toString(16).padStart(6, '0') : null }); }
+function sendMe() { const sh = SHIRTS[meta.shirt] || SHIRTS[0], lvl = levelOf(meta.xp); netSend({ t: 'me', village: meta.vil?.v || '', pid: meta.pid, lvl, col: meta.shirt > 0 && lvl >= sh[0] ? '#' + sh[1].toString(16).padStart(6, '0') : null, look: typeof meta.look === 'string' ? meta.look : undefined }); }
 // progress is also kept on the server under a short code, so a new phone or a cleared browser can get it back
 let backupT = 0;
 async function backupProgress() { clearTimeout(backupT); backupT = setTimeout(async () => {
@@ -4408,6 +4413,7 @@ function syncRemotes() {
   for (const p of net.roster) {
     const ex = net.remotes.get(p.id);
     if (ex && ex.col !== p.col) { tint(ex.a, { Shirt: p.col }); ex.col = p.col; ex.name = null; } // they picked a shirt
+    if (ex && (ex.look || '') !== (p.look || '')) { ex.look = p.look || ''; if (wardrobe) wardrobe.dressRemote(ex, p); else if (ex.look) loadWardrobe().then(w => { const r = net.remotes.get(p.id); if (r) w.dressRemote(r, net.roster.find(q => q.id === p.id) || p); }).catch(e => console.error(e)); } // their look (wardrobe.js); without it they stay as before
     if (ex && ex.name !== p.name) { // name arrived after the player joined: redraw their tag
       ex.a.wrap.remove(ex.tag); ex.tag.material.map.dispose(); ex.tag.material.dispose();
       ex.tag = nameTag(p.name, p.col); ex.a.wrap.add(ex.tag); ex.name = p.name;
@@ -4418,10 +4424,11 @@ function syncRemotes() {
     if (QUALITY > 0) shadows(a); a.play('Idle'); giveHide(a);
     const tag = nameTag(p.name, p.col); a.wrap.add(tag);
     scene.add(a.wrap);
-    net.remotes.set(p.id, { a, fx: makeToss(a), tag, anim: 'Idle', name: p.name, col: p.col });
+    const nr = { a, fx: makeToss(a), tag, anim: 'Idle', name: p.name, col: p.col, look: p.look || '', kind: p.id % 2 ? 'man' : 'woman' }; net.remotes.set(p.id, nr);
+    if (nr.look) { if (wardrobe) wardrobe.dressRemote(nr, p); else loadWardrobe().then(w => { if (net.remotes.get(p.id) === nr) w.dressRemote(nr, net.roster.find(q => q.id === p.id) || p); }).catch(e => console.error(e)); }
   }
   const me = net.roster.find(p => p.id === net.id);
-  if (me) { tint(player, { Shirt: me.col }); }
+  if (me) { tint(player, { Shirt: me.col }); if (wardrobe) wardrobe.dressPlayer(me.col); }
   crowdBudget(); if (perf.cheapen) perf.cheapen();
 }
 
@@ -4803,7 +4810,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get wardrobe() { return wardrobe; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -4813,8 +4820,9 @@ function openPause() {
   if (!game.online) { game.mode = 'paused'; gallop(false); if (music.cur === 'game') music.game.pause(); }
   $('pauseNote').hidden = !game.online;
   $('howList').hidden = true; pauseText(); setPaint(); $('langRow2').hidden = $('langBtn').hidden; $('fsRow').hidden = $('fsBtn2').hidden;
+  $('wardBtn').hidden = game.mode !== 'paused'; /* the wardrobe needs the world to stand still, like a photo */
   $('photoBtn').hidden = game.mode !== 'paused'; /* a photo needs the world to stand still: not in an online round */
-  { const n = [...$('pcTwo').children].filter(b => !b.hidden).length; $('pcTwo').hidden = !n; $('pcTwo').classList.toggle('one', n === 1); }
+  { const n = [...$('pcTwo').children].filter(b => !b.hidden).length; $('pcTwo').hidden = !n; $('pcTwo').classList.toggle('one', n === 1); $('pcTwo').classList.toggle('three', n === 3); }
   dirShow(false); $('pauseScreen').hidden = false; $('pauseScreen').scrollTop = 0; $('resumeBtn').focus();
 }
 function closePause() {
@@ -4866,7 +4874,7 @@ function pauseText() {
   $('skyMode').value = SET.sky;
   $('pauseTitle').textContent = T2('Paused'); $('resumeBtn').textContent = T2('Resume'); $('pauseNote').textContent = T2('Online rounds keep going while this menu is open.');
   $('setLookL').textContent = T2('Look speed'); $('setSndL').textContent = T2('Sound'); $('setMusL').textContent = T2('Music'); $('setLangL').textContent = T2('Language'); $('setFsL').textContent = T2('Full screen');
-  $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
+  $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
   $('howList').innerHTML = ''; for (const l of HOW[game.pausedFrom === 'story' ? 'village' : 'ring'][isTouch ? 'touch' : 'keys']) { const li = document.createElement('li'); li.textContent = T2(l); $('howList').appendChild(li); } }
 $('setLook').addEventListener('input', e => { SET.look = clamp(Math.round(Math.pow(2.5, +e.target.value / 10) * 20) / 20, 0.4, 2.5); /* 40% to 250%, 100% in the middle of the track, in steps of 5% */ setPaint(); saveSet(); track('set.look'); });
 let sndBlip = 0;
@@ -4885,12 +4893,34 @@ function openPhoto() { if (game.mode !== 'paused') return; photoP = photoP || im
     click: () => { if (audio.ctx) { const t = audio.ctx.currentTime; noise(t, 0.03, 0.25, 'highpass', 3000, 0.7); noise(t + 0.07, 0.04, 0.2, 'highpass', 2200, 0.7); } }, closed: () => { if (game.menuOpen) { $('pauseScreen').hidden = false; $('resumeBtn').focus(); } } })));
   photoP.then(ph => { if (game.mode === 'paused' && game.menuOpen) { $('pauseScreen').hidden = true; ph.open(); } }).catch(e => { console.error(e); photoP = null; }); }
 $('photoBtn').addEventListener('click', openPhoto);
+/* ---------- the wardrobe (wardrobe.js): the player's look, kept in meta.look ----------
+   Fetched when it is first needed: a tap on Wardrobe, a saved look that is not the plain one, or a friend in the room who
+   wears one. Until it is in, everybody looks as they did before it existed. The player's body can be the man or the woman
+   model: swapPlayer() keeps one actor of each and puts the other aside. */
+const bodies = {};
+function swapPlayer(kind) { if (!player || !loaded[kind]) return player; bodies[player.kind || 'man'] = player; if ((player.kind || 'man') === kind) return player;
+  const old = player, a = bodies[kind] || (() => { const n = actor(loaded[kind], kind === 'man' ? 1.72 : 1.66, true); n.kind = kind; shadows(n); giveHide(n); n.mixer.addEventListener('finished', () => { if (player === n && game.p.state === 'free' && game.mode !== 'story') n.play('Idle'); }); return n; })();
+  a.wrap.position.copy(old.wrap.position); a.wrap.rotation.copy(old.wrap.rotation); a.wrap.visible = old.wrap.visible; if (a.hide && old.hide) a.hide.visible = old.hide.visible;
+  scene.remove(old.wrap); scene.add(a.wrap); if (old.sticks) old.sticks.forEach(s => s.visible = false); a.play(old.curName && a.actions[old.curName] ? old.curName : 'Idle', { fade: 0 });
+  old.wrap.visible = false; player = a; localToss = makeToss(a); if (perf.cheapen) perf.cheapen(); return a; }
+function remoteBody(r, kind) { if ((r.kind || 'man') === kind || !loaded[kind]) return; const o = r.a, a = actor(loaded[kind], 1.72, true); if (QUALITY > 0) shadows(a); giveHide(a);
+  a.wrap.position.copy(o.wrap.position); a.wrap.rotation.copy(o.wrap.rotation); a.wrap.visible = o.wrap.visible; if (a.hide && o.hide) a.hide.visible = o.hide.visible; a.wrap.add(r.tag);
+  o.wrap.visible = false; scene.remove(o.wrap); scene.add(a.wrap); a.play(a.actions[r.anim] ? r.anim : 'Idle', { fade: 0 }); r.a = a; r.fx = makeToss(a); r.kind = kind; if (perf.cheapen) perf.cheapen(); }
+function loadWardrobe() { return wardrobeP = wardrobeP || import('./wardrobe.js').then(m => (wardrobe = m.initWardrobe({ $, THREE, mergeGeometries, scene, camera, renderer, game, meta, saveMeta, backupProgress, track, tint, sun, isTouch, QUALITY, SHIRTS, levelOf, loaded,
+  player: () => player, swapPlayer, remoteBody, best: () => best, story: () => story, lang: () => (story && story.lang ? story.lang() : (() => { try { return localStorage.getItem('khuntau-lang') || 'en'; } catch (e) { return 'en'; } })()),
+  online: () => !!game.online, net, sendMe: () => { if (net.ws) sendMe(); }, renderToday, toast,
+  closed: from => { if (from === 'pause' && game.menuOpen) { $('pauseScreen').hidden = false; $('resumeBtn').focus(); } else if (from === 'home') $('startScreen').hidden = false; } }))).catch(e => { wardrobeP = null; throw e; }); }
+// the saved look goes on whenever the shirt does (and once the module is in)
+function lookSync() { if (wardrobe) wardrobe.dressPlayer(); else if (meta.look && lookLate) loadWardrobe().then(w => w.dressPlayer()).catch(e => console.error(e)); }
+function openWardrobe(from) { if (!player || game.online) return; loadWardrobe().then(w => { if (from === 'pause') { if (game.mode !== 'paused' || !game.menuOpen) return; $('pauseScreen').hidden = true; } else { if (game.mode !== 'menu' || $('startScreen').hidden) return; $('startScreen').hidden = true; } w.open(from); }).catch(e => { console.error(e); toast(T2('Could not open. Try again.'), 1600); }); }
+$('wardBtn').addEventListener('click', () => openWardrobe('pause')); $('lookBtn').addEventListener('click', () => openWardrobe('home'));
 // the Android app's back button: pause or resume; false tells the app there was nothing to close, so it may leave
-window.__appBack = () => { if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
+window.__appBack = () => { if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (wardrobe && wardrobe.isOpen()) { wardrobe.close(); return true; } if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; } return false; };
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' && e.code !== 'KeyP') return;
   if (document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'range') return;
   if (photo && photo.isOpen()) { photo.back(); return; }
+  if (wardrobe && wardrobe.isOpen()) { if (e.code === 'Escape') wardrobe.close(); return; }
   if (game.menuOpen) { if (!$('dirBox').hidden && e.code === 'Escape') dirShow(false); else closePause(); }
   else if (game.mode === 'play' || game.mode === 'story') openPause();
   else if (game.mode === 'over' && !game.online && e.code === 'Escape') quitToMenu();
@@ -4946,6 +4976,7 @@ const controlsEl = document.getElementById('controls');
 const _pm = new THREE.Matrix4(), _fr = new THREE.Frustum(), _sp = new THREE.Sphere(new THREE.Vector3(), 2.4);
 function frame() {
   if (cup?.frame()) { clock.getDelta(); requestAnimationFrame(frame); return; }
+  if (wardrobe && wardrobe.isOpen()) { wardrobe.frame(Math.min(clock.getDelta(), 0.05)); requestAnimationFrame(frame); return; } // the wardrobe: the world stands still, the camera is on you
   const inStory = game.mode === 'story' && story;
   const showCtl = inStory ? story.wantsControls() && !game.menuOpen : game.mode === 'play' && !game.spectator && game.p.state !== 'dead' && !game.menuOpen;
   if (controlsEl.hidden === showCtl) controlsEl.hidden = !showCtl;

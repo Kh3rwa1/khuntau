@@ -10,6 +10,13 @@ const TICK_MS = 50; // sim at 20 Hz, snapshots at 10 Hz
 const ROUND_SECS = 120, MAX_PLAYERS = 6;
 const COLORS = ["#e8b33c", "#d9472b", "#3d8bd9", "#4caf50", "#b05cd6", "#f2f2f2"];
 const SHIRT_COLORS = ["#ffb347", "#3f8a4f", "#c8372d", "#2f5fa8", "#e8b33c"];
+// A player's look (public/wardrobe.js, LOOK_MAX there): "1" then one base-36 digit per choice, each no bigger than its
+// maximum here. Untrusted: anything else is dropped and the player is shown as before the wardrobe existed. Digits past
+// the ones known here (a newer game) are cut off, so an old server and a new game, or the reverse, still agree.
+const LOOK_MAX = [1, 4, 3, 2, 9, 5, 3, 4, 1, 1, 1, 5, 4, 3, 5];
+function cleanLook(v) { if (typeof v !== "string" || v.length < 2 || v.length > 40 || v[0] !== "1") return "";
+  let out = "1"; for (let i = 0; i < LOOK_MAX.length && i + 1 < v.length; i++) { const n = parseInt(v[i + 1], 36); if (!(n >= 0) || n > LOOK_MAX[i] || !/[0-9a-z]/.test(v[i + 1])) return ""; out += v[i + 1]; }
+  return out; }
 const ANIMS = new Set(["Idle", "Walk", "Run", "Roll", "Jump", "RecieveHit", "Death", "Victory", "Defeat", "SwordSlash", "Shoot_OneHanded", "PickUp", "SitDown", "StandUp", "Punch", "Walk_Carry", "Run_Carry"]);
 const VILLAGE_R = 46.5; // friends walking the village together between rounds (v: 1 outside, 2 inside the house, 3 river, 4 hill); the land grew from 30.5 to 46 m on 25 Nov
 
@@ -209,6 +216,7 @@ export class Room extends DurableObject {
         p.village = typeof m.village === "string" && m.village ? cleanName(m.village) : "";
         p.lvl = clamp(Math.floor(Number(m.lvl)) || 1, 1, 99);
         if (SHIRT_COLORS.includes(m.col) && p.col !== m.col && ![...this.players.values()].some(q => q !== p && q.col === m.col)) { p.col = m.col; this.broadcastRoster(); } // first come, first served, so every player stays tellable apart
+        if (m.look !== undefined) { const lk = cleanLook(m.look); if (lk !== (p.look || "")) { if (!p.lookN || p.lookN < 40) { p.lookN = (p.lookN || 0) + 1; p.look = lk; this.broadcastRoster(); } } } // what they wear; a room hears of at most 40 changes from one player
         break;
       }
       case "start":
@@ -472,7 +480,7 @@ export class Room extends DurableObject {
 
   broadcastRoster() {
     this.report();
-    this.broadcast({ t: "roster", host: this.hostId, phase: this.phase, open: this.open !== false, players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, col: p.col, inRound: p.inRound, voice: !!p.voice })) });
+    this.broadcast({ t: "roster", host: this.hostId, phase: this.phase, open: this.open !== false, players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, col: p.col, inRound: p.inRound, voice: !!p.voice, ...(p.look ? { look: p.look } : {}) })) });
   }
 
   send(p, msg) { try { p.ws.send(JSON.stringify(msg)); } catch {} }
