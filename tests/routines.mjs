@@ -84,10 +84,33 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
   check(rep.stuckMax <= 3, `nobody stuck over 3 s (longest ${rep.stuckMax.toFixed(2)} s ${rep.stuckMax > 3 ? rep.stuckEg : ''})`);
   check(rep.hit === 0, `nobody walks into you (${rep.hit} steps closer than half a metre)`);
   check(rep.walked > 300, `they do walk (${rep.walked.toFixed(0)} m)`);
-  { const k = rep.kinds, tot = (p) => Object.entries(k).filter(([x]) => x.startsWith(p + '.')).reduce((a, [, v]) => a + v, 0), all = new Set(Object.keys(k).map(x => x.split('.')[1]));
+  { const k = rep.kinds, all = new Set(Object.keys(k).map(x => x.split('.')[1]));
     check(['watch', 'sit', 'pump', 'stall', 'door', 'talk', 'field'].every(x => all.has(x)), `every everyday thing was done at least once (${[...all].join(', ')})`);
-    check((k['morning.field'] || 0) > 0 && !k['evening.field'], `the paddy's edge is a morning walk, never an evening one (morning ${k['morning.field'] || 0}, evening ${k['evening.field'] || 0})`);
-    check((k['morning.pump'] || 0) / tot('morning') > (k['evening.pump'] || 0) / tot('evening') && (k['afternoon.sit'] || 0) >= (k['morning.sit'] || 0), 'the pump is busiest in the morning, the log seat in the afternoon'); }
+    check(!k['evening.field'], 'nobody went to the paddy in the evening'); }
+  // About 25 arrivals per part of the day. Walking time and occupied spots can
+  // reverse the counts in a single run. Exercise the real picker at equal
+  // intervals across its full input range, with the same options at each hour.
+  const choices = await ev(() => {
+    const D = __k.routines.debug, saved = D.dbg.hour, counts = [];
+    try {
+      for (const h of [7, 13, 19]) {
+        D.dbg.hour = h;
+        const n = { pump: 0, sit: 0, field: 0 };
+        for (let i = 0; i < 600; i++) {
+          const roll = (i + 0.5) / 600, kind = D.chooseActivity('', roll);
+          if (!kind || D.chooseActivity(kind, roll) === kind) throw Error('Invalid or repeated activity at ' + h + ' for ' + roll);
+          n[kind] = (n[kind] || 0) + 1;
+        }
+        counts.push(n);
+      }
+    } finally { D.dbg.hour = saved; }
+    return counts;
+  });
+  const [morning, afternoon, evening] = choices;
+  const rates = k => choices.map(n => n[k]).join(' / ') + ' per 600 choices';
+  check(morning.field > afternoon.field && afternoon.field > 0 && evening.field === 0, 'the paddy is a morning walk and never an evening one, ' + rates('field'));
+  check(morning.pump > Math.max(afternoon.pump, evening.pump), 'the pump is most popular in the morning, ' + rates('pump'));
+  check(afternoon.sit > Math.max(morning.sit, evening.sit), 'the log seat is most popular in the afternoon, ' + rates('sit'));
   check(await ev(() => { const D = __k.routines.debug; let two = 0; __run(720, () => { if (two > 50) return false; /* until it has been seen: when two of them meet is chance */ const t = D.R.filter(r => r.talk); if (t.length >= 2) { const [a, b] = t, f = Math.atan2(b.x - a.x, b.z - a.z); let e = f - a.yaw; e = Math.abs(Math.atan2(Math.sin(e), Math.cos(e))); if (e < 0.4 && Math.hypot(a.x - b.x, a.z - b.z) < 1.8) two++; } }); return two; }) > 50, 'two of them stand talking, facing each other');
 
   /* --- rain: under the eaves, and back --- */

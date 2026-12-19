@@ -150,12 +150,24 @@ export function initRoutines(C) {
   function go(r, s, sp = WALK) { free(r); if (!plan(r, s.x, s.z)) return false;
     if (s.leg && r.whole && r.n < WP) { r.path[r.n * 2] = s.leg[0]; r.path[r.n * 2 + 1] = s.leg[1]; r.n++; }
     r.spot = s; s.by = r; r.st = 'go'; r.sp = sp; r.wait = 0; r.stuck = 0; r.mt = 0; r.mx = r.x; r.mz = r.z; r.goalX = s.x; r.goalZ = s.z; return true; }
+  // Select the activity first. Availability and walking routes are handled in next.
+  function chooseActivity(was, roll) {
+    const weights = PART[part()];
+    let total = 0;
+    for (const k in weights) if (k !== was && (k !== 'talk' || R.length > 1)) total += weights[k];
+    let x = roll * total;
+    for (const k in weights) {
+      if (k === was || (k === 'talk' && R.length < 2)) continue;
+      x -= weights[k];
+      if (x <= 0) return k;
+    }
+    return '';
+  }
   function next(r) {
     const was = r.spot ? r.spot.kind : r.last; free(r); r.last = was; r.ph = 0; r.wetMode = false;
     if (wet) { const s = pickSpot(r, 'eave'); if (s && go(r, s, BRISK)) { r.wetMode = true; return; } }
-    const Wt = PART[part()];
-    for (let tries = 0; tries < 5; tries++) { let tot = 0; for (const k in Wt) if (k !== was && (k !== 'talk' || R.length > 1)) tot += Wt[k]; let x = Math.random() * tot, kind = '';
-      for (const k in Wt) { if (k === was || (k === 'talk' && R.length < 2)) continue; x -= Wt[k]; if (x <= 0) { kind = k; break; } }
+    for (let tries = 0; tries < 5; tries++) {
+      const kind = chooseActivity(was, Math.random());
       const s = kind && pickSpot(r, kind); if (!s || !go(r, s)) continue;
       if (kind === 'talk' && !s.mate.by) { let m = null; for (const o of R) if (o !== r && o.st === 'do' && !o.wetMode && !o.talk && o.c.wrap.visible && (!m || Math.random() < 0.5)) m = o; if (m) { m.tm = Math.min(m.tm, rand(0.5, 2)); m.want = s.mate; } } // somebody to talk to
       return; }
@@ -315,5 +327,5 @@ export function initRoutines(C) {
     checkT -= dt; if (checkT <= 0) { checkT = 3; if (placesKey() !== builtFor) { builtFor = placesKey(); build(); } }       // straw stacks and stall people arrive later
     if (dbg.hold) return; let left = Math.min(dt, 0.25); while (left > 1e-5) { const h = Math.min(left, 0.05); step(h); left -= h; }
   }
-  return { update, debug: { R, dbg, solid, blocked, good, plan, step, next, settle, toLine, part, PART, LINES, KEEP, get spots() { return spots; }, get P() { return P; }, get T() { return T; }, get wet() { return wet; }, get gather() { return gatherT > 0; }, get plans() { return plans; }, grid: { blk, soft, comp, N, G, HALF }, bub } };
+  return { update, debug: { R, dbg, solid, blocked, good, plan, step, next, chooseActivity, settle, toLine, part, PART, LINES, KEEP, get spots() { return spots; }, get P() { return P; }, get T() { return T; }, get wet() { return wet; }, get gather() { return gatherT > 0; }, get plans() { return plans; }, grid: { blk, soft, comp, N, G, HALF }, bub } };
 }
