@@ -1867,7 +1867,7 @@ export function initStory(C) {
       if (k === 'drum') { dance.peer = (dance.peer || 0) + 1; dance.peerT = now(); const ctx = C.audio.ctx, v = C.sfx.near(W.drumStand, 30); if (ctx && !C.audio.muted && v > 0) { const t = ctx.currentTime; if (n === 0) C.sfx.dhamsa(t); else C.sfx.madalHi(t); } dance.energy = Math.min(1.5, dance.energy + 0.12); } },
     toMenu: C.toMenu, active: () => S.on, energy: () => dance.energy,
     routine: { S, W, dance, fences, places: routinePlaces, get dancers() { return dancers; }, get majhi() { return majhi; } }, // routines.js: the village people's everyday routines
-    langs: () => LANGS.slice(), lang: () => LANG, tr, // the home screen offers the language before PLAY
+    langs: () => LANGS.slice(), lang: () => LANG, tr, langName, // the home screen offers the language before PLAY
     setLang: (l) => { if (!LANGS.includes(l) || l === LANG) return; LANG = l; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); },
     wantsControls: () => S.mode === 'walk' && !S.dlg && !pick.on,
     seenUi, // the journal of things seen, for the pause menu

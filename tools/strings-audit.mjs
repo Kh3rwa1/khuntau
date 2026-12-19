@@ -23,7 +23,10 @@ export function collect() { const out = []; // { screen, where, en, hi, src }
   const story = read('public/story.js'), T_EN = obj(story, 'const T_EN = {'), T_HI = obj(story, 'const T_HI = {'), HI = obj(story, 'const HI = {');
   const flat = v => v.flat(); // [speaker, text] pairs -> flat; obj is flat already
   for (const k in T_EN) { const en = flat(T_EN[k]), hi = T_HI[k] ? flat(T_HI[k]) : []; en.forEach((e, i) => out.push({ screen: k === 'obj' ? 'Story: objectives' : 'Story: dialogue', where: `dialogue.${k}.${i}`, en: e, hi: hi[i] || '', src: 'story.js T_EN' })); }
-  for (const en in HI) out.push({ screen: 'Village and ring (story.js)', where: 'ui', en, hi: HI[en], src: 'story.js HI' });
+  // story.js HI holds the lines of the December and Wave 1-2 modules too: each is filed under the module that writes it
+  const MODS = [['farm.js', 'Farm and market'], ['house.js', 'House designs'], ['routes.js', 'Travel: River and Hill villages, deliveries'], ['gatherings.js', 'Baha, Karam, Tusu stages'], ['rides.js', 'Rides (bicycle, motorcycle)'], ['weather.js', 'Weather and sky'], ['courtyard.js', 'Yard play'], ['photo.js', 'Photo mode'], ['routines.js', 'Villagers'], ['index.html', 'Ring, pause card, How to play (index.html)']].map(([f, n]) => [read('public/' + f), n]);
+  const home = en => { const q = [`'${en.replace(/'/g, "\\'")}'`, `"${en}"`, `'${en.replace(/#/g, "' +")}`]; for (const [src, n] of MODS) if (q.some(x => src.includes(x))) return n; return 'Village and story (story.js)'; };
+  for (const en in HI) out.push({ screen: home(en), where: 'ui', en, hi: HI[en], src: 'story.js HI' });
   { const L = obj(read('public/livestock.js'), 'export const HI={'); for (const en in L) { if (HI[en] == null) HI[en] = L[en]; out.push({ screen: 'Hens, orders, farm tools (livestock.js)', where: 'ui', en, hi: L[en], src: 'livestock.js HI' }); } }
   const words = read('public/words.js'), W = obj(words, 'const HI = {'); let sec = 'Home screen';
   { // the comments inside words.js HI name the screens
@@ -41,13 +44,13 @@ export function collect() { const out = []; // { screen, where, en, hi, src }
   // lines written as  hi ? 'हिन्दी' : 'English'  where they are used (share cards, photo frame, a few hints)
   for (const f of ['public/index.html', 'public/story.js', 'public/photo.js', 'public/album.js', 'public/rides.js', 'public/routes.js', 'public/gatherings.js', 'public/farm.js', 'public/house.js', 'public/livestock.js', 'public/wardrobe.js']) { const s = read(f);
     for (const m of s.matchAll(/\?\s*(['`])((?:(?!\1)[^\\\n]|\\.)*[\u0900-\u097F](?:(?!\1)[^\\\n]|\\.)*)\1\s*:\s*(['`])((?:(?!\3)[^\\\n]|\\.)*[A-Za-z]{3}(?:(?!\3)[^\\\n]|\\.)*)\3/g))
-      out.push({ screen: 'Lines written where they are used (share texts, cards, hints)', where: 'ui', en: m[4].replace(/\\'/g, "'"), hi: m[2].replace(/\\'/g, "'"), src: f.split('/').pop() + ' inline', inline: true }); }
+      if (!/[\u0900-\u097F]/.test(m[4])) out.push({ screen: 'Lines written where they are used (share texts, cards, hints)', where: 'ui', en: m[4].replace(/\\'/g, "'"), hi: m[2].replace(/\\'/g, "'"), src: f.split('/').pop() + ' inline', inline: true }); }
   return { out, T_EN, T_HI, HI, W };
 }
 // tr('literal') / toast('literal') in the modules: a literal the story's table does not know is English forever
 export function untranslated({ HI, W }) { const miss = [], known = s => { const k = s.replace(/\d+/g, '#'); return HI[s] != null || HI[k] != null || W[s] != null || W[k] != null; };
   for (const f of fs.readdirSync('public').filter(f => /\.js$/.test(f) && !/^(sw|words|sports)\.js$/.test(f))) { const s = read('public/' + f);
-    for (const m of s.matchAll(/\b(?:tr|toast|hint|pop|T2|L)\(\s*'((?:[^'\\\n]|\\.)+)'/g)) { const t = m[1].replace(/\\'/g, "'"); if (/[A-Za-z]{3}/.test(t) && !known(t) && !/^[a-z]+(\.[a-z0-9]+)+$/.test(t)) miss.push(f + ': ' + t); } }
+    for (const m of s.matchAll(/\b(?:tr|toast|hint|pop|T2|L)\(\s*'((?:[^'\\\n]|\\.)+)'/g)) { const t = m[1].replace(/\\'/g, "'"); if (/[A-Za-z]{3}/.test(t) && !/[ (]$/.test(t) && !known(t) && !/^[a-z]+(\.[a-z0-9]+)+$/.test(t)) miss.push(f + ': ' + t); } }
   return [...new Set(miss)]; }
 
 if (import.meta.url === 'file://' + process.argv[1]) {

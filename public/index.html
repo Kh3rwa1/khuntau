@@ -117,6 +117,7 @@ body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: non
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
 #hint { position: fixed; z-index: 5; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: none; font-size: 15px; background: var(--glass); padding: 6px 14px; border-radius: 999px; opacity: 0; transition: opacity .3s; width: max-content; max-width: min(88vw, 520px); text-align: center; box-sizing: border-box; }
 #hint.show { opacity: 1; }
+html.lang-sat { --font-ui: "Baloo 2", "Noto Sans Ol Chiki", system-ui, sans-serif; } #langRow [data-l=sat] { font-family: var(--font-olchiki); } /* Santali anywhere else on the page (words.js) finds the Ol Chiki font after Baloo 2 */
 .lang-sat #dlg, .lang-sat #toast, .lang-sat #pop, .lang-sat #hint, .lang-sat #objText, .lang-sat #actBtn, .lang-sat #prompt, .lang-sat #tapHint, .lang-sat .story-ui { font-family: var(--font-olchiki); } /* Santali story text in Ol Chiki */
 @media (orientation: portrait) { .touch:not(.story-on) #hint { bottom: calc(232px + env(safe-area-inset-bottom, 0px)); } } /* above the HIDE / ROLL / GRAB buttons it talks about; in landscape they sit to the side */
 
@@ -2929,6 +2930,8 @@ function onCrowdLoaded() {
       track, startRing: () => { game.storyRun = true; game.storyWon = false; startGame(); setTimeout(() => { if (game.mode === 'play') toast('Snatch 3 pitha!', 1500); }, 900); },
       toMenu: () => { if (net.village && net.ws) { leaveSharedVillage(); showLobby(); return; } /* quitting the shared village goes back to the room */ game.mode = 'menu'; resetGame(); $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); applyShirt(); setMusic('intro'); renderStoryBtn(); },
     });
+    document.documentElement.classList.toggle('lang-sat', story.lang() === 'sat'); // the page's own lines in Santali find the Ol Chiki font from the home screen on
+    if (story.langs && story.langs().includes('sat') && !document.querySelector('#langRow [data-l=sat]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.l = 'sat'; b.lang = 'sat'; b.textContent = story.langName('sat'); b.classList.toggle('on', story.lang() === 'sat'); $('langRow').append(b); } // only once a Santali speaker has filled the sheet
     $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn(); loadWords();
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();

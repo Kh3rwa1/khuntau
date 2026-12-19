@@ -87,7 +87,7 @@ export function initWords({ tr, lang }) {
     return null; }
   function say(s) { if (s == null || lang() === 'en') return s; const t = String(s).trim(); if (!t || !/[A-Za-z]/.test(t)) return s;
     let v = one(t);
-    if (v == null && t.includes(' · ')) { let hit = false; const parts = t.split(' · ').map(p => { const x = one(p.trim()); if (x != null) hit = true; return x ?? p; }); if (hit) v = parts.join(' · '); }
+    for (const sep of [' · ', ': ']) if (v == null && t.includes(sep)) { let hit = false; const parts = t.split(sep).map(p => { const x = one(p.trim()); if (x != null) hit = true; return x ?? p; }); if (hit) v = parts.join(sep); } // 'Day 1: Um Hilok' (album) too
     if (v == null) { const m = /^(.*?[.!?।]) (\S.*)$/.exec(t); if (m) { const a = one(m[1]), b = say(m[2]); if (a != null || b !== m[2]) v = (a ?? m[1]) + ' ' + b; } } // two sentences set as one line
     return v == null ? s : String(s).replace(t, () => v); }
   const kept = e => !e || /^(SCRIPT|STYLE)$/.test(e.tagName) || !!e.closest(KEEP);
