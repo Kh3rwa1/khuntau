@@ -80,6 +80,7 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
   check(/WAITING FOR YOU[\s\S]*1 crop is ready to harvest[\s\S]*2 eggs wait in the nest/i.test(txt) && /Orders at the hens[\s\S]*0\/3/.test(txt), 'what waits: the crop, the eggs, the day\'s three orders');
   check(/Album: 3 of 16[\s\S]*Still to find:/.test(txt) && /Brown bull: 0 of 3 stamps[\s\S]*Next stamp: Snatch a pitha/.test(txt) && /Wardrobe: a new piece at/.test(txt) && /Level 3[\s\S]*6 days played/.test(txt), 'what is kept: album with a clue, the ring stamps with the next one, the wardrobe\'s next piece, level and days');
   check(/NOT TRIED YET/i.test(txt) && !/A round at the khunt/.test(txt.split(/NOT TRIED YET/i)[1]), 'not tried yet: without the khunt round (a best score proves it was played)');
+  check(!/Archery|Fishing/.test(txt.split(/NOT TRIED YET/i)[1] || ''), 'not tried yet: nothing that is already on today\'s list above (archery and fishing are there with +15 XP)');
   await shot(P, 'day2-sheet');
   await P.tap('#tdInvite');
   const wa = await ev(() => decodeURIComponent(window.__opened.at(-1) || ''));
@@ -185,7 +186,7 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
 { // ---- the links, opened: counted, and the invitation says who asks and what comes first; a machine's visit counts nothing ----
   let P = await open({ lang: '', query: 'q=low&src=inv&from=Mina', wait: false }); await P.until(() => document.getElementById('startBtn').dataset.village === 'ready', 120000);
   const c = await P.ev(() => { const e = document.getElementById('challenge'), r = e.getBoundingClientRect(); return { t: e.textContent, on: !e.hidden && r.height > 0 && r.height < 50 && r.right <= innerWidth, quick: getComputedStyle(document.getElementById('quickBtn')).display, play: document.getElementById('startBtn').textContent }; });
-  check(c.on && /^Mina invites you: first the village, then the bull$/.test(c.t) && c.quick === 'none' && /Play/.test(c.play), 'an invitation link: one line, who asks and what comes first, above one PLAY button (' + c.t + ')');
+  check(c.on && /^Mina invites you: the village, then the bull$/.test(c.t) && c.quick === 'none' && /Play/.test(c.play), 'an invitation link: one line, who asks and what comes first, above one PLAY button (' + c.t + ')');
   let s = await P.sent(); check(s.includes('open.inv') && s.includes('open.new'), 'counted as open.inv'); await shot(P, 'invited'); await P.ctx.close();
   P = await open({ lang: 'hi', query: 'q=low&src=inv', wait: false }); await P.until(() => document.getElementById('startBtn').dataset.village === 'ready', 120000);
   check(await P.ev(() => /एक दोस्त ने बुलाया है/.test(document.getElementById('challenge').textContent)), 'in Hindi, and without a name: "a friend"'); await P.ctx.close();

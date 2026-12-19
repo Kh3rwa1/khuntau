@@ -3000,7 +3000,7 @@ if (challenge) { const c = $('challenge'); c.textContent = `${challenge.from || 
 // an invitation (?src=inv&from=Name, sent from the Today list in today.js): one line saying who asks and what the first minute is
 const invited = !challenge && qs.get('src') === 'inv' ? { from: (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) } : null;
 function inviteLine() { if (!invited) return; const c = $('challenge'), hi = isHi();
-  c.textContent = hi ? `${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल` : `${invited.from || 'A friend'} invites you: first the village, then the bull`; c.hidden = false; }
+  c.textContent = hi ? `${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल` : `${invited.from || 'A friend'} invites you: the village, then the bull`; c.hidden = false; }
 inviteLine();
 // 'Invite a friend' on the home screen: the same message as in the Today list; a plain one until today.js is in
 $('inviteBtn').addEventListener('click', () => { if (todayList) return todayList.invite(); track('inv.share'); const text = 'Johar! Play Sohrai with me, a free game about the Santal harvest festival: ' + location.origin + '/?src=inv';

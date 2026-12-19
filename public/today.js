@@ -26,7 +26,7 @@ export function initToday(C) {
       next: w => `Next: ${w}`, done: 'Done today', never: 'Not tried yet', todayBtn: 'Today: the whole list',
       invite: 'Invite a friend on WhatsApp', copy: 'Copy the link', copied: 'Link copied', inviteNote: 'They open the link and play at once. Nothing to install.',
       invText: link => `Johar! Play Sohrai with me: a free game about the Santal harvest festival. In your first minute you wake in a village house, drink the handi and walk out to the khunt, where the bull is waiting. It opens in the browser, nothing to install: ${link}`,
-      invLine: who => `${who || 'A friend'} invites you: first the village, then the bull`,
+      invLine: who => `${who || 'A friend'} invites you: the village, then the bull`,
       share: 'Share', shareStamps: 'Share', shareAlbum: 'Share my album', saved: 'Card saved. Attach it to your WhatsApp message.',
       ringTitle: 'All three stamps', ringLine: (who, animal) => who ? `${who} earned all three with the ${animal}` : `I earned all three with the ${animal}`, ringBest: n => `Best round: ${n} points`,
       ringText: (animal, best, link) => `I earned all three ring stamps with the ${animal} in Sohrai, the Santal harvest festival game. My best round: ${best}. Can you? ${link}`,
@@ -125,7 +125,9 @@ export function initToday(C) {
     if (S.ward) keep.push({ t: t('ward')(S.ward), k: 'ward' });
     keep.push({ t: t('level')(S.lvl, C.levelName(S.lvl)), r: C.days() > 0 ? t('days')(C.days()) : '', k: 'lvl' });
     out.push({ h: t('keep'), rows: keep });
-    out.push({ h: t('nott'), rows: S.nott.length ? S.nott.slice(0, 4).map(q => ({ t: q.text.charAt(0).toUpperCase() + q.text.slice(1), way: q.way, k: 'try' })) : [{ t: t('allSeen'), done: true }] });
+    const listed = new Set(todayRows.concat(wait).filter(r => r.way && !r.done).map(r => r.way)), nott = S.nott.filter(q => !listed.has(q.way)); // a thing already on today's list above is not repeated here
+    if (!S.nott.length) out.push({ h: t('nott'), rows: [{ t: t('allSeen'), done: true }] });
+    else if (nott.length) out.push({ h: t('nott'), rows: nott.slice(0, 4).map(q => ({ t: q.text.charAt(0).toUpperCase() + q.text.slice(1), way: q.way, k: 'try' })) });
     return out;
   }
   // the three lines of the home screen: the day, what waits or the next ring mission, something not tried or still to find
