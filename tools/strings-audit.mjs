@@ -45,6 +45,7 @@ export function collect() { const out = []; // { screen, where, en, hi, src }
   for (const f of ['public/index.html', 'public/story.js', 'public/photo.js', 'public/album.js', 'public/rides.js', 'public/routes.js', 'public/gatherings.js', 'public/farm.js', 'public/house.js', 'public/livestock.js', 'public/wardrobe.js']) { const s = read(f);
     for (const m of s.matchAll(/\?\s*(['`])((?:(?!\1)[^\\\n]|\\.)*[\u0900-\u097F](?:(?!\1)[^\\\n]|\\.)*)\1\s*:\s*(['`])((?:(?!\3)[^\\\n]|\\.)*[A-Za-z]{3}(?:(?!\3)[^\\\n]|\\.)*)\3/g))
       if (!/[\u0900-\u097F]/.test(m[4])) out.push({ screen: 'Lines written where they are used (share texts, cards, hints)', where: 'ui', en: m[4].replace(/\\'/g, "'"), hi: m[2].replace(/\\'/g, "'"), src: f.split('/').pop() + ' inline', inline: true }); }
+  out.push({ screen: 'The language button (its own name for Santali)', where: 'ui', en: 'Santali', hi: 'संताली', src: 'story.js langName' }); // story.js: SAT['Santali'] names the language on the button
   return { out, T_EN, T_HI, HI, W };
 }
 // tr('literal') / toast('literal') in the modules: a literal the story's table does not know is English forever

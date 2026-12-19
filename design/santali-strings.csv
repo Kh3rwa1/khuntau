@@ -1006,3 +1006,4 @@ ui,"Drag the left side to walk, the right side to look around. Tap the button wh
 ui,"Walk with WASD or the arrow keys, drag the mouse to look around. When the button turns orange, press E or click it.","WASD से चलो, माउस खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो E दबाओ या उस पर क्लिक करो।",
 ui,A free game about the Santal harvest festival,संताल पर्व का मुफ़्त खेल,
 ui,"A photo from my village. Sohrai, a free game about the Santal harvest festival: ${link}",मेरे गाँव से एक फ़ोटो। सोहराय: संताल पर्व का मुफ़्त खेल। ${link},
+ui,Santali,संताली,
