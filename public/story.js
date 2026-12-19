@@ -1524,7 +1524,7 @@ export function initStory(C) {
   function sightAt(id) { const st = C.sights ? C.sights() : {}; if (W.finds && W.finds[id]) return [W.finds[id]]; if (id === 'dogs') return (st.dogs || []).map(d => Array.isArray(d) ? { x: d[0], z: d[1] } : d); if (id === 'couple') return st.couple && st.couple.caught ? [st.couple] : []; return st[id] ? [st[id]] : []; }
   function sightsCheck(dt) { sightT -= dt; if (sightT > 0 || S.dlg || S.mode !== 'walk') return; sightT = 0.3; const seen = save.seen || (save.seen = {}), p = game.p.pos;
     for (const [id, name, , r] of SIGHTS) { if (seen[id]) continue; const R = r || 7; if (!sightAt(id).some(q => Math.hypot(q.x - p.x, q.z - p.z) < R)) continue;
-      seen[id] = 1; persist(); const n = SIGHTS.filter(s => seen[s[0]]).length; C.addXp(5, 'Seen in the village'); { const al = C.album && C.album(); if (al) al.stamp(id); } C.hint(tr('Seen:') + ' ' + tr(name) + ' (' + n + '/' + SIGHTS.length + ')', 3000); /* the hint bubble wraps; the big toast ran off both edges of a phone */ C.sfx.clink && C.sfx.clink(0.8); C.buzz(25); if (C.track) C.track('found');
+      seen[id] = 1; persist(); C.social?.('sight', SIGHTS.findIndex(s => s[0] === id)); const n = SIGHTS.filter(s => seen[s[0]]).length; C.addXp(5, 'Seen in the village'); { const al = C.album && C.album(); if (al) al.stamp(id); } C.hint(tr('Seen:') + ' ' + tr(name) + ' (' + n + '/' + SIGHTS.length + ')', 3000); /* the hint bubble wraps; the big toast ran off both edges of a phone */ C.sfx.clink && C.sfx.clink(0.8); C.buzz(25); if (C.track) C.track('found');
       if (n === SIGHTS.length) setTimeout(() => { C.addXp(30, 'You know this village'); pop('+30 XP', 'You know every corner of this village'); C.crowdCheer(0.5); }, 2800); seenUi(); break; } }
   function seenUi() { const b = $('seenBtn'), l = $('seenList'); if (!b || !l) return; const seen = save.seen || {}, n = SIGHTS.filter(s => seen[s[0]]).length;
     b.hidden = !S.on; b.textContent = tr('Seen:') + ' ' + n + '/' + SIGHTS.length; /* short: it shares a row with Photo in the pause menu */ l.innerHTML = ''; for (const [id, name, clue] of SIGHTS) { const li = document.createElement('li'); li.className = seen[id] ? '' : 'no'; li.textContent = seen[id] ? '✓ ' + tr(name) : '? ' + tr(clue); l.appendChild(li); } }
@@ -1854,6 +1854,7 @@ export function initStory(C) {
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
     farmLabels: () => { W.farm?.labels(); W.routes?.labels(); W.games?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
+    travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
     roadOffset: () => W.routes?.away ? LATER.m[0].ROAD_Z : 0,
     panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,

@@ -18,6 +18,15 @@ function cleanLook(v) { if (typeof v !== "string" || v.length < 2 || v.length > 
   let out = "1"; for (let i = 0; i < LOOK_MAX.length && i + 1 < v.length; i++) { const n = parseInt(v[i + 1], 36); if (!(n >= 0) || n > LOOK_MAX[i] || !/[0-9a-z]/.test(v[i + 1])) return ""; out += v[i + 1]; }
   return out; }
 const ANIMS = new Set(["Idle", "Walk", "Run", "Roll", "Jump", "RecieveHit", "Death", "Victory", "Defeat", "SwordSlash", "Shoot_OneHanded", "PickUp", "SitDown", "StandUp", "Punch", "Walk_Carry", "Run_Carry"]);
+// A phone that locks its screen or loses mobile data for a while comes back as the same player (19 Dec): the game opens the
+// room with a key of its own (?k=) and, on a retry, the id it had (?re=). A player whose connection closed without a 'bye'
+// stays in the room as "away" for AWAY_MS (not drawn for the others, seat, score, lamps and host kept); a host who is away
+// longer than HOST_AWAY_MS hands the room to the next player. An older game sends no key and leaves at once, as before.
+const AWAY_MS = 45000, HOST_AWAY_MS = 6000, QUIET_MS = 12000;
+const cleanKey = (v) => typeof v === "string" && /^[a-z0-9]{12,24}$/.test(v) ? v : "";
+// Things friends do together in the shared village (the `co` event). The room only says "these two were together when it
+// happened"; the reward itself is each phone's own (khuntau-meta), paid once a day under the key day + kind.
+const CO_KINDS = ["deliver", "river", "hill"], CO_NEAR = 14;
 const VILLAGE_R = 46.5; // friends walking the village together between rounds (v: 1 outside, 2 inside the house, 3 river, 4 hill); the land grew from 30.5 to 46 m on 25 Nov
 
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -102,6 +111,12 @@ export class Room extends DurableObject {
     const url = new URL(request.url);
     if (request.headers.get("x-knock")) { this.knock(server, url.searchParams.get("name")); return new Response(null, { status: 101, webSocket: client }); }
     const cm = url.pathname.match(/^\/ws\/([A-Z0-9]{4,6})$/); if (cm) this.code = cm[1];
+    const key = cleanKey(url.searchParams.get("k")), re = parseInt(url.searchParams.get("re"), 10) || 0;
+    { const old = key && re ? this.players.get(re) : null; // the same phone coming back: same player, new connection
+      if (old && old.key === key) { const was = old.ws; this.attach(old, server); try { was.close(1000, "replaced"); } catch {}
+        old.away = 0; old.gone = false; old.seen = old.lastP = Date.now(); old.voice = false; this.fixHost();
+        this.send(old, { t: "welcome", id: old.id, col: old.col, phase: this.phase, re: 1, round: old.inRound ? 1 : 0 });
+        this.broadcastRoster(); return new Response(null, { status: 101, webSocket: client }); } }
     if (this.players.size >= MAX_PLAYERS) {
       server.send(JSON.stringify({ t: "full" }));
       server.close(1000, "Room full");
@@ -110,24 +125,53 @@ export class Room extends DurableObject {
     const id = this.nextId++;
     const used = new Set([...this.players.values()].map(p => p.col));
     const col = COLORS.find(c => !used.has(c)) || COLORS[id % COLORS.length];
-    const p = { id, ws: server, name: "Player " + id, col, x: rand(-3, 3), z: 8, yaw: Math.PI, a: "Idle", st: "free", lives: 3, score: 0, alive: this.phase !== "play", inRound: false, seen: Date.now() };
+    const p = { id, ws: server, name: "Player " + id, col, x: rand(-3, 3), z: 8, yaw: Math.PI, a: "Idle", st: "free", lives: 3, score: 0, alive: this.phase !== "play", inRound: false, seen: Date.now(), key };
     this.players.set(id, p);
-    if (this.hostId === null) this.hostId = id;
-    server.addEventListener("message", (ev) => this.onMessage(p, ev.data));
-    const bye = () => this.leave(p);
-    server.addEventListener("close", bye);
-    server.addEventListener("error", bye);
+    if (this.hostId === null || !this.players.has(this.hostId)) this.hostId = id;
+    this.attach(p, server);
     this.send(p, { t: "welcome", id, col, phase: this.phase });
     this.broadcastRoster();
     if (!this.timer) this.timer = setInterval(() => this.tick(), TICK_MS);
     return new Response(null, { status: 101, webSocket: client });
   }
 
+  // a player's connection: the newest one counts, an older one closing later changes nothing
+  attach(p, ws) {
+    p.ws = ws;
+    ws.addEventListener("message", (ev) => { if (p.ws === ws) this.onMessage(p, ev.data); });
+    const bye = () => { try { ws.close(1000, "bye"); } catch {} if (p.ws === ws) this.dropped(p); }; // answering the close lets the game's side finish closing at once
+    ws.addEventListener("close", bye);
+    ws.addEventListener("error", bye);
+  }
+  // the connection closed. A game that said 'bye' (or an older game) leaves; any other is kept as away for a while
+  dropped(p) {
+    if (!this.players.has(p.id)) return;
+    if (!p.key || p.bye) return this.leave(p);
+    if (!p.away) this.setAway(p, true);
+    p.gone = true; // no connection at all: only a resume brings this player back
+  }
+  setAway(p, on) {
+    if (!!p.away === on) return;
+    p.away = on ? Date.now() : 0; if (on) { p.voice = false; p.prevRide = null; if (this.bull.target === p.id) this.bull.target = null; }
+    this.fixHost(); this.broadcastRoster();
+    if (on && this.phase === "play") this.checkEnd();
+  }
+  // the host is whoever can press the buttons: never somebody who left, not for long somebody who is away
+  fixHost(force) {
+    const t = Date.now(), cur = this.players.get(this.hostId);
+    if (cur && (!cur.away || (!force && t - cur.away < HOST_AWAY_MS))) return false;
+    const next = [...this.players.values()].find(q => !q.away && q !== cur);
+    if (!next) { if (!cur) this.hostId = this.players.size ? this.players.keys().next().value : null; return false; }
+    this.hostId = next.id;
+    for (const [kid, k] of this.knocks) this.send(next, { t: "knock", kid, name: k.name }); // people waiting at the door now ask the new host
+    return true;
+  }
+
   // someone on the home screen asks to join; the host says yes or no
   knock(ws, rawName) {
     const say = (o) => { try { ws.send(JSON.stringify(o)); ws.close(1000, "done"); } catch {} };
-    const host = this.players.get(this.hostId);
-    if (!host || this.open === false) return say({ t: "denied", why: "closed" });
+    this.fixHost(); const host = this.players.get(this.hostId);
+    if (!host || host.away || this.open === false) return say({ t: "denied", why: "closed" });
     if (this.players.size >= MAX_PLAYERS) return say({ t: "denied", why: "full" });
     if (this.knocks.size >= 4) return say({ t: "denied", why: "busy" });
     const kid = this.nextKid++, name = String(rawName || "").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 14) || "Someone";
@@ -143,8 +187,10 @@ export class Room extends DurableObject {
   }
   // tell the home-screen list about this room (who hosts, how many, whether it takes requests)
   report() {
-    if (!this.code) return; const host = this.players.get(this.hostId);
-    const body = JSON.stringify({ code: this.code, host: host ? host.name : "", n: this.players.size, phase: this.phase, open: this.open !== false && !!host });
+    if (!this.code) return; const host = this.players.get(this.hostId), here = [...this.players.values()].filter(q => !q.away).length;
+    // players who are away (a dropped connection, kept for a while) are not counted: a room whose people are all away is not
+    // offered, and nobody is asked to knock at a door whose host cannot answer
+    const body = JSON.stringify({ code: this.code, host: host ? host.name : "", n: here, phase: this.phase, open: this.open !== false && !!host && !host.away });
     if (body === this.lastReport && Date.now() - this.lastReportAt < 10000) return; // chatty clients can't hammer the board
     this.lastReport = body; this.lastReportAt = Date.now();
     this.ctx.waitUntil(this.env.BOARD.getByName("global").fetch(new Request("https://board/internal/room", { method: "POST", body })).catch(() => {}));
@@ -159,16 +205,18 @@ export class Room extends DurableObject {
       if(gone){gone.bot=true;gone.name='Substitute';gone.village='';}
       if(!this.games.players.some(r=>!r.bot))this.closeGames();
     }
-    if (this.hostId === p.id) { this.hostId = this.players.size ? this.players.keys().next().value : null; for (const kid of [...this.knocks.keys()]) this.answerKnock(kid, false, "closed"); }
+    if (this.hostId === p.id) { if (!this.fixHost(true)) for (const kid of [...this.knocks.keys()]) this.answerKnock(kid, false, "closed"); }
     if (this.bull.target === p.id) this.bull.target = null;
     this.broadcastRoster();
     if (this.phase === "play" && this.players.size) this.checkEnd(); // the last one standing left: end the round for everyone
-    if (this.players.size === 0) { clearInterval(this.timer); this.timer = null; this.phase = "lobby"; this.resetRound(); this.open = true; this.report(); }
+    if (this.players.size === 0) { clearInterval(this.timer); this.timer = null; this.phase = "lobby"; this.resetRound(); this.open = true; this.co = null; this.report(); }
   }
 
   onMessage(p, raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }
     p.seen = Date.now();
+    if (p.away && !p.gone) this.setAway(p, false); // it was only quiet (a frozen tab): it is back on the same connection
+    if (m.t === 'bye') { p.bye = true; return; } // leaving on purpose: no waiting for this player
     if (m.t === 'games') {
       if (p.id !== this.hostId || this.phase === 'play' || this.games) return;
       const players = [...this.players.values()];
@@ -256,6 +304,11 @@ export class Room extends DurableObject {
         const now = Date.now(); if (this.phase === "play" || p.v !== 1 || now - (p.vevAt || 0) < 70) break; p.vevAt = now;
         this.broadcast({ t: "ev", e: "v", id: p.id, k: String(m.k || "").replace(/[^a-z]/g, "").slice(0, 8), n: Math.max(0, Math.min(9, m.n | 0)) });
         break; }
+      case "co": { // "I just did this": told to everyone who was beside me, once a day each (see CO_KINDS)
+        const t = Date.now(); if (m.k !== "deliver" || this.phase === "play" || (p.v !== 3 && p.v !== 4) || t - (p.coAt || 0) < 2000) break; p.coAt = t;
+        const near = this.present(t).filter(q => q !== p && q.v === p.v && Math.hypot(q.x - p.x, q.z - p.z) < CO_NEAR);
+        if (near.length) this.together("deliver", [p, ...near]);
+        break; }
       case "tease":
         if (this.phase === "play" && p.alive && p.inRound && now() - (p.teaseAt || 0) > 1000) {
           p.teaseAt = now();
@@ -279,6 +332,16 @@ export class Room extends DurableObject {
     }
   }
 
+  // players whose game is running and talking to the room right now
+  present(t) { return [...this.players.values()].filter(q => !q.away && t - (q.lastP || 0) < 5000); }
+  // tell each of these players, once a day, that they did `kind` together; who was told is remembered by board id (or seat)
+  together(kind, list) {
+    if (!CO_KINDS.includes(kind) || list.length < 2) return;
+    this.co ||= new Set(); if (this.co.size > 400) this.co.clear();
+    const day = istDay();
+    for (const q of list) { const key = (q.pid || "#" + q.id) + "|" + day + "|" + kind; if (this.co.has(key)) continue; this.co.add(key);
+      this.send(q, { t: "ev", e: "co", k: kind, day, with: list.filter(o => o !== q).map(o => o.id).slice(0, 5) }); }
+  }
   closeGames(){
     this.games=null; this.controls?.clear();
     this.broadcast({t:'gamesEnd'});
@@ -298,7 +361,7 @@ export class Room extends DurableObject {
   checkEnd() {
     const inRound = [...this.players.values()].filter(p => p.inRound);
     // a player whose game stopped sending (locked phone, closed tab) doesn't keep the round alive
-    const t = Date.now(), alive = inRound.filter(p => p.alive && t - (p.lastP || t) < 8000);
+    const t = Date.now(), alive = inRound.filter(p => p.alive && !(p.away && p.gone && t - p.away > 8000) && t - (p.lastP || t) < 8000);
     if (this.timeLeft <= 0 || alive.length === 0) this.endRound(this.timeLeft <= 0 ? "time" : "horned");
   }
 
@@ -325,7 +388,14 @@ export class Room extends DurableObject {
     const dt = TICK_MS / 1000;
     // drop silent connections
     const now = Date.now();
-    for (const p of this.players.values()) if (now - p.seen > 90000) { try { p.ws.close(1000, "idle"); } catch {} this.leave(p); }
+    for (const p of [...this.players.values()]) {
+      if (p.away && p.gone ? now - p.away > AWAY_MS : now - p.seen > 90000) { try { p.ws.close(1000, "idle"); } catch {} this.leave(p); }
+      else if (!p.away && now - p.seen > QUIET_MS) this.setAway(p, true); // connected but silent (a frozen phone): not drawn until it speaks again
+    }
+    if (this.tickN % 20 === 0) {
+      if (this.fixHost()) this.broadcastRoster();
+      if (this.phase !== "play" && !this.games) for (const v of [3, 4]) this.together(v === 3 ? "river" : "hill", this.present(now).filter(q => q.v === v)); // friends who went to another village together
+    }
     if (++this.tickN % 300 === 0) {
       this.report();
       for (const [kid,k] of this.knocks) if (now-k.at > 30000) this.answerKnock(kid,false,"noanswer");
@@ -364,7 +434,7 @@ export class Room extends DurableObject {
     b.again = true; b.feinted = true; this.setBull("windup", 0.55); this.broadcast({ t: "ev", e: "snort" }); }
 
   pickTarget() {
-    const alive = [...this.players.values()].filter(p => p.alive && p.inRound);
+    const alive = [...this.players.values()].filter(p => p.alive && p.inRound && !p.away);
     if (!alive.length) return null;
     const b = this.bull;
     // whoever is at the post first; otherwise nearest, with a little randomness so nobody is safe
@@ -380,7 +450,7 @@ export class Room extends DurableObject {
     const b = this.bull, d = this.difficulty();
     b.t += dt;
     let tp = b.target ? this.players.get(b.target) : null;
-    if (!tp || !tp.alive || !tp.inRound) { tp = this.pickTarget(); b.target = tp ? tp.id : null; }
+    if (!tp || !tp.alive || !tp.inRound || tp.away) { tp = this.pickTarget(); b.target = tp ? tp.id : null; }
     if (!tp) { this.setBull("watch", 1); return; }
     const tx = tp.x - b.x, tz = tp.z - b.z, distP = Math.hypot(tx, tz), yawToP = Math.atan2(tx, tz);
     // post between bull and target?
@@ -449,7 +519,7 @@ export class Room extends DurableObject {
     const moving = [];
     let mounted = 0;
     for (const p of this.players.values()) {
-      if (!p.ride || p.v !== 1 || now - p.lastP > 1500) { p.prevRide = null; continue; }
+      if (!p.ride || p.v !== 1 || p.away || now - p.lastP > 1500) { p.prevRide = null; continue; }
       mounted++;
       const old = p.prevRide;
       p.prevRide = { x:p.x, z:p.z, at:now };
@@ -474,13 +544,13 @@ export class Room extends DurableObject {
       t: "s", ts: Date.now() - (this.t0 || (this.t0 = Date.now())), ph: this.phase, h: this.phase === "play" && this.handi && this.handi.on ? [this.handi.x, this.handi.z] : 0, tl: Math.max(0, Math.ceil(this.timeLeft)), pr: this.pithaReady ? 1 : 0, d: +this.difficulty().toFixed(2),
       b: [+b.x.toFixed(2), +b.z.toFixed(2), +b.yaw.toFixed(3), st, b.target || 0, b.speed, b.charge || 0],
       metres: this.teamRide(Date.now()),
-      ps: [...this.players.values()].map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.a, p.lives, p.score, p.alive ? 1 : 0, p.inRound ? 1 : 0, p.v || 0, ...(p.ride && p.v === 1 ? [p.ride,p.speed,p.lean] : [])]),
+      ps: [...this.players.values()].filter(p => !p.away).map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.a, p.lives, p.score, p.alive ? 1 : 0, p.inRound ? 1 : 0, p.v || 0, ...(p.ride && p.v === 1 ? [p.ride,p.speed,p.lean] : [])]),
     });
   }
 
   broadcastRoster() {
     this.report();
-    this.broadcast({ t: "roster", host: this.hostId, phase: this.phase, open: this.open !== false, players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, col: p.col, inRound: p.inRound, voice: !!p.voice, ...(p.look ? { look: p.look } : {}) })) });
+    this.broadcast({ t: "roster", host: this.hostId, phase: this.phase, open: this.open !== false, players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, col: p.col, inRound: p.inRound, voice: !!p.voice, ...(p.look ? { look: p.look } : {}), ...(p.away ? { away: 1 } : {}) })) });
   }
 
   send(p, msg) { try { p.ws.send(JSON.stringify(msg)); } catch {} }
@@ -502,7 +572,7 @@ const DISTRICTS = new Set(["Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "E
   "Bankura", "Birbhum", "Purulia", "Jhargram", "Paschim Medinipur", "Paschim Bardhaman", "Purba Bardhaman", "Dakshin Dinajpur", "Uttar Dinajpur", "Malda", "Hooghly", "Murshidabad",
   "Mayurbhanj", "Balasore", "Keonjhar", "Sundargarh", "Banka", "Bhagalpur", "Jamui", "Katihar", "Purnia", "Kokrajhar", "Chirang", "Udalguri", "Sonitpur"]);
 // the only step names the counter accepts (anything else is dropped)
-const EV_KEY = /^(drum\.(start|retry|taught|fail|low|win|quit)|look\.(open|set|man|woman|locked|pose)|keep\.(show|share|open)|album\.(open|view)|fm\.(free|walk|out)|coach\.(1|2|3|4|done|hit)|lang\.(en|hi|sat)|talk\.(open|say|quick|report|spot|bubble)|jump|cup\.(open|football|cycle|moto|all)|farm\.(open|market|plant|harvest|sell|buy|expand|water)|stock\.(open|hello|collect|feed|water|build|hen|sell|order|tool|cart)|house\.(open|set)|go\.(river|hill)|route\.(collect|deliver)|gather\.(baha|karam|tusu|done)|ride\.(cycle|moto)|yard\.(bowl|pump|goat)|sky\.set|cut\.(grass|paddy|load)|set\.(look|snd|mus)|how\.open|photo\.(open|shot|share)|mercy|leave|temper|help|found|duet|village\.shared|rebuke|stage\.[2-5]|fest\.[1-5]|open|open\.(challenge|room|app|wa|photo|new|return|reload|bg)|tap\.play|play\.wait|home\.(tap|other|more)|dir\.(open|way)|fail\.story|ret\.(d1|d2_3|d7)|ready\.(lt3|3_6|6_10|10_20|gt20)|play|play\.(khunt|quick|link)|village|story|round_end|score\.(0|1_4|5_14|15_29|30p)|share\.(score|room)|room\.(create|join|ask)|online\.play|ch\.[1-5]|daily\.(arch|fish|jale|drum)|vil\.(set|tab|ask)|share\.vil|u\.(day|d1|d1p|d3|d7)|did|did\.d0|win\.(lt60|60_120|120_300|gt300)|mark\.(pitha|dodge|combo|all|book)|today\.(open|home|dir)|dir\.next|card\.(ring|album|share)|inv\.(share|copy)|open\.(card|inv)|album\.ring)$/;
+const EV_KEY = /^(drum\.(start|retry|taught|fail|low|win|quit)|look\.(open|set|man|woman|locked|pose)|keep\.(show|share|open)|album\.(open|view)|fm\.(free|walk|out)|coach\.(1|2|3|4|done|hit)|lang\.(en|hi|sat)|talk\.(open|say|quick|report|spot|bubble)|jump|cup\.(open|football|cycle|moto|all)|farm\.(open|market|plant|harvest|sell|buy|expand|water)|stock\.(open|hello|collect|feed|water|build|hen|sell|order|tool|cart)|house\.(open|set)|go\.(river|hill)|route\.(collect|deliver)|gather\.(baha|karam|tusu|done)|ride\.(cycle|moto)|yard\.(bowl|pump|goat)|sky\.set|cut\.(grass|paddy|load)|set\.(look|snd|mus)|how\.open|photo\.(open|shot|share)|mercy|leave|temper|help|found|duet|village\.shared|rebuke|stage\.[2-5]|fest\.[1-5]|open|open\.(challenge|room|app|wa|photo|new|return|reload|bg)|tap\.play|play\.wait|home\.(tap|other|more)|dir\.(open|way)|fail\.story|ret\.(d1|d2_3|d7)|ready\.(lt3|3_6|6_10|10_20|gt20)|play|play\.(khunt|quick|link)|village|story|round_end|score\.(0|1_4|5_14|15_29|30p)|share\.(score|room)|room\.(create|join|ask)|online\.play|ch\.[1-5]|daily\.(arch|fish|jale|drum)|vil\.(set|tab|ask)|share\.vil|u\.(day|d1|d1p|d3|d7)|did|did\.d0|soc\.(invite|link|go|again|re|lost|host|follow|away|point|deliver|river|hill)|win\.(lt60|60_120|120_300|gt300)|mark\.(pitha|dodge|combo|all|book)|today\.(open|home|dir)|dir\.next|card\.(ring|album|share)|inv\.(share|copy)|open\.(card|inv)|album\.ring)$/;
 const okPid = (v) => typeof v === "string" && /^[a-z0-9]{10,24}$/.test(v);
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -675,7 +745,9 @@ export class Board extends DurableObject {
     if (path === "/api/rooms") {
       const t = Date.now(), list = []; if (this.rooms) for (const [id, e] of this.rooms) { if (t - e.at > 45000) { this.rooms.delete(id); continue; } if (e.open && e.n < 6) list.push({ id, host: e.host, n: e.n, phase: e.phase }); }
       list.sort((a, b) => (a.phase === "play") - (b.phase === "play") || b.n - a.n);
-      return this.json({ rooms: list.slice(0, 8) });
+      // rooms this phone was in before (it sends their codes): is somebody there now? Only says so to a phone that already holds the code
+      const mine = [...new Set((url.searchParams.get("mine") || "").split(","))].filter(c => /^[A-Z0-9]{4,6}$/.test(c)).slice(0, 4).map(c => { const e = this.rooms && [...this.rooms.values()].find(r => r.code === c); return e && t - e.at <= 45000 && e.n > 0 && e.n < 6 ? { code: c, n: e.n, host: e.host, phase: e.phase } : null; }).filter(Boolean);
+      return this.json({ rooms: list.slice(0, 8), ...(mine.length ? { mine } : {}) });
     }
     if (path === "/internal/push") { await this.ctx.storage.setAlarm(Date.now() + 1000); return this.json({ ok: 1 }); }
 

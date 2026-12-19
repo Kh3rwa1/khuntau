@@ -553,6 +553,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       meta.routes=old;C.toast(tr('Could not save. Try again.'),1900);return;
     }
     S.lock=.45;C.track?.(result.reward?'route.deliver':'route.collect');
+    if(result.reward)C.social?.('deliver');   // with a friend beside you (social.js)
     C.toast(result.reward?'+'+result.reward+' '+tr('coins'):tr(goods[area])+' → '+tr(names[7-area]),2000);
     C.sfx.thud?.(.4);
   }
