@@ -13,6 +13,7 @@ const dk = (off = 0) => { const x = new Date(Date.now() + off * 864e5); return x
 async function play(store) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = []; page.setDefaultNavigationTimeout(120000); page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
+  if (+process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => { const e = performance.now() + ms; while (performance.now() < e); f(t); }); }, +process.env.SLOW); // SLOW=90: about 9 frames a second, like a busy CI runner
   await page.evaluateOnNewDocument((store) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const k in store) localStorage.setItem(k, typeof store[k] === 'string' ? store[k] : JSON.stringify(store[k])); } }, store);
   await page.goto(BASE + '/?debug&fest&q=low', { waitUntil: 'domcontentloaded' });
   const ready = await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 }).then(() => true, () => false);

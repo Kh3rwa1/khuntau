@@ -10,6 +10,7 @@ const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, 
 const logs = [], BASE = process.argv[2] || 'http://127.0.0.1:8791', sleep = ms => new Promise(r => setTimeout(r, ms));
 const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.setDefaultNavigationTimeout(120000); page.on('pageerror', e => logs.push(e.message));
 await page.emulate({ viewport: { width: 780, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
+if (+process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => { const e = performance.now() + ms; while (performance.now() < e); f(t); }); }, +process.env.SLOW); // SLOW=90: about 9 frames a second, like a busy CI runner
 await page.evaluateOnNewDocument(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 1, w: 1, kh: 1, painted: [0, 0, 0] })); localStorage.setItem('khuntau-coach', '1'); localStorage.setItem('khuntau-best', '5'); localStorage.setItem('khuntau-seen-tips', '1'); }
   try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (e) {} window.SohraiApp = { share() {}, ready() {}, info: () => '' }; });
 await page.goto(BASE + '/?debug&q=low', { waitUntil: 'domcontentloaded' });

@@ -13,6 +13,7 @@ const logs = [], BASE = process.argv[2] || 'http://127.0.0.1:8791';
 async function open(w, h, store = {}) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.setDefaultNavigationTimeout(120000); page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
+  if (+process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => { const e = performance.now() + ms; while (performance.now() < e); f(t); }); }, +process.env.SLOW); // SLOW=90: about 9 frames a second, like a busy CI runner
   await page.evaluateOnNewDocument((store) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const k in store) localStorage.setItem(k, store[k]); } }, store);
   const load = async () => { await page.goto(BASE + '/?debug&fest&q=low', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 }); };
   await load(); return { page, ctx, load, ev: (f, ...a) => page.evaluate(f, ...a) };
