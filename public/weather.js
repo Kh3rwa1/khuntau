@@ -21,6 +21,7 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
   const colour=hex=>new THREE.Color(hex);
   const day=sun.color.clone(), evening=colour(0xff8951),moon=colour(0x94baff),cloud=colour(0xb9cce3);
   const U=scene.userData, fog0=U.fog0||{color:scene.fog.color.clone(),near:scene.fog.near,far:scene.fog.far};
+  U.fog0=fog0;   // the home village's own haze, kept for the other places (routes.js) while the weather moves the fog about
   const mist=colour(0x899eae),dark=colour(0x304870),gold=colour(0xff9761);
   const u=sky.material.uniforms;
   let drops,bed,rumble,volume=0,rolling=false,lastAge=0,elapsed=0,previous=0,wet=0;
@@ -122,6 +123,8 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
       soak.mats=(env.wet?.()||[]).filter(Boolean);
       soak.base=soak.mats.map(m=>({c:m.color.clone(),r:m.roughness}));
     }
+    const wm=U.waterMat;   // the pond and the river: under a rain sky the sun's glitter spreads and dims
+    if(wm && wm.roughness!==undefined){if(soak.w0===undefined)soak.w0=wm.roughness;wm.roughness=soak.w0+(.6-soak.w0)*Math.min(1,k*1.5);}
     soak.mats.forEach((m,i)=>{
       const b=soak.base[i];
       m.color.copy(b.c).multiplyScalar(1-.26*k);
