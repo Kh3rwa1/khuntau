@@ -121,3 +121,20 @@ The integration begins at `af81566` and includes the UI branch at `a7fc3cf`, per
 - The directory works with deferred routes, festivals and decorating. Reopening the menu is unnecessary when downloads finish.
 - Tests cover a failed route download, the open directory, travel, the festival trail and budget-phone collisions. The UI translation rows are in `design/santali-strings.csv`. New Santali cells await speaker review.
 - For automated release results, check the [GitHub Actions run for the merge commit](https://github.com/Kh3rwa1/khuntau/actions/workflows/ci.yml). A physical Galaxy A34 test and native speaker review are still outstanding.
+
+## Wave 2 (19 Dec 2026)
+
+Three engineers on `quality/v2-look`, `quality/v2-wardrobe`, `quality/v2-economy`, merged on `quality/sohrai-v2`
+(merge commits keep each branch's history). Agent 06 (open world) had gone in with Wave 1. What each built, what is weak
+and what waits for Dulor's customs check is in `CLAUDE.md`, status-board row 'Upgrade plan, Wave 2'.
+
+- Conflicts at the merge were four lists every branch appends to (`package.json` test chains, `sw.js` file lists, `EV_KEY`
+  in `src/worker.js`, `design/santali-strings.csv`); every side's entries were kept.
+- Not done from the brief: Hill village has no slope; the river's water was not reworked; home-village terrain, trees and
+  houses were audited, not changed; Baha/Karam/Tusu stages untouched (their content was never customs-checked); goats and
+  milk left out; 'village businesses' is a standing ladder on orders filled, no new trades; more than two hair shapes would
+  need new geometry.
+- Measured: River 21 draw calls / 52,780 -> 56,906 triangles (budget phone), Hill 20 / 58,558 -> 62,868; lamps 1 draw, rain +
+  wet ground 2; a dressed character costs the same draws as a plain one (46 = 46 in one view); coop + hens 2 draws within 11 m.
+  Before PLAY: index.html +1.9 KB zipped, rides.js +0.2 KB, farm.js 12.1 -> 18.5 KB raw. soundscape.js (5.2 KB zipped),
+  wardrobe.js (16.4 KB), livestock.js (11.7 KB) load after the village or on first use.

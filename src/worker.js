@@ -10,6 +10,13 @@ const TICK_MS = 50; // sim at 20 Hz, snapshots at 10 Hz
 const ROUND_SECS = 120, MAX_PLAYERS = 6;
 const COLORS = ["#e8b33c", "#d9472b", "#3d8bd9", "#4caf50", "#b05cd6", "#f2f2f2"];
 const SHIRT_COLORS = ["#ffb347", "#3f8a4f", "#c8372d", "#2f5fa8", "#e8b33c"];
+// A player's look (public/wardrobe.js, LOOK_MAX there): "1" then one base-36 digit per choice, each no bigger than its
+// maximum here. Untrusted: anything else is dropped and the player is shown as before the wardrobe existed. Digits past
+// the ones known here (a newer game) are cut off, so an old server and a new game, or the reverse, still agree.
+const LOOK_MAX = [1, 4, 3, 1, 6, 5, 3, 4, 1, 1, 1, 5, 4, 3, 5];
+function cleanLook(v) { if (typeof v !== "string" || v.length < 2 || v.length > 40 || v[0] !== "1") return "";
+  let out = "1"; for (let i = 0; i < LOOK_MAX.length && i + 1 < v.length; i++) { const n = parseInt(v[i + 1], 36); if (!(n >= 0) || n > LOOK_MAX[i] || !/[0-9a-z]/.test(v[i + 1])) return ""; out += v[i + 1]; }
+  return out; }
 const ANIMS = new Set(["Idle", "Walk", "Run", "Roll", "Jump", "RecieveHit", "Death", "Victory", "Defeat", "SwordSlash", "Shoot_OneHanded", "PickUp", "SitDown", "StandUp", "Punch", "Walk_Carry", "Run_Carry"]);
 const VILLAGE_R = 46.5; // friends walking the village together between rounds (v: 1 outside, 2 inside the house, 3 river, 4 hill); the land grew from 30.5 to 46 m on 25 Nov
 
@@ -209,6 +216,7 @@ export class Room extends DurableObject {
         p.village = typeof m.village === "string" && m.village ? cleanName(m.village) : "";
         p.lvl = clamp(Math.floor(Number(m.lvl)) || 1, 1, 99);
         if (SHIRT_COLORS.includes(m.col) && p.col !== m.col && ![...this.players.values()].some(q => q !== p && q.col === m.col)) { p.col = m.col; this.broadcastRoster(); } // first come, first served, so every player stays tellable apart
+        if (m.look !== undefined) { const lk = cleanLook(m.look); if (lk !== (p.look || "")) { if (!p.lookN || p.lookN < 40) { p.lookN = (p.lookN || 0) + 1; p.look = lk; this.broadcastRoster(); } } } // what they wear; a room hears of at most 40 changes from one player
         break;
       }
       case "start":
@@ -472,7 +480,7 @@ export class Room extends DurableObject {
 
   broadcastRoster() {
     this.report();
-    this.broadcast({ t: "roster", host: this.hostId, phase: this.phase, open: this.open !== false, players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, col: p.col, inRound: p.inRound, voice: !!p.voice })) });
+    this.broadcast({ t: "roster", host: this.hostId, phase: this.phase, open: this.open !== false, players: [...this.players.values()].map(p => ({ id: p.id, name: p.name, col: p.col, inRound: p.inRound, voice: !!p.voice, ...(p.look ? { look: p.look } : {}) })) });
   }
 
   send(p, msg) { try { p.ws.send(JSON.stringify(msg)); } catch {} }
@@ -494,7 +502,7 @@ const DISTRICTS = new Set(["Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "E
   "Bankura", "Birbhum", "Purulia", "Jhargram", "Paschim Medinipur", "Paschim Bardhaman", "Purba Bardhaman", "Dakshin Dinajpur", "Uttar Dinajpur", "Malda", "Hooghly", "Murshidabad",
   "Mayurbhanj", "Balasore", "Keonjhar", "Sundargarh", "Banka", "Bhagalpur", "Jamui", "Katihar", "Purnia", "Kokrajhar", "Chirang", "Udalguri", "Sonitpur"]);
 // the only step names the counter accepts (anything else is dropped)
-const EV_KEY = /^(drum\.(start|retry|taught|fail|low|win|quit)|keep\.(show|share|open)|album\.(open|view)|fm\.(free|walk|out)|coach\.(1|2|3|4|done|hit)|lang\.(en|hi|sat)|talk\.(open|say|quick|report|spot|bubble)|jump|cup\.(open|football|cycle|moto|all)|farm\.(open|market|plant|harvest|sell|buy|expand|water)|house\.(open|set)|go\.(river|hill)|route\.(collect|deliver)|gather\.(baha|karam|tusu|done)|ride\.(cycle|moto)|yard\.(bowl|pump|goat)|sky\.set|cut\.(grass|paddy|load)|set\.(look|snd|mus)|how\.open|photo\.(open|shot|share)|mercy|leave|temper|help|found|duet|village\.shared|rebuke|stage\.[2-5]|fest\.[1-5]|open|open\.(challenge|room|app|wa|photo|new|return|reload|bg)|tap\.play|play\.wait|home\.(tap|other|more)|dir\.(open|way)|fail\.story|ret\.(d1|d2_3|d7)|ready\.(lt3|3_6|6_10|10_20|gt20)|play|play\.(khunt|quick|link)|village|story|round_end|score\.(0|1_4|5_14|15_29|30p)|share\.(score|room)|room\.(create|join|ask)|online\.play|ch\.[1-5]|daily\.(arch|fish|jale|drum)|vil\.(set|tab|ask)|share\.vil|u\.(day|d1|d1p|d3|d7)|did|did\.d0|win\.(lt60|60_120|120_300|gt300))$/;
+const EV_KEY = /^(drum\.(start|retry|taught|fail|low|win|quit)|look\.(open|set|man|woman|locked|pose)|keep\.(show|share|open)|album\.(open|view)|fm\.(free|walk|out)|coach\.(1|2|3|4|done|hit)|lang\.(en|hi|sat)|talk\.(open|say|quick|report|spot|bubble)|jump|cup\.(open|football|cycle|moto|all)|farm\.(open|market|plant|harvest|sell|buy|expand|water)|stock\.(open|hello|collect|feed|water|build|hen|sell|order|tool|cart)|house\.(open|set)|go\.(river|hill)|route\.(collect|deliver)|gather\.(baha|karam|tusu|done)|ride\.(cycle|moto)|yard\.(bowl|pump|goat)|sky\.set|cut\.(grass|paddy|load)|set\.(look|snd|mus)|how\.open|photo\.(open|shot|share)|mercy|leave|temper|help|found|duet|village\.shared|rebuke|stage\.[2-5]|fest\.[1-5]|open|open\.(challenge|room|app|wa|photo|new|return|reload|bg)|tap\.play|play\.wait|home\.(tap|other|more)|dir\.(open|way)|fail\.story|ret\.(d1|d2_3|d7)|ready\.(lt3|3_6|6_10|10_20|gt20)|play|play\.(khunt|quick|link)|village|story|round_end|score\.(0|1_4|5_14|15_29|30p)|share\.(score|room)|room\.(create|join|ask)|online\.play|ch\.[1-5]|daily\.(arch|fish|jale|drum)|vil\.(set|tab|ask)|share\.vil|u\.(day|d1|d1p|d3|d7)|did|did\.d0|win\.(lt60|60_120|120_300|gt300))$/;
 const okPid = (v) => typeof v === "string" && /^[a-z0-9]{10,24}$/.test(v);
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
