@@ -108,7 +108,7 @@ for (const g of ['baha', 'karam', 'tusu']) await station('festival stage ' + g, 
   await P.shot('gather-' + g + 'b');
 }, [390, 780, { save: V3, store: { 'khuntau-meta': META } }]);
 await station('rides', async P => { await P.village(); await P.until(() => __k.story.debug.W.rides && __k.story.debug.W.rides.fleet);
-  for (const i of [0, 1]) { await P.ev(i => { const d = __k.story.debug, v = d.W.rides.fleet[i], p = __k.game.p; if (d.W.rides.current) return; p.pos.set(v.x + 0.9, 0, v.z); d.snapCam(); }, i); await P.frames(25); await P.at('ride ' + i); await act(P); await P.frames(40); await P.shot('ride' + i); await act(P).catch(() => {}); await P.frames(30); } }, [390, 780, { save: V3 }]);
+  for (const i of [0, 1]) { await P.ev(i => { const d = __k.story.debug, v = d.W.rides.fleet[i], p = __k.game.p; if (d.W.rides.current) return; p.pos.copy(v.mesh.position); p.vel.set(0, 0, 0); d.snapCam(); }, i); await P.frames(25); await P.at('ride ' + i); await act(P); await P.frames(40); await P.shot('ride' + i); await act(P).catch(() => {}); await P.frames(30); } }, [390, 780, { save: V3 }]);
 await station('weather list and village walk', async P => { await P.village(); await P.tap('#pauseBtn'); await P.frames(5);
   for (const v of await P.ev(() => [...document.getElementById('skyMode').options].map(o => o.value))) { await P.ev(v => { const s = document.getElementById('skyMode'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, v); await P.frames(10); }
   await P.ev(() => document.getElementById('resumeBtn').click()); await P.frames(10);

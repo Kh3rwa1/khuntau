@@ -11,7 +11,7 @@
 // Players' own words are never touched: see KEEP.
 const HI = {
   // home screen
-  'Level #': 'स्तर #', 'Level # · ': 'स्तर # · ', 'Play today to start a streak': 'आज खेलो, सिलसिला शुरू करो', 'Day # streak': 'लगातार # दिन', 'play to keep it': 'इसे बचाने के लिए खेलो',
+  'Level #': 'लेवल #', 'Level # · ': 'लेवल # · ', 'Play today to start a streak': 'आज खेलो, सिलसिला शुरू करो', 'Day # streak': 'लगातार # दिन', 'play to keep it': 'इसे बचाने के लिए खेलो',
   'In the ring:': 'खूँटे पर:', 'Change': 'बदलो', "Today's board": 'आज की तालिका', 'See board': 'तालिका देखो', 'Play for your village': 'अपने गाँव के लिए खेलो', 'Choose': 'चुनो',
   'Get a reminder every evening': 'हर शाम याद दिलाओ', 'Turn on': 'चालू करो', 'Keep my progress': 'मेरा खेल बचाकर रखो', 'Credits': 'आभार', 'Wardrobe': 'पहनावा', 'Village Cup': 'गाँव कप',
   'You are offline. Solo play works; the board and friends need internet.': 'इंटरनेट नहीं है। अकेले खेल सकते हो; तालिका और दोस्तों के लिए इंटरनेट चाहिए।',
@@ -25,7 +25,7 @@ const HI = {
   // ranks, levels, shirts, missions
   'Calf': 'बछड़ा', 'Herder': 'चरवाहा', 'Drum Beater': 'नगाड़ा बजाने वाला', 'Hide Waver': 'खाल लहराने वाला', 'Bull Teaser': 'बैल छेड़ने वाला', 'Bull Tamer': 'बैल साधने वाला', 'Ring Master': 'खूँटे का उस्ताद', 'Khuntau Hero': 'खुंटाउ का वीर', 'Village Pride': 'गाँव की शान', 'Sohrai Legend': 'सोहराय का महारथी',
   'Paste white': 'चावल-लेप सफ़ेद', 'Saffron': 'केसरिया', 'Sal green': 'साल हरा', 'Sindoor red': 'सिंदूरी लाल', 'Indigo': 'नीला', 'Festival gold': 'पर्व का सुनहरा',
-  '{a} unlocks at level #': '{a} स्तर # पर खुलेगा', '{a}: unlocks at level #': '{a}: स्तर # पर खुलेगा', 'New shirt: {a}': 'नई कमीज़: {a}', 'Level #: {a}': 'स्तर #: {a}', 'Level #! {a}': 'स्तर #! {a}',
+  '{a} unlocks at level #': '{a} लेवल # पर खुलेगा', '{a}: unlocks at level #': '{a}: लेवल # पर खुलेगा', 'New shirt: {a}': 'नई कमीज़: {a}', 'Level #: {a}': 'लेवल #: {a}', 'Level #! {a}': 'लेवल #! {a}',
   'Snatch # pithas': '# पीठा झपटो', 'Dodge # charges': '# हमलों से बचो', 'Play # runs': '# दौर खेलो', 'Score # in one run': 'एक दौर में # अंक लाओ', 'Reach a ×# combo': '×# लगातार तक पहुँचो', 'Drink a handi': 'एक हँड़िया पियो', 'Drink # handi': '# हँड़िया पियो', 'Play a round with friends': 'दोस्तों के साथ एक दौर खेलो',
   'Mission done: {a}': 'काम पूरा: {a}', 'All # missions: +# bonus': 'तीनों काम पूरे: +{2} इनाम',
   // the board and the villages
@@ -40,7 +40,7 @@ const HI = {
   'You are ## of # today': 'आज # में तुम नंबर {1} पर हो', '# behind {a}': '{a} से # पीछे', 'defend it!': 'इसे बचाओ!', '{a} leads today with #': 'आज {a} # से आगे है', '## today of #. The ring is yours!': 'आज # में नंबर {1}। खूँटा तुम्हारा है!', '## today of #': 'आज {2} में नंबर {1}', '# more to pass {a}': '{a} से आगे जाने को # और',
   'Saved. You are ## today': 'बच गया। आज तुम नंबर # पर हो', 'Saved. Your next run goes on the board': 'बच गया। तुम्हारा अगला दौर तालिका में जाएगा', 'pass {a}': '{a} से आगे',
   // keep my progress, reminders
-  'Your code': 'तुम्हारा कोड', 'Write it down. It brings back your level, streak and shirts on a new phone, or if this browser is cleared.': 'इसे लिख लो। नए फ़ोन पर, या ब्राउज़र साफ़ हो जाए तो, यही तुम्हारा स्तर, सिलसिला और कमीज़ें वापस लाता है।', 'Restore': 'वापस लाओ', 'CODE': 'कोड',
+  'Your code': 'तुम्हारा कोड', 'Write it down. It brings back your level, streak and shirts on a new phone, or if this browser is cleared.': 'इसे लिख लो। नए फ़ोन पर, या ब्राउज़र साफ़ हो जाए तो, यही तुम्हारा लेवल, सिलसिला और कमीज़ें वापस लाता है।', 'Restore': 'वापस लाओ', 'CODE': 'कोड',
   'Could not get a code. Try again later.': 'कोड नहीं मिल पाया। बाद में फिर कोशिश करो।', 'No connection. The code comes when you are online.': 'इंटरनेट नहीं है। इंटरनेट आने पर कोड मिलेगा।', 'No connection. Try again when you are online.': 'इंटरनेट नहीं है। इंटरनेट आने पर फिर कोशिश करो।',
   'The code has # letters and numbers.': 'कोड में # अक्षर और अंक होते हैं।', "That is this phone's own code.": 'यह तो इसी फ़ोन का कोड है।', 'No progress found for that code.': 'इस कोड से कोई खेल नहीं मिला।', 'Could not restore. Try again.': 'वापस नहीं ला पाए। फिर कोशिश करो।', 'Could not restore. Check your connection.': 'वापस नहीं ला पाए। अपना इंटरनेट देखो।',
   'Too many requests from your network right now. Try again in a minute.': 'तुम्हारे नेटवर्क से अभी बहुत लोग पूछ रहे हैं। एक मिनट बाद फिर कोशिश करो।', 'Could not turn on reminders on this browser': 'इस ब्राउज़र में याद दिलाना चालू नहीं हो पाया', 'Reminders stay off': 'याद दिलाना बंद रहेगा',
