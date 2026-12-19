@@ -5,7 +5,7 @@ const LATER = { p: null, m: null, on: [], tries: 0 };
 function later() { // one go for all three; if it fails, once more under another address the next time somebody needs them (a failed import() is remembered)
   if (LATER.p || LATER.tries >= 2) return LATER.p;
   const q = LATER.tries++ ? '?again' : '', get = f => import('./' + f + q);
-  return LATER.p = Promise.all([get('routes.js'), get('gatherings.js').catch(e => { console.error(e); return null; }), get('house.js')])
+  return LATER.p = Promise.all([get('routes.js'), get('gatherings.js').catch(e => { console.error(e); return null; }), get('house.js'), get('livestock.js').catch(e => { console.error(e); return null; })]) // livestock.js: the hens, the orders and the long buys; the village stands without it
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
 import { villageFarm } from './farm.js';
@@ -362,6 +362,7 @@ export function initStory(C) {
   const GOHAL = polar(GA, 19), AKHRA = polar(AA, 19.4); const KHUNT0 = polar(0, 0); // the post, for the directory's beam
   const FACE_Y = 1.45;
   const gap = (i) => 0.35 + (2 * Math.PI / 9) * i;
+  const COOP = V(C.market.coop[0], 0, C.market.coop[1]); // the hen shelter (livestock.js), beside the farm
   const ARCH = polar(gap(1.5), 18.5), TARGET = polar(gap(1.5), 25.5), POND = polar(gap(4.5), 24.6), FSTAND = polar(gap(4.5), 20.7);
   const JALE = [2, 5, 8].map(i => { const h = C.houses[i], f = h.d / 2 + 1.1; return { stand: V(h.x + Math.sin(h.rot) * f, 0, h.z + Math.cos(h.rot) * f), yaw: h.rot + Math.PI }; });
   const RING_SPOT = V(0, 0, -3.5);
@@ -416,7 +417,9 @@ export function initStory(C) {
     W.rides = rides(C, S, {collide,homeW,hint,tr});
     W.farm = villageFarm(C,S,tr,DOOR_OUT,[ // the directory in the pause menu shows the way to these too
       { title: 'The khunt', pos: () => KHUNT0, near: 10.4 }, { title: 'The drums', pos: () => W.drumStand, near: 1.9, ok: () => save.ch >= 3 },
-      { title: 'Archery contest', pos: () => ARCH, near: 1.7, ok: () => save.ch >= 1 }, { title: 'Fishing', pos: () => FSTAND, near: 1.7, ok: () => save.ch >= 1 }]);
+      { title: 'Archery contest', pos: () => ARCH, near: 1.7, ok: () => save.ch >= 1 }, { title: 'Fishing', pos: () => FSTAND, near: 1.7, ok: () => save.ch >= 1 },
+      { title: 'My hens', pos: () => COOP, near: 2.2, ok: () => !W.stock.stub }]);
+    W.stock = { stub: 1, action: () => null, update() {}, close: () => false, stop() {}, cartX: () => 1 }; // livestock.js, once it is in
     W.routes = { stub: 1, away: false, area: 1, canTravel: () => false, labels() { later(); }, action: () => null, target: () => null, collide() {}, travel() {}, blocked: () => false, stop() {} };
     W.games = { stub: 1, active: '', labels() {}, stop: () => false, back: () => false, target: () => null, action: () => null, update() {} };
     W.court = courtyard(C, AA, { hint, toast, pop });
@@ -503,7 +506,8 @@ export function initStory(C) {
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
     for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), Mat({ color: 0xa88a44, roughness: 1 }), bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
-    { const put = ([r, f, h]) => {
+    { const put = ([r, f, h, l]) => {
+        if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
         if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r);
@@ -861,7 +865,7 @@ export function initStory(C) {
       if (r.grass && !S.grass) { S.grass = true; if (!r.paddy) toast('Grass for a goat',1200); }
       if (r.paddy) { const td = today(); td.reap = (td.reap || 0) + r.paddy; const before = Math.floor((td.reap - r.paddy) / SHEAF), now2 = Math.floor(td.reap / SHEAF);
         for (let k = before; k < now2; k++) { C.cut.sheaf(p.pos.x - Math.sin(p.yaw) * 0.5 + rand(-0.4, 0.4), p.pos.z - Math.cos(p.yaw) * 0.5 + rand(-0.4, 0.4), rand(0, 3.1)); if (k < 25) C.addXp(1, 'Paddy cut'); }
-        if (now2 > before) { W.farm.sheaves(now2-before); hint('Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
+        if (now2 > before) { const got = W.farm.sheaves(now2-before); hint(got < now2-before ? 'Your basket has paddy enough for today' : 'Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
         if (r.plots.length) setTimeout(() => hint('This plot is reaped', 2600), 1400); persist(); }
       if (n && C.track) C.track(r.paddy ? 'cut.paddy' : 'cut.grass'); }
     if (c.t > 0.46) { S.cut = null; g.visible = false; if (pl.curName === 'PickUp') pl.play('Idle', { fade: 0.12 }); } }
@@ -987,7 +991,7 @@ export function initStory(C) {
       if (parked) return parked;
     }
     if (!list.length && !S.inside && !S.dayCard && !(S.jy > 0)) {
-      const play = W.rides.action(p) || W.court.action(p) || W.farm.action(p) || villageAction(p);
+      const play = W.rides.action(p) || W.court.action(p) || W.farm.action(p) || W.stock.action(p) || villageAction(p);
       if (play) return play;
     }
     // nothing else to do here, and grass or standing paddy in front of you: the sickle
@@ -1415,7 +1419,7 @@ export function initStory(C) {
     W.games?.stop();
     W.routes?.stop();
     W.house?.stop();
-    W.farm?.stop();
+    W.farm?.stop(); W.stock?.stop();
     W.rides?.stop();
     if (S.rest) { S.rest = null; C.player().wrap.rotation.set(0, 0, 0); }
     S.on = false; S.dlg = null; S.focus = null; pick.on = false; if (S.mode === 'drum') drumStop(); if (S.mode === 'echo') echoStop(); if (S.mode === 'aim' || S.mode === 'fish') tapStop(); S.mode = 'walk';
@@ -1479,7 +1483,7 @@ export function initStory(C) {
   function routinePlaces() { const c = (v, r) => [v.x, v.z, r], ct = W.court.state, cp = C.market.couple, ms = C.market.spot, tk = C.talkSpot;
     return { pond: c(POND, 3.0), akhra: c(AKHRA, 0), talk: [tk.x, tk.z], tight: [c(YARD, 10), c(GOHAL, 11)],
       hard: [c(GOHAL, 4.8), c(AKHRA, 1.7), c(W.drumStand, 1.6), c(ARCH, 2), c(FSTAND, 2), c(POND, 4), c(DOOR_OUT, 1.6), c(STEP_OUT, 2.4), c(YARD, 1.8), c(homeW(2.65, H.d / 2 + 4.6), 1.6), c(homeW(-2.65, H.d / 2 + 4.6), 1.6),
-        c(W.farm.sites[0], 3.6), c(W.farm.sites[1], 1.7), [tk.x, tk.z, 2.2], ...JALE.map(j => c(j.stand, 1.5)), ...(cp ? [[cp.x, cp.z, 7]] : []), ...(ms ? [[ms[0], ms[1], 2.9]] : [])],
+        c(W.farm.sites[0], 3.6), c(COOP, 3.2), c(W.farm.sites[1], 1.7), [tk.x, tk.z, 2.2], ...JALE.map(j => c(j.stand, 1.5)), ...(cp ? [[cp.x, cp.z, 7]] : []), ...(ms ? [[ms[0], ms[1], 2.9]] : [])],
       lanes: [[ARCH.x, ARCH.z, TARGET.x, TARGET.z, 1.5], [ct.marks[1].x, ct.marks[1].z, ct.pots[1].x, ct.pots[1].z, 1.5]],
       soft: dancers.map(d => c(d.sBase, 1.1)), softLanes: JALE.map(j => [j.stand.x, j.stand.z, j.stand.x * 0.72, j.stand.z * 0.72, 1.3]) }; }
   // Fences: lines nobody walks through (the palings round the kitchen gardens, from index.html, and the cattle shed's
@@ -1586,7 +1590,7 @@ export function initStory(C) {
       if (S.jumpAsk && !W.rides.current) { S.jumpAsk = false; if (can && !(S.jy > 0)) { S.jy = 0.001; S.jvy = JUMP_V; pl.play('Jump', { once: true, fade: 0.06, ts: 1.3 }); if (C.sfx.hop) C.sfx.hop(); if (C.track) C.track('jump'); } }
       if (S.jy > 0) { S.jvy -= JUMP_G * dt; S.jy += S.jvy * dt; if (S.jy <= 0) { S.jy = 0; S.jvy = 0; C.sfx.step(1, false); pl.play(mag > 0.08 ? (mag > 0.55 ? 'Run' : 'Walk') : 'Idle', { fade: 0.1 }); } } }
     const air = S.jy > 0;
-    W.farm.update();
+    W.farm.update(); W.stock.update(dt, !S.inside && !W.routes.away);
     W.house.update(S.inside && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
     W.rides.show(!S.inside && !W.routes.away);
     if (W.rides.current) W.rides.drive(dt,free);
@@ -1851,7 +1855,7 @@ export function initStory(C) {
     farmLabels: () => { W.farm?.labels(); W.routes?.labels(); W.games?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
     roadOffset: () => W.routes?.away ? LATER.m[0].ROAD_Z : 0,
-    panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on || W.routes?.away) return;

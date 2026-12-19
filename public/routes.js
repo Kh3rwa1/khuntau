@@ -548,6 +548,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     if(!result)return;
     const old=meta.routes;
     meta.routes=result.state;
+    result.reward*=W.stock?.cartX?.()||1;   // the handcart (livestock.js) carries twice the load
     if(!W.farm.credit(result.reward)){
       meta.routes=old;C.toast(tr('Could not save. Try again.'),1900);return;
     }
