@@ -1,0 +1,337 @@
+# compiler: R8
+# compiler_version: 8.9.32
+# min_api: 24
+# common_typos_disable
+# {"id":"com.android.tools.r8.mapping","version":"2.2"}
+# pg_map_id: 2f415a2
+# pg_map_hash: SHA-256 2f415a2a95af50fc636c7ee0ac756b4a72b886c86f424a3211b4d5b9e62ecd3c
+com.skyward.ascent.MainActivity -> com.skyward.ascent.MainActivity:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    boolean testRun -> a
+    android.webkit.WebView web -> b
+    android.view.View splash -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Landroid/widget/FrameLayout;"}
+    android.webkit.PermissionRequest pendingMic -> d
+    long startedAt -> e
+    com.skyward.ascent.Ota ota -> f
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Lcom/skyward/ascent/m;"}
+    boolean gameUp -> g
+    android.os.Handler ui -> h
+    int $r8$clinit -> i
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:3:void <init>():52:52 -> <init>
+    4:15:void <init>():65:65 -> <init>
+    1:4:java.lang.String charset(java.lang.String):396:396 -> a
+    5:42:java.lang.String charset(java.lang.String):397:397 -> a
+    1:4:android.webkit.WebResourceResponse fromFile(java.io.File,java.lang.String,java.lang.String):361:364 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/io/File;Ljava/lang/String;)Landroid/webkit/WebResourceResponse;"}
+    5:6:android.webkit.WebResourceResponse fromFile(java.io.File,java.lang.String,java.lang.String):367:368 -> b
+    7:7:android.webkit.WebResourceResponse fromFile(java.io.File,java.lang.String,java.lang.String):364:364 -> b
+    8:10:android.webkit.WebResourceResponse fromFile(java.io.File,java.lang.String,java.lang.String):371:373 -> b
+    11:11:android.webkit.WebResourceResponse fromFile(java.io.File,java.lang.String,java.lang.String):375:375 -> b
+    1:6:void hideSplash():178:178 -> c
+    7:8:void hideSplash():180:180 -> c
+    9:39:void hideSplash():181:181 -> c
+    40:68:void hideSplash():182:182 -> c
+    1:6:void immersive():187:187 -> d
+    7:13:void immersive():188:188 -> d
+    14:23:void immersive():189:189 -> d
+    24:30:void immersive():191:191 -> d
+    31:34:void immersive():192:192 -> d
+    35:48:void immersive():196:196 -> d
+    1:5:android.webkit.WebResourceResponse intercept(android.webkit.WebResourceRequest):334:338 -> e
+    6:8:android.webkit.WebResourceResponse intercept(android.webkit.WebResourceRequest):340:342 -> e
+    9:13:android.webkit.WebResourceResponse intercept(android.webkit.WebResourceRequest):344:348 -> e
+    14:14:android.webkit.WebResourceResponse intercept(android.webkit.WebResourceRequest):351:351 -> e
+    15:15:java.io.InputStream open(java.lang.String):380:380 -> e
+    15:15:android.webkit.WebResourceResponse intercept(android.webkit.WebResourceRequest):351 -> e
+    16:17:java.io.InputStream open(java.lang.String):382:383 -> e
+    16:17:android.webkit.WebResourceResponse intercept(android.webkit.WebResourceRequest):351 -> e
+    18:18:android.webkit.WebResourceResponse intercept(android.webkit.WebResourceRequest):351:351 -> e
+    19:19:java.io.InputStream open(java.lang.String):382:382 -> e
+    19:19:android.webkit.WebResourceResponse intercept(android.webkit.WebResourceRequest):351 -> e
+    1:3:java.lang.String mime(java.lang.String):401:403 -> f
+    4:4:java.lang.String mime(java.lang.String):422:422 -> f
+    5:5:java.lang.String mime(java.lang.String):408:408 -> f
+    6:7:java.lang.String mime(java.lang.String):417:418 -> f
+    8:8:java.lang.String mime(java.lang.String):411:411 -> f
+    9:9:java.lang.String mime(java.lang.String):420:420 -> f
+    10:10:java.lang.String mime(java.lang.String):407:407 -> f
+    11:11:java.lang.String mime(java.lang.String):404:404 -> f
+    12:12:java.lang.String mime(java.lang.String):416:416 -> f
+    13:13:java.lang.String mime(java.lang.String):421:421 -> f
+    14:14:java.lang.String mime(java.lang.String):419:419 -> f
+    15:15:java.lang.String mime(java.lang.String):412:412 -> f
+    16:16:java.lang.String mime(java.lang.String):409:409 -> f
+    17:17:java.lang.String mime(java.lang.String):415:415 -> f
+    18:18:java.lang.String mime(java.lang.String):414:414 -> f
+    19:19:java.lang.String mime(java.lang.String):410:410 -> f
+    20:20:java.lang.String mime(java.lang.String):413:413 -> f
+    21:21:java.lang.String mime(java.lang.String):406:406 -> f
+    22:22:java.lang.String mime(java.lang.String):405:405 -> f
+    1:3:android.webkit.WebResourceResponse reply(java.lang.String,java.lang.String,int,java.lang.String,java.io.InputStream,java.util.Map):388:390 -> g
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/io/InputStream;)Landroid/webkit/WebResourceResponse;"}
+    4:4:android.webkit.WebResourceResponse reply(java.lang.String,java.lang.String,int,java.lang.String,java.io.InputStream,java.util.Map):392:392 -> g
+    1:13:void back():223:223 -> onBackPressed
+    1:13:void onBackPressed():230 -> onBackPressed
+    1:6:void onCreate(android.os.Bundle):69:74 -> onCreate
+    7:7:void onCreate(android.os.Bundle):76:76 -> onCreate
+    8:10:void onCreate(android.os.Bundle):79:81 -> onCreate
+    11:11:long appVersion():169:169 -> onCreate
+    11:11:void onCreate(android.os.Bundle):82 -> onCreate
+    12:12:void com.skyward.ascent.Ota.start(long):62:62 -> onCreate
+    12:12:void onCreate(android.os.Bundle):82 -> onCreate
+    13:13:void com.skyward.ascent.Ota.start(long):62:62 -> onCreate
+    13:13:void onCreate(android.os.Bundle):82 -> onCreate
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    14:16:void com.skyward.ascent.Ota.start(long):62:64 -> onCreate
+    14:16:void onCreate(android.os.Bundle):82 -> onCreate
+    17:20:void com.skyward.ascent.Ota.start(long):66:69 -> onCreate
+    17:20:void onCreate(android.os.Bundle):82 -> onCreate
+    21:23:void com.skyward.ascent.Ota.start(long):71:73 -> onCreate
+    21:23:void onCreate(android.os.Bundle):82 -> onCreate
+    24:29:void com.skyward.ascent.Ota.start(long):75:80 -> onCreate
+    24:29:void onCreate(android.os.Bundle):82 -> onCreate
+    30:32:void com.skyward.ascent.Ota.start(long):82:84 -> onCreate
+    30:32:void onCreate(android.os.Bundle):82 -> onCreate
+    33:34:void com.skyward.ascent.Ota.start(long):87:88 -> onCreate
+    33:34:void onCreate(android.os.Bundle):82 -> onCreate
+    35:37:void com.skyward.ascent.Ota.start(long):91:93 -> onCreate
+    35:37:void onCreate(android.os.Bundle):82 -> onCreate
+    38:38:void com.skyward.ascent.Ota.start(long):95:95 -> onCreate
+    38:38:void onCreate(android.os.Bundle):82 -> onCreate
+    39:39:java.lang.String com.skyward.ascent.Ota.version():99:99 -> onCreate
+    39:39:void com.skyward.ascent.Ota.start(long):95 -> onCreate
+    39:39:void onCreate(android.os.Bundle):82 -> onCreate
+    40:40:void com.skyward.ascent.Ota.start(long):95:95 -> onCreate
+    40:40:void onCreate(android.os.Bundle):82 -> onCreate
+    41:49:void onCreate(android.os.Bundle):83:91 -> onCreate
+    50:68:void onCreate(android.os.Bundle):94:112 -> onCreate
+    69:70:void com.skyward.ascent.MainActivity$Back33.hook(com.skyward.ascent.MainActivity):241:242 -> onCreate
+    69:70:void onCreate(android.os.Bundle):113 -> onCreate
+    71:71:void com.skyward.ascent.MainActivity$Back33.hook(com.skyward.ascent.MainActivity):241:241 -> onCreate
+    71:71:void onCreate(android.os.Bundle):113 -> onCreate
+    72:73:void onCreate(android.os.Bundle):114:115 -> onCreate
+    74:83:void onCreate(android.os.Bundle):117:126 -> onCreate
+    84:85:void onCreate(android.os.Bundle):128:129 -> onCreate
+    86:86:void onCreate(android.os.Bundle):133:133 -> onCreate
+    87:87:void onCreate(android.os.Bundle):139:139 -> onCreate
+    88:88:void onCreate(android.os.Bundle):141:141 -> onCreate
+    89:89:void com.skyward.ascent.Ota.check():115:115 -> onCreate
+    89:89:void onCreate(android.os.Bundle):141 -> onCreate
+    90:92:void com.skyward.ascent.Ota.check():124:126 -> onCreate
+    90:92:void onCreate(android.os.Bundle):141 -> onCreate
+    93:94:void onCreate(android.os.Bundle):142:143 -> onCreate
+    95:95:void onCreate(android.os.Bundle):145:145 -> onCreate
+    1:6:void onDestroy():216:216 -> onDestroy
+    7:11:void onDestroy():217:217 -> onDestroy
+    12:15:void onDestroy():218:218 -> onDestroy
+    1:3:void onNewIntent(android.content.Intent):150:150 -> onNewIntent
+    4:9:void onNewIntent(android.content.Intent):151:151 -> onNewIntent
+    10:31:void onNewIntent(android.content.Intent):152:152 -> onNewIntent
+    1:5:void onPause():204:204 -> onPause
+    6:9:void onPause():205:205 -> onPause
+    1:2:void onRequestPermissionsResult(int,java.lang.String[],int[]):248:249 -> onRequestPermissionsResult
+    3:6:void onRequestPermissionsResult(int,java.lang.String[],int[]):251:254 -> onRequestPermissionsResult
+    1:3:void onResume():210:210 -> onResume
+    4:9:void onResume():211:211 -> onResume
+    1:3:void onSaveInstanceState(android.os.Bundle):157:157 -> onSaveInstanceState
+    4:9:void onSaveInstanceState(android.os.Bundle):158:158 -> onSaveInstanceState
+    1:5:void onWindowFocusChanged(boolean):163:163 -> onWindowFocusChanged
+    6:9:void onWindowFocusChanged(boolean):164:164 -> onWindowFocusChanged
+com.skyward.ascent.MainActivity$$ExternalSyntheticApiModelOutline0 -> com.skyward.ascent.a:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    1:1:void m(android.view.WindowManager$LayoutParams):0:0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+com.skyward.ascent.MainActivity$$ExternalSyntheticApiModelOutline1 -> com.skyward.ascent.b:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    1:1:void m(android.webkit.WebView):0:0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+com.skyward.ascent.MainActivity$$ExternalSyntheticApiModelOutline2 -> com.skyward.ascent.c:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    1:1:int m():0:0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:android.view.WindowInsetsController m(android.view.Window):0:0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void m(android.view.Window):0:0 -> c
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void m(android.view.WindowInsetsController):0:0 -> d
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void m(android.view.WindowInsetsController,int):0:0 -> e
+      # {"id":"com.android.tools.r8.synthesized"}
+com.skyward.ascent.MainActivity$$ExternalSyntheticLambda7 -> com.skyward.ascent.d:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    1:1:boolean onLongClick(android.view.View):0:0 -> onLongClick
+      # {"id":"com.android.tools.r8.synthesized"}
+com.skyward.ascent.MainActivity$$ExternalSyntheticLambda9 -> com.skyward.ascent.e:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.skyward.ascent.MainActivity com.skyward.ascent.MainActivity$$InternalSyntheticLambda$1$b3a29346ec57ae5499f1ff08863153a843d5f7456d282423369b3631f5512482$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void <init>(com.skyward.ascent.MainActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    10:22:void com.skyward.ascent.MainActivity.lambda$back$3(java.lang.String):224:224 -> onReceiveValue
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/Object;)V"}
+com.skyward.ascent.MainActivity$1 -> com.skyward.ascent.f:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    com.skyward.ascent.MainActivity this$0 -> a
+    1:6:void <init>(com.skyward.ascent.MainActivity):133:133 -> <init>
+    1:7:android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebResourceRequest):136:136 -> shouldInterceptRequest
+com.skyward.ascent.MainActivity$Back33 -> R8$$REMOVED$$CLASS$$0:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+com.skyward.ascent.MainActivity$Back33$$ExternalSyntheticApiModelOutline0 -> com.skyward.ascent.g:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    1:1:android.window.OnBackInvokedDispatcher m(com.skyward.ascent.MainActivity):0:0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void m(android.window.OnBackInvokedDispatcher,com.skyward.ascent.MainActivity$Back33$$ExternalSyntheticLambda2):0:0 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Landroid/window/OnBackInvokedDispatcher;Lcom/skyward/ascent/h;)V"}
+com.skyward.ascent.MainActivity$Back33$$ExternalSyntheticLambda2 -> com.skyward.ascent.h:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.skyward.ascent.MainActivity com.skyward.ascent.MainActivity$Back33$$InternalSyntheticLambda$2$ef197d0c412bb893cee2f2f3211455da20d91b8d5b7baab252520d36c149a43c$1.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void <init>(com.skyward.ascent.MainActivity):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    3:15:void com.skyward.ascent.MainActivity.back():223:223 -> onBackInvoked
+com.skyward.ascent.MainActivity$Bridge -> com.skyward.ascent.MainActivity$Bridge:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    com.skyward.ascent.MainActivity this$0 -> a
+    1:6:void <init>(com.skyward.ascent.MainActivity):258:258 -> <init>
+    1:7:java.lang.String info():272:272 -> info
+    8:52:java.lang.String com.skyward.ascent.MainActivity.appName():174:174 -> info
+    8:52:java.lang.String info():272 -> info
+    53:62:java.lang.String info():272:272 -> info
+    63:64:java.lang.String com.skyward.ascent.Ota.version():99:99 -> info
+    63:64:java.lang.String info():272 -> info
+      # {"id":"com.android.tools.r8.rewriteFrame","conditions":["throws(Ljava/lang/NullPointerException;)"],"actions":["removeInnerFrames(1)"]}
+    65:75:java.lang.String com.skyward.ascent.Ota.version():99:99 -> info
+    65:75:java.lang.String info():272 -> info
+    76:83:java.lang.String info():272:272 -> info
+    1:7:void ready():262:262 -> ready
+    8:21:void ready():263:263 -> ready
+    1:11:void share(java.lang.String):277:277 -> share
+com.skyward.ascent.MainActivity$Bridge$$ExternalSyntheticLambda0 -> com.skyward.ascent.i:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    int $r8$classId -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    com.skyward.ascent.MainActivity$Bridge com.skyward.ascent.MainActivity$Bridge$$InternalSyntheticLambda$1$b6c22bcb0f10cd6bdb095deca7f91e3e51b58efe4e437d58e1e0ac83fb564332$0.f$0 -> b
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/lang/Object;"}
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void <init>(java.lang.Object,int):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    15:17:void com.skyward.ascent.Ota.lambda$check$0():117:117 -> run
+    15:17:void run():0 -> run
+      # {"id":"com.android.tools.r8.synthesized"}
+    18:22:void com.skyward.ascent.Ota.lambda$check$0():118:118 -> run
+    18:22:void run():0 -> run
+    23:46:void com.skyward.ascent.Ota.lambda$check$0():120:120 -> run
+    23:46:void run():0 -> run
+    47:52:void com.skyward.ascent.Ota.lambda$check$0():121:121 -> run
+    47:52:void run():0 -> run
+    53:68:void com.skyward.ascent.MainActivity.lambda$onCreate$1():115:115 -> run
+    53:68:void run():0 -> run
+    69:70:void run():0:0 -> run
+    71:82:void com.skyward.ascent.MainActivity.lambda$hideSplash$2(android.view.View):182:182 -> run
+    71:82:void run():0 -> run
+    83:98:void com.skyward.ascent.MainActivity$Bridge.lambda$ready$0():264:264 -> run
+    83:98:void run():0 -> run
+    99:102:void com.skyward.ascent.MainActivity$Bridge.lambda$ready$0():265:265 -> run
+    99:102:void run():0 -> run
+com.skyward.ascent.MainActivity$Bridge$$ExternalSyntheticLambda1 -> com.skyward.ascent.j:
+# {"id":"sourceFile","fileName":"R8$$SyntheticClass"}
+# {"id":"com.android.tools.r8.synthesized"}
+    com.skyward.ascent.MainActivity$Bridge com.skyward.ascent.MainActivity$Bridge$$InternalSyntheticLambda$1$fa69a7696275db963bb1de593b59279914ea19535e49beffd4c6e748ee85f1a5$0.f$0 -> a
+      # {"id":"com.android.tools.r8.synthesized"}
+    java.lang.String com.skyward.ascent.MainActivity$Bridge$$InternalSyntheticLambda$1$fa69a7696275db963bb1de593b59279914ea19535e49beffd4c6e748ee85f1a5$0.f$1 -> b
+      # {"id":"com.android.tools.r8.synthesized"}
+    1:1:void <init>(com.skyward.ascent.MainActivity$Bridge,java.lang.String):0:0 -> <init>
+      # {"id":"com.android.tools.r8.synthesized"}
+    6:12:void com.skyward.ascent.MainActivity$Bridge.lambda$share$1(java.lang.String):278:278 -> run
+      # {"id":"com.android.tools.r8.residualsignature","signature":"()V"}
+    13:17:void com.skyward.ascent.MainActivity$Bridge.lambda$share$1(java.lang.String):279:279 -> run
+    18:28:void com.skyward.ascent.MainActivity$Bridge.lambda$share$1(java.lang.String):280:280 -> run
+    29:40:void com.skyward.ascent.MainActivity$Bridge.lambda$share$1(java.lang.String):281:281 -> run
+com.skyward.ascent.MainActivity$Chrome -> com.skyward.ascent.k:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    com.skyward.ascent.MainActivity this$0 -> a
+    1:6:void <init>(com.skyward.ascent.MainActivity):286:286 -> <init>
+    1:64:boolean onConsoleMessage(android.webkit.ConsoleMessage):289:289 -> onConsoleMessage
+    1:23:void onPermissionRequest(android.webkit.PermissionRequest):297:297 -> onPermissionRequest
+    24:31:void onPermissionRequest(android.webkit.PermissionRequest):298:298 -> onPermissionRequest
+    32:44:void onPermissionRequest(android.webkit.PermissionRequest):299:299 -> onPermissionRequest
+    45:54:void onPermissionRequest(android.webkit.PermissionRequest):300:300 -> onPermissionRequest
+    55:62:void onPermissionRequest(android.webkit.PermissionRequest):301:301 -> onPermissionRequest
+    63:69:void onPermissionRequest(android.webkit.PermissionRequest):303:303 -> onPermissionRequest
+    70:71:void onPermissionRequest(android.webkit.PermissionRequest):304:304 -> onPermissionRequest
+    72:80:void onPermissionRequest(android.webkit.PermissionRequest):305:305 -> onPermissionRequest
+    81:84:void onPermissionRequest(android.webkit.PermissionRequest):299:299 -> onPermissionRequest
+com.skyward.ascent.MainActivity$Client -> com.skyward.ascent.l:
+# {"id":"sourceFile","fileName":"MainActivity.java"}
+    com.skyward.ascent.MainActivity this$0 -> a
+    1:6:void <init>(com.skyward.ascent.MainActivity):310:310 -> <init>
+    1:1:void onReceivedError(android.webkit.WebView,android.webkit.WebResourceRequest,android.webkit.WebResourceError):322:322 -> onReceivedError
+    1:1:android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView,android.webkit.WebResourceRequest):327:327 -> shouldInterceptRequest
+    1:3:boolean shouldOverrideUrlLoading(android.webkit.WebView,android.webkit.WebResourceRequest):314:316 -> shouldOverrideUrlLoading
+com.skyward.ascent.Ota -> com.skyward.ascent.m:
+# {"id":"sourceFile","fileName":"Ota.java"}
+    android.content.Context ctx -> a
+    java.lang.String base -> b
+    java.io.File root -> c
+    java.io.File active -> d
+    java.io.File ready -> e
+    java.io.File tmp -> f
+    java.util.Map packed -> g
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/HashMap;"}
+    java.util.Map over -> h
+      # {"id":"com.android.tools.r8.residualsignature","signature":"Ljava/util/HashMap;"}
+    android.content.SharedPreferences prefs -> i
+    java.lang.String packedV -> j
+    java.lang.String activeV -> k
+    1:1:void <init>(android.content.Context,java.lang.String):49:49 -> <init>
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Lcom/skyward/ascent/MainActivity;Ljava/lang/String;)V"}
+    2:3:void <init>(android.content.Context,java.lang.String):44:45 -> <init>
+    4:4:void <init>(android.content.Context,java.lang.String):47:47 -> <init>
+    5:11:void <init>(android.content.Context,java.lang.String):50:56 -> <init>
+    1:4:java.lang.String fetch(java.lang.String,java.io.OutputStream):169:172 -> a
+    5:6:java.lang.String fetch(java.lang.String,java.io.OutputStream):174:175 -> a
+    7:7:java.lang.String fetch(java.lang.String,java.io.OutputStream):177:177 -> a
+    8:8:java.lang.String fetch(java.lang.String,java.io.OutputStream):175:175 -> a
+    9:9:java.lang.String fetch(java.lang.String,java.io.OutputStream):174:174 -> a
+    10:11:java.lang.String fetch(java.lang.String,java.io.OutputStream):177:178 -> a
+    1:32:java.io.File file(java.lang.String):104:104 -> b
+    1:3:java.lang.String load(java.lang.String,java.util.Map):198:200 -> c
+      # {"id":"com.android.tools.r8.residualsignature","signature":"(Ljava/lang/String;Ljava/util/HashMap;)Ljava/lang/String;"}
+    1:6:java.lang.String pipe(java.io.InputStream,java.io.OutputStream):182:187 -> d
+    1:9:void report(boolean):109:109 -> e
+    10:35:void report(boolean):110:110 -> e
+    3:9:void rm(java.io.File):204:204 -> f
+    10:15:void rm(java.io.File):205:205 -> f
+    16:27:void rm(java.io.File):206:206 -> f
+    28:31:void rm(java.io.File):208:208 -> f
+    1:5:java.lang.String text(java.io.InputStream):191:191 -> g
+    6:11:java.lang.String text(java.io.InputStream):192:192 -> g
+    12:26:java.lang.String text(java.io.InputStream):193:193 -> g
+    27:35:java.lang.String text(java.io.InputStream):192:192 -> g
+    1:6:void update():130:135 -> h
+    7:7:java.lang.String version():99:99 -> h
+    7:7:void update():136 -> h
+    8:12:void update():136:140 -> h
+    13:20:void update():143:150 -> h
+    21:22:void update():152:153 -> h
+    23:23:void update():155:155 -> h
+    24:24:void update():157:157 -> h
+    25:25:void update():160:160 -> h
+    26:26:void update():158:158 -> h
+    27:27:void update():155:155 -> h
+    28:28:void update():145:145 -> h
+    29:31:void update():162:164 -> h
+    32:32:void update():163:163 -> h
+    33:33:void update():162:162 -> h
+    34:34:void update():135:135 -> h

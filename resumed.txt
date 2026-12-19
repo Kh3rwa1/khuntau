@@ -1,0 +1,1 @@
+    topResumedActivity=ActivityRecord{bbc1150 u0 com.skyward.ascent/.MainActivity t8}

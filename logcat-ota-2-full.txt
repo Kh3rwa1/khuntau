@@ -1,0 +1,163 @@
+--------- beginning of main
+12-19 17:33:27.067  6937  6937 I .skyward.ascent: Late-enabling -Xcheck:jni
+12-19 17:33:27.367  6937  6937 I .skyward.ascent: Using CollectorTypeCC GC.
+12-19 17:33:27.373  6937  6937 W .skyward.ascent: Unexpected CPU variant for x86: x86_64.
+12-19 17:33:27.373  6937  6937 W .skyward.ascent: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-19 17:33:27.761  6937  6937 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10192; state: ENABLED
+12-19 17:33:27.761  6937  6937 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10192; state: ENABLED
+12-19 17:33:27.767  6937  6937 W ziparchive: Unable to open '/data/app/~~satulfL4LhW-KwzK-AZFjQ==/com.skyward.ascent-nTyDwwDSN_vtz_cC8A7PVg==/base.dm': No such file or directory
+12-19 17:33:27.767  6937  6937 W ziparchive: Unable to open '/data/app/~~satulfL4LhW-KwzK-AZFjQ==/com.skyward.ascent-nTyDwwDSN_vtz_cC8A7PVg==/base.dm': No such file or directory
+12-19 17:33:27.769  6937  6937 D nativeloader: Configuring clns-6 for other apk /data/app/~~satulfL4LhW-KwzK-AZFjQ==/com.skyward.ascent-nTyDwwDSN_vtz_cC8A7PVg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~satulfL4LhW-KwzK-AZFjQ==/com.skyward.ascent-nTyDwwDSN_vtz_cC8A7PVg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.skyward.ascent
+12-19 17:33:27.785  6937  6937 V GraphicsEnvironment: Currently set values for:
+12-19 17:33:27.785  6937  6937 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-19 17:33:27.785  6937  6937 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-19 17:33:27.785  6937  6937 V GraphicsEnvironment: ANGLE GameManagerService for com.skyward.ascent: false
+12-19 17:33:27.785  6937  6937 V GraphicsEnvironment: com.skyward.ascent is not listed in per-application setting
+12-19 17:33:27.785  6937  6937 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-19 17:33:28.115  6937  6959 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-19 17:33:28.150  6937  6959 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-19 17:33:28.240  6937  6959 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-19 17:33:28.278  6937  6937 I SohraiJS: ota: game files c2d38183ff (1 updated over the air)
+12-19 17:33:28.303  6937  6937 I WebViewFactory: Loading com.google.android.webview version 113.0.5672.136 (code 567263637)
+12-19 17:33:28.383  6937  6937 W ziparchive: Unable to open '/data/app/~~L31BfmOLJSjsPoYetma1Kw==/com.google.android.trichromelibrary_567263637-uSxCGugwuD13SzY5dUhIDw==/TrichromeLibrary.dm': No such file or directory
+12-19 17:33:28.383  6937  6937 W ziparchive: Unable to open '/data/app/~~L31BfmOLJSjsPoYetma1Kw==/com.google.android.trichromelibrary_567263637-uSxCGugwuD13SzY5dUhIDw==/TrichromeLibrary.dm': No such file or directory
+12-19 17:33:28.383  6937  6937 W .skyward.ascent: Entry not found
+12-19 17:33:28.385  6937  6937 D nativeloader: Configuring clns-7 for other apk /data/app/~~L31BfmOLJSjsPoYetma1Kw==/com.google.android.trichromelibrary_567263637-uSxCGugwuD13SzY5dUhIDw==/TrichromeLibrary.apk. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~ykmgnu-VPxk6S2IuL06xhg==/com.google.android.webview-b6Gc6wTiScdIrhuEH-3HXw==/lib/x86_64:/data/app/~~ykmgnu-VPxk6S2IuL06xhg==/com.google.android.webview-b6Gc6wTiScdIrhuEH-3HXw==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~L31BfmOLJSjsPoYetma1Kw==/com.google.android.trichromelibrary_567263637-uSxCGugwuD13SzY5dUhIDw==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-19 17:33:28.387  6937  6937 D nativeloader: Configuring clns-8 for other apk /data/app/~~ykmgnu-VPxk6S2IuL06xhg==/com.google.android.webview-b6Gc6wTiScdIrhuEH-3HXw==/WebViewGoogle.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~ykmgnu-VPxk6S2IuL06xhg==/com.google.android.webview-b6Gc6wTiScdIrhuEH-3HXw==/lib/x86_64:/data/app/~~ykmgnu-VPxk6S2IuL06xhg==/com.google.android.webview-b6Gc6wTiScdIrhuEH-3HXw==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~L31BfmOLJSjsPoYetma1Kw==/com.google.android.trichromelibrary_567263637-uSxCGugwuD13SzY5dUhIDw==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-19 17:33:28.527  6937  6937 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-19 17:33:28.527  6937  6937 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-19 17:33:28.527  6937  6937 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-19 17:33:28.527  6937  6937 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-19 17:33:28.527  6937  6937 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-19 17:33:28.561  6937  6937 I cr_WVCFactoryProvider: Loaded version=113.0.5672.136 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-19 17:33:28.609  6937  6971 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.skyward.ascent/app_webview/variations_seed_new"
+12-19 17:33:28.636  6937  6937 I cr_LibraryLoader: Successfully loaded native library
+12-19 17:33:28.638  6937  6937 I cr_CachingUmaRecorder: Flushed 8 samples from 8 histograms.
+12-19 17:33:28.646  6937  6937 I cr_VariationsUtils: Loaded seed with age 293s
+12-19 17:33:28.685  6937  6937 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10192; state: ENABLED
+12-19 17:33:28.782  6937  6987 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-19 17:33:28.821  6937  6987 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.skyward.ascent/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-19 17:33:28.821  6937  6987 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-19 17:33:28.825  6937  6937 D CompatibilityChangeReporter: Compat change id reported: 214741472; UID 10192; state: ENABLED
+12-19 17:33:28.830  6937  6937 D CompatibilityChangeReporter: Compat change id reported: 171228096; UID 10192; state: ENABLED
+12-19 17:33:28.852  6937  6937 D AutofillManager: Fill dialog is enabled:false, hints=[password, passwordAuto, creditCardNumber, creditCardSecurityCode, creditCardExpirationDate]
+12-19 17:33:28.900  6937  6995 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-19 17:33:28.910  6937  6995 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-19 17:33:28.931  6937  6937 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10192; state: DISABLED
+12-19 17:33:28.936  6937  6937 W OpenGLRenderer: Unknown dataspace 0
+12-19 17:33:28.959  6937  6988 I SohraiJS: ota: serving index.html (505 KB) from the downloaded files
+12-19 17:33:29.021  6937  6937 D CompatibilityChangeReporter: Compat change id reported: 193247900; UID 10192; state: ENABLED
+12-19 17:33:29.082  6937  6957 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-19 17:33:29.154  6937  6957 I Gralloc4: mapper 4.x is not supported
+12-19 17:33:32.613  6937  6957 D EGL_emulation: app_time_stats: avg=1078.18ms min=151.03ms max=2923.10ms count=3
+12-19 17:33:32.615  6937  6937 I Choreographer: Skipped 154 frames!  The application may be doing too much work on its main thread.
+12-19 17:33:32.917  6937  6954 I OpenGLRenderer: Davey! duration=2700ms; Flags=0, FrameTimelineVsyncId=47756, IntendedVsync=337029324671, Vsync=337029324671, InputEventId=0, HandleInputStart=337034591831, AnimationStart=337034593992, PerformTraversalsStart=337035924939, DrawStart=337036062137, FrameDeadline=337045991337, FrameInterval=337034581735, FrameStartTime=16666666, SyncQueued=337036965953, SyncStart=337036986197, IssueDrawCommandsStart=337037009809, SwapBuffers=339671863654, FrameCompleted=339729515184, DequeueBufferDuration=6552, QueueBufferDuration=1459471, GpuCompleted=339729515184, SwapBuffersCompleted=339719778811, DisplayPresentTime=0, CommandSubmissionCompleted=339671863654, 
+12-19 17:33:34.864  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/board?pid=5w176w064a1h265x
+12-19 17:33:34.943  6937  7013 I SohraiJS: ota: no update this time (java.net.UnknownHostException: Unable to resolve host "khuntau.dulalkisku0.workers.dev": No address associated with hostname)
+12-19 17:33:42.685  6937  6957 D EGL_emulation: app_time_stats: avg=5035.63ms min=332.00ms max=9739.25ms count=2
+12-19 17:33:42.879  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/favicon.ico
+12-19 17:33:43.024  6937  7083 I SohraiJS: bridge: ready
+12-19 17:33:43.025  6937  6937 I SohraiJS: ready after 15118 ms
+12-19 17:33:43.799  6937  6957 D EGL_emulation: app_time_stats: avg=278.35ms min=56.76ms max=697.21ms count=4
+12-19 17:33:45.447  6937  6957 D EGL_emulation: app_time_stats: avg=329.55ms min=52.32ms max=1081.83ms count=5
+12-19 17:33:45.540  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/here?pid=5w176w064a1h265x
+12-19 17:33:45.793  6937  6995 I AAudio  : AAudioStreamBuilder_openStream() called ----------------------------------------
+12-19 17:33:45.793  6937  6995 I AudioStreamBuilder: rate   =  44100, channels  = 2, channelMask = 0x80000003, format   = 5, sharing = SH, dir = OUTPUT
+12-19 17:33:45.793  6937  6995 I AudioStreamBuilder: device =      0, sessionId = -1, perfMode = 11, callback: ON with frames = 4360
+12-19 17:33:45.793  6937  6995 I AudioStreamBuilder: usage  =      1, contentType = 0, inputPreset = 0, allowedCapturePolicy = 0
+12-19 17:33:45.794  6937  6995 I AudioStreamBuilder: privacy sensitive = false, opPackageName = (null), attributionTag = (null)
+12-19 17:33:45.794  6937  6995 D AudioStreamBuilder: build() MMAP not used because AAUDIO_PERFORMANCE_MODE_LOW_LATENCY not requested.
+12-19 17:33:45.794  6937  6995 D .skyward.ascent: PlayerBase::PlayerBase()
+12-19 17:33:45.794  6937  6995 D AudioStreamTrack: open(), request notificationFrames = 0, frameCount = 0
+12-19 17:33:45.798  6937  6995 D AudioStreamTrack: open() flags changed from 0x00000008 to 0x00000000
+12-19 17:33:45.798  6937  6995 D AudioStreamTrack: open() perfMode changed from 11 to 10
+12-19 17:33:45.798  6937  6995 D AAudioStream: setState(s#1) from 0 to 2
+12-19 17:33:45.799  6937  6995 I AAudio  : AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#1 ----------------
+12-19 17:33:45.800  6937  6995 D AAudio  : AAudioStream_requestStart(s#1) called --------------
+12-19 17:33:45.800  6937  6995 D AAudioStream: setState(s#1) from 2 to 3
+12-19 17:33:45.800  6937  6995 D AAudio  : AAudioStream_requestStart(s#1) returned 0 ---------
+12-19 17:33:45.803  6937  7038 D AudioStreamLegacy: onAudioDeviceUpdate(deviceId = 2)
+12-19 17:33:45.808  6937  7110 D AAudioStream: setState(s#1) from 3 to 4
+12-19 17:33:46.650  6937  6957 D EGL_emulation: app_time_stats: avg=300.56ms min=123.86ms max=522.99ms count=4
+12-19 17:33:47.767  6937  6957 D EGL_emulation: app_time_stats: avg=139.54ms min=117.54ms max=182.71ms count=8
+12-19 17:33:48.784  6937  6957 D EGL_emulation: app_time_stats: avg=105.99ms min=68.25ms max=154.38ms count=9
+12-19 17:33:49.823  6937  6957 D EGL_emulation: app_time_stats: avg=129.44ms min=56.34ms max=201.86ms count=8
+12-19 17:33:50.907  6937  6957 D EGL_emulation: app_time_stats: avg=108.40ms min=65.43ms max=144.60ms count=10
+12-19 17:33:52.027  6937  6957 D EGL_emulation: app_time_stats: avg=110.38ms min=62.23ms max=154.01ms count=10
+12-19 17:33:53.030  6937  6957 D EGL_emulation: app_time_stats: avg=110.87ms min=57.55ms max=144.40ms count=9
+12-19 17:33:54.167  6937  6957 D EGL_emulation: app_time_stats: avg=117.54ms min=52.52ms max=204.57ms count=9
+12-19 17:33:55.192  6937  6957 D EGL_emulation: app_time_stats: avg=126.03ms min=64.63ms max=175.06ms count=8
+12-19 17:33:55.828  6937  6995 D AAudio  : AAudioStream_requestStop(s#1) called
+12-19 17:33:55.829  6937  6995 D AAudioStream: setState(s#1) from 4 to 9
+12-19 17:33:55.829  6937  6995 D AudioTrack: stop(19): called with 444835 frames delivered
+12-19 17:33:55.830  6937  6995 D AAudioStream: setState(s#1) from 9 to 10
+12-19 17:33:56.331  6937  6957 D EGL_emulation: app_time_stats: avg=113.71ms min=70.48ms max=186.12ms count=10
+12-19 17:33:57.372  6937  6957 D EGL_emulation: app_time_stats: avg=111.91ms min=58.50ms max=157.95ms count=9
+12-19 17:33:58.485  6937  6957 D EGL_emulation: app_time_stats: avg=123.65ms min=73.92ms max=156.68ms count=9
+12-19 17:33:59.514  6937  6957 D EGL_emulation: app_time_stats: avg=114.21ms min=77.00ms max=179.35ms count=9
+12-19 17:34:00.648  6937  6957 D EGL_emulation: app_time_stats: avg=103.45ms min=46.54ms max=160.34ms count=10
+12-19 17:34:01.682  6937  6957 D EGL_emulation: app_time_stats: avg=114.78ms min=72.80ms max=149.73ms count=9
+12-19 17:34:01.844  6937  6995 D AAudio  : AAudioStream_close(s#1) called ---------------
+12-19 17:34:01.845  6937  6995 D AAudioStream: setState(s#1) from 10 to 11
+12-19 17:34:01.847  6937  6995 D AAudioStream: setState(s#1) from 11 to 12
+12-19 17:34:01.848  6937  6995 D AAudioStream: ~AudioStream(s#1) mPlayerBase strongCount = 2
+12-19 17:34:01.848  6937  6995 D AAudio  : AAudioStream_close(s#1) returned 0 ---------
+12-19 17:34:02.741  6937  6957 D EGL_emulation: app_time_stats: avg=100.88ms min=51.20ms max=169.90ms count=10
+12-19 17:34:03.823  6937  6957 D EGL_emulation: app_time_stats: avg=99.81ms min=70.93ms max=125.72ms count=10
+12-19 17:34:04.825  6937  6957 D EGL_emulation: app_time_stats: avg=106.60ms min=61.45ms max=149.80ms count=9
+12-19 17:34:05.897  6937  6957 D EGL_emulation: app_time_stats: avg=107.00ms min=76.62ms max=160.17ms count=10
+12-19 17:34:06.898  6937  6957 D EGL_emulation: app_time_stats: avg=109.14ms min=58.96ms max=277.63ms count=8
+12-19 17:34:07.981  6937  6957 D EGL_emulation: app_time_stats: avg=115.51ms min=60.96ms max=160.66ms count=9
+12-19 17:34:09.030  6937  6957 D EGL_emulation: app_time_stats: avg=130.02ms min=56.60ms max=172.91ms count=8
+12-19 17:34:10.086  6937  6957 D EGL_emulation: app_time_stats: avg=131.83ms min=75.31ms max=186.43ms count=8
+12-19 17:34:11.128  6937  6957 D EGL_emulation: app_time_stats: avg=115.76ms min=77.75ms max=188.04ms count=9
+12-19 17:34:12.225  6937  6957 D EGL_emulation: app_time_stats: avg=106.77ms min=59.95ms max=128.21ms count=10
+12-19 17:34:13.277  6937  6957 D EGL_emulation: app_time_stats: avg=110.78ms min=48.14ms max=164.50ms count=9
+12-19 17:34:14.346  6937  6957 D EGL_emulation: app_time_stats: avg=105.00ms min=51.31ms max=149.89ms count=10
+12-19 17:34:14.349  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/here?pid=5w176w064a1h265x
+12-19 17:34:15.368  6937  6957 D EGL_emulation: app_time_stats: avg=112.38ms min=73.98ms max=150.66ms count=9
+12-19 17:34:16.374  6937  6957 D EGL_emulation: app_time_stats: avg=108.98ms min=61.75ms max=159.65ms count=9
+12-19 17:34:17.460  6937  6957 D EGL_emulation: app_time_stats: avg=120.59ms min=83.43ms max=154.45ms count=9
+12-19 17:34:18.577  6937  6957 D EGL_emulation: app_time_stats: avg=111.18ms min=76.72ms max=133.11ms count=10
+12-19 17:34:19.587  6937  6957 D EGL_emulation: app_time_stats: avg=104.45ms min=64.87ms max=172.28ms count=9
+12-19 17:34:20.708  6937  6957 D EGL_emulation: app_time_stats: avg=104.15ms min=48.49ms max=146.38ms count=10
+12-19 17:34:21.711  6937  6957 D EGL_emulation: app_time_stats: avg=110.97ms min=62.71ms max=158.21ms count=9
+12-19 17:34:22.789  6937  6957 D EGL_emulation: app_time_stats: avg=105.95ms min=72.25ms max=136.18ms count=10
+12-19 17:34:23.891  6937  6957 D EGL_emulation: app_time_stats: avg=121.59ms min=46.24ms max=175.76ms count=9
+12-19 17:34:24.977  6937  6957 D EGL_emulation: app_time_stats: avg=119.15ms min=77.29ms max=152.78ms count=9
+12-19 17:34:26.055  6937  6957 D EGL_emulation: app_time_stats: avg=119.74ms min=82.18ms max=141.66ms count=9
+12-19 17:34:27.063  6937  6957 D EGL_emulation: app_time_stats: avg=111.94ms min=63.83ms max=162.05ms count=9
+12-19 17:34:28.136  6937  6957 D EGL_emulation: app_time_stats: avg=127.25ms min=79.82ms max=176.71ms count=8
+12-19 17:34:29.219  6937  6957 D EGL_emulation: app_time_stats: avg=115.65ms min=66.17ms max=164.63ms count=9
+12-19 17:34:30.307  6937  6957 D EGL_emulation: app_time_stats: avg=135.92ms min=69.43ms max=302.08ms count=8
+12-19 17:34:31.322  6937  6957 D EGL_emulation: app_time_stats: avg=109.13ms min=65.43ms max=162.80ms count=9
+12-19 17:34:32.341  6937  6957 D EGL_emulation: app_time_stats: avg=122.12ms min=62.19ms max=168.45ms count=8
+12-19 17:34:33.358  6937  6957 D EGL_emulation: app_time_stats: avg=105.88ms min=61.60ms max=131.22ms count=9
+12-19 17:34:34.366  6937  6957 D EGL_emulation: app_time_stats: avg=106.26ms min=62.86ms max=139.53ms count=9
+12-19 17:34:35.405  6937  6957 D EGL_emulation: app_time_stats: avg=129.82ms min=65.02ms max=190.53ms count=8
+12-19 17:34:36.501  6937  6957 D EGL_emulation: app_time_stats: avg=121.78ms min=65.00ms max=160.56ms count=9
+12-19 17:34:37.584  6937  6957 D EGL_emulation: app_time_stats: avg=135.27ms min=112.19ms max=154.70ms count=8
+12-19 17:34:38.695  6937  6957 D EGL_emulation: app_time_stats: avg=121.50ms min=93.78ms max=182.51ms count=9
+12-19 17:34:39.700  6937  6957 D EGL_emulation: app_time_stats: avg=111.36ms min=78.72ms max=128.11ms count=9
+12-19 17:34:40.728  6937  6957 D EGL_emulation: app_time_stats: avg=128.46ms min=109.42ms max=151.67ms count=8
+12-19 17:34:41.839  6937  6957 D EGL_emulation: app_time_stats: avg=123.42ms min=105.98ms max=141.44ms count=9
+12-19 17:34:42.869  6937  6957 D EGL_emulation: app_time_stats: avg=114.14ms min=78.25ms max=150.84ms count=9
+12-19 17:34:44.011  6937  6957 D EGL_emulation: app_time_stats: avg=109.54ms min=62.20ms max=163.65ms count=10
+12-19 17:34:44.400  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/here?pid=5w176w064a1h265x
+12-19 17:34:45.090  6937  6957 D EGL_emulation: app_time_stats: avg=106.47ms min=49.82ms max=131.48ms count=9
+12-19 17:34:46.115  6937  6957 D EGL_emulation: app_time_stats: avg=113.39ms min=77.67ms max=146.33ms count=9
+12-19 17:34:47.232  6937  6957 D EGL_emulation: app_time_stats: avg=124.04ms min=56.84ms max=190.57ms count=9
+12-19 17:34:48.356  6937  6957 D EGL_emulation: app_time_stats: avg=123.66ms min=77.65ms max=165.79ms count=9
+12-19 17:34:49.412  6937  6957 D EGL_emulation: app_time_stats: avg=108.03ms min=60.53ms max=159.82ms count=9
+12-19 17:34:50.457  6937  6957 D EGL_emulation: app_time_stats: avg=124.64ms min=62.11ms max=182.04ms count=8
+12-19 17:34:51.566  6937  6957 D EGL_emulation: app_time_stats: avg=123.21ms min=69.73ms max=142.33ms count=9
+12-19 17:34:52.686  6937  6957 D EGL_emulation: app_time_stats: avg=106.38ms min=62.59ms max=160.12ms count=10
+12-19 17:34:53.713  6937  6957 D EGL_emulation: app_time_stats: avg=114.07ms min=71.87ms max=159.42ms count=9
+12-19 17:34:54.729  6937  6957 D EGL_emulation: app_time_stats: avg=104.08ms min=46.85ms max=159.73ms count=9
+12-19 17:34:55.787  6937  6957 D EGL_emulation: app_time_stats: avg=110.51ms min=58.60ms max=159.69ms count=9
+12-19 17:34:56.901  6937  6957 D EGL_emulation: app_time_stats: avg=111.28ms min=64.16ms max=168.29ms count=10
+12-19 17:34:57.916  6937  6957 D EGL_emulation: app_time_stats: avg=111.60ms min=70.30ms max=141.08ms count=9
+12-19 17:34:58.930  6937  6957 D EGL_emulation: app_time_stats: avg=112.07ms min=58.23ms max=161.20ms count=9
+12-19 17:35:00.001  6937  6957 D EGL_emulation: app_time_stats: avg=118.99ms min=80.82ms max=187.05ms count=9
+12-19 17:35:01.028  6937  6957 D EGL_emulation: app_time_stats: avg=114.06ms min=66.87ms max=147.50ms count=9
+12-19 17:35:02.078  6937  6957 D EGL_emulation: app_time_stats: avg=131.23ms min=74.12ms max=200.41ms count=8

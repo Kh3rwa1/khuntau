@@ -1,0 +1,5 @@
+--------- beginning of main
+12-19 17:32:04.116  5342  5342 I SohraiJS: ota: game files eda6323534 (packed)
+12-19 17:32:11.810  5342  5468 I SohraiJS: ota: update c2d38183ff downloaded (1 files, 505 KB); it applies at the next launch
+12-19 17:32:22.199  5342  5590 I SohraiJS: bridge: ready
+12-19 17:32:22.200  5342  5342 I SohraiJS: ready after 18365 ms

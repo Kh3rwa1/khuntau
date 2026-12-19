@@ -1,0 +1,11 @@
+--------- beginning of main
+12-19 17:33:28.278  6937  6937 I SohraiJS: ota: game files c2d38183ff (1 updated over the air)
+12-19 17:33:28.959  6937  6988 I SohraiJS: ota: serving index.html (505 KB) from the downloaded files
+12-19 17:33:34.864  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/board?pid=5w176w064a1h265x
+12-19 17:33:34.943  6937  7013 I SohraiJS: ota: no update this time (java.net.UnknownHostException: Unable to resolve host "khuntau.dulalkisku0.workers.dev": No address associated with hostname)
+12-19 17:33:42.879  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/favicon.ico
+12-19 17:33:43.024  6937  7083 I SohraiJS: bridge: ready
+12-19 17:33:43.025  6937  6937 I SohraiJS: ready after 15118 ms
+12-19 17:33:45.540  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/here?pid=5w176w064a1h265x
+12-19 17:34:14.349  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/here?pid=5w176w064a1h265x
+12-19 17:34:44.400  6937  6937 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/here?pid=5w176w064a1h265x
