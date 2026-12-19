@@ -100,6 +100,7 @@ for (const reduced of [false, true]) {
         if (!v.fall && !v.bump && o.after>20) break;
       }
     }
+    await new Promise(requestAnimationFrame); // the frame on which the shudder ends still draws its last 0.002 rad of nose dip; the next one is level. Read then (19 Dec: read a frame early, this failed about every other run)
     o.bump=__bumps[n0]; o.same=__evs.length===__bumps.length; o.sounds=__sfxLog.slice(log0).filter(x=>x==='thud').length;
     o.seated=Math.abs(pl.wrap.position.y-.345)<1e-6 && pl.wrap.rotation.x===0 && v.mesh.rotation.x===0;
     o.riding=W.rides.current===v; o.speed=v.speed;
