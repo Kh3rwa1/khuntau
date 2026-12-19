@@ -179,13 +179,13 @@ export function villageFarm(C,S,tr,door,more=[]){
   const ui=document.createElement('dialog');
   ui.id='farmPanel';
   ui.innerHTML=`<style>
-  #farmPanel{box-sizing:border-box;width:min(410px,94vw);max-height:88dvh;overflow:auto;margin:auto;background:#183d32;color:#fff4d5;border:1px solid #dba660;border-radius:21px;padding:16px;pointer-events:auto;touch-action:pan-y;font:600 15px/1.35 system-ui}
+  #farmPanel{box-sizing:border-box;width:min(410px,94vw);max-height:88dvh;overflow:auto;margin:auto;background:#183d32;color:#fff4d5;border:1px solid #dba660;border-radius:21px;padding:16px;pointer-events:auto;touch-action:pan-y;font:600 15px/1.35 var(--font-ui)}
   #farmPanel::backdrop{background:#0b1e19a8}
   #farmPanel header,#farmPanel section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-  #farmPanel h2{text-shadow:none;font:bold 24px Georgia;margin:0}
+  #farmPanel h2{text-shadow:none;font:400 24px var(--font-display);margin:0}
   #farmPanel section{padding:12px 0;border-top:1px solid #ffffff36}
   #farmPanel section b{width:100%}
-  #farmPanel button{font:700 14px system-ui;cursor:pointer;min-height:43px;border:0;padding:9px 12px;border-radius:12px;background:#ffce70;color:#183d32;flex:auto}
+  #farmPanel button{font:700 14px var(--font-ui);cursor:pointer;min-height:43px;border:0;padding:9px 12px;border-radius:12px;background:#ffce70;color:#183d32;flex:auto}
   #farmPanel button:disabled{background:#385c50;color:#bdd0be;cursor:default}
   #farmPanel small{color:#e5dab9;font-size:14px}
   #farmPanel footer{display:flex;gap:8px;margin-top:12px}

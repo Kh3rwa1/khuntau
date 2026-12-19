@@ -25,6 +25,16 @@ export function initStory(C) {
   const KEY = 'khuntau-story';
   const save = { ch: 0, painted: [0, 0, 0], chosen: 0, oiled: 0, garland: 0, done: 0, day: '', td: null };
   try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+  { // a damaged save (a half-written value, an edited one) must not stop the story from ever starting again: wrong shapes go back
+    // to their defaults, everything else is kept (QA 19 Dec: `painted: null` or `fest: 3` left PLAY dead on that phone for good)
+    const obj = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    if (!(save.ch >= 0 && save.ch <= 9)) save.ch = 0; else save.ch = Math.floor(save.ch);
+    if (!Array.isArray(save.painted) || save.painted.length !== 3) save.painted = [0, 0, 0];
+    if (!obj(save.td)) save.td = null; else if (!Array.isArray(save.td.jv)) save.td.jv = [0, 0, 0];
+    if (save.seen != null && !obj(save.seen)) save.seen = {};
+    if (save.fest != null && !obj(save.fest)) delete save.fest;
+    if (save.fest) { const f = save.fest; f.day = f.day >= 1 && f.day <= 5 ? Math.floor(f.day) : 1; if (typeof f.on !== 'string') f.on = ''; if (f.sc != null && !obj(f.sc)) f.sc = {}; }
+  }
   const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} };
 
   // the daily round: four village activities, each worth XP once a day, so there is a reason to walk in again tomorrow

@@ -4,15 +4,15 @@ export function villageGames($,net,send,name,village,leave,track=()=>{}){
   const root=document.createElement('section');
   root.id='sports'; root.hidden=true;
   root.innerHTML=`<style>
-  #sports {position:fixed;inset:0;z-index:5000;background:radial-gradient(ellipse,#315944,#092d26);color:#fff2cf;font:600 15px system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding: max(9px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));touch-action:none;pointer-events:auto;text-align:center}
+  #sports {position:fixed;inset:0;z-index:5000;background:radial-gradient(ellipse,#315944,#092d26);color:#fff2cf;font:600 15px var(--font-ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding: max(9px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));touch-action:none;pointer-events:auto;text-align:center}
   #sports[hidden], #sports [hidden]{display:none!important}
-  #sports button {font:700 16px system-ui;color:inherit;background:#244c40;border:1px solid #ffffff45;border-radius:16px;padding:12px 16px;cursor:pointer;touch-action:none}
+  #sports button {font:700 16px var(--font-ui);color:inherit;background:#244c40;border:1px solid #ffffff45;border-radius:16px;padding:12px 16px;cursor:pointer;touch-action:none}
   #sports button:active {transform:scale(.96)}
   #sports .gold {background:#ffd267;color:#18372a;box-shadow:0 4px #b66c32}
   #sports header,#sportPads {display:flex;width:min(100%,440px);align-items:center;justify-content:space-between;gap:8px}
   #sports header {color:#ffda86;letter-spacing:1px}
   #sports article {width:min(100%,350px);padding:12px;overflow:auto;touch-action:pan-y}
-  #sports h2 {font:bold 32px Georgia;margin:8px auto}
+  #sports h2 {font:400 32px var(--font-display);margin:8px auto}
   #sports article button {display:block;width:100%;margin:11px 0}
   #sports canvas {min-height:0;width:100%;flex:1;object-fit:contain}
   #sportStick,#sportFire {width:90px;height:90px;border-radius:50%!important;display:grid;place-items:center;padding:0!important}

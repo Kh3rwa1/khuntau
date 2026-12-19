@@ -125,7 +125,7 @@ export function decorate(C,S,room,bedX,bedZ,farm,tr,snapCam) {
   #homeDecor::backdrop {background:transparent}
   #homeDecor header,#decorTabs,#homeDecor button {display:flex;align-items:center;gap:7px}
   #homeDecor header {justify-content:space-between;margin-bottom:10px}
-  #decorTitle {font:bold 23px Georgia,serif}
+  #decorTitle {font:400 23px var(--font-display)}
   #decorBalance {color:#ffd178}
   #homeDecor button {font:inherit;cursor:pointer;background:#ffffff0e;color:inherit;border:1px solid transparent;border-radius:10px;min-height:42px;padding:5px 9px}
   #homeDecor button:focus-visible {outline:2px solid white}
