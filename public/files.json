@@ -1,5 +1,5 @@
 {
- "v": "c756dd2042",
+ "v": "59e6fc6e57",
  "files": {
   "album.js": "df76b39475c6d867a7fc2f59412568e1066d3de92fd47221bf270626613963d4",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -120,6 +120,6 @@
   "vendor/three/examples/jsm/utils/SkeletonUtils.js": "ee412be1aa05f3051c2bda8ea89612c1ba70c5c87de62b56040282120d5eb991",
   "wardrobe.js": "996aa00f5cd9042f73e3bd69e40cee68e76eea1e5b797b56818979efa446fd7e",
   "weather.js": "d014f43410f222cded6db18fcd871dfd78e7c2a03b295071c0728006e6369f55",
-  "words.js": "18fa234a85dfe6aab45398da89224ff5a8baa1c11f60215c57ccb438eb8ec4f3"
+  "words.js": "dfce05b282ed3379239d5adee0bdb37d9cd551ccb7a0e84152758eaeb613870f"
  }
 }

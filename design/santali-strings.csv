@@ -1149,3 +1149,4 @@ ui,#: # of undefined kept and seen,#: undefined में से # सँजो�
 ui,My Sohrai album: # of #. Five festival days to keep and ten things to find in a Santal village. Come and see: undefined,"मेरा सोहराय एल्बम: # में से #। संताल गाँव में पर्व के पाँच दिन और ढूँढने को दस चीज़ें। आओ, देखो: undefined",
 ui,archery at the banana trunk,केले के तने पर तीरंदाज़ी,
 ui,"${invited.from || 'A friend'} invites you: the village, then the bull","${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल",
+ui,"Write it down. It brings back your level, your days and your shirts on a new phone, or if this browser is cleared.","इसे लिख लो। नए फ़ोन पर, या ब्राउज़र साफ़ हो जाए तो, यही तुम्हारा लेवल, खेले हुए दिन और कमीज़ें वापस लाता है।",
