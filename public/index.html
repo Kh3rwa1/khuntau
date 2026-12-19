@@ -42,7 +42,7 @@
     try { push = !window.SohraiApp && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && Notification.permission !== 'denied'; } catch (e) {}
     hold('album', true);                                             // the album row, until album.js shows it; given back only if album.js cannot load
     hold('best', +get('khuntau-best') > 0);                          // "Best 14 · Bull Tamer" (renderBestLine)
-    hold('chal', beat > 0 && beat < 1000);                           // a challenge link: its line shows, the quick-round link does not
+    hold('chal', beat > 0 && beat < 1000 || P.get('src') === 'inv'); // a challenge link or an invitation (today.js): its line shows, the quick-round link does not
     hold('room', /^[A-Za-z0-9]{4}$/.test(P.get('room') || ''));      // a room link opens the join box
     hold('day', (!/[?&]debug\b/.test(q) || /[?&]fest\b/.test(q)) && !(F && (F.fin || (F.on && F.on === today)))); // the festival day's name (story.dayOl())
     hold('remind', push && !meta.push && !off);                      // the evening reminder row (refreshRemind)
@@ -718,7 +718,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <h2>Keep my progress</h2>
     <p class="lede" id="keepLine">Your code</p>
     <div class="code" id="keepCode" style="font-size:clamp(34px,10vw,52px)">······</div>
-    <p class="fine">Write it down. It brings back your level, streak and shirts on a new phone, or if this browser is cleared.</p>
+    <p class="fine">Write it down. It brings back your level, your days and your shirts on a new phone, or if this browser is cleared.</p>
     <div class="namerow"><input id="restoreIn" maxlength="6" placeholder="CODE" autocapitalize="characters" autocomplete="off" aria-label="Restore code"><button class="btn ghost small" id="restoreBtn" type="button">Restore</button></div>
     <p class="fine" id="keepNote">&nbsp;</p>
     <button class="btn" id="keepClose" type="button">Close</button>
@@ -775,6 +775,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     </div>
     <!-- the directory: one page of the pause card (class "dir" on the card). The buttons keep the ids farm.js, routes.js and gatherings.js fill -->
     <div id="dirBox" hidden>
+      <div id="dirTop"><button class="btn small" id="dirNext" type="button" hidden></button><button class="btn ghost small" id="dirToday" type="button" hidden></button></div><!-- today.js: one suggestion, and the whole list -->
       <div class="dir-sec" id="farmGuide" hidden>
         <b class="dir-h"><span id="dirWay">Show me the way</span><i id="farmBalance"></i></b>
         <button id="farmGo3" type="button"></button><button id="farmGo4" type="button"></button><button id="farmGo5" type="button"></button><button id="farmGo6" type="button"></button>
@@ -813,7 +814,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     </div>
     <div class="runSide">
     <section id="ringMarks" hidden>
-      <header><span id="markAnimal"></span><span id="markCount"></span></header>
+      <header><span id="markAnimal"></span><button id="markShare" type="button" hidden></button><span id="markCount"></span></header><!-- markShare: the stamp card, once all three are earned (today.js) -->
       <div id="stampRow">
         <div class="ringStamp">
           <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
@@ -2560,6 +2561,7 @@ function tint(a, map) {
 }
 function shadows(a) { a.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
 
+let todayList = null, todayFailed = false; // today.js: today's list on the home screen and in the pause menu, see renderToday()
 let bull, player, story = null, life = null, routines = null; const crowd = [];
 // The home screen's main button: "Play" on a phone that has not been in the village, "Continue" on one that has, with the
 // festival day under it. Its words follow the language (the story's translator; these few also before it has loaded).
@@ -2574,7 +2576,7 @@ function homeText() { const b = $('startBtn'); if (!b.disabled && !villageWanted
 // back on the home screen after playing: a phone that has now played is no longer "new" (never while the page loads: nothing may move then)
 function homeBack() { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} if (homeCont() || best > 0 || m.xp > 0) homeHold('new', false); }
 $('moreBtn').addEventListener('click', () => track('home.more')); // the rows themselves are opened by the button's own onclick, which works before this script is in
-function renderStoryBtn() { if (!story) return; if (album) album.refresh(); homeText(); $('playSub').textContent = homeSub(); const ol = story.dayOl ? story.dayOl() : ''; $('dayOl').textContent = ol; $('dayOl').hidden = !ol; homeHold('day', !!ol); }
+function renderStoryBtn() { if (!story) return; if (album) album.refresh(); if (todayList) todayList.home(); inviteLine(); homeText(); $('playSub').textContent = homeSub(); const ol = story.dayOl ? story.dayOl() : ''; $('dayOl').textContent = ol; $('dayOl').hidden = !ol; homeHold('day', !!ol); }
 /* ---------- drum troupe: one dhamsa, two madal ---------- */
 const drummers = []; let drumHeat = 1;
 const leatherMat = Mat({ color: 0xe2cfa6, roughness: 0.85 });
@@ -2903,7 +2905,10 @@ function onCrowdLoaded() {
     market.couple = { boy, girl, x: cx, z: cz, tan, out: [Math.cos(ang), Math.sin(ang)], k: 0, away: 9, seenBy: false }; }
   import('./talk.js').then(m => { talk = m.initTalk({ $, meta, game, track, sfx, spot: talkSpot, story: () => story, project: toScreen, named: n => { if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; } }); }).catch(e => console.error(e)); // village talk
   lookLate = true; lookSync(); // a saved look is put on now, after PLAY is ready: nothing of the wardrobe loads before that
-  import('./album.js').then(m => { album = m.initAlbum({ $, track, story: () => story, pause: () => openPause() }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
+  import('./album.js').then(m => { album = m.initAlbum({ $, track, story: () => story, pause: () => openPause(), tr: s => T2(s), ring: () => ANIMALS.map(q => ({ id: q.id, name: q.name, ...recordFor(q.id) })), canCard: () => !!todayList, card: (k, a) => todayList && todayList.card(k, a), cardOpen: () => !!(todayList && todayList.isOpen()) }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
+  import('./today.js').then(m => { todayList = m.initToday({ $, track, meta, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
+    missions: () => { rollDay(); return missionsFor(meta.day).map(m => ({ label: m.label, n: m.n, have: meta.cnt[m.k] || 0, done: !!meta.done[m.id] })); },
+    ring: () => ANIMALS.map(a => ({ id: a.id, name: a.name, cur: a === animal, ...recordFor(a.id) })) }); renderToday(); inviteLine(); }).catch(e => { console.error(e); todayFailed = true; renderToday(); }); // today's list, the stamp and album cards, the invitation
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
   import('./routines.js').then(m => { routines = m.initRoutines({ THREE, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
@@ -2931,7 +2936,7 @@ function onCrowdLoaded() {
     $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn();
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
-  }).catch(err => { console.error(err); $('playSub').textContent = ''; $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); musicLoad(); setTimeout(registerSW, 2500);
+  }).catch(err => { console.error(err); $('playSub').textContent = ''; $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); renderToday(); musicLoad(); setTimeout(registerSW, 2500);
     // the village could not be loaded (asked for twice): PLAY must not wait for ever. It starts a round at the khunt, which needs nothing more
     if (villageWanted && !$('startScreen').hidden) { villageWanted = false; $('startBtn').textContent = playLabel(); enterVillage(); } });
 }
@@ -2989,6 +2994,11 @@ function nextRank(pts) { return RANKS.find(([at]) => at > pts) || null; }
 const qs = new URLSearchParams(location.search);
 const challenge = (() => { const b = parseInt(qs.get('beat'), 10); if (!(b > 0 && b < 1000)) return null; const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14); return { beat: b, from: f }; })();
 if (challenge) { const c = $('challenge'); c.textContent = `${challenge.from || 'Your friend'} scored ${challenge.beat}. Beat it!`; c.hidden = false; }
+// an invitation (?src=inv&from=Name, sent from the Today list in today.js): one line saying who asks and what the first minute is
+const invited = !challenge && qs.get('src') === 'inv' ? { from: (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) } : null;
+function inviteLine() { if (!invited) return; const c = $('challenge'), hi = (() => { try { return (story && story.lang ? story.lang() : localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : '')) === 'hi'; } catch (e) { return false; } })();
+  c.textContent = hi ? `${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल` : `${invited.from || 'A friend'} invites you: first the village, then the bull`; c.hidden = false; }
+inviteLine();
 // a room link (?room=ABCD) opens the join box. Its room on the home screen is kept from the first paint (hs-room in the <head>)
 { const q = qs.get('room'); if (q && /^[A-Za-z0-9]{4}$/.test(q)) { $('onlineBox').hidden = false; $('codeIn').value = q.toUpperCase(); $('joinBtn').classList.remove('ghost'); $('createBtn').classList.add('ghost'); $('joinBtn').textContent = 'Join ' + q.toUpperCase(); } homeHold('room', false); }
 function renderBestLine() { const el = $('bestLine'); el.hidden = best <= 0; homeHold('best', best > 0); el.textContent = `Best ${best} · ${rankOf(best)}`; }
@@ -2996,8 +3006,8 @@ renderBestLine();
 /* ---------- reasons to come back: daily board, streak, missions, levels ---------- */
 const istDay = (off = 0) => new Date(Date.now() + 5.5 * 3600e3 + off * 86400e3).toISOString().slice(0, 10);
 /* ---------- counting (anonymous, no ids, no cookies): each step once per visit, sent in small batches. See /stats.html ---------- */
-const seenEv = new Set(), evQ = []; let evT = 0;
-function track(k) { if (seenEv.has(k)) return; seenEv.add(k); evQ.push(k); clearTimeout(evT); evT = setTimeout(flushEv, 5000); if (DID.test(k)) didSomething(); }
+const seenEv = new Set(), evQ = []; let evT = 0, trackHook = null; // trackHook: today.js remembers on the phone what has been tried, from these same step names
+function track(k) { if (trackHook) try { trackHook(k); } catch (e) {} if (seenEv.has(k)) return; seenEv.add(k); evQ.push(k); clearTimeout(evT); evT = setTimeout(flushEv, 5000); if (DID.test(k)) didSomething(); }
 /* Counts a person, not a page load (12 Dec; design/numbers.md): each of these is sent once per phone, kept in localStorage.
    u.day: this phone came today. u.d1 / u.d3 / u.d7: it came 1 / 3 / 7 days after its first day (u.d1p: and had done something on that first day).
    did: this visit finished a round, a lesson, a story step, a festival day or a daily thing. did.d0: a new phone did so on its first day.
@@ -3023,7 +3033,7 @@ addEventListener('pagehide', flushEv); addEventListener('online', flushEv); /* s
   try { if ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload') track('open.reload'); } catch (e) {}
   addEventListener('pointerdown', e => { const h = $('startScreen'); if (!h || h.hidden || !h.contains(e.target)) return; track('home.tap');
     const b = e.target.closest && e.target.closest('button, a, [role="button"], select, input'); if (b && b.id !== 'startBtn' && b.id !== 'quickBtn' && !b.closest('#langRow')) track('home.other'); }, true);
-  if (q.has('beat')) track('open.challenge'); if (q.has('k')) track('keep.open'); /* came from a shared festival card */ if (q.has('room')) track('open.room'); if (q.get('src') === 'app') track('open.app'); if (q.get('src') === 'wa') track('open.wa'); if (q.get('src') === 'photo') track('open.photo'); /* came through the link sent with a photo (photo.js) */ /* came through the link under a WhatsApp poster (promo/posters) */
+  if (q.has('beat')) track('open.challenge'); if (q.has('k')) track('keep.open'); /* came from a shared festival card */ if (q.has('room')) track('open.room'); if (q.get('src') === 'app') track('open.app'); if (q.get('src') === 'wa') track('open.wa'); if (q.get('src') === 'photo') track('open.photo'); if (q.get('src') === 'card') track('open.card'); /* the link under a shared stamp or album card (today.js) */ if (q.get('src') === 'inv') track('open.inv'); /* an invitation (today.js) */ /* came through the link sent with a photo (photo.js) */ /* came through the link under a WhatsApp poster (promo/posters) */
   let first = null, old = false; try { first = localStorage.getItem('khuntau-first'); old = !!localStorage.getItem('khuntau-played'); if (!first) localStorage.setItem('khuntau-first', istDay()); } catch (e) {}
   const d = first ? Math.round((Date.parse(istDay()) - Date.parse(first)) / 864e5) : -1;
   let born = null; try { if (!first && !old) localStorage.setItem('khuntau-new', istDay()); born = localStorage.getItem('khuntau-new'); } catch (e) {}
@@ -3036,6 +3046,9 @@ addEventListener('pagehide', flushEv); addEventListener('online', flushEv); /* s
 const meta = (() => { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} 
   if (!/^[a-z0-9]{10,24}$/.test(m.pid || '')) m.pid = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join('').slice(0, 16);
   return Object.assign({ xp: 0, streak: 0, bestStreak: 0, lastDay: '', day: '', cnt: {}, done: {}, shirt: 0 }, m); })();
+// Days played: a count that only grows (19 Dec). It replaces the streak on screen: a streak dropped to nothing after one missed day and the
+// home screen said 'play to keep it', which is a threat, not a reason. Players from before start at the longest streak they ever had.
+if (!(meta.days >= 0)) meta.days = Math.max(meta.bestStreak | 0, meta.streak | 0, meta.lastDay ? 1 : 0);
 const saveMeta = () => { try { localStorage.setItem('khuntau-meta', JSON.stringify(meta)); return true; } catch (e) { return false; } };
 const LEVEL_NAMES = ['Calf', 'Herder', 'Drum Beater', 'Hide Waver', 'Bull Teaser', 'Bull Tamer', 'Ring Master', 'Khuntau Hero', 'Village Pride', 'Sohrai Legend'];
 const xpFor = (lvl) => 20 * lvl * (lvl - 1);                       // total XP needed to reach a level: 0, 40, 120, 240, 400…
@@ -3057,7 +3070,6 @@ function missionsFor(day) { let h = 0; for (const c of day) h = (h * 31 + c.char
 const runGain = { xp: 0, notes: [] };
 function rollDay() { // called whenever we look at today's state
   const d = istDay(); if (meta.day !== d) { meta.day = d; meta.cnt = {}; meta.done = {}; saveMeta(); }
-  if (meta.lastDay && meta.lastDay !== d && meta.lastDay !== istDay(-1) && meta.streak) { meta.streak = 0; saveMeta(); } // missed a day
   return d;
 }
 function addXp(n, note) { const before = levelOf(meta.xp); meta.xp += n; runGain.xp += n; if (note) runGain.notes.push(note);
@@ -3074,18 +3086,20 @@ function progress(k, v = 1, max = false) {
   saveMeta();
 }
 function markPlayedToday() { const d = rollDay(); if (meta.lastDay === d) return;
-  meta.streak = meta.lastDay === istDay(-1) ? meta.streak + 1 : 1; meta.bestStreak = Math.max(meta.bestStreak, meta.streak); meta.lastDay = d;
-  addXp(Math.min(50, 5 * meta.streak), meta.streak > 1 ? `Day ${meta.streak} streak: +${Math.min(50, 5 * meta.streak)} XP` : ''); }
+  meta.streak = meta.lastDay === istDay(-1) ? meta.streak + 1 : 1; meta.bestStreak = Math.max(meta.bestStreak, meta.streak); meta.lastDay = d; // the streak is still kept in the save (old backups carry it), never shown
+  meta.days = (meta.days | 0) + 1; addXp(10, ''); } // the same 10 XP for the first thing done on any day: nothing grows by not missing a day, so nothing is lost by missing one
 function applyShirt() { if (!player || game.online) return; const sh = SHIRTS[meta.shirt] || SHIRTS[0]; if (levelOf(meta.xp) < sh[0]) { meta.shirt = 0; } tint(player, { Shirt: (SHIRTS[meta.shirt] || SHIRTS[0])[1] }); lookSync(); }
 let boardData = null, boardTab = 'day';
 function renderToday() {
   rollDay(); const lvl = levelOf(meta.xp), a = xpFor(lvl), b = xpFor(lvl + 1);
   $('lvlLine').textContent = `Level ${lvl} · ${levelName(lvl)}`; $('xpFill').style.width = Math.round(100 * (meta.xp - a) / (b - a)) + '%';
   const played = meta.lastDay === meta.day;
-  $('streakLine').textContent = meta.streak > 0 ? (played ? `Day ${meta.streak} streak` : `Day ${meta.streak} streak · play to keep it`) : 'Play today to start a streak';
-  const ul = $('missions'); ul.innerHTML = '';
+  $('streakLine').textContent = meta.days > 0 ? (meta.days === 1 ? '1 day played' : `${meta.days} days played`) : 'Johar!';
+  // the three rows under it are today's list (today.js: the festival day, what waits, something not tried); the ring's missions alone until it is in, or if it cannot load
+  // (its rows stay empty, their room kept, while the village and the list load: a list that changed under a thumb would be worse)
+  const ul = $('missions'); if (!(todayList && todayList.home()) && (todayFailed || storyFailed)) { ul.innerHTML = ''; ul.classList.remove('td-home');
   for (const m of missionsFor(meta.day)) { const li = document.createElement('li'); if (meta.done[m.id]) li.className = 'done';
-    const t = document.createElement('span'); t.textContent = m.label; const c = document.createElement('span'); c.textContent = meta.done[m.id] ? '+20 XP' : `${Math.min(meta.cnt[m.k] || 0, m.n)}/${m.n}`; li.append(t, c); ul.appendChild(li); }
+    const t = document.createElement('span'); t.textContent = m.label; const c = document.createElement('span'); c.textContent = meta.done[m.id] ? '+20 XP' : `${Math.min(meta.cnt[m.k] || 0, m.n)}/${m.n}`; li.append(t, c); ul.appendChild(li); } }
   const box = $('shirts'); box.innerHTML = '';
   SHIRTS.forEach(([need, col, name], i) => { const bt = document.createElement('button'); bt.type = 'button'; bt.style.background = '#' + col.toString(16).padStart(6, '0'); const locked = lvl < need;
     bt.className = (i === meta.shirt ? 'on ' : '') + (locked ? 'locked' : ''); bt.dataset.lvl = 'L' + need; bt.title = bt.ariaLabel = locked ? `${name}: unlocks at level ${need}` : name;
@@ -3179,7 +3193,7 @@ async function finishRun(pts, online) {
   $('vilAsk').hidden = !(pts > 0 && !meta.vil); if (!$('vilAsk').hidden) track('vil.ask'); // ask after a scoring round, never before the first play
   if (meta.vil) setTimeout(loadVillages, 2500); // the village rank after this score
   const g = $('gains'), notes = runGain.notes.filter(Boolean); g.hidden = false; g.innerHTML = '';
-  [`+${runGain.xp} XP` + (meta.streak ? ' · ' + L('come back tomorrow for day ' + (meta.streak + 1)) : ''), ...notes.slice(-3)].forEach(t => { const d = document.createElement('div'); d.textContent = t; g.appendChild(d); });
+  [`+${runGain.xp} XP` + (todayList && meta.days > 1 ? ' · ' + todayList.daysText() : ''), ...notes.slice(-3)].forEach(t => { const d = document.createElement('div'); d.textContent = t; g.appendChild(d); });
   runGain.xp = 0; runGain.notes = [];
   let name = ''; try { name = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
   $('nameRow').hidden = !!name; const dr = $('dayRank'); dr.hidden = true;
@@ -3356,6 +3370,9 @@ function finishMarks(pts) {
     el.setAttribute('aria-label', L(RING_MARKS[i][0]) + ' · ' + L(won ? 'Earned' : 'Not yet earned'));
   });
   $('markCount').textContent = stampCount(a.id);
+  { const fresh = bits & ~prev.bits; ['pitha', 'dodge', 'combo'].forEach((k, i) => { if (fresh & (1 << i)) track('mark.' + k); }); // a stamp earned for the first time with this animal
+    if (fresh && bits === 7) { track('mark.all'); if (ANIMALS.every(q => recordFor(q.id).bits === 7)) track('mark.book'); }
+    const sb = $('markShare'); sb.hidden = !(todayList && bits === 7); sb.dataset.a = a.id; if (todayList) sb.textContent = todayList.shareWord(); }
   $('nextMove').textContent = L('Next') + ' · ' + nextMove(record);
   const at = RANKS.findIndex(row => row[0] > pts), floor = at > 0 ? RANKS[at - 1][0] : 0;
   $('rankFill').style.width = (at < 0 ? 100 : 100 * (pts - floor) / (RANKS[at][0] - floor)) + '%';
@@ -4812,7 +4829,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get wardrobe() { return wardrobe; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -4867,6 +4884,7 @@ function refreshDirectory() {
   { const farm = !$('farmGuide').hidden, far = !$('travelBar').hidden; $('dirBtn').hidden = !farm && !far; $('dirBtn').textContent = T2('Things to do'); $('dirBack').textContent = T2('Back'); $('dirWay').textContent = T2('Show me the way');
     $('dirNote').hidden = far; $('dirNote').textContent = T2('Travel and the festival games open when you are outdoors and on foot.');
     for (const b of $('dirBox').querySelectorAll('button:not(.btn)')) b.dataset.d = DIR[b.id] ? T2(DIR[b.id]) : b.title || '';
+    $('dirNext').hidden = $('dirToday').hidden = true; if (todayList && game.pausedFrom === 'story') { $('dirToday').hidden = false; todayList.dir(); } // progress on each place, one suggestion, the whole list
     if ($('dirBtn').hidden) dirShow(false); }
 }
 function pauseText() {
