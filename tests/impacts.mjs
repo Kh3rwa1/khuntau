@@ -63,7 +63,9 @@ for (const reduced of [false, true]) {
     await new Promise(requestAnimationFrame);
     const rest = bull.root.position.clone();
     Object.assign(b, { state: 'windup', t: 0, dur: 1 });
-    let arrow; scene.traverse(o => { if (!arrow && o.geometry?.type === 'PlaneGeometry' && o.material?.blending === 2 && !o.isInstancedMesh) arrow = o; });
+    const arrow = scene.getObjectByName('chargeWarning');
+    if (!arrow?.isMesh || arrow.isInstancedMesh || arrow.geometry.type !== 'PlaneGeometry')
+      throw new Error('Expected a single ground plane for the charge warning');
     arrow.geometry.computeBoundingBox();
     const obs = { back: 0, side: 0, bright: 0, front: arrow.geometry.boundingBox.max.z, behind: arrow.geometry.boundingBox.min.z, t0: game.t, pos: b.pos.toArray() };
     let last = 0;

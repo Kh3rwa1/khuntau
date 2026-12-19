@@ -479,6 +479,89 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
   #sports #sportMenu button { margin: 0; }
   .home .storyrow .linkbtn { font-size: 14px; padding-inline: 2px; }
 }
+.paintedBand, .rankRail { display: none; }
+.solo .paintedBand, .solo .rankRail { display: block; }
+/* Solo results. Reuse the painted strip from the share card. In a room the
+   two wrappers disappear and the existing player list keeps its layout. */
+.scoreSide, .runSide { display: contents; }
+#overScreen.solo { background: rgba(23,13,9,.75); }
+#overScreen.solo .card {
+  --line: #f9d8a332;
+  width: min(396px,100%); box-sizing: border-box; gap: 0;
+  background: linear-gradient(155deg,#382318,#20110d 70%); color: #fff1d3;
+  border: 1px solid #c89052; border-radius: 24px;
+  box-shadow: 0 18px 60px #10060080; overflow: hidden;
+  grid-template-columns: minmax(0,1fr);
+}
+.solo .scoreSide, .solo .runSide { width: 100%; box-sizing: border-box; display: grid; gap: 6px; min-width: 0; align-content: center; justify-items: center; padding: 12px 18px; }
+.solo .scoreSide, .solo .runSide { grid-template-columns: minmax(0,1fr); }
+.solo .scoreSide { padding-top: 0; overflow: hidden; }
+.solo .runSide { padding-top: 4px; gap: 9px; }
+.solo .paintedBand { width: calc(100% + 36px); min-width: 0; aspect-ratio: 2.08; background: #262729 url("./art/card.webp") center 46% / 100% auto no-repeat; border-bottom: 2px solid #ca8851; }
+.solo #overTitle { font-size: 26px; line-height: 1.1; text-shadow: 0 2px #7b321e; margin: 4px 0 0; overflow-wrap: anywhere; }
+.solo #overScore { font-size: 58px; text-shadow: 0 3px #842e1b; }
+.solo #overLine { display: block; margin: 0; font: 700 15px/1.2 var(--font-ui); }
+.solo #overRank { color: #fada95; font: 800 16px/1.2 var(--font-ui); }
+.solo #overNext { font: 600 13px/1.2 var(--font-ui); }
+.solo .rankRail { height: 5px; width: 72%; background: #100904; border-radius: 5px; overflow: hidden; }
+.rankRail i { display: block; height: 100%; background: linear-gradient(90deg,#f88236,#ffda7e); border-radius: inherit; transform-origin: left; }
+#ringMarks { background: #fff2ce09; border-block: 1px solid var(--line); padding: 9px 0; width: 100%; }
+#ringMarks header { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 800 15px/1.2 var(--font-ui); }
+#markCount { font-size: 13px; color: #ffc45d; }
+#stampRow { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); margin: 8px 0; }
+.ringStamp { display: grid; justify-items: center; gap: 3px; font: 700 13px/1.15 var(--font-ui); color: #d5bfa9; }
+.ringStamp svg { width: 36px; height: 36px; border-radius: 50%; border: 1.5px dashed #af947f; padding: 3px; box-sizing: border-box; }
+.ringStamp.won { color: #ffdb88; }
+.ringStamp.won svg { color: #592d19; border: 2px solid #ffda85; background: #ffb64a; box-shadow: inset 0 0 0 2px #b95e28,0 2px #73391b; }
+#nextMove { margin: 0; font: 700 14px/1.25 var(--font-ui); }
+.solo #ringMarks { order: -3; }
+.solo #runActions { order: -2; }
+.solo #menuBtn { order: -1; }
+.solo .row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); width: 100%; gap: 10px; margin-bottom: 4px; }
+.solo .row .btn { width: 100%; min-width: 0; padding: 10px 4px; min-height: 46px; font: 800 17px/1.15 var(--font-ui); letter-spacing: 0; }
+.solo .linkbtn { line-height: 1.2; font-size: 14px; padding: 4px; }
+.solo #dayRank, .solo #gains { font-size: 13px; line-height: 1.25; }
+.solo #nameRow { max-width: 100%; }
+.solo #boardName { width: 58%; min-width: 0; }
+.solo #boardNameBtn { min-width: 0; }
+.solo #copyNote:empty { display: none; }
+@media (max-height: 735px) and (orientation:portrait) {
+  .solo .paintedBand { aspect-ratio: 3.4; }
+  .solo .scoreSide, .solo .runSide { gap: 5px; }
+  .solo #overScore { font-size: 46px; }
+}
+@media (orientation:landscape) and (min-width: 510px) {
+  #overScreen.solo { padding-block: max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom)); }
+  #overScreen.solo .card { width: min(758px,100%); grid-template-columns: minmax(0,.91fr) minmax(0,1fr); }
+  .solo .scoreSide { align-self: stretch; align-content: start; padding-bottom: 12px; background: #14070445; border-right: 1px solid var(--line); }
+  .solo .runSide { padding-block: 14px; }
+  .solo .paintedBand { aspect-ratio: 2.1; }
+  @media (max-height: 480px) {
+    .solo .scoreSide, .solo .runSide { gap: 5px; }
+    .solo .runSide { padding-block: 9px; }
+    .solo .paintedBand { aspect-ratio: 2.35; }
+    .solo #overScore { font-size: 50px; }
+    .solo .linkbtn { padding: 2px; }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ringStamp.fresh svg { animation: imprint .34s .08s both; }
+  .solo .rankRail i { animation: fillRank .48s ease-out both; }
+}
+@keyframes imprint { from { transform: scale(1.48) rotate(-14deg); opacity: 0; } 65% { transform: scale(.9); } to { transform: none; opacity: 1; } }
+@keyframes fillRank { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* A single timing strip under the score. All timing follows the simulation. */
+#ringCue { position: absolute; left: 0; top: calc(100% + 7px); color: #ffcf71; background: #28130df0; border-radius: 10px; padding: 5px 10px 7px; min-width: 94px; box-shadow: 0 2px 9px #1a0c0640; }
+#ringCue b { display: block; font: 800 14px/1.3 var(--font-ui); white-space: nowrap; }
+#ringCue b::before { content: '◆'; font-size: 11px; padding-right: 7px; }
+#ringCue span { display: block; margin-top: 3px; background: #fff3; border-radius: 3px; overflow: hidden; }
+#ringCue i { display: block; height: 4px; background: currentColor; transform-origin: left; }
+#ringCue[data-step=roll] { color: white; background: #a6311d; }
+#ringCue[data-step=roll] b::before { content: '↔'; }
+#ringCue[data-step=post], #ringCue[data-step=grab] { color: #ffefb0; background: #22472b; }
+#rollBtn.dodgeNow { outline: 4px solid #ffda85; background: #b62e19; color: white; box-shadow: 0 5px #621e15; }
+
 </style>
 
 </head>
@@ -486,6 +569,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 <div id="stage"></div>
 
 <div class="hud hud-tl" id="hudScore" hidden>
+  <div id="ringCue" hidden><b></b><span><i></i></span></div>
   <div class="chip"><span class="score-num" id="score">0</span><small>points</small></div>
   <div class="chip combo" id="comboChip" hidden><span class="score-num">×<span id="combo">2</span></span></div>
   <div class="chip lamps" id="lamps" aria-label="Lives"></div>
@@ -620,7 +704,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <button class="btn ghost" id="hostGamesBtn" type="button" hidden>Village Cup</button>
     <button class="btn ghost" id="walkBtn" type="button">Walk in the village together</button>
     <p class="lede" id="lobbyNote">Waiting for the host to start the round…</p>
-    <button class="btn ghost small" id="leaveBtn">Leave room</button>
+    <button class="btn ghost small" id="leaveRoomBtn">Leave room</button>
   </div>
 </div>
 <div id="board" hidden></div>
@@ -715,24 +799,52 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 
 <div class="overlay" id="overScreen" hidden>
   <div class="card">
+    <div class="scoreSide">
+    <div class="paintedBand" aria-hidden="true"></div>
     <h2 id="overTitle">Horned!</h2>
     <div class="big-score" id="overScore">0</div>
     <p class="lede" id="overLine">points</p>
     <p class="rank" id="overRank" hidden></p>
+    <div class="rankRail" aria-hidden="true"><i id="rankFill"></i></div>
     <p id="overNext" hidden></p>
+    </div>
+    <div class="runSide">
+    <section id="ringMarks" hidden>
+      <header><span id="markAnimal"></span><span id="markCount"></span></header>
+      <div id="stampRow">
+        <div class="ringStamp">
+          <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round">
+            <path d="M4 17Q16 28 28 17Q26 28 16 28T4 17Z"/><ellipse cx="16" cy="14" rx="9" ry="5"/>
+            <path d="M7 14v4m18-4v4M16 9Q10 10 9 4Q15 3 16 9Q18 2 24 4Q22 10 16 9Z"/>
+          </svg><span></span>
+        </div>
+        <div class="ringStamp">
+          <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M7 21C9 10 21 8 27 17M21 18L28 18 27 11M4 14L9 10M8 26L13 22M17 17Q18 25 26 24"/>
+          </svg><span></span>
+        </div>
+        <div class="ringStamp">
+          <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+            <path d="M6 13L12 19M12 13L6 19M17 10C27 6 28 16 20 16C28 16 27 26 17 22"/>
+          </svg><span></span>
+        </div>
+      </div>
+      <p id="nextMove"></p>
+    </section>
     <p class="dayrank" id="dayRank" hidden></p>
     <div class="namerow" id="nameRow" hidden><input id="boardName" maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" aria-label="Name for the board"><button class="btn ghost small" id="boardNameBtn" type="button">Save</button></div>
     <p class="gains" id="gains" hidden></p>
     <button class="linkbtn" id="vilAsk" type="button" hidden>Play for your village: choose it</button>
     <button class="linkbtn" id="remindBtn2" type="button" hidden>Remind me every evening</button>
     <ul class="plist" id="resultList" hidden></ul>
-    <div class="row">
+    <div class="row" id="runActions">
       <button class="btn" id="againBtn">Play again</button>
       <button class="btn ghost" id="shareScoreBtn">Share score</button>
       <button class="btn ghost" id="copyBtn" hidden>Back to lobby</button>
     </div>
     <button class="linkbtn" id="menuBtn" type="button">Menu</button>
-    <p class="fine" id="copyNote">&nbsp;</p>
+    <p class="fine" id="copyNote"></p>
+    </div>
   </div>
 </div>
 
@@ -1190,10 +1302,16 @@ const dustTex = canvasTex(64, 64, (ctx, w) => {
   g.addColorStop(0, 'rgba(176,154,120,.85)'); g.addColorStop(1, 'rgba(176,154,120,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
 });
-const arrowTex = canvasTex(64, 256, (ctx, w, h) => {
-  const g = ctx.createLinearGradient(0, h, 0, 0); g.addColorStop(0, 'rgba(255,70,40,0)'); g.addColorStop(0.25, 'rgba(255,70,40,.9)'); g.addColorStop(1, 'rgba(255,170,60,.9)');
-  ctx.fillStyle = g;
-  for (let y = 24; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(6, y + 18); ctx.lineTo(w / 2, y); ctx.lineTo(w - 6, y + 18); ctx.lineTo(w - 6, y + 30); ctx.lineTo(w / 2, y + 12); ctx.lineTo(6, y + 30); ctx.fill(); }
+const arrowTex = canvasTex(96, 384, (ctx, w, h) => {
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const y = 12 + i * 60;
+    ctx.globalAlpha = 1 - i * 0.09;
+    ctx.beginPath(); ctx.moveTo(12, y + 28); ctx.lineTo(w / 2, y); ctx.lineTo(w - 12, y + 28);
+    for (const [color, width] of [['#622413', 22], ['#ff6a2b', 15], ['#ffe5a2', 5]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
+    }
+  }
 });
 
 /* ---------- village ---------- */
@@ -1811,9 +1929,9 @@ function updateParticles(dt) {
 }
 
 // charge telegraph arrow on the ground
-const arrow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+const arrow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false, opacity: 0 }));
 arrow.geometry.translate(0, 0.5, 0); arrow.geometry.rotateX(-Math.PI / 2); arrow.geometry.rotateY(Math.PI); /* out in front of him, toward where he will run: it used to lie behind him (z 0..-1), where nobody looks */
-arrow.position.y = 0.03; scene.add(arrow);
+arrow.name = 'chargeWarning'; arrow.position.y = 0.03; scene.add(arrow);
 
 // rope
 // twisted jute: hangs with its slack, lies in the dust when the bull is near the post, goes straight when he pulls,
@@ -2788,7 +2906,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -3048,14 +3166,17 @@ renderVillageLine(); if (meta.vil) loadVillages(); // the saved village at once,
 async function finishRun(pts, online) {
   markPlayedToday(); progress('runs'); progress('score', pts, true); if (online) progress('friends');
   addXp(pts + (online ? 5 : 0), ''); saveMeta();
+  $('vilAsk').textContent = L('Play for your village: choose it');
+  $('remindBtn2').textContent = L('Remind me every evening');
+  $('boardName').placeholder = L('Your name'); $('boardNameBtn').textContent = L('Save');
   $('vilAsk').hidden = !(pts > 0 && !meta.vil); if (!$('vilAsk').hidden) track('vil.ask'); // ask after a scoring round, never before the first play
   if (meta.vil) setTimeout(loadVillages, 2500); // the village rank after this score
   const g = $('gains'), notes = runGain.notes.filter(Boolean); g.hidden = false; g.innerHTML = '';
-  [`+${runGain.xp} XP` + (meta.streak ? ` · come back tomorrow for day ${meta.streak + 1}` : ''), ...notes.slice(-3)].forEach(t => { const d = document.createElement('div'); d.textContent = t; g.appendChild(d); });
+  [`+${runGain.xp} XP` + (meta.streak ? ' · ' + L('come back tomorrow for day ' + (meta.streak + 1)) : ''), ...notes.slice(-3)].forEach(t => { const d = document.createElement('div'); d.textContent = t; g.appendChild(d); });
   runGain.xp = 0; runGain.notes = [];
   let name = ''; try { name = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
   $('nameRow').hidden = !!name; const dr = $('dayRank'); dr.hidden = true;
-  if (!name && !online && pts > 0) { dr.hidden = false; dr.textContent = 'Add your name to go on today\'s board'; refreshRemind(); return backupProgress(); } // the ticket waits for the name
+  if (!name && !online && pts > 0) { dr.hidden = false; dr.textContent = L("Add your name to go on today's board"); refreshRemind(); return backupProgress(); } // the ticket waits for the name
   backupProgress(); refreshRemind();
   if (pts <= 0) return;
   // solo scores go up with this run's ticket; online rounds are reported by the room itself, so just read the board
@@ -3190,6 +3311,89 @@ function renderRival() {
 // (the server runs that bull) and never the story's 3-pitha finale. A brown bull with no help from the village and no
 // day rule is exactly the old game. Nothing here changes what a pitha is worth, so the shared board stays fair.
 const soloRun = () => !game.online && !game.storyRun;
+// The five animals have separate records. Marks are earned by actual play,
+// never by the walk-out bonus or a score received from another player.
+const RING_MARKS = [
+  ['Pitha', 'Snatch a pitha at the post'],
+  ['Daring dodge', 'Wave the hide and dodge a close charge'],
+  ['Combo', 'Snatch three pitha without getting hit']
+];
+const markNodes = [...document.querySelectorAll('#stampRow .ringStamp')];
+function recordFor(id) {
+  const r = meta.ringMarks?.[id];
+  return { bits: Number.isInteger(r?.bits) ? r.bits & 7 : 0, best: Number.isSafeInteger(r?.best) ? Math.max(0, r.best) : 0 };
+}
+function stampCount(id) {
+  const { bits } = recordFor(id);
+  const count = RING_MARKS.filter((_, i) => bits & (1 << i)).length;
+  return L(count + ' of 3 stamps');
+}
+function nextMove(r) {
+  const next = RING_MARKS.find((_, i) => !(r.bits & (1 << i)));
+  return next ? L(next[1]) : L('Beat your best of ' + r.best + ' with this animal');
+}
+function finishMarks(pts) {
+  const a = game.runAnimal, prev = recordFor(a.id);
+  const bits = prev.bits | game.runMarks, record = { bits, best: Math.max(prev.best, pts) };
+  if (!meta.ringMarks || typeof meta.ringMarks !== 'object' || Array.isArray(meta.ringMarks)) meta.ringMarks = {};
+  meta.ringMarks[a.id] = record;
+  saveMeta();
+  $('overScreen').classList.add('solo');
+  $('ringMarks').hidden = false;
+  $('markAnimal').textContent = L(a.name);
+  markNodes.forEach((el, i) => {
+    const bit = 1 << i, won = !!(bits & bit);
+    el.classList.toggle('won', won);
+    el.classList.toggle('fresh', won && !(prev.bits & bit));
+    el.lastElementChild.textContent = L(RING_MARKS[i][0]);
+    el.setAttribute('aria-label', L(RING_MARKS[i][0]) + ' · ' + L(won ? 'Earned' : 'Not yet earned'));
+  });
+  $('markCount').textContent = stampCount(a.id);
+  $('nextMove').textContent = L('Next') + ' · ' + nextMove(record);
+  const at = RANKS.findIndex(row => row[0] > pts), floor = at > 0 ? RANKS[at - 1][0] : 0;
+  $('rankFill').style.width = (at < 0 ? 100 : 100 * (pts - floor) / (RANKS[at][0] - floor)) + '%';
+}
+
+// Follow the active attack in simulation time. A feint may wind up again.
+// The arrow is drawn by the existing ground quad. This strip adds no meshes.
+const cue = $('ringCue'), cueLabel = cue.querySelector('b'), cueBar = cue.querySelector('i');
+const cueNames = { wait: 'Wait', roll: isTouch ? 'ROLL' : 'Space now!', post: 'To the post', grab: isTouch ? 'GRAB' : 'Press E' };
+let lastCue = '', cueTick = -1;
+function showCue(step = '', fraction = 0) {
+  if (step !== lastCue) {
+    lastCue = step; cue.hidden = !step; cue.dataset.step = step;
+    $('rollBtn').classList.toggle('dodgeNow', step === 'roll');
+    if (step) cueLabel.textContent = L(cueNames[step]);
+  }
+  if (!step) return;
+  const tick = Math.round(clamp(fraction, 0, 1) * 50);
+  if (tick !== cueTick) { cueTick = tick; cueBar.style.transform = 'scaleX(' + tick / 50 + ')'; }
+}
+function updateCue() {
+  const { b, p } = game;
+  if (game.mode !== 'play' || game.online || game.coach || (game.storyRun && game.storyWon) || p.state !== 'free') return showCue();
+  if (b.state === 'windup') return showCue('wait', b.t / b.dur);
+  if (b.state === 'charge' && !b.hitDone && p.invuln <= 0 && p.rollCd <= 0) {
+    // Project onto the current heading each frame, including bending charges.
+    // The horn tip leads the centre by 1 m. Don't prompt after it has passed.
+    const x = p.pos.x - b.pos.x, z = p.pos.z - b.pos.z;
+    const ahead = x * b.dir.x + z * b.dir.z - 1, side = x * b.dir.z - z * b.dir.x;
+    if (ahead < 0 || Math.abs(side) >= 1.05) return showCue();
+    // Distance to first contact with the same circle used by updateBull.
+    // Stop at the post or the end of the rope, even if the horns point at us.
+    const travel = Math.max(0, ahead - Math.sqrt(1.05 ** 2 - side ** 2));
+    const bx = b.pos.x, bz = b.pos.z;
+    const near = clamp(-(bx * b.dir.x + bz * b.dir.z), 0, travel);
+    if (travel > b.dist || (bx + near * b.dir.x) ** 2 + (bz + near * b.dir.z) ** 2 < 1 ||
+        (bx + travel * b.dir.x) ** 2 + (bz + travel * b.dir.z) ** 2 > ROPE_L ** 2) return showCue();
+    const seconds = travel / b.speed;
+    return seconds > 0.46 ? showCue('wait', 1) : showCue('roll', seconds / 0.46);
+  }
+  if ((b.state === 'recover' || b.state === 'stunned') && game.pithaReady && b.dur > b.t)
+    return showCue(p.pos.lengthSq() < GRAB_R * GRAB_R ? 'grab' : 'post', 1 - b.t / b.dur);
+  showCue();
+}
+
 const NEUTRAL = { wind: 1, speed: 1, stun: 1, wait: 1, feint: 0 };
 const temper = () => (soloRun() && animal.temper) || NEUTRAL; // each animal fights differently (ANIMALS)
 const BASE_MOD = { lamps: 3, calm: 2, handi: 12, handiGap: 1, stun: 1, wind: 1, roll: 1, notes: [] };
@@ -3292,6 +3496,8 @@ function roundNotes(delay) { if (!soloRun()) return; const notes = [...(animal.i
   notes.forEach((n, i) => tipTimers.push(setTimeout(() => { if (game.mode === 'play') hint(L(n), 2500); }, delay + i * 2800))); }
 
 function resetGame() {
+  showCue(); game.runAnimal = animal; game.runMarks = 0; game.p.flair = null;
+  $('overScreen').classList.remove('solo'); $('ringMarks').hidden = true;
   for (const c of crowd) resetReaction(c);
   localToss?.stop();
   coachEnd(false);
@@ -3321,16 +3527,17 @@ function startGame() {
   game.coach = COACH && !coachDone && soloRun() ? { step: 0, t: 0, walked: 0, was: '', pitha0: game.pitha } : null;
   if (game.coach) coachStep(1); // taught step by step; the round's notes follow once the first pitha is in hand
   else { if (!played) tips.forEach((t, i) => tipTimers.push(setTimeout(() => { if (game.mode === 'play') hint(t, 3000); }, 300 + i * 3600)));
+    else if (soloRun() && meta.ringMarks?.[animal.id]) hint(nextMove(recordFor(animal.id)), 2400);
     else hint(isTouch ? 'HIDE to bait, ROLL to dodge, GRAB at the post' : 'Q bait · Space roll · E grab', 2200);
     roundNotes(played ? 2600 : 11500); } /* the hint bubble wraps; these lines are too long for the big toast */
   if (soloRun()) { if (animal.id !== 'brown') track('temper'); if (mod().notes.length) track('help'); }
   if (challenge) tipTimers.push(setTimeout(() => { if (game.mode === 'play') toast(`Beat ${challenge.beat}!`, 1200); }, played ? 2400 : 11200));
 }
 function gameOver() {
-  game.mode = 'over'; audio.intensity = 0;
+  game.mode = 'over'; showCue(); audio.intensity = 0;
   coachEnd(false); tipTimers.forEach(clearTimeout); tipTimers = []; $('hint').classList.remove('show');
   if (game.storyRun && story) { const won = game.pitha >= 3; setTimeout(() => { if (game.storyRun) story.afterRing(won); }, 1700); return; }
-  const pts = game.score, isBest = pts > best; $('leaveBtn').hidden = true;
+  const pts = game.score, isBest = pts > best; finishMarks(pts); $('leaveBtn').hidden = true;
   roundsPlayed++; try { localStorage.setItem('khuntau-rounds', roundsPlayed); } catch (e) {}
   track('round_end'); track('score.' + (pts === 0 ? '0' : pts < 5 ? '1_4' : pts < 15 ? '5_14' : pts < 30 ? '15_29' : '30p'));
   setTimeout(() => { setMusic('intro'); if (isBest && pts > 0) sfx.cheer(); }, 1500);
@@ -3339,17 +3546,17 @@ function gameOver() {
   setTimeout(() => { try { draw(); lastShot = renderer.domElement.toDataURL('image/jpeg', 0.85); } catch (e) { lastShot = null; } }, 500);
   setTimeout(() => {
     const beat = challenge && pts > challenge.beat;
-    $('overTitle').textContent = beat ? `You beat ${challenge.from || 'them'}!` : isBest && pts > 0 ? 'New best!' : game.left ? L('You walked out!') : 'Horned!';
+    $('overTitle').textContent = beat ? `You beat ${challenge.from || 'them'}!` : isBest && pts > 0 ? L('New best!') : game.left ? L('You walked out!') : L('Horned!');
     $('overScore').textContent = pts;
-    $('overLine').textContent = `points · ${game.pitha} pitha` + (!game.online && !game.storyRun && (game.stage || 1) > 1 ? ` · ${L('stage')} ${game.stage}` : '') + (!isBest && best ? ` · best ${best}` : '') + (game.left && game.leftBonus ? ' · ' + L('+# for walking out').replace('#', game.leftBonus) : '');
-    $('overRank').hidden = false; $('overRank').textContent = rankOf(pts);
+    $('overLine').textContent = L('points') + ' · ' + game.pitha + ' ' + L('pitha') + (!game.online && !game.storyRun && (game.stage || 1) > 1 ? ` · ${L('stage')} ${game.stage}` : '') + (!isBest && best ? ' · ' + L('best') + ' ' + best : '') + (game.left && game.leftBonus ? ' · ' + L('+# for walking out').replace('#', game.leftBonus) : '');
+    $('overRank').hidden = false; $('overRank').textContent = L(rankOf(pts));
     const nx = nextRank(pts); $('overNext').hidden = false;
-    $('overNext').textContent = nx ? `${nx[0] - pts} more to ${nx[1]}` : 'Top rank. Legend of the ring.';
-    $('resultList').hidden = true; $('copyBtn').hidden = true; $('shareScoreBtn').hidden = false; $('menuBtn').hidden = false; $('menuBtn').textContent = game.villageRun ? 'Back to village' : 'Menu';
-    $('againBtn').disabled = false; $('againBtn').textContent = 'Play again';
-    $('copyNote').innerHTML = '&nbsp;';
-    $('overScreen').hidden = false; $('hudScore').hidden = true;
-    $('againBtn').focus(); finishRun(pts, false);
+    $('overNext').textContent = nx ? L(nx[0] - pts + ' more to') + ' ' + L(nx[1]) : L('Top rank. Legend of the ring.');
+    $('resultList').hidden = true; $('copyBtn').hidden = true; $('shareScoreBtn').hidden = false; $('menuBtn').hidden = false; $('menuBtn').textContent = L(game.villageRun ? 'Back to village' : 'Menu');
+    $('againBtn').disabled = false; $('againBtn').textContent = L('Play again'); $('shareScoreBtn').textContent = L('Share score');
+    $('copyNote').textContent = '';
+    $('overScreen').hidden = false; $('overScreen').scrollTop = 0; $('hudScore').hidden = true;
+    $('againBtn').focus({ preventScroll: true }); finishRun(pts, false);
   }, 1600);
 }
 let lastShot = null;
@@ -3436,9 +3643,13 @@ $('copyBtn').addEventListener('click', () => {
 const keys = {};
 const input = { x: 0, y: 0, roll: false, grab: false, tease: false };
 addEventListener('keydown', e => {
+  if (e.target === $('boardName')) {
+    if (e.code === 'Enter' && !e.isComposing) { e.preventDefault(); $('boardNameBtn').click(); }
+    return;
+  }
   keys[e.code] = true;
   if (game.mode === 'story' && story) { story.key(e); return; }
-  if (game.mode === 'over' && !game.online && !$('overScreen').hidden && (e.code === 'Enter' || e.code === 'Space') && document.activeElement?.id !== 'shareScoreBtn' && document.activeElement?.id !== 'menuBtn') { e.preventDefault(); startGame(); return; }
+  if (game.mode === 'over' && !game.online && !$('overScreen').hidden && (e.code === 'Enter' || e.code === 'Space') && (document.activeElement === document.body || document.activeElement === $('againBtn')) && !e.repeat) { e.preventDefault(); startGame(); return; }
   if (game.mode !== 'play') { if (game.mode === 'menu' && (e.code === 'Enter' || e.code === 'Space') && !$('startBtn').disabled && !$('startScreen').hidden && !['BUTTON', 'INPUT'].includes(document.activeElement?.tagName)) $('startBtn').click(); return; } // Enter on the home screen = PLAY
   if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') { input.roll = true; e.preventDefault(); }
   if (e.code === 'KeyE' || e.code === 'Enter' || e.code === 'KeyJ') input.grab = true;
@@ -3535,7 +3746,7 @@ function updateBull(dt) {
         b.paw = (b.paw ?? 0) - dt; if (b.paw <= 0) { b.paw = 0.33; if (gate('paw', 0.25)) sfx.paw(0.5 + 0.5 * clamp(b.t / (b.dur || 1), 0, 1)); emit(dustPool, tmpV2.set(b.pos.x + fx * 0.6 + fz * 0.18, 0.12, b.pos.z + fz * 0.6 - fx * 0.18), { life: 0.6, vel: new THREE.Vector3(-fx * 0.9 + rand(-0.3, 0.3), rand(0.4, 0.9), -fz * 0.9 + rand(-0.3, 0.3)), size: 0.35, grow: 0.9 }); }
       }
       b.yaw = turnTo(b.yaw, yawToP, 4.5, dt);
-      { const wk = clamp(b.t / (b.dur || 1), 0, 1); arrow.material.opacity = 0.3 + 0.2 * wk + 0.45 * Math.abs(Math.sin(b.t * (9 + 12 * wk))); } /* the warning arrow beats faster and brighter as the windup runs out (its length is not changed) */
+      { const wk = clamp(b.t / (b.dur || 1), 0, 1); arrow.material.opacity = 0.62 + 0.19 * wk + (reduceMotion ? 0 : 0.19 * Math.abs(Math.sin(b.t * (7 + 5 * wk)))); } /* the warning arrow beats faster and brighter as the windup runs out (its length is not changed) */
       if (b.t > b.dur && !b.feinted && (stage() >= 2 || temper().feint > 0) && game.charges >= 1 && Math.random() < (stage() >= 5 ? 0.5 : stage() >= 2 ? 0.35 : 0) + temper().feint) {
         // the feint: a half-lunge and a stop, then a short second windup before the real charge
         b.feinted = true; b.pos.addScaledVector(tmpV2.set(Math.sin(b.yaw), 0, Math.cos(b.yaw)), 0.7); sfx.snort(); game.shake = Math.max(game.shake || 0, 0.15); crowdReact('flinch');
@@ -3551,7 +3762,6 @@ function updateBull(dt) {
         b.speed = lerp(8.5, 13.5, d) * (game.charges < mod().calm ? 0.82 : 1) * temper().speed * (game.coach ? 0.65 : 1); /* being taught: he comes slower, so 'ROLL now!' can be read and obeyed */ b.dist = Math.max(distP + 2.5, 5); b.hitDone = false; b.hoof = 0;
         b.minD = 99; game.charges++;
         setBull('charge', 3);
-        if (!game.hintsShown.charge) { game.hintsShown.charge = true; hint(isTouch ? 'He is charging. Hit ROLL!' : 'He is charging. Press Space to roll!', 1800); }
       }
       break;
     }
@@ -3585,7 +3795,6 @@ function updateBull(dt) {
     case 'recover': {
       if (b.state === 'recover') bull.play('Idle', { fade: 0.25 });
       if (b.t > b.dur && !(game.coach && game.coach.step === 4 && b.t < 12)) setBull('watch', lerp(1.2, 0.5, d) * rand(0.8, 1.2)); /* being taught: he stays dizzy while you fetch the first pitha */
-      if (b.t < 0.05 && playing && !game.hintsShown.tired && game.score < 2) { game.hintsShown.tired = true; setTimeout(() => hint('He is catching his breath. Grab now!', 1800), 200); }
       break;
     }
   }
@@ -3606,7 +3815,7 @@ function updateBull(dt) {
 function closeCall(b, p) {
   if (game.mode !== 'play' || game.online || b.hitDone || p.state === 'dead' || (b.minD ?? 99) > 1.9) return;
   progress('dodge');
-  if (b.provoked) { award(2, 'Daring dodge!'); game.slow = 0.3;
+  if (b.provoked) { if (soloRun()) game.runMarks |= 2; award(2, 'Daring dodge!'); game.slow = 0.3;
     // from your side of his charge line, so you are in front and he thunders past behind you
     const mid = p.pos.clone().lerp(b.pos, 0.4), side = new THREE.Vector3(b.dir.z, 0, -b.dir.x), sg = Math.sign(side.dot(tmpV.copy(p.pos).sub(b.pos))) || 1;
     if (ringShot({ dur: 1.0, at(t, P, L) { P.copy(p.pos).addScaledVector(side, sg * 5.2).addScaledVector(b.dir, -1.2).setY(1.6 + t * 0.3); L.copy(mid).setY(0.9); return { zoom: 0.9, snap: 0.0004 }; } })) game.slow = 0.6; }
@@ -3636,7 +3845,7 @@ function dodgeFlair(p) {
   if (game.mode !== 'play' || game.t > f.until || game.b.state === 'windup' || game.b.state === 'charge') { p.flair = null; return false; }
   if (game.t < f.from) return false;
   if (!f.on) { f.on = true; const [clip, ts, len] = FLAIRS[f.n], b = game.b; f.until = Math.min(f.until, game.t + len);
-    p.yaw = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z); /* to his face */
+    f.yaw = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z); // Only the pose turns. Keep the player's roll direction.
     player.play(clip, { once: true, fade: 0.1, ts }); if (f.n === 1) { player.flap = 0.9; if (gate('flairFlap', 0.5)) sfx.flap(); } }
   return true;
 }
@@ -3693,6 +3902,7 @@ function updatePlayer(dt) {
 
   if (p.state === 'free' && game.mode === 'play') {
     if (input.roll && p.rollCd <= 0) {
+      p.flair = null;
       p.state = 'roll'; p.t = 0; p.rollCd = 0.35 * mod().roll; sfx.roll();
       if (mag > 0.1) p.rollDir.copy(move.normalize());
       else { const b = game.b, lx = p.pos.x - b.pos.x, lz = p.pos.z - b.pos.z, n = Math.hypot(lx, lz);
@@ -3703,12 +3913,14 @@ function updatePlayer(dt) {
       p.yaw = Math.atan2(p.rollDir.x, p.rollDir.z);
       player.play('Roll', { once: true, fade: 0.06, ts: 1.5 }); sfx.whoosh();
     } else if (input.tease && p.teaseCd <= 0) {
+      p.flair = null;
       p.state = 'tease'; p.t = 0; p.teaseCd = 1.3; p.teaseT = game.t; sfx.flap();
       if (game.mode === 'play') { const b = game.b; p.yaw = Math.atan2(b.pos.x - p.pos.x, b.pos.z - p.pos.z); }
       player.play('SwordSlash', { once: true, fade: 0.08, ts: 1.5 }); player.flap = 0.9;
       sfx.tease(); if (game.online) netSend({ t: 'tease' }); if (game.coach && game.coach.step < 3) coachStep(3);
       if (!game.hintsShown.tease) { game.hintsShown.tease = true; hint('He saw the hide! Get ready to roll.', 1600); }
     } else if (input.grab && nearPost && game.pithaReady) {
+      p.flair = null;
       p.state = 'grab'; p.t = 0; p.grabbed = false; p.vel.set(0, 0, 0);
       p.yaw = Math.atan2(-p.pos.x, -p.pos.z);
       player.play('Jump', { once: true, fade: 0.08, ts: 1.15 });
@@ -3740,7 +3952,12 @@ function updatePlayer(dt) {
     if (!p.grabbed && p.t > 0.42 && game.online) { p.grabbed = true; netSend({ t: 'grab' }); }
     if (!p.grabbed && p.t > 0.42) {
       p.grabbed = true; game.pithaReady = false; game.pithaTimer = 0; pitha.visible = false;
-      game.combo++; game.pitha++; renderCombo(); sfx.grab(); if (life) life.fx('petals', game.p.pos); buzz(40); progress('pitha'); progress('combo', Math.min(game.combo, 5), true);
+      game.combo++; game.pitha++;
+      if (soloRun()) {
+        game.runMarks |= 1;
+        if (game.combo >= 3) game.runMarks |= 4;
+      }
+      renderCombo(); sfx.grab(); if (life) life.fx('petals', game.p.pos); buzz(40); progress('pitha'); progress('combo', Math.min(game.combo, 5), true);
       const gold = pitha.userData.gold, pts = Math.min(game.combo, 5) + (gold ? 3 : 0);
       if (gold) { setGold(false); crowdCheer(0.9); buzz([30, 30, 60]); game.slow = 0.25; }
       { const pp = game.p.pos.clone(), fw = new THREE.Vector3(Math.sin(game.p.yaw), 0, Math.cos(game.p.yaw)), rt = new THREE.Vector3(fw.z, 0, -fw.x), sg = Math.sign(rt.dot(tmpV.copy(camera.position).sub(pp))) || 1;
@@ -3783,7 +4000,7 @@ function updatePlayer(dt) {
 
   player.wrap.position.copy(p.pos);
   if (p.state === 'celebrate' && p.celebKind === 'dance') player.wrap.position.y = Math.abs(Math.sin(p.t * 9)) * 0.28;
-  player.wrap.rotation.y = p.yaw;
+  player.wrap.rotation.y = p.flair?.on && p.state === 'free' ? p.flair.yaw : p.yaw;
   player.wrap.visible = !game.spectator && !(p.invuln > 0 && p.state === 'free' && Math.floor(p.invuln * 12) % 2 === 0);
 
   const ready = nearPost && game.pithaReady && p.state === 'free' && game.mode === 'play';
@@ -4295,6 +4512,7 @@ function onNetEvent(m) {
   }
 }
 function showResults(m) { didSomething(); // a finished room round is a thing done too (round_end counts solo rounds only)
+  $('overScreen').classList.remove('solo'); $('ringMarks').hidden = true;
   game.mode = 'over'; game.menuOpen = false; $('pauseScreen').hidden = true; $('hint').classList.remove('show');
   setTimeout(() => { setMusic('intro'); sfx.cheer(); }, 1400);
   const top = m.results[0];
@@ -4336,7 +4554,7 @@ function enterSharedVillage() { if (!story || !net.ws) return; playTap(); net.vi
   setTimeout(() => { if (net.village) hint(L(net.roster.length > 1 ? 'Your friends are in the village with you.' : 'Friends who join the room appear here.'), 2600); }, 2500); }
 function leaveSharedVillage() { if (!net.village) return; clearBikes(); net.village = false; netSend({ t: 'p', x: 0, z: 8, yaw: 0, a: 'Idle', st: 'free', v: 0 }); }
 $('walkBtn').addEventListener('click', enterSharedVillage);
-$('leaveBtn').addEventListener('click', () => leaveOnline(false));
+$('leaveRoomBtn').addEventListener('click', () => leaveOnline(false));
 $('outLobbyBtn').addEventListener('click', () => { gallop(false); showLobby(); toast(net.phase === 'play' ? 'The round is finishing. The next one starts from here.' : 'Back in the lobby', 2200); });
 $('shareBtn').addEventListener('click', () => { track('share.room');
   const text = `Come play Sohrai with me! Snatch the pitha before the bull gets you. Room ${net.code}: ${roomLink()}`;
@@ -4380,7 +4598,7 @@ function netBull(dt) {
   if (st === 0) bull.play('Idle'); else if (st === 5) bull.play('Walk', { ts: 1.1 });
   else if (st === 1) bull.play('Idle_Headlow', { ts: 1.6 }); else if (st === 2) bull.play('Gallop', { fade: 0.1, ts: 1.3 });
   else if (st === 4) bull.play('Idle', { fade: 0.25 });
-  if (st === 1) arrow.material.opacity = 0.35 + 0.45 * Math.abs(Math.sin(game.t * 14));
+  if (st === 1) arrow.material.opacity = reduceMotion ? 0.8 : 0.65 + 0.3 * Math.abs(Math.sin(game.t * 10));
   else arrow.material.opacity = Math.max(0, arrow.material.opacity - dt * 4);
   if (st === 2) {
     g.hoof -= dt; if (g.hoof <= 0) { g.hoof = 0.16; sfx.hoof(); if (life) life.fx('hoof', g.pos, g.dir); emit(dustPool, tmpV2.copy(g.pos).setY(0.25).addScaledVector(g.dir, -0.6), { life: 0.8, vel: new THREE.Vector3(rand(-0.6, 0.6), rand(0.6, 1.2), rand(-0.6, 0.6)), size: 0.6, grow: 1.4 }); }
@@ -4590,7 +4808,7 @@ if (/[?&]debug\b/.test(location.search)) window.__k = { awayCull, Mat, mergeGeom
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
   if ((game.mode !== 'play' && game.mode !== 'story') || game.menuOpen) return;
-  game.menuOpen = true; $('hint').classList.remove('show'); game.pausedFrom = game.mode;
+  showCue(); game.menuOpen = true; $('hint').classList.remove('show'); game.pausedFrom = game.mode;
   $('seenList').hidden = true; $('seenBtn').hidden = true; if (game.mode === 'story' && story && story.seenUi) story.seenUi();
   if (!game.online) { game.mode = 'paused'; gallop(false); if (music.cur === 'game') music.game.pause(); }
   $('pauseNote').hidden = !game.online;
@@ -4751,7 +4969,7 @@ function frame() {
     if (life) { try { life.update(dt); } catch (e) { if (!life.err) { life.err = 1; console.error(e); } } }
     if (inStory) { try { story.update(dt); } catch (e) { if (!story.err) { story.err = 1; console.error(e); } } } // one bad frame in the village must never freeze the game
     else {
-      updatePlayer(dt); updateBull(dt); coachTick(dt); updatePitha(dt); updateHandi(dt);
+      updatePlayer(dt); updateBull(dt); coachTick(dt); updatePitha(dt); updateHandi(dt); updateCue();
       if (game.storyRun && game.mode === 'play' && game.pitha >= 3 && !game.storyWon) { // story finale: three pitha wins the day
         game.storyWon = true; game.slow = 0.5; crowdCheer(1); ringShot({ dur: 1.9, at(t, P, L) { const a = Math.atan2(camera.position.x, camera.position.z) + t * 0.5; P.set(Math.sin(a) * 8.5, 2.6 + t * 0.6, Math.cos(a) * 8.5); L.set(0, 1.4, 0); return { zoom: 0.85, snap: 0.003 }; } }); toast('3 pitha! The village roars', 1700);
         setTimeout(() => { if (game.storyRun && game.mode === 'play') { game.mode = 'over'; gallop(false); story.afterRing(true); } }, 2000);
