@@ -768,8 +768,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <button class="btn ghost small" id="seenBtn" type="button" hidden></button>
         <button class="btn ghost small" id="wardBtn" type="button" hidden>Wardrobe</button>
       </div>
-      <button class="btn ghost small" id="dirBtn" type="button" hidden>Things to do</button>
-      <button class="btn ghost small" id="inviteBtn" type="button" hidden>Invite a friend</button>
+      <div class="pc-two" id="pcInv"><button class="btn ghost small" id="dirBtn" type="button" hidden>Things to do</button><button class="btn ghost small" id="inviteBtn" type="button" hidden>Invite a friend</button></div>
       <button class="linkbtn" id="howBtn" type="button">How to play</button>
       <ul class="seenlist" id="howList" hidden></ul>
       <ul class="seenlist" id="seenList" hidden></ul>
@@ -4861,9 +4860,11 @@ function openPause() {
   $('howList').hidden = true; pauseText(); setPaint(); $('langRow2').hidden = $('langBtn').hidden; $('fsRow').hidden = $('fsBtn2').hidden;
   $('wardBtn').hidden = game.mode !== 'paused'; /* the wardrobe needs the world to stand still, like a photo */
   $('photoBtn').hidden = game.mode !== 'paused'; /* a photo needs the world to stand still: not in an online round */
-  { const n = [...$('pcTwo').children].filter(b => !b.hidden).length; $('pcTwo').hidden = !n; $('pcTwo').classList.toggle('one', n === 1); $('pcTwo').classList.toggle('three', n === 3); }
+  pcRow('pcTwo');
   dirShow(false); $('pauseScreen').hidden = false; $('pauseScreen').scrollTop = 0; $('resumeBtn').focus();
 }
+// a row of the pause card: two or three buttons side by side, one alone takes the width, none hides the row ("Things to do" and "Invite a friend" share one: the card must fit a 360x640 phone)
+function pcRow(id) { const r = $(id), n = [...r.children].filter(b => !b.hidden).length; r.hidden = !n; r.classList.toggle('one', n === 1); r.classList.toggle('three', n === 3); }
 function closePause() {
   if (!game.menuOpen) return;
   game.menuOpen = false; $('pauseScreen').hidden = true; if (photo && photo.isOpen()) photo.close(); clearTimeout(musPeek);
@@ -4905,6 +4906,7 @@ function refreshDirectory() {
     $('dirNote').hidden = far; $('dirNote').textContent = T2('Travel and the festival games open when you are outdoors and on foot.');
     for (const b of $('dirBox').querySelectorAll('button:not(.btn)')) b.dataset.d = DIR[b.id] ? T2(DIR[b.id]) : b.title || '';
     if ($('dirBtn').hidden) dirShow(false); }
+  pcRow('pcInv');
 }
 function pauseText() {
   refreshDirectory();
@@ -4913,7 +4915,7 @@ function pauseText() {
   $('skyMode').value = SET.sky;
   $('pauseTitle').textContent = T2('Paused'); $('resumeBtn').textContent = T2('Resume'); $('pauseNote').textContent = T2('Online rounds keep going while this menu is open.');
   $('setLookL').textContent = T2('Look speed'); $('setSndL').textContent = T2('Sound'); $('setMusL').textContent = T2('Music'); $('setLangL').textContent = T2('Language'); $('setFsL').textContent = T2('Full screen');
-  $('inviteBtn').hidden = !(game.pausedFrom === 'story' || (net.village && game.mode === 'story')) || !navigator.onLine; $('inviteBtn').textContent = story?.lang?.() === 'hi' ? 'दोस्त को बुलाओ' : 'Invite a friend'; $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
+  $('inviteBtn').hidden = !(game.pausedFrom === 'story' || (net.village && game.mode === 'story')) || !navigator.onLine; $('inviteBtn').textContent = story?.lang?.() === 'hi' ? 'दोस्त को बुलाओ' : 'Invite a friend'; pcRow('pcInv'); $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
   $('howList').innerHTML = ''; for (const l of HOW[game.pausedFrom === 'story' ? 'village' : 'ring'][isTouch ? 'touch' : 'keys']) { const li = document.createElement('li'); li.textContent = T2(l); $('howList').appendChild(li); } }
 $('setLook').addEventListener('input', e => { SET.look = clamp(Math.round(Math.pow(2.5, +e.target.value / 10) * 20) / 20, 0.4, 2.5); /* 40% to 250%, 100% in the middle of the track, in steps of 5% */ setPaint(); saveSet(); track('set.look'); });
 let sndBlip = 0;
