@@ -6,6 +6,7 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Profile recovery and village goals
 
+- Keep home text readable against bright scenery. Let village scenery load in small steps even when frames are slow.
 - Keep the better score when restoring progress, including after a delayed backup. Make pause controls easier to tap and separate the full-screen controls from the scrolling home card.
 - See shared goals in the village, follow tasks directly from Today and get a reminder on your next visit. Recent room counts require proof of a prior visit.
 - Choose a braid or swept hair. The sari follows the pedals and returns to its walking shape when you park.

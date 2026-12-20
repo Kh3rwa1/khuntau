@@ -327,7 +327,15 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 #startScreen .tag, #startScreen .playsub, #startScreen .olchiki, #startScreen .bestline, #startScreen .langrow button, #startScreen .linkbtn, .tabs button:not(.on), #boardNote { text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.5); }
 #startScreen .tag, #startScreen .playsub, #startScreen .olchiki.day { opacity: 1; }
 #startScreen .olchiki, #startScreen .tag { text-shadow: 0 0 2px #000, 0 1px 3px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.8), 0 0 20px rgba(0,0,0,.6); } /* thin letters, wide spacing: a closer halo */
-#startScreen .langrow button { opacity: .92; }
+/* Give small type its own contrast when the bright sky or a sunlit roof passes behind it.
+   These surfaces leave every line box, hit area and pre-load placeholder in place. */
+#startScreen .langrow button { opacity: 1; background: rgba(27,15,10,.62); }
+#startScreen .langrow button.on { background: #633b17; color: #fff5dd; }
+#startScreen .bestline, #startScreen .olchiki {
+  opacity: 1; background: rgba(22,12,8,.56); border-radius: 6px;
+  box-shadow: 0 0 9px 4px rgba(22,12,8,.56);
+}
+#startScreen .olchiki { color: #ffcd83; }
 .icon-btn, #langRow button, #moreBtn, #overScreen .linkbtn { position: relative; } /* #langRow, not .langrow: its buttons are 'all: unset' further down */
 #today .lookbtn { height: 34px; line-height: 32px; } .tabs button { min-width: 50px; text-align: center; box-sizing: border-box; }
 .icon-btn::before, #langRow button::before, #moreBtn::before, #overScreen .linkbtn::before { content: ""; position: absolute; inset: -5px; }
