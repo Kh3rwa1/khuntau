@@ -168,6 +168,17 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 @media (max-height: 540px) and (min-width: 600px) { .card.pcard { width: min(720px, 100%); grid-template-columns: 1fr 1.15fr; column-gap: 16px; gap: 8px; padding-bottom: 12px; } .pc-head, #pauseNote { grid-column: 1 / -1; } .pc-a { grid-column: 1; grid-row: 3; } .pc-s { grid-column: 2; grid-row: 3 / span 2; align-self: start; } #quitBtn { grid-column: 1; grid-row: 4; align-self: end; } .pc-head { padding: 6px 18px 15px; } .pc-head h2 { font-size: 26px; line-height: 28px; } .set { min-height: 40px; } .pc-a .btn { padding-block: 10px; } }
 /* The directory ("Things to do"): the pause card turns its page. Every place and game of the village in one block, each a
    button with a line saying what it is. A tap shows the way (the objective beam) or travels. Filled by farm.js, routes.js, gatherings.js. */
+/* Keep adjacent touch targets separate even when the app is sideways. */
+.pcard .linkbtn, .pcard .setchip { min-height: max(44px, calc(45px / var(--ui, 1))); min-width: 44px; box-sizing: border-box; }
+@media (max-height: 700px) {
+  .card.pcard:not(.dir) { row-gap: 4px; padding-bottom: 5px; }
+  .pcard:not(.dir) .pc-head { padding-block: 5px 12px; }
+  .pcard:not(.dir) .pc-head h2 { font-size: 26px; line-height: 28px; }
+  .pc-a { gap: 5px; }
+  .pc-s { padding-block: 1px; }
+  .pc-s .set { min-height: 44px; }
+  #pauseScreen { padding-block: max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom)); }
+}
 .pcard.dir > :not(.pc-head):not(#dirBox) { display: none !important; }
 #dirBox { display: grid; gap: 10px; align-content: start; } #dirBox[hidden] { display: none; }
 .dir-sec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-content: start; } .dir-sec[hidden] { display: none; }
@@ -501,6 +512,8 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
    set before the first paint (hs-new), so nothing moves while the page loads. The card stays at the top, where the long card sits. */
 #moreBtn { display: none; }
 @media (orientation: portrait) and (max-width: 899px) {
+  /* Scroll the long home card below the speaker and full-screen hit areas. */
+  #startScreen { top: calc(56px + env(safe-area-inset-top, 0px)); padding-top: 4px; box-shadow: 0 -100px 0 rgba(14,14,16,.72); }
   html.hs-new .card.home { margin-block: 0 auto; }
   html.hs-new .home:not(.more) :is(#today, #quickBtn, #inviteBtn, #keepBtn, #creditsBtn, #credits) { display: none !important; }
   html.hs-new .home:not(.more) #moreBtn { display: inline-block; }
@@ -3248,7 +3261,9 @@ const meta = (() => { let m = {}; try { m = JSON.parse(localStorage.getItem('khu
 // Days played: a count that only grows (19 Dec). It replaces the streak on screen: a streak dropped to nothing after one missed day and the
 // home screen said 'play to keep it', which is a threat, not a reason. Players from before start at the longest streak they ever had.
 if (!(meta.days >= 0)) meta.days = Math.max(meta.bestStreak | 0, meta.streak | 0, meta.lastDay ? 1 : 0);
-const saveMeta = () => { try { localStorage.setItem('khuntau-meta', JSON.stringify(meta)); return true; } catch (e) { return false; } };
+// Ignore old-account writes (including in-flight backups) while a restore reloads.
+let restored = false;
+const saveMeta = () => { if (restored) return false; try { localStorage.setItem('khuntau-meta', JSON.stringify(meta)); return true; } catch (e) { return false; } };
 const LEVEL_NAMES = ['Calf', 'Herder', 'Drum Beater', 'Hide Waver', 'Bull Teaser', 'Bull Tamer', 'Ring Master', 'Khuntau Hero', 'Village Pride', 'Sohrai Legend'];
 const xpFor = (lvl) => 20 * lvl * (lvl - 1);                       // total XP needed to reach a level: 0, 40, 120, 240, 400…
 function levelOf(xp) { let l = 1; while (xpFor(l + 1) <= xp) l++; return l; }
@@ -3419,7 +3434,7 @@ let backupT = 0;
 async function backupProgress() { clearTimeout(backupT); backupT = setTimeout(async () => {
   let name = ''; try { name = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
   const { pid, code, ...data } = meta; data.best = best; data.name = name;
-  try { const r = await fetch('/api/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: meta.pid, data }) }); if (r.ok) { meta.code = (await r.json()).code; saveMeta(); if (!$('keepScreen').hidden) $('keepCode').textContent = meta.code; }
+  try { const r = await fetch('/api/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: meta.pid, data }) }); if (r.ok) { const { code } = await r.json(); if (restored) return; meta.code = code; saveMeta(); if (!$('keepScreen').hidden) $('keepCode').textContent = meta.code; }
     else if (!$('keepScreen').hidden && !meta.code) $('keepNote').textContent = r.status === 429 ? 'Too many requests from your network right now. Try again in a minute.' : 'Could not get a code. Try again later.'; }
   catch (e) { if (!$('keepScreen').hidden && !meta.code) $('keepNote').textContent = 'No connection. The code comes when you are online.'; } }, 400); }
 $('keepBtn').addEventListener('click', () => { $('startScreen').hidden = true; $('keepScreen').hidden = false; $('keepCode').textContent = meta.code || '······'; $('keepNote').innerHTML = '&nbsp;'; backupProgress(); });
@@ -3428,8 +3443,27 @@ $('restoreBtn').addEventListener('click', async () => { const code = $('restoreI
   if (code === meta.code) { $('keepNote').textContent = 'That is this phone\'s own code.'; return; }
   try { const r = await fetch('/api/restore', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
     if (!r.ok) { $('keepNote').textContent = r.status === 404 ? 'No progress found for that code.' : r.status === 429 ? 'Too many requests from your network right now. Try again in a minute.' : 'Could not restore. Try again.'; return; }
-    const { pid, data } = await r.json(); const { best: b, name, ...rest } = data;
-    localStorage.setItem('khuntau-meta', JSON.stringify({ ...rest, pid, code })); if (b > 0) localStorage.setItem('khuntau-best', b); if (name) localStorage.setItem('khuntau-name', name);
+    const { pid, data } = await r.json();
+    if (restored || !/^[a-z0-9]{10,24}$/.test(pid) || !data || typeof data !== 'object' || Array.isArray(data)) {
+      $('keepNote').textContent = 'Could not restore. Try again.'; return;
+    }
+    const { best: b, name, ...rest } = data;
+    // A different tab may have improved the score since this one started.
+    const score = v => Number.isSafeInteger(+v) && +v > 0 ? +v : 0;
+    const high = Math.max(score(best), score(localStorage.getItem('khuntau-best')), score(b));
+    const changes = [['khuntau-meta', JSON.stringify({ ...rest, pid, code })]];
+    if (high > 0) changes.push(['khuntau-best', String(high)]);
+    if (typeof name === 'string' && name) changes.push(['khuntau-name', name]);
+    const old = changes.map(([key]) => [key, localStorage.getItem(key)]);
+    try {
+      for (const [key, value] of changes) localStorage.setItem(key, value);
+    } catch {
+      for (const [key, value] of old.reverse()) {
+        if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+      }
+      $('keepNote').textContent = 'Could not restore. Try again.'; return;
+    }
+    restored = true; clearTimeout(backupT); $('restoreBtn').disabled = true;
     $('keepNote').textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 700);
   } catch (e) { $('keepNote').textContent = 'Could not restore. Check your connection.'; } });
 // daily reminder (web push). Phones only allow it after a tap, and iPhones only once the game is on the home screen.

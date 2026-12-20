@@ -70,7 +70,16 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
   const dir = async () => { await tap('#pauseBtn'); await tap('#dirBtn'); await until(() => !document.getElementById('dirBox').hidden); };
   const fits = c => c.top >= 0 && c.bottom <= c.h && !c.scroll;
 
-  await tap('#pauseBtn'); let c = await card();
+  async function targets() {
+    const sizes = await ev(() => ['howBtn','quitBtn','fsBtn2','langBtn','skyMode'].map(id => {
+      const b = document.getElementById(id), r = b.getBoundingClientRect();
+      return [id, r.height, b.hidden || b.closest('[hidden]') !== null,
+        b.contains(document.elementFromPoint(r.left + r.width/2, r.top + r.height/2))];
+    }));
+    check(sizes.filter(x => !x[2]).length >= 4 && sizes.every(([,h,hidden,hit]) => hidden || (h >= 44 && hit)),
+      'pause links and settings have 44px touch targets with clear centres ' + JSON.stringify(sizes));
+  }
+  await tap('#pauseBtn'); let c = await card(); await targets();
   check(fits(c), `390x780: the pause card fits the screen (${c.top} to ${c.bottom} of ${c.h})`);
   check(await ev(() => !document.getElementById('dirBtn').hidden && ['farmGo0', 'travel3', 'play-baha'].every(id => document.getElementById(id).getBoundingClientRect().height === 0)), 'the pause card has one "Things to do" button and no loose rows of places');
   await page.screenshot({ path: 'tests/out/menu-pause.jpg', type: 'jpeg', quality: 80 });
@@ -127,7 +136,7 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
 
   // sideways and on a small phone
   for (const [w, h] of [[780, 390], [360, 640]]) { await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }); await ev(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-    await tap('#pauseBtn'); const c0 = await card(); await tap('#dirBtn'); await until(() => !document.getElementById('dirBox').hidden); c = await card(); r = await rows();
+    await tap('#pauseBtn'); const c0 = await card(); await targets(); await tap('#dirBtn'); await until(() => !document.getElementById('dirBox').hidden); c = await card(); r = await rows();
     check(fits(c0) && fits(c), `${w}x${h}: the pause card (${c0.top} to ${c0.bottom}) and the directory (${c.top} to ${c.bottom}) fit the screen (${c.h})`);
     check(r.length === want.length && r.every(x => !x.cut && x.h >= 38), `${w}x${h}: all sixteen rows, none cut off` + r.filter(x => x.cut).map(x => ' ' + x.id).join(','));
     await page.screenshot({ path: `tests/out/menu-dir-${w}x${h}.jpg`, type: 'jpeg', quality: 80 });
