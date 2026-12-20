@@ -4587,6 +4587,11 @@ function syncRemotes() {
   for (const [id, r] of net.remotes) if (!ids.has(id)) { if (r.bike) story.dropBike(r); scene.remove(r.a.wrap); net.remotes.delete(id); }
   for (const p of net.roster) {
     const ex = net.remotes.get(p.id);
+    // The roster can report a disconnect before the interpolation buffer catches up.
+    if (ex) {
+      ex.away = !!p.away;
+      if (ex.away) { ex.a.wrap.visible = false; if (ex.bike) story.dropBike(ex); }
+    }
     if (ex && ex.col !== p.col) { tint(ex.a, { Shirt: p.col }); ex.col = p.col; ex.name = null; } // they picked a shirt
     if (ex && (ex.look || '') !== (p.look || '')) { ex.look = p.look || ''; if (wardrobe) wardrobe.dressRemote(ex, p); else if (ex.look) loadWardrobe().then(w => { const r = net.remotes.get(p.id); if (r) w.dressRemote(r, net.roster.find(q => q.id === p.id) || p); }).catch(e => console.error(e)); } // their look (wardrobe.js); without it they stay as before
     if (ex && ex.name !== p.name) { // name arrived after the player joined: redraw their tag
@@ -4598,8 +4603,9 @@ function syncRemotes() {
     tint(a, { Skin: [0x6e4630, 0x7a5038, 0x5e3a22][p.id % 3], Shirt: p.col, Pants: p.id % 2 ? 0x3b3a36 : 0xefe6cf, Hair: 0x15100c, SariBorder: p.col }); // a woman's sari border carries her player colour too
     if (QUALITY > 0) shadows(a); a.play('Idle'); giveHide(a);
     const tag = nameTag(p.name, p.col); a.wrap.add(tag);
+    a.wrap.visible = false; // wait for a position in the current area
     scene.add(a.wrap);
-    const nr = { a, fx: makeToss(a), tag, anim: 'Idle', name: p.name, col: p.col, look: p.look || '', kind: p.id % 2 ? 'man' : 'woman' }; net.remotes.set(p.id, nr);
+    const nr = { a, away: !!p.away, fx: makeToss(a), tag, anim: 'Idle', name: p.name, col: p.col, look: p.look || '', kind: p.id % 2 ? 'man' : 'woman' }; net.remotes.set(p.id, nr);
     if (nr.look) { if (wardrobe) wardrobe.dressRemote(nr, p); else loadWardrobe().then(w => { if (net.remotes.get(p.id) === nr) w.dressRemote(nr, net.roster.find(q => q.id === p.id) || p); }).catch(e => console.error(e)); }
   }
   const me = net.roster.find(p => p.id === net.id);
@@ -4844,7 +4850,7 @@ function netFrame(dt) {
       const A = ia.get(id), next = ib.get(id);
       // Never interpolate a player across a change of village.
       const B = next && next[9] === A?.[9] ? next : A;
-      if (!A) { if (r.bike) story.dropBike(r); r.a.wrap.visible = false; if (r.impact) peerToss(r, roomTime()); continue; }
+      if (r.away || !A) { if (r.bike) story.dropBike(r); r.a.wrap.visible = false; if (r.impact) peerToss(r, roomTime()); continue; }
       r.a.wrap.visible = inVil ? A[9] !== 2 && A[9] === (story.onRoad()?5:story.area()) : net.village ? false : game.mode === 'play' ? A[8] === 1 : !(A[9] > 0); /* in the village: friends who are out in it too (not indoors); in the lobby: those not in the village */
       if (r.a.hide) r.a.hide.visible = !inVil; if (!r.a.wrap.visible) { if (r.bike) story.dropBike(r); if (r.impact) peerToss(r, roomTime()); continue; }
       r.a.wrap.position.set(lerp(B[1], A[1], smp.k), A[4] === 'Victory' && A[1] === B[1] && A[2] === B[2] ? Math.abs(Math.sin(performance.now() / 111)) * 0.18 : 0, lerp(B[2], A[2], smp.k) + (inVil ? story.roadOffset() : 0));
