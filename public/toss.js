@@ -1,4 +1,4 @@
-import { impact, trajectory } from './impacts.js';
+import { impact, trajectory, launch } from './impacts.js';
 
 export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLanding }) {
   const tmpV2 = new THREE.Vector3();
@@ -10,25 +10,27 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
     actor.wrap.add(toss);
     toss.add(actor.root);
     const joints = [], q = new THREE.Quaternion();
-    function hinge(name, axis, kick, limit, stiffness, parent = null) {
+    function hinge(name, axis, kick, limit, stiffness, parent = null, cycle = 0, brace = 0) {
       const bone = actor.root.getObjectByName(name);
       if (!bone) return null;
-      const j = { bone, axis: new THREE.Vector3(...axis), kick, limit, stiffness, parent,
+      const j = { bone, axis: new THREE.Vector3(...axis), kick, limit, stiffness, parent, cycle, brace,
         base: new THREE.Quaternion(), shown: new THREE.Quaternion(), applied: false, angle: 0, speed: 0 };
       joints.push(j);
       return j;
     }
-    const spine = hinge('Abdomen', [1,0,0], -3, 0.24, 90);
+    const spine = hinge('Abdomen', [1,0,0], -3, 0.24, 90, null, 0, .32);
     const chest = hinge('Torso', [1,0,0], -2, 0.19, 105, spine);
     hinge('Neck', [1,0,0], 2.8, 0.22, 120, chest);
     for (const side of ['L','R']) {
       const sign = side === 'L' ? -1 : 1;
-      const arm = hinge('UpperArm'+side, [0,0,sign], 9, 0.75, 52, chest);
-      hinge('LowerArm'+side, [0,0,sign], 6, 0.62, 68, arm);
-      const leg = hinge('UpperLeg'+side, [1,0,0], -5, 0.45, 65);
-      hinge('LowerLeg'+side, [1,0,0], 7, 0.60, 80, leg);
+      const arm = hinge('UpperArm'+side, [0,0,sign], 9, 0.75, 52, chest, -.46 * sign);
+      hinge('LowerArm'+side, [0,0,sign], 6, 0.62, 68, arm, .22 * sign);
+      const leg = hinge('UpperLeg'+side, [1,0,0], -5, 0.45, 65, null, .36 * sign, -.62);
+      hinge('LowerLeg'+side, [1,0,0], 7, 0.60, 80, leg, -.31 * sign, .94);
     }
     let airborne = false, landed = false, step = 0, profile;
+    const kickAxis = new THREE.Vector3();
+    let yaw;
     const twist = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     function restore() {
       for (const j of joints) if (j.applied) {
@@ -39,10 +41,13 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
     }
     function simulate(time) {
       const end = Math.floor(time * 120);
+      const touchdown = Math.ceil(profile.flight * 120);
+      const knock = Math.ceil(profile.contactTime * 120);
       while (step < end) {
         step++;
         for (const j of joints) {
-          if (step === Math.ceil(profile.flight * 120)) j.speed -= j.kick * 0.64;
+          if (step === knock) j.speed -= j.kick * profile.kick * .8;
+          if (step === touchdown) j.speed -= j.kick * (.36 + 3 * profile.rebound);
           const follow = j.parent ? (j.parent.angle - j.angle) * 18 : 0;
           const gravity = -6 * Math.sin(j.angle);
           j.speed += (follow + gravity - j.stiffness * j.angle - 6 * j.speed) / 120;
@@ -54,9 +59,16 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
         }
       }
       const fade = Math.min(1, (profile.duration - time) / 0.16);
+      // Alternating knees and opposite arms scramble for balance. The feet
+      // brace just before impact, then both knees take the weight together.
+      const u = Math.min(1, time / profile.flight);
+      const pedal = profile.pedal * Math.sin(Math.PI * u) * Math.sin(4 * Math.PI * u);
+      const v = Math.max(0, (time - profile.flight) / profile.bounce);
+      const brace = Math.sin(Math.PI * v) * (1 - v) * Math.min(1, profile.strength);
       for (const j of joints) {
+        const angle = j.angle + j.cycle * pedal + j.brace * brace;
         j.base.copy(j.bone.quaternion);
-        j.bone.quaternion.multiply(q.setFromAxisAngle(j.axis, j.angle * fade));
+        j.bone.quaternion.multiply(q.setFromAxisAngle(j.axis, Math.max(-j.limit, Math.min(j.limit, angle)) * fade));
         j.shown.copy(j.bone.quaternion);
         j.applied = true;
       }
@@ -64,10 +76,9 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
     function startToss(p, dir, hit = trajectory(impact(10, 0, Math.PI, p.state === "dead"))) {
       if (reduceMotion) return;
       profile = hit;
-      const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
-      // The throw leaves his line toward the horn that caught you (picture only: the collision point keeps the line).
-      const lc = Math.cos(profile.lateral || 0), ls = Math.sin(profile.lateral || 0);
-      const dx = dir.x * lc + dir.z * ls, dz = dir.z * lc - dir.x * ls;
+      yaw = p.yaw;
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      const { x: dx, z: dz } = launch(tossV, dir, profile, 1);
       // Rotate about an axis perpendicular to the throw, in player space.
       tossAxis.set(c * dz + s * dx, 0, s * dz - c * dx).normalize();
       swayAxis.set(-tossAxis.z, 0, tossAxis.x);
@@ -94,14 +105,19 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
       simulate(p.t);
       const u = Math.min(1, p.t / profile.flight), v = Math.max(0, (p.t - profile.flight) / profile.bounce);
       const arc = 4 * u * (1 - u), bounce = 4 * v * (1 - v);
-      const height = profile.height * arc + .09 * bounce;
+      const height = profile.height * arc + profile.rebound * bounce;
       const since = p.t - profile.contactTime;
-      const deflect = since >= 0 && since < .18 ? Math.sin(Math.PI * since / .18) * .28 : 0;
+      const deflect = since >= 0 && since < .2 ? Math.sin(Math.PI * since / .2) * profile.kick * .5 * Math.min(1, (profile.duration - p.t) / .1) : 0;
       const tilt = profile.flip ? 2 * Math.PI * u * u * (3 - 2 * u) : profile.tilt * arc;
       // He does not come down bolt upright: the feet touch while the body still leans the way it was thrown, and it
       // rights itself through the bounce with a stagger to one side. All of it is over by profile.duration.
       const settle = u < 1 ? u * u * u : (1 - v) * (1 - v), lean = (profile.lean || 0) * settle;
-      toss.quaternion.setFromAxisAngle(tossAxis, tilt + lean - profile.recoil * bounce - deflect);
+      toss.quaternion.setFromAxisAngle(tossAxis, tilt + lean - profile.recoil * bounce);
+      if (deflect) {
+        const c = Math.cos(yaw), s = Math.sin(yaw), { kickX, kickZ } = profile;
+        kickAxis.set(c * kickZ + s * kickX, 0, s * kickZ - c * kickX).normalize();
+        if (kickAxis.lengthSq()) toss.quaternion.premultiply(twist.setFromAxisAngle(kickAxis, deflect));
+      }
       if (profile.sway && v > 0) toss.quaternion.premultiply(twist.setFromAxisAngle(swayAxis, profile.sway * Math.sin(Math.PI * v) * (1 - v)));
       // The spin is about his own spine. (Turned about the world's up it swung the whole lean round, and a hit on the
       // horn's tip threw him across the charge instead of along it and outward.)

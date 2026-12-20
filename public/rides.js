@@ -1,4 +1,17 @@
 // Local village rides. Parked frames, tyres and fittings share one draw per vehicle.
+// Resolve the incoming velocity along the surface normal. A shallow scrape
+// keeps some forward motion and steers parallel to the wall.
+export function wheelContact(speed, yaw, nx, nz) {
+  const length = Math.hypot(nx,nz) || 1, way = Math.sign(speed) || 1;
+  const dx = Math.sin(yaw)*way, dz = Math.cos(yaw)*way;
+  const side = (dz*nx - dx*nz)/length;
+  const inward = Math.max(0, -(dx*nx + dz*nz)/length);
+  const scrape = inward < .48 && Math.abs(side) > .85;
+  return { side, force: Math.abs(speed)*inward,
+    turn: scrape ? Math.sign(side)*Math.asin(inward) : 0,
+    speed: scrape ? speed*Math.abs(side)*.76 : -way*Math.min(1,Math.abs(speed)*inward*.12) };
+}
+
 export function rides(C, S, {collide, homeW, hint, tr}) {
   const { THREE:T, game, input, scene, $ } = C, V = (x,y,z) => new T.Vector3(x,y,z);
   const H=C.houses[0], up=V(0,1,0), probe=V(), zero=V();
@@ -88,11 +101,13 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   let kick=0;
   let snd=null, sndP=null;
   const sound=()=>{if(!snd && !sndP)sndP=import('./soundscape.js').then(m=>{snd=m.rideSound(C);}).catch(()=>{sndP=null;});};
-  function bump(v,speed){
-    const s=Math.abs(speed), p=game.p, way=Math.sign(speed)||1;
-    v.speed=-way*Math.min(1,s*.12);
+  function bump(v,speed,nx,nz){
+    const p=game.p, way=Math.sign(speed)||1;
+    const hit=wheelContact(speed,p.yaw,nx,nz), s=hit.force;
+    v.speed=hit.speed;
+    p.yaw+=hit.turn; S.camYaw+=hit.turn;
     if(s<2.2)return;
-    const k=Math.min(1,s/11), x=p.pos.x+Math.sin(p.yaw)*.68*way, z=p.pos.z+Math.cos(p.yaw)*.68*way, info={x,z,speed:s,motor:v.motor};
+    const k=Math.min(1,s/11), x=p.pos.x+Math.sin(p.yaw)*.68*way, z=p.pos.z+Math.cos(p.yaw)*.68*way, info={x,z,speed:Math.abs(speed),motor:v.motor};
     v.lastBump=info;
     for(const f of listeners)try{f(info);}catch(e){}
     try{dispatchEvent(new CustomEvent('sohrai:ridebump',{detail:info}));}catch(e){}
@@ -107,9 +122,12 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     const n=2+Math.round(3*k);
     for(let i=0;i<n;i++)C.emit(C.dustPool,probe.set(x,.14,z),{life:.5+.3*k,size:.3+.25*k,grow:1+.6*k,
       vel:dustV.set(-Math.sin(p.yaw)*way*C.rand(.4,1.6)+C.rand(-.9,.9),C.rand(.3,.9),-Math.cos(p.yaw)*way*C.rand(.4,1.6)+C.rand(-.9,.9))});
-    if(C.reduceMotion)return;
-    v.bump={t:0,k,way};
-    if(s>=7 && !v.fall){v.fall={t:0,k}; if(C.sfx.gate('rideOops',.8))C.sfx.hop?.();}
+    // The throttle recovers at the same instant with or without animation.
+    if(s>=7 && !v.fall){
+      v.fall={t:0,k,side:hit.side};
+      if(!C.reduceMotion && C.sfx.gate('rideOops',.8))C.sfx.hop?.();
+    }
+    if(!C.reduceMotion)v.bump={t:0,k,way,side:hit.side};
   }
   const button=$("jumpBtn");
   button.addEventListener("pointerdown",e=>{if(ride){braking=true; if(e.isTrusted)button.setPointerCapture(e.pointerId);}});
@@ -188,21 +206,21 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
       const edge=ds+Math.sign(ds)*.68;
       const fx=p.pos.x+dx*edge, fz=p.pos.z+dz*edge;
       probe.set(fx,0,fz); collide(probe,zero,0);
-      if(Math.hypot(probe.x-fx,probe.z-fz)>.001){bump(v,v.speed);break;}
+      if(Math.hypot(probe.x-fx,probe.z-fz)>.001){bump(v,v.speed,probe.x-fx,probe.z-fz);break;}
       probe.copy(p.pos); probe.x+=dx*ds; probe.z+=dz*ds;
       const x=probe.x,z=probe.z;
       collide(probe,zero,0);
-      if(Math.hypot(probe.x-x,probe.z-z)>.001){bump(v,v.speed);break;}
+      if(Math.hypot(probe.x-x,probe.z-z)>.001){bump(v,v.speed,probe.x-x,probe.z-z);break;}
       p.pos.copy(probe); travelled+=ds;
     }
-    p.vel.set(dx*v.speed,0,dz*v.speed);
+    p.vel.set(Math.sin(p.yaw)*v.speed,0,Math.cos(p.yaw)*v.speed);
     v.mesh.position.copy(p.pos); v.mesh.rotation.y=p.yaw;
     const lean=C.reduceMotion?0:-steer*v.speed*.022;
     v.lean=(v.lean||0)+(lean-(v.lean||0))*Math.min(1,dt*8);
     let wob=0,nose=0; kick=0;
     if(v.bump){ // a shudder through the frame that dies away in under a second; the nose dips into what it hit
       const b=v.bump; b.t+=dt; const e=Math.exp(-5*b.t);
-      wob=Math.sin(b.t*26)*.2*b.k*e; nose=b.way*.17*b.k*e*Math.cos(b.t*7); kick=b.k*e*Math.cos(b.t*17);
+      wob=(Math.sin(b.t*26)*.2-b.side*.32)*b.k*e; nose=b.way*.17*b.k*e*Math.cos(b.t*7); kick=b.k*e*Math.cos(b.t*17);
       if(b.t>.9)v.bump=null;
     }
     v.mesh.rotation.z=v.lean+wob; v.mesh.rotation.x=nose;
@@ -249,15 +267,21 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     pl.wrap.position.z-=Math.cos(yaw)*.2;
     // bucked off the saddle: up, a little back, arms flung out, and down onto it again. Only the drawn rider moves;
     // where you are (game.p.pos) stays with the bike, so nothing can carry you into or through what you hit.
-    let up=0;
-    if(v.fall){
-      const f=v.fall.t/.75, a=Math.sin(Math.PI*f), h=4*f*(1-f)*(.35+.3*v.fall.k);
-      up=a; pl.wrap.position.y+=h;
-      pl.wrap.position.x-=Math.sin(yaw)*.32*a; pl.wrap.position.z-=Math.cos(yaw)*.32*a;
-      pl.wrap.rotation.x=-.55*a;
+    let up=0, scramble=0;
+    if(v.fall && !C.reduceMotion){
+      const {t,k:force,side}=v.fall;
+      const u=Math.min(1,t/.54), v2=Math.max(0,(t-.54)/.21);
+      const bounce=4*v2*(1-v2), arc=4*u*(1-u);
+      up=arc-.28*bounce;
+      scramble=.48*arc*Math.sin(4*Math.PI*u);
+      pl.wrap.position.y+=arc*(.32+.34*force)+.085*bounce*force;
+      pl.wrap.position.x+=arc*(Math.cos(yaw)*.31*side-Math.sin(yaw)*.32);
+      pl.wrap.position.z-=arc*(Math.sin(yaw)*.31*side+Math.cos(yaw)*.32);
+      pl.wrap.rotation.z-=.58*side*arc;
+      pl.wrap.rotation.x=-.62*up;
     } else pl.wrap.rotation.x=0;
-    C.pose(pl,[['Abdomen','x',.23-.3*up],['UpperArmR','z',1.27-1.9*up],['UpperArmL','z',-1.27+1.9*up],
-      ['LowerArmR','z',.24],['LowerArmL','z',-.24],['UpperLegL','x',-1.14+k+.7*up],['UpperLegR','x',-1.14-k+.5*up],
+    C.pose(pl,[['Abdomen','x',.23-.3*up],['UpperArmR','z',1.27-1.9*up+scramble],['UpperArmL','z',-1.27+1.9*up+scramble],
+      ['LowerArmR','z',.24],['LowerArmL','z',-.24],['UpperLegL','x',-1.14+k+.7*up+scramble],['UpperLegR','x',-1.14-k+.5*up-scramble],
       ['LowerLegL','x',1.05-k],['LowerLegR','x',1.05+k]]);
   }
   function show(outside){

@@ -1427,6 +1427,8 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    if (S.brace) bracePose(0);
+    S.brace = null; S.blocked = false; S.jy = S.jvy = 0;
     W.games?.stop();
     W.routes?.stop();
     W.house?.stop();
@@ -1577,7 +1579,28 @@ export function initStory(C) {
     let any = false; W.arrows.forEach((a, i) => { if (a.visible) { any = true; a.updateMatrix(); W.arrowIM.setMatrixAt(i, archM.copy(a.matrix)); } else W.arrowIM.setMatrixAt(i, archZ); });
     W.arrowIM.instanceMatrix.needsUpdate = true; W.arrowIM.visible = any;
   }
+  // Layer a short catch over the walking clip. Running into a wall leads
+  // with the hands, landing from a jump leads with the knees.
+  function bracePose(weight) {
+    const pl = C.player(), wall = S.brace.wall, k = weight * S.brace.power;
+    const reach = (wall ? 1.35 : -.45) * k, bend = (wall ? .22 : .48) * k;
+    C.pose(pl, [['Abdomen','x',(wall ? -.28 : .32)*k], ['Neck','x',.16*k],
+      ['UpperArmR','z',reach], ['UpperArmL','z',-reach],
+      ['UpperLegL','x',-bend], ['UpperLegR','x',-bend],
+      ['LowerLegL','x',2*bend], ['LowerLegR','x',2*bend]]);
+  }
+  function walkPose() {
+    if (S.brace) {
+      const u = S.brace.t / .32;
+      if (u >= 1 || S.jy > 0 || W.rides.current || S.mode !== 'walk' || S.dlg || S.rest) {
+        bracePose(0);
+        S.brace = null;
+      } else bracePose(Math.sin(Math.PI*u) * (1-u) * 1.7);
+    }
+    W.rides?.pose();
+  }
   function update(dt) {
+    if (S.brace) S.brace.t += dt;
     { const n = performance.now(); if (S.lastNow) S.gap = Math.max(Math.min(1.5, (n - S.lastNow) / 1000), (S.gap || 0) * 0.985); S.lastNow = n; } /* real frame gap, decaying: the drum's click look-ahead grows with it */
     const p = game.p, pl = C.player(), bull = C.bull(), tn = now();
     S.lock -= dt; S.tipsy = Math.max(0, S.tipsy - dt); S.boost -= dt; S.bullReact -= dt; S.sat -= dt;
@@ -1599,7 +1622,16 @@ export function initStory(C) {
     // a hop, high enough to clear a garden fence (JUMP on a phone, Space on a laptop)
     { const can = free && !S.inside && !S.rest; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
       if (S.jumpAsk && !W.rides.current) { S.jumpAsk = false; if (can && !(S.jy > 0)) { S.jy = 0.001; S.jvy = JUMP_V; pl.play('Jump', { once: true, fade: 0.06, ts: 1.3 }); if (C.sfx.hop) C.sfx.hop(); if (C.track) C.track('jump'); } }
-      if (S.jy > 0) { S.jvy -= JUMP_G * dt; S.jy += S.jvy * dt; if (S.jy <= 0) { S.jy = 0; S.jvy = 0; C.sfx.step(1, false); pl.play(mag > 0.08 ? (mag > 0.55 ? 'Run' : 'Walk') : 'Idle', { fade: 0.1 }); } } }
+      if (S.jy > 0) {
+        S.jy += (S.jvy - .5 * JUMP_G * dt) * dt;
+        S.jvy -= JUMP_G * dt;
+        if (S.jy <= 0) {
+          if (!C.reduceMotion) S.brace = { wall: false, t: 0, power: .65 + .35 * mag };
+          S.jy = 0; S.jvy = 0; C.sfx.step(1, false);
+          pl.play(mag > 0.08 ? (mag > 0.55 ? 'Run' : 'Walk') : 'Idle', { fade: 0.1 });
+        }
+      }
+    }
     const air = S.jy > 0;
     W.farm.update(); W.stock.update(dt, !S.inside && !W.routes.away);
     W.house.update(S.inside && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
@@ -1612,7 +1644,19 @@ export function initStory(C) {
       if (!air) pl.play(mag > 0.55 ? 'Run' : 'Walk', { ts: (mag > 0.55 ? 1 : 1.2) * (S.inside ? 0.8 : 1) });
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
-    if (!W.rides.current) collide(p.pos, p.vel, dt);
+    if (!W.rides.current) {
+      const x = p.pos.x, z = p.pos.z;
+      collide(p.pos, p.vel, dt);
+      // Use only the lost forward speed. Sliding past a person or holding
+      // the stick against a wall must not replay the flinch every frame.
+      const speed = p.vel.length();
+      const lost = dt > 0 && speed > 0 ? ((x-p.pos.x)*p.vel.x + (z-p.pos.z)*p.vel.z) / (dt*speed) : 0;
+      if (!C.reduceMotion && free && !air && !S.blocked && speed > 4 && lost > 3) {
+        S.brace = { wall: true, t: 0, power: Math.min(1, lost / 5.4) };
+        if (C.sfx.gate('wallBump', .55)) C.sfx.thud(.33);
+      }
+      S.blocked = lost > .6;
+    } else S.blocked = false;
     W.routes.follow?.();
     pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = S.mode !== 'decorate';
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling
@@ -1862,7 +1906,7 @@ export function initStory(C) {
     ridePacket: () => W.rides?.packet() || {},
     peerBike: (r,...args) => W.rides?.sync(r,...args),
     dropBike: r => W.rides?.drop(r),
-    riderPose: () => W.rides?.pose(),
+    riderPose: walkPose,
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
     farmLabels: () => { W.farm?.labels(); W.routes?.labels(); W.games?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,

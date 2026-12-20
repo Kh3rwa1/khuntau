@@ -1,5 +1,18 @@
 // Both rides on the phone preset, using the real action button and keys.
 import puppeteer from 'puppeteer';
+import assert from 'node:assert/strict';
+import { wheelContact } from '../public/rides.js';
+
+for (const speed of [12,-2]) for (const side of [-1,1]) {
+  const nz = -.3*Math.sign(speed), nx = side*Math.sqrt(1-nz*nz);
+  const scrape = wheelContact(speed,0,nx,nz);
+  assert(Math.abs(scrape.force - .3*Math.abs(speed)) < 1e-9);
+  assert(scrape.speed/speed > .65 && scrape.speed/speed < 1);
+  assert(Math.abs(Math.sin(scrape.turn)*nx + Math.cos(scrape.turn)*nz) < 1e-9);
+  const square = wheelContact(speed,0,0,-Math.sign(speed));
+  assert.equal(square.force,Math.abs(speed));
+  assert(square.speed*speed < 0 && Math.abs(square.speed) <= 1);
+}
 import fs from 'node:fs';
 import { check, finish, SW, phoneViewport } from './check.mjs';
 fs.mkdirSync('tests/out', {recursive:true});

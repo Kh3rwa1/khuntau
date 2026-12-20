@@ -4,6 +4,14 @@ import puppeteer from 'puppeteer';
 import { SW, phoneViewport } from './check.mjs';
 import { lanes, aim, rollingBall, rollStep } from '../public/courtyard.js';
 for (const fps of [20,30,60,120]) {
+  const [left,centre,right] = [3,4,5].map(lane => {
+    const b = rollingBall(lane);
+    for (let frame = 0; frame < fps; frame++) rollStep(b,1/fps,0);
+    return b;
+  });
+  assert(left.tipZ > .5 && right.tipZ < -.5);
+  assert(left.force < centre.force && right.force < centre.force);
+  assert(Math.abs(left.tipZ + right.tipZ) < 1e-8);
   for (const [i,z] of lanes.entries()) {
     const b = rollingBall(aim(z)), repeat = rollingBall(aim(z));
     for (let frame = 0; frame < fps; frame++) {
