@@ -130,7 +130,7 @@ const LOOK = '1131100110001110'; // a woman: skin 4, brown hair, a bun with whit
 const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 async function phone(tag, name, meta, url, fresh) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = [];
-  page.on('pageerror', e => logs.push(e.message));
+  page.on('pageerror', e => { console.error(tag, e.stack); logs.push(e.message); });
   await page.emulate({ viewport: phoneViewport, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   if (process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const e = performance.now() + ms; while (performance.now() < e); cb(t); }); }, +process.env.SLOW);
   if (fresh) await page.evaluateOnNewDocument(() => { window.__shared = []; navigator.share = d => { window.__shared.push(d); return Promise.resolve(); }; }); // a phone that has never opened the game

@@ -4284,7 +4284,8 @@ function updateParty(dt) {
   party.t += dt;
   const tp = party.target();
   const gaveUp = !tp || (party.isLocal && game.p.state !== 'celebrate');
-  if (gaveUp && party.phase === 'run') { sendHome(c); party.partner = null; return; }
+  // A remote player can disconnect during the high five itself, after the run.
+  if (!tp || (gaveUp && party.phase === 'run')) { sendHome(c); party.partner = null; party.phase = 'none'; return; }
   if (!party.fixedF) party.f.subVectors(c.home, tp).setY(0).normalize();
   const f = party.f, right = tmpV2.set(-f.z, 0, f.x); // the grabber's right-hand side when facing f
   if (party.phase === 'run') {
