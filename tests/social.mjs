@@ -130,7 +130,7 @@ const LOOK = '1131100110001110'; // a woman: skin 4, brown hair, a bun with whit
 const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 async function phone(tag, name, meta, url, fresh) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = [];
-  page.on('pageerror', e => logs.push(e.message));
+  page.on('pageerror', e => { console.error(tag, e.stack); logs.push(e.message); });
   await page.emulate({ viewport: phoneViewport, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   if (process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const e = performance.now() + ms; while (performance.now() < e); cb(t); }); }, +process.env.SLOW);
   if (fresh) await page.evaluateOnNewDocument(() => { window.__shared = []; navigator.share = d => { window.__shared.push(d); return Promise.resolve(); }; }); // a phone that has never opened the game
@@ -235,7 +235,14 @@ await sleep(2300); await B.ev(() => { __k.netSend({ t: 'co', k: 'deliver' }); __
 { const c2 = [await A.coins(), await B.coins()]; check(c2[0] === c1[0] && c2[1] === c1[1], `nothing is paid a second time after the reconnect (${c1} -> ${c2})`); }
 // a line that died without closing (a locked phone, a hole in mobile data): the game notices by itself
 await B.ev(() => { const ws = __k.net.ws; window.__dead = ws; ws.onmessage = () => {}; ws.send = () => {}; });
-check(await A.until(() => { const b = document.querySelector('#socWho button'); return b && /Biru · reconnecting/.test(b.textContent); }, 25000) && !(await A.remote('Biru')).vis, 'a line that goes silent: after a few seconds the friend is not drawn for the host, and the host is told why');
+// Capture the first reconnecting frame, even if the next network packet arrives before Node reads it.
+const silent = await A.page.waitForFunction(id => {
+  const b = document.querySelector('#socWho button');
+  if (!b || !/Biru · reconnecting/.test(b.textContent)) return false;
+  const r = __k.net.remotes.get(id);
+  return { hidden: !!r && !r.a.wrap.visible && !r.bike };
+}, { timeout: 25000, polling: 'raf' }, bid).then(handle => handle.jsonValue(), () => null);
+check(silent?.hidden, 'a line that goes silent: after a few seconds the friend is not drawn for the host, and the host is told why');
 check(await B.until((id) => __k.net.ws && __k.net.ws !== window.__dead && __k.net.ws.readyState === 1 && __k.net.id === id, 30000, bid), 'the silent game drops the dead line by itself and comes back as the same player');
 check(await A.sees('Biru') && await A.ev(() => window.__most === 2 && window.__names.size === 2), 'the host sees one friend again, never two');
 
