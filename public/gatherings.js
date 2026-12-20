@@ -134,6 +134,8 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound,{ROAD_Z,villager}){
       if(!game.menuOpen||!W.routes.canTravel())return;
       stop();
       if(W.routes.area!==area)W.routes.travel(area);else C.closePause();
+      const ROAD_Z=W.routes.offset;
+      stops.forEach((p,i)=>p.z=ROAD_Z+trail[i][1]);
       id=key;step=0;prefix='';paper=[];pulse=0;C.track?.('gather.'+key);
       if(!cache.has(id))cache.set(id,makeProps(C,id,ROAD_Z));
       props=cache.get(id);props.root.visible=true;
