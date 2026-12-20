@@ -3208,12 +3208,12 @@ function inviteLine() {
   if (document.documentElement.classList.contains('hs-invite')) {
     const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14);
     const row = $('inviteBar').firstElementChild, note = $('netNote'), updateNote = !note.textContent.trim() || note.textContent === row.textContent;
-    row.textContent = isHi() ? `${f || 'एक दोस्त'} ने तुम्हें गाँव बुलाया है।` : `${f || 'A friend'} invites you to the village`;
+    row.textContent = isHi() ? `${f || 'एक दोस्त'} ने तुम्हें गाँव बुलाया है।` : (story?.tr('{a} invites you to the village') || '{a} invites you to the village').replace('{a}', () => f || story?.tr('A friend') || 'A friend');
     if (updateNote) note.textContent = row.textContent;
     $('inviteJoin').textContent = isHi() ? 'चलो' : 'Join';
   }
   if (!invited) return; const c = $('challenge'), hi = isHi();
-  c.textContent = hi ? `${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल` : `${invited.from || 'A friend'} invites you: the village, then the bull`; c.hidden = false; }
+  c.textContent = hi ? `${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल` : (story?.tr('{a} invites you: the village, then the bull') || '{a} invites you: the village, then the bull').replace('{a}', () => invited.from || story?.tr('A friend') || 'A friend'); c.hidden = false; }
 inviteLine();
 // 'Invite a friend' on the home screen: the same message as in the Today list; a plain one until today.js is in
 $('inviteBtn').addEventListener('click', () => { if (todayList) return todayList.invite(); track('inv.share'); const text = 'Johar! Play Sohrai with me, a free game about the Santal harvest festival: ' + location.origin + '/?src=inv';
@@ -3861,6 +3861,9 @@ async function shareScore() {
   }
 }
 async function scoreCard(pts, rank) {
+  const cardLabel = text => words?.say(text) ?? T2(text);
+  const scoreText = cardLabel('points') + ' · ' + cardLabel(rank);
+  const challengeText = cardLabel('Can you beat me?');
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   try { await Promise.all([document.fonts.load('120px "Rubik Dirt"'), document.fonts.load('800 40px "Baloo 2"'), document.fonts.load('600 34px "Noto Sans Ol Chiki"', 'ᱠᱷᱩᱱᱴᱟᱣ')]); } catch (e) {} // the Ol Chiki name too: a canvas draws boxes, without a word, when its font is not in yet
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a1d10'); g.addColorStop(1, '#1a0c06'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -3870,11 +3873,11 @@ async function scoreCard(pts, rank) {
   const art = new Image(); art.src = 'art/card.webp'; const painted = await art.decode().then(() => true, () => false);
   if (painted) { const s2 = Math.max(W / art.width, H / art.height); x.drawImage(art, (W - art.width * s2) / 2, (H - art.height * s2) / 2, art.width * s2, art.height * s2);
     x.textAlign = 'center'; x.fillStyle = '#ffb347'; x.font = '600 34px "Noto Sans Ol Chiki", sans-serif'; x.fillText('ᱠᱷᱩᱱᱴᱟᱣ', W / 2, 110);
-    x.font = '120px "Rubik Dirt", "Baloo 2", sans-serif'; x.fillStyle = '#b5462a'; x.fillText('Sohrai', W / 2, 238); x.fillStyle = '#f6eedd'; x.fillText('Sohrai', W / 2, 231);
-    x.font = '200px "Rubik Dirt", "Baloo 2", sans-serif'; x.fillStyle = '#b5462a'; x.fillText(String(pts), W / 2, 1100); x.fillStyle = '#ffb347'; x.fillText(String(pts), W / 2, 1092);
-    x.font = '800 44px "Baloo 2", sans-serif'; x.fillStyle = '#f6eedd'; x.fillText('points · ' + rank, W / 2, 1160);
-    x.font = '800 54px "Baloo 2", sans-serif'; x.fillStyle = '#ffb347'; x.fillText('Can you beat me?', W / 2, 1245);
-    x.font = '600 34px "Baloo 2", sans-serif'; x.fillStyle = 'rgba(246,238,221,.75)'; x.fillText(location.host, W / 2, 1310);
+    x.font = '120px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#b5462a'; x.fillText('Sohrai', W / 2, 238); x.fillStyle = '#f6eedd'; x.fillText('Sohrai', W / 2, 231);
+    x.font = '200px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#b5462a'; x.fillText(String(pts), W / 2, 1100); x.fillStyle = '#ffb347'; x.fillText(String(pts), W / 2, 1092);
+    x.font = '800 44px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#f6eedd'; x.fillText(scoreText, W / 2, 1160);
+    x.font = '800 54px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#ffb347'; x.fillText(challengeText, W / 2, 1245);
+    x.font = '600 34px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = 'rgba(246,238,221,.75)'; x.fillText(location.host, W / 2, 1310);
     return await new Promise(r => c.toBlob(r, 'image/png')); }
   if (lastShot) {
     const img = new Image(); img.src = lastShot; await img.decode().catch(() => {});
@@ -3884,11 +3887,11 @@ async function scoreCard(pts, rank) {
     const fade = x.createLinearGradient(0, 480, 0, 790); fade.addColorStop(0, 'rgba(26,12,6,0)'); fade.addColorStop(1, 'rgba(26,12,6,1)'); x.fillStyle = fade; x.fillRect(0, 480, W, 320);
   }
   x.textAlign = 'center'; x.fillStyle = '#ffb347'; x.font = '600 34px "Noto Sans Ol Chiki", sans-serif'; x.fillText('ᱠᱷᱩᱱᱴᱟᱣ', W / 2, 90);
-  x.font = '120px "Rubik Dirt", "Baloo 2", sans-serif'; x.fillStyle = '#b5462a'; x.fillText('Sohrai', W / 2, 212); x.fillStyle = '#f6eedd'; x.fillText('Sohrai', W / 2, 205);
-  x.font = '240px "Rubik Dirt", "Baloo 2", sans-serif'; x.fillStyle = '#b5462a'; x.fillText(String(pts), W / 2, 1000); x.fillStyle = '#ffb347'; x.fillText(String(pts), W / 2, 990);
-  x.font = '800 44px "Baloo 2", sans-serif'; x.fillStyle = '#f6eedd'; x.fillText('points · ' + rank, W / 2, 1070);
-  x.font = '800 54px "Baloo 2", sans-serif'; x.fillStyle = '#ffb347'; x.fillText('Can you beat me?', W / 2, 1180);
-  x.font = '600 34px "Baloo 2", sans-serif'; x.fillStyle = 'rgba(246,238,221,.75)'; x.fillText(location.host, W / 2, 1260);
+  x.font = '120px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#b5462a'; x.fillText('Sohrai', W / 2, 212); x.fillStyle = '#f6eedd'; x.fillText('Sohrai', W / 2, 205);
+  x.font = '240px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#b5462a'; x.fillText(String(pts), W / 2, 1000); x.fillStyle = '#ffb347'; x.fillText(String(pts), W / 2, 990);
+  x.font = '800 44px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#f6eedd'; x.fillText(scoreText, W / 2, 1070);
+  x.font = '800 54px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#ffb347'; x.fillText(challengeText, W / 2, 1180);
+  x.font = '600 34px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = 'rgba(246,238,221,.75)'; x.fillText(location.host, W / 2, 1260);
   return await new Promise(r => c.toBlob(r, 'image/png'));
 }
 $('shareScoreBtn').addEventListener('click', () => { track('share.score'); shareScore(); });
@@ -4575,7 +4578,7 @@ function updateDecor(dt) {
 const net = { ws: null, id: 0, code: '', host: 0, roster: [], phase: 'lobby', snaps: [], pr: 1, d: 0, tl: 120, sendT: 0, pingT: 0, bstate: -1, remotes: new Map(), wantClose: false };
 // The Village Cup is fetched on its first tap (18 Dec), or when a room's host starts it.
 let cup = null, cupP = null;
-const loadCup = () => cupP = cupP || import('./games.js').then(m => cup = m.villageGames($,net,netSend,myName,()=>meta.vil?.v||'',()=>leaveOnline(false),track)).catch(e => { cupP = null; throw e; });
+const loadCup = () => cupP = cupP || import('./games.js').then(m => cup = m.villageGames($,net,netSend,myName,()=>meta.vil?.v||'',()=>leaveOnline(false),track,T2)).catch(e => { cupP = null; throw e; });
 for (const id of ['gamesBtn','hostGamesBtn']) $(id).onclick = () => loadCup().then(() => $(id).click(), () => toast('Could not load. Try again.', 2200));
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let savedName = ''; try { savedName = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
@@ -4948,10 +4951,9 @@ function guideFriends(sample) {
   const label = r.name+' · '+Math.round(distance)+' m';
   if ($('friendName').textContent !== label) $('friendName').textContent = label;
   const n = sample.a.metres || 0;
-  const hi = story.lang() === 'hi';
-  const goal = !mounted ? '' : n === 25 ? (hi ? 'साथ में 25 मीटर ✓' : '25 m together ✓') :
-    (!r.bike ? (hi ? 'दोस्त भी सवारी करे' : 'Both hop on a ride') :
-    (hi ? 'साथ चलो · 8 मी के अंदर' : 'Ride together · within 8 m')) + ' · '+n+'/25 m';
+  const goal = !mounted ? '' : n === 25 ? T2('25 m together ✓') :
+    (!r.bike ? T2('Both hop on a ride') :
+    T2('Ride together · within 8 m')) + ' · '+n+'/25 m';
   if ($('friendGoal').textContent !== goal) $('friendGoal').textContent = goal;
   $('friendBar').hidden = !mounted;
   $('friendBar').value = n;

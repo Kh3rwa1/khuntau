@@ -24,8 +24,12 @@ export function initAlbum(C) {
       saved: 'कार्ड सेव हो गया। इसे अपने WhatsApp संदेश में जोड़ो।', line: (a, b) => `एल्बम: ${b} में से ${a}`, open: 'खोलो', five: 'पाँचों दिन',
       khunt: 'खूँटे की मोहरें', best: n => `सबसे अच्छा ${n}`, nobest: 'अभी नहीं खेला', shareAll: 'मेरा एल्बम शेयर करो', now: (a, b) => `तुम्हारे एल्बम में ${b} में से ${a}` },
   };
-  const lang = () => { const s = C.story(); return s && s.lang && s.lang() === 'hi' ? 'hi' : 'en'; }; // Santali falls back to English until a speaker gives the words
-  const t = k => STR[lang()][k];
+  const lang = () => {
+    const story = C.story();
+    if (story?.lang) return story.lang();
+    try { return localStorage.getItem('khuntau-lang') === 'hi' ? 'hi' : 'en'; } catch { return 'en'; }
+  };
+  const t = k => lang() === 'sat' ? C.story().cardText(STR.en, k) : STR[lang()][k];
   const data = () => { const s = C.story(); return s && s.albumData ? s.albumData() : { days: [], sights: [], fin: false }; };
   const who = () => { let n = ''; try { n = (localStorage.getItem('khuntau-name') || '').trim(); } catch (e) {} return n.slice(0, 14); };
 
@@ -126,11 +130,11 @@ export function initAlbum(C) {
     const fit = (text, font, size, max) => { do { g.font = font.replace('#', size); if (g.measureText(text).width <= max) break; size -= 4; } while (size > 24); };
     g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.fillStyle = '#ffb347'; g.font = '600 46px "Noto Sans Ol Chiki", sans-serif'; g.fillText(kind === 'fin' ? 'ᱥᱚᱦᱨᱟᱭ' : day.ol, W / 2, 92);
-    const title = kind === 'fin' ? t('fin') : day.name; fit(title, hi ? '800 #px "Baloo 2", sans-serif' : '#px "Rubik Dirt", "Baloo 2", sans-serif', hi ? 104 : 112, W - 120);
+    const title = kind === 'fin' ? t('fin') : day.name; fit(title, hi ? '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif' : '#px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif', hi ? 104 : 112, W - 120);
     g.fillStyle = '#7a2a14'; g.fillText(title, W / 2, 207); g.fillStyle = '#f6eedd'; g.fillText(title, W / 2, 200);
-    g.font = '800 36px "Baloo 2", sans-serif'; g.fillStyle = 'rgba(246,238,221,.92)'; g.fillText(kind === 'fin' ? t('subAll') : t('sub')(n), W / 2, 258);
-    const line = kind === 'fin' ? t('keptAll')(who()) : t('kept')(who(), day.name); fit(line, '800 #px "Baloo 2", sans-serif', 58, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1248);
-    g.font = '700 32px "Baloo 2", sans-serif'; g.fillStyle = 'rgba(246,238,221,.9)'; g.fillText(t('free') + ' ' + location.host, W / 2, 1306);
+    g.font = '800 36px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = 'rgba(246,238,221,.92)'; g.fillText(kind === 'fin' ? t('subAll') : t('sub')(n), W / 2, 258);
+    const line = kind === 'fin' ? t('keptAll')(who()) : t('kept')(who(), day.name); fit(line, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', 58, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1248);
+    g.font = '700 32px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = 'rgba(246,238,221,.9)'; g.fillText(t('free') + ' ' + location.host, W / 2, 1306);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); return (A.urls[key] = { blob, url: URL.createObjectURL(blob), painted: ok });
   }
   async function show(kind, n, fresh) { // kind: 'day' | 'fin' | 'find'

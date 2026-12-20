@@ -17,6 +17,27 @@ import { courtyard } from './courtyard.js';
 // Walk the village, go into the mud house, drink handi, paint the wall, dress the animal,
 // beat the tamak so the village dances, then face the animal at the khunt.
 // Everything here is built in code on top of the main game's scene; the main file hands over what it needs as C.
+export const TAILS = [['Do not mix up the days of Sohrai, boy!', 'सोहराय के दिन मत गड़बड़ाओ, लड़के!'], ['Did nobody teach you our ways? The whole village is watching.', 'किसी ने हमारी रीत नहीं सिखाई? पूरा गाँव देख रहा है।'],
+    ['In my day we knew which day was which. Shame!', 'हमारे ज़माने में हमें हर दिन का पता था। शर्म करो!'], ['The ancestors see everything, child. Keep the order.', 'पुरखे सब देखते हैं, बच्चे। क्रम का मान रखो।']];
+
+// A canvas or a share sheet cannot use the page's DOM translator. The inventory
+// and the game generate identical keys, with names and links kept out of the lookup.
+export const cardFields = new Set(['kept', 'keptAll', 'sub', 'text', 'textAll', 'ringLine', 'ringBest',
+  'ringText', 'albLine', 'albKhunt', 'albText', 'invText', 'invLine', 'festHome']);
+export function cardPattern(fn, anonymous = false) {
+  return fn(anonymous ? '' : '{a}', '{b}', '{c}');
+}
+export function cardWords(table, key, sat) {
+  const value = table[key];
+  if (typeof value === 'string') return sat[value] || value;
+  if (!cardFields.has(key) || typeof value !== 'function') return value;
+  return (...args) => {
+    const template = sat[cardPattern(value, !args[0] && typeof args[0] !== 'number')];
+    if (!template) return value(...args);
+    return template.replace(/\{([abc])\}/g, (_, field) => args[field.charCodeAt(0) - 97] ?? '');
+  };
+}
+
 export function initStory(C) {
   const { THREE, scene, camera, game, input, $, Mat, rand, lerp, clamp } = C;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -83,10 +104,11 @@ export function initStory(C) {
   function rebuke(day, what, go) { const d = festDay(); if (!GATED || F.fin || d === day || scolded[what] === dateKey()) return go();
     scolded[what] = dateKey(); F.reb = (F.reb || 0) + 1; persist(); if (C.track) C.track('rebuke'); const hi = LANG === 'hi', elder = F.reb % 2 === 0, tail = TAILS[(F.reb >> 1) % TAILS.length];
     if (C.sfx.chatter) { C.sfx.chatter(1.4); setTimeout(() => C.sfx.chatter(1.2), 500); }
-    const line = hi ? `होय! आज ${FEST[d - 1][0]} है। ${tr(what)} का दिन ${FEST[day - 1][0]} है, दिन ${day}। ${tail[1]}` : `Hoy! Today is ${FEST[d - 1][0]}. ${what.charAt(0).toUpperCase() + what.slice(1)} belongs to ${FEST[day - 1][0]}, day ${day}. ${tail[0]}`;
-    say([[hi ? (elder ? 'बुज़ुर्ग' : 'माझी') : (elder ? 'Elder' : 'Majhi'), line], [hi ? (elder ? 'बुज़ुर्ग' : 'माझी') : (elder ? 'Elder' : 'Majhi'), hi ? 'जा, कर ले। पर याद रखना।' : 'Go on then. But remember it.']], go); }
-  const TAILS = [['Do not mix up the days of Sohrai, boy!', 'सोहराय के दिन मत गड़बड़ाओ, लड़के!'], ['Did nobody teach you our ways? The whole village is watching.', 'किसी ने हमारी रीत नहीं सिखाई? पूरा गाँव देख रहा है।'],
-    ['In my day we knew which day was which. Shame!', 'हमारे ज़माने में हमें हर दिन का पता था। शर्म करो!'], ['The ancestors see everything, child. Keep the order.', 'पुरखे सब देखते हैं, बच्चे। क्रम का मान रखो।']];
+    const subject = hi || LANG === 'sat' ? tr(what) : what.charAt(0).toUpperCase() + what.slice(1);
+    const parts = { a: FEST[d - 1][0], b: subject, c: FEST[day - 1][0], d: day };
+    const line = tr('Hoy! Today is {a}. {b} belongs to {c}, day {d}.').replace(/\{([abcd])\}/g, (_, key) => parts[key]);
+    const speaker = hi ? (elder ? 'बुज़ुर्ग' : 'माझी') : tr(elder ? 'Elder' : 'Majhi');
+    say([[speaker, line + ' ' + (hi ? tail[1] : tr(tail[0]))], [speaker, tr('Go on then. But remember it.')]], go); }
   function festHello() { if (!GATED || F.fin) return; const d = festDay(); if (F.seen === d || festWaiting()) return; F.seen = d; persist();
     const img = new Image(); img.src = 'art/day' + d + '.webp'; const ready = img.decode().then(() => true, () => false); /* fetched while the village settles */
     // the day's title comes first, like a chapter title: the card covers everything, so anyone who starts talking
@@ -137,6 +159,16 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    '{a} invites you to the village': '{a} ने तुम्हें गाँव बुलाया है।',
+    'A friend': 'एक दोस्त',
+    '25 m together ✓': 'साथ में 25 मीटर ✓', 'Both hop on a ride': 'दोस्त भी सवारी करे',
+    'Ride together · within 8 m': 'साथ चलो · 8 मी के अंदर',
+    'GOAL!': 'गोल!', 'SOHRAI': 'सोहराय',
+    'A photo from my village. Sohrai, a free game about the Santal harvest festival: {a}': 'मेरे गाँव से एक फ़ोटो। सोहराय: संताल पर्व का मुफ़्त खेल। {a}',
+    'A free game about the Santal harvest festival': 'संताल पर्व का मुफ़्त खेल',
+    'Hoy! Today is {a}. {b} belongs to {c}, day {d}.': 'होय! आज {a} है। {b} का दिन {c} है, दिन {d}।',
+    'Go on then. But remember it.': 'जा, कर ले। पर याद रखना।',
+
     "Can you see those ripe stalks? Cut a few sheaves and check your basket.": "वे पकी बालियाँ दिख रही हैं? कुछ पूले काटो और अपनी टोकरी देखो।",
     "I watch the bull’s feet. When they stop, I run for the pitha!": "मेरी नज़र बैल के पैरों पर रहती है। पैर रुकते ही पीठे के लिए दौड़ पड़ता हूँ!",
     "I came for water and got a soaking. Who splashed that bucket?": "पानी लेने आया था, खुद ही भीग गया। बाल्टी से पानी किसने उछाला?",
@@ -398,7 +430,7 @@ export function initStory(C) {
   }
   const langName = (l) => ({ en: 'English', hi: 'हिन्दी', sat: SAT['Santali'] || 'Santali' })[l];
   const toast = (a, ms) => C.toast(tr(a), ms), pop = (a, b) => C.pop(tr(a), tr(b)), hint = (a, ms) => C.hint(tr(a), ms);
-  const walkTip = () => C.isTouch ? (LANG === 'hi' ? 'बाएँ खींचकर चलो, दाएँ खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो उसे दबाओ।' : 'Drag the left side to walk, the right side to look around. Tap the button when it turns orange.') : (LANG === 'hi' ? 'WASD से चलो, माउस खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो E दबाओ या उस पर क्लिक करो।' : 'Walk with WASD or the arrow keys, drag the mouse to look around. When the button turns orange, press E or click it.');
+  const walkTip = () => tr(C.isTouch ? (LANG === 'hi' ? 'बाएँ खींचकर चलो, दाएँ खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो उसे दबाओ।' : 'Drag the left side to walk, the right side to look around. Tap the button when it turns orange.') : (LANG === 'hi' ? 'WASD से चलो, माउस खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो E दबाओ या उस पर क्लिक करो।' : 'Walk with WASD or the arrow keys, drag the mouse to look around. When the button turns orange, press E or click it.'));
   function applyLang() {
     $('pickOk').textContent = tr('Tie this one to the khunt'); $('padDone').textContent = tr('Done'); $('tapQuit').textContent = tr('Leave');
     $('padT').firstElementChild.firstChild.nodeValue = tr('TAMAK'); $('padU').firstElementChild.firstChild.nodeValue = tr('TUMDAK');
@@ -2023,7 +2055,7 @@ export function initStory(C) {
       if (k === 'drum') { dance.peer = (dance.peer || 0) + 1; dance.peerT = now(); const ctx = C.audio.ctx, v = C.sfx.near(W.drumStand, 30); if (ctx && !C.audio.muted && v > 0) { const t = ctx.currentTime; if (n === 0) C.sfx.dhamsa(t); else C.sfx.madalHi(t); } dance.energy = Math.min(1.5, dance.energy + 0.12); } },
     toMenu: C.toMenu, active: () => S.on, energy: () => dance.energy,
     routine: { S, W, dance, fences, places: routinePlaces, get dancers() { return dancers; }, get majhi() { return majhi; } }, // routines.js: the village people's everyday routines
-    langs: () => LANGS.slice(), lang: () => LANG, tr, langName, // the home screen offers the language before PLAY
+    langs: () => LANGS.slice(), lang: () => LANG, tr, langName, cardText: (table, key) => cardWords(table, key, SAT), // the home screen offers the language before PLAY
     setLang: (l) => { if (!LANGS.includes(l) || l === LANG) return; LANG = l; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); },
     wantsControls: () => S.mode === 'walk' && !S.dlg && !pick.on,
     seenUi, // the journal of things seen, for the pause menu

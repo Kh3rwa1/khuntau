@@ -58,8 +58,12 @@ export function initToday(C) {
       tried: { ring: 'खूँटे पर एक दौर', drum: 'अखड़ा में तामाक और तुमदाक', arch: 'केले के तने पर तीरंदाज़ी', fish: 'तालाब में मछली पकड़ना', cut: 'हँसिया से धान काटना', hens: 'तुम्हारी मुर्गियाँ और उनके अंडे', farm: 'तुम्हारा अपना खेत',
         photo: 'फ़ोटो मोड (रुकने का मेन्यू)', look: 'पहनावा', house: 'अपना घर सजाना', ride: 'साइकिल की सवारी', river: 'नदी के गाँव तक पैदल', hill: 'पहाड़ी गाँव तक पैदल', talk: 'गाँव की बातचीत', friends: 'दोस्तों के साथ एक दौर' } },
   };
-  const lang = () => { const s = C.story(); let l = ''; try { l = s && s.lang ? s.lang() : localStorage.getItem('khuntau-lang') || ''; } catch (e) {} return l === 'hi' ? 'hi' : 'en'; }; // Santali falls back to English until a speaker gives the words
-  const t = k => STR[lang()][k];
+  const lang = () => {
+    const story = C.story();
+    if (story?.lang) return story.lang();
+    try { return localStorage.getItem('khuntau-lang') === 'hi' ? 'hi' : 'en'; } catch { return 'en'; }
+  };
+  const t = k => lang() === 'sat' ? C.story().cardText(STR.en, k) : STR[lang()][k];
   const who = () => { let n = ''; try { n = (localStorage.getItem('khuntau-name') || '').trim(); } catch (e) {} return n.slice(0, 14); };
   // the ring's daily missions were English only: their Hindi is here (# = the number)
   const MISS_HI = { 'Snatch # pithas': '# पीठा झपटो', 'Dodge # charges': '# टक्करों से बचो', 'Play # runs': '# दौर खेलो', 'Score # in one run': 'एक दौर में # अंक लाओ', 'Reach a ×# combo': '×# कॉम्बो तक पहुँचो',
@@ -260,7 +264,7 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
     const c = doc.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     try { await Promise.all([doc.fonts.load('96px "Rubik Dirt"'), doc.fonts.load('800 40px "Baloo 2"'), doc.fonts.load('600 40px "Noto Sans Ol Chiki"', 'ᱥᱚᱦᱨᱟᱭ')]); } catch (e) {}
     const fit = (text, font, size, max) => { do { g.font = font.replace('#', size); if (g.measureText(text).width <= max) break; size -= 4; } while (size > 24); };
-    const title = (text, y, size) => { fit(text, hi ? '800 #px "Baloo 2", sans-serif' : '#px "Rubik Dirt", "Baloo 2", sans-serif', size, W - 120); g.fillStyle = '#7a2a14'; g.fillText(text, W / 2, y + 7); g.fillStyle = '#f6eedd'; g.fillText(text, W / 2, y); };
+    const title = (text, y, size) => { fit(text, hi ? '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif' : '#px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif', size, W - 120); g.fillStyle = '#7a2a14'; g.fillText(text, W / 2, y + 7); g.fillStyle = '#f6eedd'; g.fillText(text, W / 2, y); };
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let painted = true;
     if (kind === 'ring') { // the Khuntau painted on a Santal house wall (the score card's painting): title on the plain wall, the stamps under the painted strip
       const r = S.ring.find(q => q.id === arg) || S.cur, art = await load('art/card.webp'); painted = !!art;
@@ -273,15 +277,15 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
         if (svgs[i]) { g.save(); g.translate(cx - 56, cy - 56); g.scale(3.5, 3.5); g.lineWidth = 2.3; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = on ? '#592d19' : 'rgba(246,238,221,.5)';
           for (const p of svgs[i].querySelectorAll('path')) g.stroke(new Path2D(p.getAttribute('d')));
           for (const e of svgs[i].querySelectorAll('ellipse')) { g.beginPath(); g.ellipse(+e.getAttribute('cx'), +e.getAttribute('cy'), +e.getAttribute('rx'), +e.getAttribute('ry'), 0, 0, 7); g.stroke(); } g.restore(); }
-        g.font = '800 34px "Baloo 2", sans-serif'; g.fillStyle = on ? '#ffdb88' : 'rgba(246,238,221,.6)'; g.fillText(tr(C.marks[i][0]), cx, cy + R + 46); });
-      const line = t('ringLine')(who(), tr(r.name)); fit(line, '800 #px "Baloo 2", sans-serif', 54, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1206);
-      g.font = '800 38px "Baloo 2", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('ringBest')(r.best), W / 2, 1258);
+        g.font = '800 34px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = on ? '#ffdb88' : 'rgba(246,238,221,.6)'; g.fillText(tr(C.marks[i][0]), cx, cy + R + 46); });
+      const line = t('ringLine')(who(), tr(r.name)); fit(line, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', 54, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1206);
+      g.font = '800 38px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('ringBest')(r.best), W / 2, 1258);
     } else { // the album as it stands: the day paintings kept, the keepsake, the stamps of the things seen, on the wall's charcoal band
       g.fillStyle = '#2c2e30'; g.fillRect(0, 0, W, H);
       g.fillStyle = '#eaa2a6'; for (const y of [22, H - 22]) for (let x = 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 30, y < 100 ? 0 : Math.PI, y < 100 ? Math.PI : 2 * Math.PI); g.fill(); }
       g.fillStyle = '#f6eedd'; for (const y of [30, H - 30]) for (let x = 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
       g.fillStyle = '#ffb347'; g.font = '600 42px "Noto Sans Ol Chiki", sans-serif'; g.fillText('ᱥᱚᱦᱨᱟᱭ', W / 2, 128); title(t('albTitle'), 236, hi ? 100 : 108);
-      const empty = (x, y, w, h, ch) => { rr(g, x, y, w, h, 14); g.setLineDash([12, 10]); g.lineWidth = 3; g.strokeStyle = 'rgba(246,238,221,.3)'; g.stroke(); g.setLineDash([]); g.font = '64px "Rubik Dirt", "Baloo 2", sans-serif'; g.fillStyle = 'rgba(246,238,221,.28)'; g.fillText(ch, x + w / 2, y + h / 2 + 22); };
+      const empty = (x, y, w, h, ch) => { rr(g, x, y, w, h, 14); g.setLineDash([12, 10]); g.lineWidth = 3; g.strokeStyle = 'rgba(246,238,221,.3)'; g.stroke(); g.setLineDash([]); g.font = '64px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = 'rgba(246,238,221,.28)'; g.fillText(ch, x + w / 2, y + h / 2 + 22); };
       const frame = (x, y, w, h) => { rr(g, x, y, w, h, 14); g.lineWidth = 4; g.strokeStyle = '#eaa2a6'; g.stroke(); };
       const dw = 152, dh = 190, dg = 18, dx = (W - 6 * dw - 5 * dg) / 2, dy = 296; let bad = 0;
       const arts = await Promise.all([...S.a.days.map(q => q.done ? load(`art/day${q.n}.webp`) : null), S.a.fin ? load('art/complete.webp') : null]);
@@ -291,10 +295,10 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
       S.a.sights.forEach((q, i) => { const x = fx + (i % 5) * (fw + fg), y = fy + Math.floor(i / 5) * (fw + fg);
         if (q.seen && sheetImg) { const cw = sheetImg.width / 5, chh = sheetImg.height / 2; g.save(); rr(g, x, y, fw, fw, 14); g.clip(); g.drawImage(sheetImg, (i % 5) * cw, Math.floor(i / 5) * chh, cw, chh, x, y, fw, fw); g.restore(); frame(x, y, fw, fw); } else empty(x, y, fw, fw, '?'); });
       painted = !bad;
-      const line = t('albLine')(who(), S.have, S.all); fit(line, '800 #px "Baloo 2", sans-serif', 64, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1030);
-      g.font = '800 40px "Baloo 2", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('albKhunt')(S.stamps), W / 2, 1104);
+      const line = t('albLine')(who(), S.have, S.all); fit(line, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', 64, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1030);
+      g.font = '800 40px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('albKhunt')(S.stamps), W / 2, 1104);
     }
-    g.font = '700 32px "Baloo 2", sans-serif'; g.fillStyle = 'rgba(246,238,221,.9)'; g.fillText(t('free') + ' ' + location.host, W / 2, kind === 'ring' ? 1300 : 1222);
+    g.font = '700 32px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = 'rgba(246,238,221,.9)'; g.fillText(t('free') + ' ' + location.host, W / 2, kind === 'ring' ? 1300 : 1222);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); return (A.urls[key] = { blob, url: URL.createObjectURL(blob), painted });
   }
   async function showCard(kind, arg) { A.card = { kind, arg }; cNote.textContent = ''; cShare.textContent = t('share'); cClose.textContent = t('close'); cImg.removeAttribute('src'); card.hidden = false; cShare.focus({ preventScroll: true }); C.track('card.' + kind);
