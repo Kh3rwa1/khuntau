@@ -111,9 +111,15 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
   await ev(() => { __k.story.debug.S.lock = 0; window.__appBack(); window.__appBack(); }); await free();
 
   // Hindi
-  await ev(() => __k.story.setLang('hi')); await dir(); r = await rows();
+  await ev(() => __k.story.setLang('hi')); await dir();
+  check(await ev(async () => {
+    const label = document.getElementById('farmGo9').textContent;
+    const faces = await document.fonts.load('800 14px "Baloo 2"', label);
+    return faces.some(face => face.status === 'loaded' && /U\+900-97F/i.test(face.unicodeRange));
+  }), 'the bundled Devanagari font loads for the Hindi pork stall label');
+  r = await rows();
   const latin = await ev(() => [...document.querySelectorAll('#dirBox *')].filter(e => e.getBoundingClientRect().height > 0 && !e.children.length).map(e => e.textContent + ' ' + (e.dataset.d || '')).filter(s => /[A-Za-z]{3,}/.test(s)));
-  check(r.length === want.length && !latin.length && r.every(x => !x.cut), 'Hindi: every name and line in the list is in Hindi, none cut off' + (latin.length ? ': ' + latin.join(' | ') : ''));
+  check(r.length === want.length && !latin.length && r.every(x => !x.cut), 'Hindi: every name and line in the list is in Hindi, none cut off' + (latin.length ? ': ' + latin.join(' | ') : '') + r.filter(x => x.cut).map(x => ' ' + x.id).join(''));
   check(await ev(() => !/[A-Za-z]{3,}/.test(document.getElementById('pauseTitle').textContent + document.getElementById('dirBack').textContent)), 'Hindi: the title and Back too');
   await page.screenshot({ path: 'tests/out/menu-dir-hi.jpg', type: 'jpeg', quality: 80 });
   await tap('#dirBack'); check(await ev(() => !/[A-Za-z]{3,}/.test(document.getElementById('dirBtn').textContent)), 'Hindi: the button on the pause card');

@@ -1,5 +1,5 @@
 {
- "v": "df162878e6",
+ "v": "4b25f4b3a1",
  "files": {
   "album.js": "df76b39475c6d867a7fc2f59412568e1066d3de92fd47221bf270626613963d4",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -76,9 +76,11 @@
   "courtyard.js": "476409f81dc02a19790b607d5c344fdb7caf87817e5199c1dd07e2d843757036",
   "errands.js": "ba04e92c640b92a7e429e22ba306d4b154b464174a4d933569fc3d1c17bdac87",
   "farm.js": "d0ccb3201ec55e0a41267ec15bc4b990a1c39bcd5f7acbca3b35e5f590b7dfc0",
+  "fonts/baloo-2-OFL.txt": "273d4bb4d30d7f7011adfa11ee858b1d70a6b1f94cae89e6fa261ed8f1b8839a",
+  "fonts/baloo-2-devanagari.woff2": "5fb797102a3b9462d5ad4b9e937660a8c6a888fa25556045806ff8f97bb9d9be",
   "fonts/baloo-2-latin-ext.woff2": "dfd52ee2e67ff597c9a47238d59adcee2b27d8adf9245e2d53a46dd73db99dde",
   "fonts/baloo-2-latin.woff2": "26fb4610d4bc976d2584ca15e66c11465dbc1f267a10dca668fcb3080dfe59c1",
-  "fonts/fonts.css": "8c60872399f487c3adebd4c62ec70a83444ddb47db986d3307c74c6d9ab43b23",
+  "fonts/fonts.css": "cae38f633a9d83bb9fe981e034b58a7e577c79ec974aecdfaf6e8bdeb5755ac0",
   "fonts/noto-sans-ol-chiki-latin-ext.woff2": "2ca36565b7538d9da573b1fd54e2d45457d7f68f893abc89a62c982794a26bc5",
   "fonts/noto-sans-ol-chiki-latin.woff2": "6222eb8f976d2851d401367bb40a2823b0611a8174fb17d4dff8e02551535fd7",
   "fonts/noto-sans-ol-chiki-ol-chiki.woff2": "41a31c01adc4096e6fcd8d13516abfeff46ecdde55933c28ec1cbab4dd5884a8",
