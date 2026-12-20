@@ -215,6 +215,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     $('farmGuide').hidden=!S.on;
     $('farmBalance').textContent=coins();
     places.forEach((place,i)=>{
+      if(place.directory===false)return; // a destination chosen inside the neighbours book
       const btn=$('farmGo'+i);
       if(place.note)btn.title=tr(place.note);
       btn.hidden=i===2?!!S.inside:!!place.ok&&!place.ok();
