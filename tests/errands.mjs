@@ -53,6 +53,16 @@ assert.equal(state.dlg.lines.length, 1);
 actor.rtRec.spot.kind = 'pump';
 jobs.action(p.pos).go();
 assert.match(state.dlg.lines[0][1], /bucket/);
+for (const [load,kind,line] of [['rice','stall',/basket/],['water','door',/pot/]]) {
+  actor.rtRec.load = load;
+  actor.rtRec.spot.kind = kind;
+  jobs.action(p.pos).go();
+  assert.match(state.dlg.lines[0][1], line);
+}
+actor.rtRec.load = null;
+actor.rtRec.visit = {};
+jobs.action(p.pos).go();
+assert.match(state.dlg.lines[0][1], /visiting/);
 assert.equal(places.length, 3);
 jobs.stop();
 assert.equal(route.title, 'Grain at the market');

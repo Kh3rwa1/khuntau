@@ -22,6 +22,14 @@ After the lesson, watch the strip below your score. **Wait** through a feint. Wh
 
 Each of the five animals has three stamps to earn in regular solo rounds. Grab a pitha, dodge a close charge after waving the hide, and grab three pitha in a row without taking a hit. You can earn them across different rounds. The results show your next target, and the animal picker shows your progress. Stamps stay in your save and give no extra points.
 
+## Weather in the village
+
+Open **Pause → Weather** for two live skies. **Live · nearby** uses a rough area estimated from your internet connection. Mobile networks and VPNs can put you in a different area. **Live · Dumka** follows Dumka, Jharkhand, wherever you play. Neither needs GPS. The pause card shows the conditions, temperature in Celsius and source.
+
+The game checks [Open-Meteo](https://open-meteo.com/) every 15 minutes while the village is open. Rain waters your plots. Wind slants the drops. Cloud, fog, snow and night change the view. A storm can happen at night. Reduced motion turns off lightning flashes.
+
+If a check fails, **Last report** means the game is using a recent reading. After an hour without fresh data, or if no report is available, **Auto** runs the six-minute sky cycle until the service recovers. Choosing any fixed sky or Auto stops live checks. The game starts in daylight and every bull round stays in daylight.
+
 ## Home and farm
 
 Open **Pause → Things to do** to see activities and destinations. Choose a local activity for directions. Tap it again in the list to clear the marker.
@@ -55,6 +63,8 @@ After the first drink, go outdoors on foot and choose **Pause → Things to do �
 These are original games inspired by regional festivals. The routes, challenges, rhythm patterns and rewards are fictional. Cultural references include [Jharkhand Tourism on Baha](https://tourism.jharkhand.gov.in/festivals), [Karam](https://cm.jharkhand.gov.in/karam) and [Tusu Parab](https://cm.jharkhand.gov.in/tusu-parab-or-makar). No dates or ritual instructions are assigned to the games.
 
 ## Getting to know your neighbours
+
+Follow a neighbour from the paddy to the produce stall or from the hand pump to their home. Watch for baskets and water pots. Villagers also meet at each other’s doors. Stand nearby to hear them trade news or walk up and choose **Talk**. These trips happen on their own and use the villagers’ supplies. People shelter during showers and return to the line when the drums call. Live weather uses the selected area’s clock for their routines.
 
 Open **Pause → Things to do → Neighbours**. Choose **Visit** to find someone or **Show task** to follow a favour. Finish a conversation to pick up a request. When you’ve helped, go back to the person to hear what happened.
 

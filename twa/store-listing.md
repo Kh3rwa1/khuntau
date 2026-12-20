@@ -139,7 +139,7 @@ Tablet screenshots and a promo video are optional; skip them for now.
   - Violence: yes, mild and cartoon-like (a bull knocks the player over; no blood). The pork stall shows cut meat and a killed pig.
   - Alcohol: yes, the player drinks handi (rice beer) as part of the festival.
   - Users can interact or exchange content: yes (the village talk: a public text chat between all players; voice chat in rooms; names on the leaderboard; village names). The village talk has automatic filters (links, phone numbers, handles, abuse words), in-app Report on every message (two reports hide it) and Hide this person; voice is not moderated. Google's user-generated-content policy asks for exactly these (report, block, a way to remove content: `MUTED_TAGS` / `CHAT_ON` in `src/worker.js`).
-  - Shares location: no. Purchases: no. Gambling, sexual content, drugs, bad language: no.
+  - The optional nearby weather mode uses an approximate region. Players cannot see each other’s location. Purchases: no. Gambling, sexual content, drugs, bad language: no.
   - Expect a rating around 12+/Teen, not "Everyone".
 - **Data safety:** import `twa/data-safety.csv` (Data safety > Import from CSV), then check every screen before saving. It holds these answers (Claude's reading of the form against what `src/worker.js` stores; Dulor signs it):
   - Collects or shares user data: Yes. Encrypted in transit: Yes. Users can ask for deletion: Yes (by email; see the privacy page).
@@ -148,5 +148,5 @@ Tablet screenshots and a promo video are optional; skip them for now.
   - App activity > App interactions: collected, app functionality and analytics (scores, progress backup, anonymous step counts).
   - Audio > Voice or sound recordings: collected, optional, processed ephemerally, app functionality (voice chat; never stored).
   - Messages > Other in-app messages: collected, optional, app functionality (the village talk: what you type is public to all players and deleted after 3 days).
-  - Nothing is shared with third parties. Location: not collected (village and district are typed in, not read from the phone).
+  - Location > Approximate location is optional for Live · nearby. The Worker rounds the IP-based estimate to a quarter-degree grid and requests a forecast from Open-Meteo. Check the updated data safety answers when releasing this feature. No GPS permission is used.
 - **Government apps, financial features, health, news:** No to all.

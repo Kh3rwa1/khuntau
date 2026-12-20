@@ -1,0 +1,76 @@
+// A two-walker village on a budget device. Use the real grid and the
+// normal scheduler, with no player commands to launch jobs or visits.
+import assert from 'node:assert/strict';
+import * as THREE from '../public/vendor/three/build/three.module.min.js';
+import { initRoutines } from '../public/routines.js';
+
+globalThis.document = {
+  createElement: () => ({ style: {}, setAttribute() {} }),
+  body: { appendChild() {} }, head: { appendChild() {} }
+};
+const houses = Array.from({length:9},(_,i)=>{
+  const a = i*2*Math.PI/9+.35;
+  return {x:24*Math.cos(a),z:24*Math.sin(a),w:5,d:4,rot:-Math.PI/2-a};
+});
+const dancers = Array.from({length:4},(_,i)=>{
+  const sBase = new THREE.Vector3(i*.85,0,-18);
+  return { root:{scale:{x:.52},visible:true},wrap:{visible:true,position:sBase.clone(),rotation:{y:0}},
+    actions:{},sBase,sYaw:0,play(name){this.curName=name;} };
+});
+const p = {pos: new THREE.Vector3(0,0,0)};
+const weather = {active:true,hour:8,rain:0};
+const S = {mode:'walk',on:true};
+const places = {pond:[-24,-8,3], hard:[],soft:[],lanes:[],softLanes:[],tight:[],talk:[13,11],akhra:[3,-19]};
+const routine = {S, W:{gR:{},rides:{fleet:[]},drumStand:{x:5,z:-20}},dancers,dance:{energy:0},
+  fences:()=>[],places:()=>places};
+const turnTo = (a,b,s,dt) => a+THREE.MathUtils.clamp(Math.atan2(Math.sin(b-a),Math.cos(b-a)),-s*dt,s*dt);
+const village = initRoutines({ THREE, turnTo, game:{p,b:{pos:{x:0,z:0}}}, QUALITY:0,
+  houses,props:[],perf:{},weather,story:()=>({routine,tr:s=>s}),pose(){},sfx:{near:()=>0},
+  $:()=>null,market:{produce:true,B:(x,z)=>[x-4,-22-z]} });
+const D=village.debug;
+Object.assign(D.dbg,{hold:true,all:true,cool:1e9});
+let seed=43;
+Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+village.update(0,true);
+assert.equal(D.part(),'morning');
+assert.equal(new Set(D.R.map(r=>r.home.house)).size,2);
+const delivered = new Set(), hosts = new Set(), speakers = new Set();
+for(let frame=0;frame<30000;frame++){
+  if(frame===12000)weather.hour=18;
+  D.step(.05);
+  for(const r of D.R) {
+    if(r.spot)assert.equal(r.spot.by,r);
+    if(r.load && r.st==='do'){
+      if(r.load==='water')assert.equal(r.spot,r.home);
+      else assert.equal(r.spot.kind,'stall');
+      delivered.add(r.load);
+    }
+    const v=r.visit;
+    if(!v?.start || v.host!==r)continue;
+    assert.equal(v.guest.visit,v);
+    assert.equal(r.spot,r.home);
+    assert.equal(v.guest.spot,r.home.mate);
+    assert.notEqual(v.guest.home.house,r.home.house);
+    assert(Math.hypot(v.guest.x-r.x,v.guest.z-r.z)<1.9);
+    if(v.turn>=0)speakers.add(v.speaker===v.host?'host':'guest');
+    hosts.add(r.i);
+  }
+  if(frame>12000 && D.R[0].visit?.start && speakers.size===2 && hosts.size===2 && delivered.size===2)break;
+}
+assert.equal(D.part(),'evening');
+assert.deepEqual(delivered,new Set(['rice','water']));
+assert.deepEqual(speakers,new Set(['host','guest']));
+assert.equal(hosts.size,2);
+assert(D.R[0].visit?.start);
+console.log('ok   workers finish both deliveries, visit each other and take turns speaking');
+weather.rain=1;
+D.step(.05);
+assert(D.R.every(r=>!r.visit && !r.load && !r.talk));
+for(let i=0;i<1800;i++)D.step(.05);
+assert(D.R.every(r=>r.spot?.kind==='eave' && r.st==='do'));
+weather.rain=0;
+for(let i=0;i<200;i++)D.step(.05);
+assert(!D.wet && D.R.every(r=>r.spot?.kind!=='eave'));
+village.update(.05,false);
+assert(D.spots.every(s=>!s.by));
+console.log('ok   sudden rain interrupts a visit, then routines resume and release their places');
