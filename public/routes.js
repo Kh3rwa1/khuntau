@@ -542,7 +542,10 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   function roadBound(p){
     if(!outside() || p.z>-32)return false;
     const {s,t,d}=nearest(p);
-    const width=Math.abs(p.z-ROAD_Z+15)<9.5 && p.x>50?2.95:6;
+    // Taper both shoulders over six metres. A sudden 3 m narrowing
+    // would put walkers outside the road and trip the home boundary.
+    const end=Math.abs(p.z-ROAD_Z+15)-9.5;
+    const width=p.x>50 ? C.clamp(2.95+Math.max(0,end)*.5,2.95,6) : 6;
     if(d<=width)return true;
     // Do not snap an unrelated point on the village boundary onto a road.
     if(d>width+2 || (d>width && !onRoad()))return false;
