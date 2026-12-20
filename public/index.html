@@ -157,7 +157,9 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 .pc-s { padding: 4px 12px; border-radius: 16px; background: rgba(246, 238, 221, .07); gap: 0; }
 .set { display: grid; grid-template-columns: minmax(92px, 34%) 1fr 46px; align-items: center; gap: 10px; min-height: 46px; text-align: left; font: 700 15px/20px var(--font-ui); border-top: 1px solid rgba(246, 238, 221, .1); } .set:first-child { border-top: 0; }
 .set > b { text-align: right; font-weight: 700; font-size: 13px; opacity: .75; font-variant-numeric: tabular-nums; }
-.set > .setchip { grid-column: 2 / 4; justify-self: end; font: 800 14px/20px var(--font-ui); color: var(--paste); background: rgba(246, 238, 221, .12); border: 1px solid rgba(246, 238, 221, .3); border-radius: 999px; padding: 6px 16px; cursor: pointer; }
+#skyInfo { text-align:right; color:#ffe1a2; font:600 13px/17px var(--font-ui); padding:0 0 5px; }
+#skyCredit { color:inherit; text-underline-offset:2px; }
+.set > .setchip { min-width:0; max-width:100%; grid-column: 2 / 4; justify-self: end; font: 800 14px/20px var(--font-ui); color: var(--paste); background: rgba(246, 238, 221, .12); border: 1px solid rgba(246, 238, 221, .3); border-radius: 999px; padding: 6px 16px; cursor: pointer; }
 .set input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
 .set input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--saffron) var(--fill, 50%), rgba(246, 238, 221, .22) var(--fill, 50%)); }
 .set input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(246, 238, 221, .22); } .set input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--saffron); }
@@ -852,7 +854,8 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
       <label class="set" for="setLook"><span id="setLookL">Look speed</span><input type="range" id="setLook" min="-10" max="10" step="1" value="0"><b id="setLookV">100%</b></label>
       <label class="set" for="setSnd"><span id="setSndL">Sound</span><input type="range" id="setSnd" min="0" max="100" step="5" value="100"><b id="setSndV">100%</b></label>
       <label class="set" for="setMus"><span id="setMusL">Music</span><input type="range" id="setMus" min="0" max="200" step="10" value="100"><b id="setMusV">100%</b></label>
-      <label class="set" for="skyMode"><span id="skyLabel">Weather</span><select class="setchip" id="skyMode" style="background:#304037"></select></label>
+      <label class="set" for="skyMode"><span id="skyLabel">Weather</span><select class="setchip" id="skyMode" aria-describedby="skyInfo" style="background:#304037"></select></label>
+      <div id="skyInfo" hidden><span role="status" id="skyStatus"></span> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" id="skyCredit">Open-Meteo</a></div>
       <div class="set" id="langRow2" hidden><span id="setLangL">Language</span><button class="setchip" id="langBtn" type="button" hidden>हिन्दी</button></div>
       <div class="set" id="fsRow" hidden><span id="setFsL">Full screen</span><button class="setchip" id="fsBtn2" type="button" hidden>Full screen</button></div>
     </div>
@@ -1183,7 +1186,7 @@ const HAZE = new THREE.Color(0xf1dabb); let skyMesh;
         if (rain > 0.0) {
           float bank = texture2D(clouds,vec2(atan(d.x,d.z)/6.2832 + 0.5,clamp(h,0.0,0.98))).a;
           vec3 grey = mix(vec3(0.25,0.34,0.42),vec3(0.06,0.098,0.16),smoothstep(0.0,0.6,h));
-          c = mix(c,grey*(1.0-0.45*bank),rain) + skyCycle.w*vec3(0.32,0.36,0.46);
+          c = mix(c,grey*(1.0-0.45*bank)*(1.0-0.8*night),rain) + skyCycle.w*vec3(0.32,0.36,0.46);
           if (skyCycle.w > 0.0 && h > 0.02 && h < 0.55) {
             float fork = d.x + 0.27 - h*0.28 + sin(h*57.0)*0.014 + sin(h*179.0)*0.004;
             float branch = abs(fork - (0.24-h)*0.5 + sin(h*124.0)*0.006);
@@ -2046,7 +2049,7 @@ function bendRope(len, y0, y1, dt) {
 // What the player sets in the pause menu (25 Nov), kept on the phone in `khuntau-set`: look = how far the camera
 // (village, ring) and the archery crosshair move for a drag, 1 = as before; snd = overall volume; mus = the music's
 // own level on top of that (1 = as before, up to 2).
-const skies = ['Auto','Daylight','Rain','Thunderstorm','Night']; // as in weather.js
+const skies = ['Auto','Daylight','Rain','Thunderstorm','Night','Live · nearby','Live · Dumka']; // as in weather.js
 const SET = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('khuntau-set') || '{}') || {}; } catch (e) {} const n = (v, a, b, d) => (typeof v === 'number' && v >= a && v <= b ? v : d);
   return { sky: skies.includes(o.sky) ? o.sky : "Daylight", look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1), mute: o.mute === true }; })(); // mute: the speaker button, kept (QA 19 Dec: a phone muted on the bus played the music again on the next open)
 const saveSet = () => { try { localStorage.setItem('khuntau-set', JSON.stringify(SET)); } catch (e) {} };
@@ -2055,7 +2058,7 @@ const audio = { ctx: null, master: null, muted: SET.mute, intensity: 0, next: 0,
 // The weather is fetched only when a sky other than Daylight is chosen (18 Dec): most players never ask for it.
 const weather = { state: {}, sys: null, p: null,
   update(...a) { if (this.sys) { this.sys.update(...a); Object.assign(this.state, this.sys.state); }
-    else if (a[0] && a[4] !== 'Daylight' && !this.p) this.p = import('./weather.js').then(m => { this.sys = m.weatherSystem(THREE, scene, camera, skyMesh, sun, hemi, fill, audio, CHEAP, reduceMotion, { sunDir, houses, flames, ringR: ARENA_R + 0.7, wet: () => [ground.material, dirt.material, worldKit.road] }); }).catch(e => { console.error(e); setTimeout(() => { this.p = null; }, 5000); }); } };
+    else if (a[0] && a[4] !== 'Daylight' && !this.p) this.p = import('./weather.js').then(m => { this.sys = m.weatherSystem(THREE, scene, camera, skyMesh, sun, hemi, fill, audio, CHEAP, reduceMotion, { report: skyReport, sunDir, houses, flames, ringR: ARENA_R + 0.7, wet: () => [ground.material, dirt.material, worldKit.road] }); }).catch(e => { console.error(e); setTimeout(() => { this.p = null; }, 5000); }); } };
 function initAudio() {
   if (audio.ctx) { audio.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -3094,7 +3097,7 @@ function onCrowdLoaded() {
     ring: () => ANIMALS.map(a => ({ id: a.id, name: a.name, cur: a === animal, ...recordFor(a.id) })) }); renderToday(); inviteLine(); }).catch(e => { console.error(e); todayFailed = true; renderToday(); }); // today's list, the stamp and album cards, the invitation
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
-  import('./routines.js').then(m => { routines = m.initRoutines({ THREE, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
+  import('./routines.js').then(m => { routines = m.initRoutines({ THREE, scene, kit: worldKit, mergeGeometries, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
   import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx, reduceMotion }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
   { let l = null; try { l = localStorage.getItem('khuntau-lang'); if (!l && /^hi\b/i.test(navigator.language || '')) { l = 'hi'; localStorage.setItem('khuntau-lang', l); } } catch (e) {} // before the story loads: it reads the saved language
     loadWords();
@@ -3847,7 +3850,7 @@ $('shareScoreBtn').addEventListener('click', () => { track('share.score'); share
 // one game: PLAY opens the village (the khunt is in the middle of it). Challenge links go straight to the ring.
 const directRing = !!challenge;
 let villageWanted = false;
-let villageAt = 0;
+let villageAt = -Infinity; // Debounce repeat taps only, even if a fresh game loads in under 1.5 s.
 function enterVillage() { playTap(); if (performance.now() - villageAt < 1500) return;
   if (!story && storyFailed && !game.online) { track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); return; }
   if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = homeT('Opening the village…'); return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
@@ -5118,7 +5121,23 @@ const HOW = { // what the buttons do, for the place you paused in
 function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.muted ? 0 : SET.snd;
   $('setLook').value = Math.round(Math.log(SET.look) / Math.log(2.5) * 10); $('setLookV').textContent = pc(SET.look); $('setSnd').value = Math.round(snd * 100); $('setSndV').textContent = pc(snd); $('setMus').value = Math.round(SET.mus * 100); $('setMusV').textContent = pc(SET.mus);
   for (const id of ['setLook', 'setSnd', 'setMus']) { const el = $(id); el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); } }
-$('skyMode').onchange = e => { SET.sky = e.target.value; saveSet(); track('sky.set'); };
+let latestSky;
+function skyReport(area,status,label,temp) {
+  latestSky = area && { area,status,label,temp };
+  skyText();
+}
+function skyText() {
+  const area=SET.sky==='Live · nearby'?'nearby':SET.sky==='Live · Dumka'?'dumka':null;
+  $('skyInfo').hidden=!area;
+  if (!area) return;
+  $('skyCredit').textContent=T2('Open-Meteo');
+  const r=latestSky?.area===area?latestSky:null;
+  const text=game.pausedFrom==='play' && game.menuOpen ? T2('Live weather in village only') :
+    !r?.label ? T2(r?.status || 'Checking weather…') :
+    [r.status==='Live'?'':T2(r.status), T2(r.label), Math.round(r.temp)+'°C'].filter(Boolean).join(' · ');
+  $('skyStatus').textContent=(area==='nearby'?T2('IP area')+' · ':'')+text;
+}
+$('skyMode').onchange = e => { SET.sky = e.target.value; skyText(); saveSet(); track('sky.set'); };
 // The directory's lines: what each place is. The names come from the modules that own the buttons.
 const DIR = { farmGo3: 'Snatch pitha from the bull', farmGo4: 'Beat tamak and tumdak', farmGo5: 'Shoot at the banana trunk', farmGo6: 'Catch fish at the pond', farmGo0: 'Plant, water and harvest', farmGo1: 'Sell your harvest, buy seed', farmGo2: 'Decorate it your way', farmGo7: 'Feed them, collect the eggs',
   travel1: 'Walk back home', travel3: 'Carry goods there for coins', travel4: 'Carry goods there for coins', trailEnd: 'Stop following the flowers' };
@@ -5138,7 +5157,7 @@ function pauseText() {
   refreshDirectory();
   $('skyLabel').textContent = T2('Weather');
   $('skyMode').replaceChildren(...skies.map(s => new Option(T2(s), s)));
-  $('skyMode').value = SET.sky;
+  $('skyMode').value = SET.sky; skyText();
   $('pauseTitle').textContent = T2('Paused'); $('resumeBtn').textContent = T2('Resume'); $('pauseNote').textContent = T2('Online rounds keep going while this menu is open.');
   $('setLookL').textContent = T2('Look speed'); $('setSndL').textContent = T2('Sound'); $('setMusL').textContent = T2('Music'); $('setLangL').textContent = T2('Language'); $('setFsL').textContent = T2('Full screen');
   $('pcInviteBtn').hidden = !(game.pausedFrom === 'story' || (net.village && game.mode === 'story')) || !navigator.onLine; $('pcInviteBtn').textContent = story?.lang?.() === 'hi' ? 'दोस्त को बुलाओ' : 'Invite a friend'; pcRow('pcInv'); $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();

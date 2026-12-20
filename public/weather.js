@@ -1,5 +1,74 @@
 // One Sohrai sky cycle lasts six minutes. This clock never advances festival days.
-export const skies = ['Auto','Daylight','Rain','Thunderstorm','Night'];
+export const skies = ['Auto','Daylight','Rain','Thunderstorm','Night','Live · nearby','Live · Dumka'];
+const areas = new Map([['Live · nearby','nearby'],['Live · Dumka','dumka']]);
+const codes = new Set([0,1,2,3,45,48,51,53,55,56,57,61,63,65,66,67,71,73,75,77,80,81,82,85,86,95,96,99]);
+function valid(d, now) {
+  const between = (v,a,b) => Number.isFinite(v) && v >= a && v <= b;
+  return d && codes.has(d.code) && [0,1].includes(d.day) && between(d.time,now-3600,now+600)
+    && between(d.temp,-100,70) && between(d.cover,0,100) && between(d.offset,-43200,50400)
+    && between(d.speed,0,500) && between(d.direction,0,360);
+}
+
+// Weather codes follow Open-Meteo's WMO table. The third sky uniform is
+// cloud shading, not precipitation. Dry overcast skies never water the farm.
+export function conditions(d) {
+  const k=d.code, snow=(k>=71&&k<=77)||k===85||k===86, fog=k===45||k===48;
+  const storm=Number(k>=95), drizzle=k>=51&&k<=57;
+  const rain = k < 51 || snow ? 0 : drizzle ? .32 :
+    [61,66,80].includes(k) ? .58 : [63,81].includes(k) ? .8 : 1;
+  const cloud = Math.max(rain, snow ? .78 : fog ? .58 : k === 3 ? .52 : d.cover * .005);
+  const label=storm?'Thunderstorm':snow?'Snow':drizzle?'Drizzle':rain?'Rain':fog?'Fog':k>=2?'Cloudy':'Clear';
+  const wind=Math.min(5,d.speed/3.6*.55), angle=d.direction*Math.PI/180;
+  return {label,night:1-d.day,dusk:0,storm,rain,cloud,snow:Number(snow),fog:Number(fog),
+    windX:-wind*Math.sin(angle),windZ:wind*Math.cos(angle)};
+}
+
+// One request at a time, in the village only. Retain a recent reading in
+// memory during a short outage. No location or report goes into the save.
+export function liveWeather(notify, get = fetch, clock = () => Date.now()/1000) {
+  let area, sample, sky, pending, next=0, status='';
+  const show = s => {
+    if (s === status) return;
+    status=s;
+    notify?.(area, status, sky?.label, sample?.temp);
+  };
+  async function refresh() {
+    const req = pending = new AbortController();
+    const timer = setTimeout(() => req.abort(), 8000);
+    if (!status) show('Checking weather…');
+    try {
+      const response=await get('/api/weather?area='+area,{signal:req.signal,credentials:'omit',cache:'no-store'});
+      if (!response.ok) throw new Error();
+      const d=await response.json();
+      if (!valid(d,clock())) throw new Error();
+      if (pending!==req || req.signal.aborted) return;
+      sample=d; sky=conditions(d);
+      next=clock()+900;
+      status=''; show('Live');
+    } catch {
+      if (pending!==req) return;
+      next=clock()+120;
+      show(sample?'Last report':'Unavailable · Auto');
+    } finally {
+      clearTimeout(timer);
+      if (pending===req) pending=null;
+    }
+  }
+  function update(mode, visible=true) {
+    const wanted=areas.get(mode);
+    if (area!==wanted) {
+      pending?.abort(); pending=null; sample=null; sky=null; area=wanted; next=0; status='';
+      if (!area) notify?.();
+    }
+    if (!area) return null;
+    const now=clock();
+    if (sample && !valid(sample,now)) { sample=null; sky=null; next=0; show('Unavailable · Auto'); }
+    if (visible && !pending && (now>=next || next-now>900)) refresh();
+    if (sky) sky.hour=Math.floor((now+sample.offset)/3600)%24;
+    return sky;
+  }
+  return { update, get status(){return status;} };
+}
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
 export function forecast(seconds,mode='Auto',reduced=false){
   const t=seconds%360;
@@ -26,7 +95,8 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
   const mist=colour(0x899eae),dark=colour(0x304870),gold=colour(0xff9761);
   const u=sky.material.uniforms;
   let drops,bed,rumble,volume=0,rolling=false,lastAge=0,elapsed=0,previous=0,wet=0;
-  const state={};
+  const state={}, live=liveWeather(env.report);
+  let driftX=0, driftZ=0;
   // Reuse one line buffer. Particle positions stay in world space as the camera moves.
   const count=cheap?420:1100,seed=[],forward=new THREE.Vector3();
   function build(){
@@ -38,22 +108,24 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
   }
   function shower(w,t,inside){
     if(drops)drops.visible=false;
-    if(inside||w.rain<.01)return;
+    const fall=Math.max(w.rain,w.snow);
+    if(inside||fall<.01)return;
     if(!drops)build();
     drops.visible=true;
-    const n=Math.ceil(count*w.rain*(reduced ? .2 : .72+.28*w.storm));
+    const n=Math.ceil(count*fall*(reduced ? .2 : .72+.28*w.storm));
     const a=drops.geometry.attributes.position,cam=camera.position;
     camera.getWorldDirection(forward);
     const wrap=(x,centre)=>x-22*Math.floor((x-centre+11)/22);
     for(let i=0;i<n;i++){
-      const [sx,sz,sy,v]=seed[i],speed=reduced?5:v;
+      const [sx,sz,sy,v]=seed[i],speed=w.snow?v*.12:reduced?5:v;
       const h=sy-t*speed;
-      const x=wrap(sx+t*1.6,cam.x+forward.x*7),z=wrap(sz,cam.z+forward.z*7),y=h-14*Math.floor(h/14)+Math.max(0,cam.y-7);
+      const x=wrap(sx+driftX,cam.x+forward.x*7),z=wrap(sz+driftZ,cam.z+forward.z*7),y=h-14*Math.floor(h/14)+Math.max(0,cam.y-7);
       a.setXYZ(i*2,x,y,z);
-      a.setXYZ(i*2+1,x+.033,y-speed*.021,z);
+      a.setXYZ(i*2+1,x+w.windX*.021,y-speed*.021,z+w.windZ*.021);
     }
     a.needsUpdate=true;drops.geometry.setDrawRange(0,n*2);
-    drops.material.opacity=(reduced ? .19 : .42)*Math.min(1,w.rain*4);
+    drops.material.color.setHex(w.snow?0xffffff:0xc6e7ff);
+    drops.material.opacity=(reduced ? .19 : w.snow ? .86 : .42)*Math.min(1,fall*4);
   }
   // --- lamp light at night: no real lights (every lit material would pay for them on a phone). One instanced draw of
   // soft additive discs: a pool of warm light on the ground under each diya of the ring (no lamps at the doors: Dulor,
@@ -245,20 +317,38 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
     if(active&&!paused&&previous)elapsed+=Math.min(.5,now-previous);
     previous=now;
     const t=shared?Date.now()/1000:elapsed;
-    const w=forecast(t,active?mode:'Daylight',reduced);
-    const {night,dusk,rain,flash}=w;
+    const local=active && areas.has(mode);
+    const reading=live.update(local?mode:null, !document.hidden);
+    // Never start a simulated shower while waiting for the first report.
+    const fallback=live.status==='Unavailable · Auto'?'Auto':'Daylight';
+    const w=forecast(t,!active?'Daylight':local?fallback:mode,reduced);
+    Object.assign(w,{cloud:w.rain,snow:0,fog:0,windX:1.6,windZ:0,hour:null,label:null});
+    if(reading){
+      Object.assign(w,reading);
+      // Ease changes in the report. Never let a previous storm or a simulated
+      // shower create rain, farm water or lightning on a dry observation.
+      if(state.mode===mode && state.label){
+        for(const k of ['cloud','night','windX','windZ','fog']){
+          const delta=w[k]-state[k];
+          if(Math.abs(delta)>.002)w[k]=state[k]+delta*Math.min(1,dt*1.5);
+        }
+      }
+      if(w.storm)w.flash=forecast(t,'Thunderstorm',reduced).flash;
+    }
+    const {night,dusk,rain,flash,cloud:shade,fog}=w;
+    if(!paused){driftX=(driftX+dt*w.windX)%22;driftZ=(driftZ+dt*w.windZ)%22;}
     // the ground wets in a few seconds and dries slowly; under a daylight sky (the ring, always) it is dry at once
     if(!active || mode==='Daylight')wet=0;
     else if(!paused)wet+=((rain>.05?1:0)-wet)*Math.min(1,dt*(rain>.05?.45:.06));
     Object.assign(state,w,{active,inside,mode,elapsed,wet});
-    u.skyCycle.value.set(night,dusk,rain,flash);
+    u.skyCycle.value.set(night,dusk,shade,flash);
     const air=U.air||fog0;
-    scene.fog.color.copy(air.color).lerp(gold,dusk*.7).lerp(dark,night).lerp(mist,rain);
-    scene.fog.far=air.far*(1-.52*rain);scene.fog.near=air.near*(1-.62*rain);
-    sun.color.copy(day).lerp(evening,dusk).lerp(moon,night).lerp(cloud,rain);
-    sun.intensity=(daylight.sun-(daylight.sun-1.1)*night-1.25*dusk)*(1-.64*rain)+flash*1.6;
-    hemi.intensity=daylight.hemi-(daylight.hemi-.78)*night-.28*dusk+.22*rain+flash*.52;
-    fill.intensity=daylight.fill-(daylight.fill-.14)*night-.18*rain-.14*dusk;
+    scene.fog.color.copy(air.color).lerp(gold,dusk*.7).lerp(dark,night).lerp(mist,Math.max(shade,fog)*(1-.74*night));
+    scene.fog.far=air.far*(1-Math.max(.52*shade,.78*fog));scene.fog.near=air.near*(1-Math.max(.62*shade,.9*fog));
+    sun.color.copy(day).lerp(evening,dusk).lerp(moon,night).lerp(cloud,shade*(1-.7*night));
+    sun.intensity=(daylight.sun-(daylight.sun-1.1)*night-1.25*dusk)*(1-.64*shade)+flash*1.6;
+    hemi.intensity=daylight.hemi-(daylight.hemi-.78)*night-.28*dusk+.22*shade*(1-night)+flash*.52;
+    fill.intensity=daylight.fill-(daylight.fill-.14)*night-.18*shade*(1-night)-.14*dusk;
     heaven(night,dusk);
     shower(w,t,inside);sound(w,inside,paused||!active);
     lamps(night,now,inside);wetGround(wet);puddles(w,now,inside,paused?0:dt);

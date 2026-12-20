@@ -137,6 +137,11 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   // A villager's first line follows the errand they are actually on. On a return
   // visit they skip it until they have moved on to something else.
   const greetings = {
+    visit: 'We take turns visiting. We always have plenty to talk about.',
+    rice: 'I’m taking this basket to Bini before the market gets busy.',
+    water: 'A full pot for the house. Walk with me if you like!',
+    door: 'I’m waiting for a neighbour. Stay for a cup of tea!',
+    talk: 'We were just talking about the drums. Can you hear them from here?',
     field: 'Can you see those ripe stalks? Cut a few sheaves and check your basket.',
     watch: 'I watch the bull’s feet. When they stop, I run for the pitha!',
     pump: 'I came for water and got a soaking. Who splashed that bucket?',
@@ -146,7 +151,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   };
   const lastChat = new WeakMap();
   function chat(person) {
-    const activity = person.rtRec?.spot?.kind;
+    const r = person.rtRec;
+    const activity = r?.visit ? 'visit' : r?.load || r?.spot?.kind;
     const memory = friends.remember(person.rtRec?.i, activity);
     const greeting = lastChat.get(person) !== activity && (memory || greetings[activity]);
     lastChat.set(person, activity);

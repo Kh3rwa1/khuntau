@@ -134,6 +134,11 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
   // The same villagers step out of the dance line on each visit. Remember
   // their last conversation by the line slot, even when their route changes.
   const recollections = {
+    visit: 'Remember when you came by while we were having tea?',
+    rice: 'Bini sold the last of that rice before I even got home.',
+    water: 'I made it home without spilling a drop!',
+    door: 'The neighbour I was waiting for came by at last.',
+    talk: 'We never did settle who plays the drums best!',
     field: 'Did you cut any of that paddy we saw?',
     pump: 'Back for another soaking at the pump?',
     stall: 'Remember those pumpkin seeds? Still looking for a plot!',
