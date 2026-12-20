@@ -18,8 +18,12 @@ async function phone({ fail = 0, q = '?q=low', failLate = 0, hold = false, save 
   await page.evaluateOnNewDocument(save => { if (save) localStorage.setItem('khuntau-story', JSON.stringify(save)); // the moment the village is ready, on the page's own clock
     new MutationObserver(() => { const b = document.getElementById('startBtn'); if (b && b.dataset.village === 'ready' && !window.__vilAt) window.__vilAt = performance.now(); }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-village'] }); }, save);
   const req = [], t0 = Date.now(), held = []; let refused = 0, refusedLate = 0, holding = hold;
+  // On a slow renderer the offline worker can claim the page between imports.
+  // For the injected route failure only, observe both requests directly. The
+  // normal first-load and offline tests still use the real worker.
+  if (failLate) await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
-  page.on('request', r => { const u = new URL(r.url()); req.push({ p: u.pathname, t: Date.now() - t0 });
+  page.on('request', r => { const u = new URL(r.url()); req.push({ p: u.pathname, query: u.search, t: Date.now() - t0 });
     if (u.pathname === '/story.js' && refused < fail) { refused++; return r.abort(); }
     if (u.pathname === '/routes.js' && refusedLate < failLate) { refusedLate++; return r.abort(); }
     if (holding && LATE.test(u.pathname)) return held.push(r); r.continue(); });
@@ -99,7 +103,9 @@ const old = { ch: 3, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 }, inVi
 { // routes.js is refused once: asked for again when somebody needs it, and travel works
   const P = await phone({ failLate: 1, q: '?debug&q=low', save: old }); await P.until(villageReady); await P.page.tap('#startBtn'); await P.until(inVillage, 60000);
   check(await P.until(() => !__k.story.debug.W.routes.stub && !__k.story.debug.W.house.stub && !__k.story.debug.W.games.stub, 60000), 'routes.js refused once: asked for again, the villages, festivals and Decorate are there');
-  check(P.asked(/^\/routes\.js$/).length >= 2, 'asked for twice (' + P.asked(/^\/routes\.js$/).length + ')');
+  const attempts = P.asked(/^\/routes\.js$/);
+  check(attempts.length === 2 && attempts[0].query === '' && attempts[1].query === '?again',
+    'one routes.js request followed by one retry (' + attempts.map(r => r.p + r.query).join(', ') + ')');
   await P.page.evaluate(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; });
   await P.until(() => __k.story.debug.W.routes.canTravel()); await P.page.evaluate(() => __k.story.debug.W.routes.travel(4));
   check(await P.until(() => __k.story.area() === 4, 30000), 'the Hill village opens');
