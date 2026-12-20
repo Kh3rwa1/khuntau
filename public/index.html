@@ -313,9 +313,14 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 /* Readable and tappable (tests/a11y.mjs, measured at 360x640): the home lines over the live village get a dark halo (a shadow, so the
    look and the line heights stay), the faded ones fade less; small buttons get an invisible margin that answers a finger (::before) */
 #startScreen .tag, #startScreen .playsub, #startScreen .olchiki, #startScreen .bestline, #startScreen .langrow button, #startScreen .linkbtn, .tabs button:not(.on), #boardNote { text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.5); }
-#startScreen .tag, #startScreen .playsub, #startScreen .olchiki.day { opacity: 1; }
+/* Keep small type legible over sunlit grass and sky without changing the layout or the in-game lighting. */
+#startScreen { background-color: rgba(20,10,6,.24); }
+#boardScreen { background-color: rgba(20,10,6,.58); }
+#startScreen .tag, #startScreen .playsub, #startScreen .olchiki.day, #bestLine, #boardNote { opacity: 1; }
+#startScreen .olchiki { color: #ffd28a; }
 #startScreen .olchiki, #startScreen .tag { text-shadow: 0 0 2px #000, 0 1px 3px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.8), 0 0 20px rgba(0,0,0,.6); } /* thin letters, wide spacing: a closer halo */
-#startScreen .langrow button { opacity: .92; }
+#startScreen .langrow button { opacity: 1; background: var(--glass); }
+#startScreen .langrow button.on { background: var(--saffron); color: var(--ink); text-shadow: none; }
 .icon-btn, #langRow button, #moreBtn, #overScreen .linkbtn { position: relative; } /* #langRow, not .langrow: its buttons are 'all: unset' further down */
 #today .lookbtn { height: 34px; line-height: 32px; } .tabs button { min-width: 50px; text-align: center; box-sizing: border-box; }
 .icon-btn::before, #langRow button::before, #moreBtn::before, #overScreen .linkbtn::before { content: ""; position: absolute; inset: -5px; }
@@ -379,7 +384,7 @@ html.touch #joyGhost.show { display: block; }
 @media (prefers-reduced-motion: reduce) { .coach-on::before, #joyGhost i { animation: none; } }
 .langrow { display: flex; justify-content: center; gap: 8px; margin: 2px 0 0; }
 .langrow button { all: unset; cursor: pointer; font-size: 13px; padding: 3px 12px; border-radius: 999px; border: 1px solid rgba(246, 238, 221, .3); color: var(--paste); opacity: .75; }
-.langrow button.on { background: rgba(255, 179, 71, .22); border-color: #ffb347; opacity: 1; font-weight: 700; }
+.langrow button.on { border-color: var(--saffron); font-weight: 700; }
 #actBtn { grid-area: grab; width: 104px; height: 104px; background: var(--saffron); font-size: 15px; line-height: 1.05; padding: 8px; box-sizing: border-box; text-align: center; box-shadow: 0 6px 0 #b8701f; display: none; }
 #actBtn.off { background: #7c6a55; box-shadow: 0 6px 0 #4b3e30; opacity: .45; }
 #actBtn.soft:not(.off) { background: #9dbb68; box-shadow: 0 6px 0 #5f7c3a; animation: none; } /* CUT (grass and paddy are nearly everywhere): calm green, no pulse */

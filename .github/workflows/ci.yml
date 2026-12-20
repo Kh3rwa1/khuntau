@@ -12,7 +12,13 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 120 # Wave 3 (19 Dec) added hindi-all, santali-all, olchiki, a11y, return, social: run 314 passed 80 min; the suite took about 33 to 39 minutes before world.mjs and settings.mjs were added (25 Nov, about 10 more); a slow runner needs the room
+    # The combined browser and online job reached two hours on run 327.
+    # Give each suite its own software renderer and keep all failures visible.
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [game, world, interface, online]
+    timeout-minutes: 120
     env:
       SWGL: '1' # no GPU on the runner: software WebGL
     steps:
@@ -21,11 +27,13 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Browser tests (static server)
+        if: matrix.suite != 'online'
         run: |
           node tests/serve.mjs &
           sleep 1
-          npm test
+          npm run test:${{ matrix.suite }}
       - name: Online tests (Worker + Durable Objects, local)
+        if: matrix.suite == 'online'
         run: |
           npx wrangler dev --local --port 8787 --ip 127.0.0.1 > wrangler.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:8787/api/board >/dev/null && break; sleep 1; done
@@ -33,7 +41,7 @@ jobs:
       - name: Screenshots
         if: always()
         uses: actions/upload-artifact@v4
-        with: { name: screenshots, path: tests/out, retention-days: 7 }
+        with: { name: "screenshots-${{ matrix.suite }}", path: tests/out, retention-days: 7 }
   deploy:
     needs: test
     if: github.ref == 'refs/heads/main'
