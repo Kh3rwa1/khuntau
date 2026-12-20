@@ -24,7 +24,7 @@ Use `/?debug&q=low` locally for the browser test hooks and the low graphics tier
 | Rendering, input, game loop and menus | [public/index.html](../public/index.html) |
 | Five-day story, objectives and dialogue | [story.js](../public/story.js) |
 | Ring physics and reactions | [impacts.js](../public/impacts.js), [toss.js](../public/toss.js) |
-| Animals, village interactions and bikes | [life.js](../public/life.js), [errands.js](../public/errands.js), [friendships.js](../public/friendships.js), [courtyard.js](../public/courtyard.js), [rides.js](../public/rides.js) |
+| Animals, village interactions and bikes | [life.js](../public/life.js), [errands.js](../public/errands.js), [friendships.js](../public/friendships.js), [growth.js](../public/growth.js), [courtyard.js](../public/courtyard.js), [rides.js](../public/rides.js) |
 | Sports and weather | [sports.js](../public/sports.js), [games.js](../public/games.js), [weather.js](../public/weather.js) |
 | Crops, purchases and travel | [farm.js](../public/farm.js), [house.js](../public/house.js), [routes.js](../public/routes.js) |
 | Festival activities | [gatherings.js](../public/gatherings.js) |
@@ -63,7 +63,7 @@ Browser tests write screenshots under `tests/out/`. The test servers listen on p
 | Festival phone playthrough | `HI=1 node tests/gatherings-ui.mjs` | Static |
 | House and purchases | `node tests/house.mjs && node tests/house-ui.mjs` | Static |
 | Delivery routes | `node tests/routes.mjs && node tests/routes-ui.mjs` | Static |
-| Village errands and friendships | `node tests/errands.mjs && node tests/friendships.mjs && node tests/errands-ui.mjs` | Static |
+| Village errands, friendships and growth | `node tests/errands.mjs && node tests/friendships.mjs && node tests/growth.mjs && node tests/errands-ui.mjs && node tests/growth-ui.mjs` | Static |
 | Farm and market | `node tests/farm.mjs && node tests/farm-ui.mjs` | Static |
 | Home and activity directory | `node tests/menu.mjs` | Static |
 | Loading and retry | `node tests/loadorder.mjs` | Static |

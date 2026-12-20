@@ -135,6 +135,35 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    "Our village": "हमारा गाँव",
+    "Gogo’s garden": "गोगो की बगिया",
+    "Clay pots by the door": "दरवाज़े पर मिट्टी के गमले",
+    "Marigolds in bloom": "गेंदे के फूल खिल गए",
+    "A flowering doorway": "फूलों से सजा दरवाज़ा",
+    "Harvest a crop or gather a sheaf": "फ़सल काटो या धान का एक पूला बाँधो",
+    "Unlock a second plot": "दूसरी क्यारी खोलो",
+    "Finish both favours for Gogo": "गोगो के दोनों काम पूरे करो",
+    "Rest stops for the dogs": "कुत्तों के आराम की जगह",
+    "Water bowls for both dogs": "दोनों कुत्तों के लिए पानी के कटोरे",
+    "Woven sleeping mats": "सोने के लिए बुनी चटाइयाँ",
+    "Shady roofs and a wagging welcome": "छाँव वाली छतें और पूँछ हिलाकर स्वागत",
+    "Finish both favours for Mala": "माला के दोनों काम पूरे करो",
+    "Bini’s stall": "बिनी की दुकान",
+    "A new woven counter cloth": "दुकान की मेज़ पर नया बुना कपड़ा",
+    "Baskets of fresh produce": "ताज़ी उपज से भरी टोकरियाँ",
+    "A new canopy and a daily maize seed": "नई छत और रोज़ मक्के का एक बीज",
+    "Sell a crop at the market": "बाज़ार में फ़सल बेचो",
+    "Finish both favours for Bini": "बिनी के दोनों काम पूरे करो",
+    "Bini’s seed basket": "बिनी की बीजों की टोकरी",
+    "Come back tomorrow": "कल फिर आना",
+    "Take a free maize seed": "मक्के का एक बीज मुफ़्त लो",
+    "Maize seed": "मक्के का बीज",
+    "Next change": "अगला बदलाव",
+    "Every house now has a garland": "अब हर घर में फूलों की माला है",
+    "Tap a task for directions. Finish all nine to hang flowers at every door.": "रास्ता देखने के लिए किसी काम पर टैप करो। सभी नौ काम पूरे करने पर हर दरवाज़े पर फूल सजेंगे।",
+    "Did you see the flowers over our door? I saved seed from the brightest ones.": "हमारे दरवाज़े पर फूल देखे? सबसे चटकीले फूलों के बीज मैंने रख लिए हैं।",
+    "They used to hide from the sun. Now they lie under their roofs and wag when you pass!": "पहले वे धूप से छिपते थे। अब अपनी छत के नीचे लेटे रहते हैं और तुम्हें देखकर पूँछ हिलाते हैं!",
+    "Your harvest helped us put up that canopy. Take a maize seed from my basket each day.": "तुम्हारी फ़सल की मदद से हमने यह छत लगाई। मेरी टोकरी से रोज़ मक्के का एक बीज ले जाना।",
     "Gogo": "गोगो",
     "At home": "घर में",
     "Come sit by me. Can you smell the rice toasting?": "मेरे पास आकर बैठो। भुनते चावल की खुशबू आ रही है?",
@@ -1017,7 +1046,7 @@ export function initStory(C) {
       if (r.grass && !S.grass) { S.grass = true; if (!r.paddy) toast('Grass for a goat',1200); }
       if (r.paddy) { W.errands?.friends.event('paddy'); const td = today(); td.reap = (td.reap || 0) + r.paddy; const before = Math.floor((td.reap - r.paddy) / SHEAF), now2 = Math.floor(td.reap / SHEAF);
         for (let k = before; k < now2; k++) { C.cut.sheaf(p.pos.x - Math.sin(p.yaw) * 0.5 + rand(-0.4, 0.4), p.pos.z - Math.cos(p.yaw) * 0.5 + rand(-0.4, 0.4), rand(0, 3.1)); if (k < 25) C.addXp(1, 'Paddy cut'); }
-        if (now2 > before) { const got = W.farm.sheaves(now2-before); hint(got < now2-before ? 'Your basket has paddy enough for today' : 'Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
+        if (now2 > before) { const got = W.farm.sheaves(now2-before); hint(got < 0 ? 'Could not save. Try again.' : got < now2-before ? 'Your basket has paddy enough for today' : 'Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
         if (r.plots.length) setTimeout(() => hint('This plot is reaped', 2600), 1400); persist(); }
       if (n && C.track) C.track(r.paddy ? 'cut.paddy' : 'cut.grass'); }
     if (c.t > 0.46) { S.cut = null; g.visible = false; if (pl.curName === 'PickUp') pl.play('Idle', { fade: 0.12 }); } }
@@ -1782,7 +1811,7 @@ export function initStory(C) {
       }
     }
     const air = S.jy > 0;
-    W.farm.update(); W.stock.update(dt, !S.inside && !W.routes.away);
+    W.farm.update(); W.errands?.growth.update(W.routes.away); W.stock.update(dt, !S.inside && !W.routes.away);
     W.house.update(S.inside && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
     W.rides.show(!S.inside);
     if (W.rides.current) W.rides.drive(dt,free);

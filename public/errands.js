@@ -1,9 +1,9 @@
-// Optional home-village jobs. Only the daily payments persist. Supplies are free, separate
+// Optional home-village jobs. Supplies are free, separate
 // from the player's basket and hen shelter, and can always be picked up again.
 import { villageFriends } from './friendships.js';
 import { daily, ghostGuard } from './farm.js';
+import { WATER, GRAIN, SCALE, pastJobs, villageGrowth } from './growth.js';
 
-const WATER = 1, GRAIN = 2, SCALE = 4;
 const pay = { [WATER]: 3, [GRAIN]: 3, [SCALE]: 6 };
 function ledger(meta, now) {
   const day = daily(meta.errands, now);
@@ -17,6 +17,7 @@ export function reward(meta, farm, job, now = Date.now()) {
   const before = meta.errands, day = ledger(meta, now);
   if (day.n & job) return 0;
   day.n |= job;
+  day.ever = pastJobs(before) | day.n;
   meta.errands = day;
   if (farm.credit(pay[job])) return pay[job];
   meta.errands = before;
@@ -50,17 +51,23 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     pos: () => grain ? bird.p : farm.sites[1], near: 2.1, ok: () => !!C.life()
   });
 
-  const friends = villageFriends(C, S, { tr, say, hint, pop, guide });
+  const growth = villageGrowth(C, S, farm, tr);
+  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth });
   // Reuse the directory beam, including after a reload when supplies have
   // to be picked up again. Only search the fields when asked for directions.
   let personalRoute, destination;
   function guide(action, b) {
     if (action === 'gogo') return S.inside ? hint('Talk to Gogo', 2500) : farm.way(2);
+    if (action === 'farm') return farm.way(0);
+    if (action === 'dogs' && !C.life()) return hint('Opening the village…', 2000);
     if (action === 'bini') return farm.way(1);
     if (action === 'grain') return feedRoute.show();
     if (action === 'water') return waterRoute.show();
     if (action === 'scale') return stallRoute.show();
-    if (action === 'mala') destination = { title: 'Mala', pos: carrier.wrap.position };
+    if (action === 'dogs') {
+      const d = dog();
+      destination = { title: 'Village dogs', pos: new THREE.Vector3(d.x, 0, d.z) };
+    } else if (action === 'mala') destination = { title: 'Mala', pos: carrier.wrap.position };
     else if (action === 'pet') {
       const d = C.life()?.dogPos[1 - b.dog];
       if (!d) { hint('Opening the village…', 2000); return; }
@@ -102,6 +109,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     const amount = reward(meta, farm, job);
     if (amount < 0) { hint('Could not save. Try again.', 3000); return false; }
     if (amount) {
+      growth.refresh();
       C.sfx.clink(.8);
       pop('+' + amount + ' ' + tr('coins'), message);
     } else hint(message, 2400);
@@ -188,7 +196,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     const neighbour = dancers().find(c => c.rt && c.rtRec?.st !== 'toLine' && c.wrap.visible && c.root.visible && p.distanceToSquared(c.wrap.position) < 1.85 ** 2);
     if (neighbour) return { label: 'TALK', text: 'Talk to a neighbour', go: () => chat(neighbour) };
   }
-  return { action, close, friends, stop() {
+  return { action, close, friends, growth, stop() {
+    growth.stop();
     close(); water = grain = false; bird = null;
     C.life()?.clearCare();
   } };
