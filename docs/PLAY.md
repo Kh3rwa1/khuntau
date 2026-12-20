@@ -64,6 +64,18 @@ Open **Pause → Things to do → Neighbours**. Choose **Visit** to find someone
 
 Each person gives one heart for your first visit each day and two when you return after a favour. Three hearts make a friend and five make a close friend. You can help several people at once, and their requests never expire. Your neighbours remember you even if you miss a few days.
 
+## Watching the village grow
+
+Open **Pause → Things to do → Neighbours → Our village**. Tap an unfinished task for directions or **Visit** to see what changed. Each task improves a place once. Work in any order and take as many days as you like.
+
+| Place | What helps | What changes with each step |
+| --- | --- | --- |
+| Gogo’s garden | Harvest a crop or collect a sheaf, open a second plot, finish both favours for Gogo | Clay pots appear, marigolds bloom, then flowers frame your doorway. |
+| Rest stops for the dogs | Give a dog water, feed the yard chickens, finish both favours for Mala | Both dogs get water bowls, woven mats, then shade. They wag when you walk up. |
+| Bini’s stall | Sell a crop, pack three pork orders, finish both favours for Bini | A woven cloth covers the counter, baskets fill up, then a canopy goes up. Visit the market to collect a free maize seed each day. |
+
+Finish all nine tasks to hang garlands on every house. These changes stay in your save when the daily jobs reset. Older saves get credit for progress they still record. If an earlier sale or errand is missing, doing it again counts.
+
 ## Helping around the village
 
 Open **Pause → Things to do** for directions. Walk up on foot and use the action button or **E**. Each job pays farm coins once per local calendar day. You can play again for free. Your farm basket and festival progress stay the same.

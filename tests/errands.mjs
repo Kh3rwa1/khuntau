@@ -11,14 +11,14 @@ const farm = { credit(n) {
   return true;
 } };
 assert.equal(reward(meta, farm, 1, now), 3);
-assert.deepEqual(JSON.parse(save), { errands: { d: dayNo(now), n: 1 }, coins: 3 });
+assert.deepEqual(JSON.parse(save), { errands: { d: dayNo(now), n: 1, ever: 1 }, coins: 3 });
 assert.equal(reward(JSON.parse(save), farm, 1, now), 0);
 assert.equal(reward(meta, farm, 2, now), 3);
 assert.equal(reward(meta, farm, 4, now), 6);
 assert.equal(reward(meta, farm, 4, now - 86400000), 0);
 assert.equal(coins, 12);
 assert.equal(reward(meta, { credit: () => false }, 4, tomorrow), -1);
-assert.deepEqual(meta.errands, { d: dayNo(now), n: 7 });
+assert.deepEqual(meta.errands, { d: dayNo(now), n: 7, ever: 7 });
 assert.equal(reward(meta, farm, 4, tomorrow), 6);
 assert.equal(reward(meta, farm, 4, now), 0);
 assert.equal(reward(meta, farm, 2, tomorrow), 3);
@@ -35,7 +35,7 @@ const life = { dogPos: [new Vector3(10,0,0)], flock: [bird], clearCare() {} };
 const market = { carrier: { a: { wrap: { position: new Vector3(20,0,0) } } }, scale: { position: new Vector3(25,1,0) } };
 let route;
 const jobs = villageErrands({ market, meta: {}, THREE: { Vector3 }, game: { p }, life: () => life }, state, {
-  extend() {}, addPlace(place) { places.push(place); return { show() { route = place; } }; }
+  state: () => ({ plots: [null] }), extend() {}, addPlace(place) { places.push(place); return { show() { route = place; } }; }
 }, {
   tr: s => s, dancers: () => [actor],
   say(lines, then) { state.dlg = { lines, then }; }

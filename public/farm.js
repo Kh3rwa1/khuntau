@@ -38,13 +38,17 @@ export function readFarm(raw,now=Date.now()){
     plots[i]=p&&valid(p.kind)&&Number.isSafeInteger(p.end)&&p.end>0?
       {kind:p.kind,end:Math.min(p.end,now+crops[p.kind].seconds*1000),wet:p.wet===true}:null;
   }
+  // Retain the first harvest and sale even after selling everything or changing days.
+  if(raw?.picked===true || f.stock.some(Boolean) || qty(raw?.reap?.n))f.picked=true;
+  if(raw?.sold===true)f.sold=true;
+  if(raw?.gift)f.gift=daily(raw.gift,now);
   return f;
 }
 // Sheaves from the paddy fields: at most SHEAF_DAY a day reach the basket. Returns how many did.
 export function reap(f,n,now=Date.now()){
   f.reap=daily(f.reap,now);
   const got=Math.max(0,Math.min(qty(n),SHEAF_DAY-f.reap.n,1e9-f.stock[0]));
-  f.reap.n+=got;f.stock[0]+=got;return got;
+  f.reap.n+=got;f.stock[0]+=got;if(got)f.picked=true;return got;
 }
 export function trade(f,action,i,k,now=Date.now()){
   if(!Number.isInteger(i)||i<0)return false;
@@ -52,7 +56,7 @@ export function trade(f,action,i,k,now=Date.now()){
   switch(action){
     case 'sell':
       if(!crop||!f.stock[i]||f.coins+f.stock[i]*crops[i].price>1e9)return false;
-      f.coins+=f.stock[i]*crops[i].price;f.stock[i]=0;break;
+      f.coins+=f.stock[i]*crops[i].price;f.stock[i]=0;f.sold=true;break;
     case 'buy':
       if(!crop||!i||f.coins<crops[i].seed||f.seeds[i]>=1e9)return false;
       f.coins-=crops[i].seed;f.seeds[i]++;break;
@@ -75,7 +79,7 @@ export function trade(f,action,i,k,now=Date.now()){
       if(!p||now<p.end)return false;
       const n=crops[p.kind].yield+(has(f,2)?1:0);
       if(f.stock[p.kind]+n>1e9)return false;
-      f.stock[p.kind]+=n;f.plots[i]=null;break;}
+      f.stock[p.kind]+=n;f.plots[i]=null;f.picked=true;break;}
     default:return false;
   }
   return true;
@@ -197,11 +201,17 @@ export function villageFarm(C,S,tr,door,more=[]){
   const extras=[];   // livestock.js adds rows to the two panels: {market(ctx),field(ctx)}
   const el=q=>ui.querySelector(q),coins=()=>f.coins+' '+tr('coins');
   function save(){
-    C.meta.farm=f;C.saveMeta();C.backupProgress();stamp='';
+    const previous=C.meta.farm;
+    C.meta.farm=f;
+    if(!C.saveMeta()){C.meta.farm=previous;return false;}
+    C.backupProgress();stamp='';
+    for(const x of extras)x.saved?.();
+    return true;
   }
   function sheaves(n){
+    const before={...f,stock:f.stock.slice()};
     const got=n>0?reap(f,n):0;
-    if(got)save();
+    if(got&&!save()){restore(before);return -1;}
     return got;
   }
   const places=[...sites.map((p,i)=>({title:titles[i],pos:()=>p})),{title:'My house',pos:()=>door},...more];
@@ -228,11 +238,16 @@ export function villageFarm(C,S,tr,door,more=[]){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.id=id;
     b.onclick=fn;b.disabled=disabled;parent.append(b);
   }
+  function restore(before){
+    for(const key of Object.keys(f))if(!(key in before))delete f[key];
+    Object.assign(f,before);
+  }
   function act(op,i,k){
-    const before=f.coins;
+    const before=JSON.parse(JSON.stringify(f));
     if(!trade(f,op,i,k))return;
-    save();C.sfx.thud?.(.45);C.track?.('farm.'+op);
-    const delta=f.coins-before;
+    if(!save()){restore(before);el('output').textContent=tr('Could not save. Try again.');return;}
+    C.sfx.thud?.(.45);C.track?.('farm.'+op);
+    const delta=f.coins-before.coins;
     el('output').textContent=delta?(delta>0?'+':'')+delta+' '+tr('coins'):tr(op==='harvest'?'Stored in your basket':op==='water'?'Watered':'Planted');
     render();
   }

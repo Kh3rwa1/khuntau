@@ -71,7 +71,7 @@ function bond(raw) {
 const rank = n => n >= 5 ? 'Close friend' : n >= 3 ? 'Friend' : n ? 'Familiar' : 'Say hello';
 const meter = n => '♥'.repeat(n) + '♡'.repeat(5 - n);
 
-export function villageFriends(C, S, { tr, say, hint, pop, guide }) {
+export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
   const read = id => bond(C.meta.bonds?.[id]);
   function write(id, next) {
     const before = C.meta.bonds;
@@ -97,10 +97,18 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide }) {
     if (quest) lines.push(!b.hearts || b.ready ? quest.ask : quest.remind);
     else if (!b.ready) lines.push(npc.visits[today.n]);
     if (id === 'mala' && !quest) lines.push('I saw that wet nose! Here, take a little more water.');
+    if (!today.n && b.done === 2 && growth?.places().find(p => p.id === id).level === 3) {
+      lines.push({
+        gogo: 'Did you see the flowers over our door? I saved seed from the brightest ones.',
+        mala: 'They used to hide from the sun. Now they lie under their roofs and wag when you pass!',
+        bini: 'Your harvest helped us put up that canopy. Take a maize seed from my basket each day.'
+      }[id]);
+    }
     const hearts = Math.min(5, b.hearts + (today.n ? 0 : 1) + (b.ready ? 2 : 0));
     say(lines.map(line => [tr(npc.name), tr(line)]), () => {
       if (!today.n || b.ready || today.d !== b.day) {
         if (!write(id, { ...b, hearts, day: today.d, done, ready: false })) return;
+        if (b.ready) growth?.refresh();
         if (hearts > b.hearts || b.ready) pop(meter(hearts), tr(npc.name) + ' · ' + tr(rank(hearts)));
         if (!b.hearts) hint(tr('Things to do') + ' → ' + tr('Neighbours'), 3200);
       }
@@ -147,7 +155,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide }) {
     ui.close();
     return true;
   }
-  function open() {
+  function open(village = false) {
     if (!ui) {
       ui = document.createElement('dialog');
       ui.id = 'friendBook';
@@ -167,17 +175,35 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide }) {
         #friendBook footer{margin-top:8px;flex-wrap:wrap}
         #friendBook footer button{flex:auto}
         #friendBook footer button:last-child{background:#24614e;color:white}
-      </style><header><h2 id="friendTitle"></h2><button></button></header><p></p><main></main>`;
+        #friendBook nav{display:flex;background:#0e2e27;border-radius:13px;padding:3px;gap:3px}
+        #friendBook nav button{flex:1;background:transparent;color:#ffedc4;padding:6px 4px}
+        #friendBook nav button[aria-pressed=true]{background:#ffd179;color:#173c33}
+        #friendBook section[data-site] h3{font:800 18px var(--font-ui)}
+        #friendBook section[data-site] h3 span{font:800 15px var(--font-ui);letter-spacing:0;white-space:nowrap}
+        #friendBook section[data-site] p{color:#156052;font-weight:800}
+        #friendBook section[data-site] small{display:block;margin:5px 0}
+        #friendBook .task{display:flex;align-items:center;gap:6px;border-top:1px solid #6e533426;min-height:42px}
+        #friendBook .task button{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;background:none;color:#8c361f;padding:6px 0}
+        #friendBook .task button::after{content:'→';font-size:19px;margin-left:6px}
+      </style><header><h2 id="friendTitle"></h2><button></button></header><nav><button id="showFriends"></button><button id="showVillage"></button></nav><p></p><main></main>`;
       document.body.append(ui);
       ghostGuard(ui);
       ui.querySelector('button').onclick = close;
+      ui.querySelector('#showFriends').onclick = () => open(false);
+      ui.querySelector('#showVillage').onclick = () => open(true);
       addEventListener('keydown', e => {
         if (!ui.open) return;
         e.stopImmediatePropagation();
         if (e.code === 'Escape') { e.preventDefault(); close(); }
       }, true);
     }
-    ui.querySelector('h2').textContent = tr('Neighbours');
+    const total = growth.total();
+    ui.querySelector('h2').textContent = tr(village ? 'Our village' : 'Neighbours');
+    const tabs = ui.querySelectorAll('nav button');
+    tabs[0].textContent = tr('Neighbours');
+    tabs[1].textContent = tr('Our village') + ' · ' + total + '/9';
+    tabs[0].setAttribute('aria-pressed', !village);
+    tabs[1].setAttribute('aria-pressed', village);
     ui.querySelector('button').textContent = tr('Back');
     ui.querySelector('p').textContent = tr('Visit each day for a heart. Help someone and return for two more.');
     const main = ui.querySelector('main');
@@ -188,7 +214,28 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide }) {
       parent.append(el);
       return el;
     }
-    for (const [id, npc] of Object.entries(neighbours)) {
+    function way(button, action, b) {
+      button.onclick = () => { close(); guide(action, b); C.closePause(); };
+    }
+    if (village) {
+      ui.querySelector('p').textContent = tr(total === 9 ? 'Every house now has a garland' :
+        'Tap a task for directions. Finish all nine to hang flowers at every door.');
+      for (const p of growth.places()) {
+        const b = read(p.id);
+        const favour = b.hearts && !b.ready ? neighbours[p.id].quests[b.done]?.event : null;
+        const row = add(main, 'section', '');
+        row.dataset.site = p.id;
+        add(add(row, 'h3', tr(p.title)), 'span', p.level + ' / 3');
+        if (p.level) add(row, 'p', tr(p.stages[p.level - 1]));
+        if (p.level < 3) add(row, 'small', tr('Next change') + ' · ' + tr(p.stages[p.level]));
+        for (const [done, title, action] of p.tasks) {
+          const line = add(row, 'div', done ? '✓  ' + tr(title) : '');
+          line.className = 'task';
+          if (!done) way(add(line, 'button', tr(title)), action === 'favour' ? favour || p.id : action, b);
+        }
+        if (p.level) way(add(add(row, 'footer', ''), 'button', tr('Visit')), p.visit, b);
+      }
+    } else for (const [id, npc] of Object.entries(neighbours)) {
       const b = read(id), quest = b.hearts && npc.quests[b.done];
       const row = add(main, 'section', '');
       row.dataset.person = id;
@@ -199,21 +246,20 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide }) {
       if (quest) add(row, 'p', b.ready ? '✓ ' + tr(quest.memory) : tr(quest.task));
       const foot = add(row, 'footer', '');
       function link(label, action) {
-        const button = add(foot, 'button', tr(label));
-        button.onclick = () => { close(); guide(action, b); C.closePause(); };
+        way(add(foot, 'button', tr(label)), action, b);
       }
       link(b.ready ? 'Go back and talk' : 'Visit', id);
       if (quest && !b.ready) link('Show task', quest.event);
     }
-    ui.showModal();
+    if (!ui.open) ui.showModal();
     ui.scrollTop = 0;
   }
   function labels() {
     const button = C.$('neighbourBook');
     button.hidden = false;
     button.textContent = tr('Neighbours');
-    button.title = tr('Friendships and favours');
-    button.onclick = open;
+    button.title = tr('Our village') + ' · ' + growth.total() + '/9';
+    button.onclick = () => open();
   }
   return { visit, event, remember, labels, close };
 }

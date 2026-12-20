@@ -113,6 +113,16 @@ try {
     return book.scrollWidth <= book.clientWidth && book.querySelectorAll('section').length === 3 &&
       book.querySelector('[data-person=bini]').innerText.includes('Go back and talk');
   }));
+  await page.tap('#showVillage');
+  await wait(() => document.querySelector('#friendBook [data-site=mala]'));
+  assert.deepEqual(await ev(() => __k.story.debug.W.errands.growth.places().map(p => p.level)), [0, 2, 1]);
+  assert(await ev(() => {
+    const book = document.getElementById('friendBook');
+    return book.querySelector('#showVillage').innerText.includes('3/9') && book.querySelectorAll('.task button').length === 6 &&
+      book.innerText.includes('Woven sleeping mats') && book.scrollWidth <= book.clientWidth;
+  }));
+  await shot('village');
+  await page.tap('#showFriends');
   await page.tap('#friendBook [data-person=mala] button');
   await wait(() => !__k.game.menuOpen && __k.story.debug.W.farm.target()?.text === 'Mala');
   console.log('ok   two villagers remember help and the journal leads back to the carrier');
@@ -123,9 +133,13 @@ try {
   await page.tap('#dirBtn');
   await page.tap('#neighbourBook');
   await wait(() => document.getElementById('friendBook').open);
+  assert(await ev(() => !/[a-z]/i.test(document.getElementById('friendBook').innerText)));
+  await page.tap('#showVillage');
+  await wait(() => document.querySelector('#friendBook [data-site=mala]'));
+  await shot('village-hi');
   assert(await ev(() => {
     const book = document.getElementById('friendBook');
-    return !/[a-z]/i.test(book.innerText) && window.__appBack() && !book.open && __k.game.menuOpen;
+    return !/[a-z]/i.test(book.innerText) && book.scrollWidth <= book.clientWidth && window.__appBack() && !book.open && __k.game.menuOpen;
   }));
   await ev(() => { window.__appBack(); window.__appBack(); });
   await press('WEIGH');
