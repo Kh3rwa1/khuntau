@@ -537,6 +537,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   const scenes=new Map(), lamps=new Map();
   let area=1,origin=null;
   let landscape=null;
+  const outdoorFar=C.camera.far;
   const outside=()=>!S.inside && save.ch>=1 && !W.games?.active;
   const onRoad=()=>outside() && area===1 && game.p.pos.z<-32 && Math.hypot(game.p.pos.x,game.p.pos.z)>46.001;
   function roadBound(p){
@@ -566,7 +567,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       const z=p.z-centre(id),near=Math.hypot(p.x,z)<145;
       if(near){
         const site=visit(id);
-        site.root.visible=true;
+        if(area!==id)site.root.visible=true;
         if(site.plan.ridge)site.plan.ridge.visible=Math.hypot(p.x,z)<48;
       }else if(scenes.has(id))scenes.get(id).root.visible=false;
       // Only a real crossing changes area. A tyre or camera probe never does.
@@ -651,6 +652,10 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   function switchTo(id){
     if(area!==1)scenes.get(area).root.visible=false;
     area=id;air(id);
+    // Keep the entire 220 m sky dome, but clip distant home scenery
+    // beyond the village fog even on renderers without the CPU cull.
+    C.camera.far=id===1?outdoorFar:Math.min(250,outdoorFar);
+    C.camera.updateProjectionMatrix();
     counter.z=centre(id)-1.2;gate.z=centre(id)+12;
     C.skyMesh.position.z=centre(id);
     if(id!==1)visit(id).root.visible=true;

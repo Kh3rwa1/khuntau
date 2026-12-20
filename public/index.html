@@ -1051,19 +1051,22 @@ const awayCull = { mesh: [], inst: [], hid: [], t: 0, area: 1, b: new THREE.Box3
 function awayHide() { const H = awayCull.hid; H.length = 0;
   const A = story && story.area && (game.mode === 'story' || (game.mode === 'paused' && game.pausedFrom === 'story')) ? story.area() : 1;
   if (A === 1 || awayCull.off) { awayCull.area = 1; return H; }
+  // River's southern horizon can still contain the edge of Home's 200 m
+  // ground disc. Include the village bounds and the camera's follow distance.
+  const south = A === 2 ? 0 : story.roadOffset() + camera.far + 35;
   const now = performance.now(), M = awayCull.mesh, I = awayCull.inst, b = awayCull.b, v = awayCull.v;
   if (A !== awayCull.area || now - awayCull.t > 900) { awayCull.area = A; awayCull.t = now; M.length = I.length = 0;
     scene.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.everywhere) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
       if (!o.isInstancedMesh) { if (o.isSkinnedMesh || o.frustumCulled) M.push(o); return; }
-      if (!o.visible || !o.count) return; const a = o.instanceMatrix.array, w = o.matrixWorld, pad = g.boundingSphere.radius * 8 + 2; let minY = Infinity, maxZ = -Infinity;
-      for (let i = 0, n = o.count * 16; i < n; i += 16) { v.set(a[i + 12], a[i + 13], a[i + 14]).applyMatrix4(w); if (v.y < minY) minY = v.y; if (-v.z > maxZ) maxZ = -v.z; }
-      if (A === 2 ? minY - pad > -15 : maxZ + pad < 260) I.push(o); }); }
+      if (!o.visible || !o.count) return; const a = o.instanceMatrix.array, w = o.matrixWorld, pad = g.boundingSphere.radius * 8 + 2; let minY = Infinity, minZ = Infinity;
+      for (let i = 0, n = o.count * 16; i < n; i += 16) { v.set(a[i + 12], a[i + 13], a[i + 14]).applyMatrix4(w); if (v.y < minY) minY = v.y; if (v.z < minZ) minZ = v.z; }
+      if (A === 2 ? minY - pad > -15 : minZ - pad > south) I.push(o); }); }
   for (const o of I) if (o.visible) { o.visible = false; H.push(o); }
   for (const o of M) { if (!o.visible) continue; const e = o.matrixWorld.elements; let c = o.userData.away;
     if (!c || c[0] !== e[12] || c[1] !== e[13] || c[2] !== e[14] || c[4] !== A) { // judged again only when it has moved (the box of every mesh on every frame cost 0.36 ms indoors)
       if (!c) c = o.userData.away = [0, 0, 0, 0, 0]; c[0] = e[12]; c[1] = e[13]; c[2] = e[14]; c[4] = A;
-      if (o.isSkinnedMesh) c[3] = (A === 2 ? e[13] > -10 : e[14] > -260) ? 1 : 0;
-      else { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); c[3] = (A === 2 ? b.min.y > -15 : b.min.z > -260) ? 1 : 0; } } /* the box, not the sphere: the baked village is wide and flat */
+      if (o.isSkinnedMesh) c[3] = (A === 2 ? e[13] > -10 : e[14] > south) ? 1 : 0;
+      else { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); c[3] = (A === 2 ? b.min.y > -15 : b.min.z > south) ? 1 : 0; } } /* the box, not the sphere: the baked village is wide and flat */
     if (c[3]) { o.visible = false; H.push(o); } }
   return H; }
 function draw() { renderer.info.reset(); farCullTick(); const H = awayHide(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); for (let i = 0; i < H.length; i++) H[i].visible = true; }
