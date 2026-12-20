@@ -11,7 +11,7 @@ export function initToday(C) {
   const doc = document, $ = C.$, FINDS = 'art/finds.webp';
   const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const STR = {
-    en: { today: 'Today', close: 'Close', days: n => n === 1 ? '1 day played' : `${n} days played`, days0: 'Johar!',
+    en: { today: 'Today', welcome: 'Welcome back!', close: 'Close', days: n => n === 1 ? '1 day played' : `${n} days played`, days0: 'Johar!',
       fest: (n, name) => `Day ${n} of Sohrai: ${name}`, festKept: (n, name) => `Day ${n} kept: ${name}`, festNext: (n, name) => `Day ${n} (${name}) opens tomorrow`, festFin: 'Sohrai complete: all five days kept',
       festHome: (n, name, task) => `Day ${n}: ${name} · ${task}`, festWait: (n, m) => `Day ${n} kept · Day ${m} opens tomorrow`, story: (n) => `The story of the day: ${n} of 5`,
       round: 'The village round', roundNext: what => `Village round: ${what}`, roundDone: 'Village round: all four done', each: '+15 XP',
@@ -34,7 +34,7 @@ export function initToday(C) {
       albText: (a, b, link) => `My Sohrai album: ${a} of ${b}. Five festival days to keep and ten things to find in a Santal village. Come and see: ${link}`, free: 'Play free:',
       tried: { ring: 'a round at the khunt', drum: 'the tamak and tumdak at the akhra', arch: 'archery at the banana trunk', fish: 'fishing at the pond', cut: 'cutting paddy with the sickle', hens: 'your hens and their eggs', farm: 'your own field',
         photo: 'photo mode (pause menu)', look: 'the wardrobe', house: 'decorating your house', ride: 'a ride on the bicycle', river: 'the walk to the River village', hill: 'the walk to the Hill village', talk: 'the village talk', friends: 'a round with friends' } },
-    hi: { today: 'आज', close: 'बंद करो', days: n => `${n} दिन खेले`, days0: 'जोहार!',
+    hi: { today: 'आज', welcome: 'फिर से स्वागत है!', close: 'बंद करो', days: n => `${n} दिन खेले`, days0: 'जोहार!',
       fest: (n, name) => `सोहराय का दिन ${n}: ${name}`, festKept: (n, name) => `दिन ${n} मनाया: ${name}`, festNext: (n, name) => `दिन ${n} (${name}) कल खुलेगा`, festFin: 'सोहराय पूरा: पाँचों दिन मनाए',
       festHome: (n, name, task) => `दिन ${n}: ${name} · ${task}`, festWait: (n, m) => `दिन ${n} मनाया · दिन ${m} कल खुलेगा`, story: (n) => `आज की कहानी: 5 में से ${n}`,
       round: 'गाँव का फेरा', roundNext: what => `गाँव का फेरा: ${what}`, roundDone: 'गाँव का फेरा: चारों पूरे', each: '+15 XP',
@@ -130,6 +130,14 @@ export function initToday(C) {
     else if (nott.length) out.push({ h: t('nott'), rows: nott.slice(0, 4).map(q => ({ t: q.text.charAt(0).toUpperCase() + q.text.slice(1), way: q.way, k: 'try' })) });
     return out;
   }
+  // A single greeting once the player is free to move. Prefer changes since the last visit.
+  function welcome() {
+    const S = state(), w = S.w, d = S.d;
+    const task = w.crops ? t('crops')(w.crops) : w.eggs ? t('eggs')(w.eggs)
+      : d?.gated && !d.wait && !d.fin ? S.a.days[d.day - 1]?.task
+      : next(S, true)?.t || (S.clue && t('clue')(S.clue)) || t('roundDone');
+    return t('welcome') + ' ' + task;
+  }
   // the three lines of the home screen: the day, what waits or the next ring mission, something not tried or still to find
   function lines(S = state()) {
     const { d, a } = S, L = [];
@@ -172,6 +180,9 @@ export function initToday(C) {
 .td-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 12px; background: rgba(246, 238, 221, .07); border: 1px solid rgba(246, 238, 221, .14); text-align: left; font: 800 14px/19px var(--font-ui); color: var(--paste); }
 .td-row > span { min-width: 0; flex: 1; overflow-wrap: anywhere; } .td-row small { display: block; font: 600 12px/16px var(--font-ui); opacity: .72; }
 .td-row > b { flex: none; font: 800 13px/19px var(--font-ui); color: #ffc45d; white-space: nowrap; }
+button.td-row { cursor: pointer; min-height: 44px; align-items: center; border-color: rgba(255,179,71,.55); }
+button.td-row::after { content: '→'; color: var(--saffron); }
+button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
 .td-row.done { opacity: .62; } .td-row.done > b { color: #9fd49a; }
 .td-foot { display: grid; gap: 8px; justify-items: center; margin-top: 8px; } .td-foot .fine { margin: 0; }
 @media (orientation: landscape) and (max-height: 520px) { .td-in { width: min(760px, 100%); grid-template-columns: 1fr 1fr; column-gap: 14px; align-items: start; } .td-top, .td-foot { grid-column: 1 / -1; } .td-col { display: grid; gap: 8px; align-content: start; } }
@@ -197,9 +208,40 @@ export function initToday(C) {
 
   function paint() { const secs = sections(); sH.textContent = t('today'); sX.setAttribute('aria-label', t('close')); bClose.textContent = t('close'); bInv.textContent = t('invite'); bCopy.textContent = t('copy'); fNote.textContent = t('inviteNote');
     colA.textContent = ''; colB.textContent = '';
-    secs.forEach((s, i) => { const col = i === 0 ? colA : colB; col.appendChild(el('h3', '', s.h));
-      for (const r of s.rows) { const row = el('div', 'td-row' + (r.done ? ' done' : '')), sp = el('span', '', r.t); if (r.k) row.dataset.k = r.k; if (r.sub) sp.appendChild(el('small', '', r.sub)); row.appendChild(sp); if (r.r) row.appendChild(el('b', '', r.r)); col.appendChild(row); } }); }
-  function open(from) { if (A.open) return; A.open = true; paint(); sheet.hidden = false; sheet.scrollTop = 0; C.track('today.open'); if (from === 'dir') C.track('today.dir'); sX.focus({ preventScroll: true }); }
+    const shared = A.dir && C.objectives();
+    if (shared) paintRows(shared, colA);
+    secs.forEach((s, i) => paintRows(s, i === 0 ? colA : colB));
+  }
+  function targetFor(way) {
+    const b = way && $(way);
+    return b && !b.disabled && !b.hidden && !b.parentElement.hidden ? b : null;
+  }
+  function go(way) {
+    const b = targetFor(way);
+    if (!b || $('dirBox').hidden || $('pauseScreen').hidden) return;
+    close(); C.track('dir.next');
+    if (b.classList.contains('on')) C.closePause(); // resume an active marker without toggling it off
+    else b.click();
+  }
+  function paintRows(section, col) {
+    col.appendChild(el('h3', '', section.h));
+    for (const r of section.rows) {
+      const active = A.dir && !r.done && targetFor(r.way);
+      const row = el(active ? 'button' : 'div', 'td-row' + (r.done ? ' done' : '')), sp = el('span', '', r.t);
+      if (active) { row.type = 'button'; row.onclick = () => go(r.way); }
+      if (r.k) row.dataset.k = r.k;
+      if (r.sub) sp.appendChild(el('small', '', r.sub));
+      row.appendChild(sp);
+      if (r.r) row.appendChild(el('b', '', r.r));
+      col.appendChild(row);
+    }
+  }
+  function refreshGoals() {
+    const shared = C.objectives(), b = $('dirToday');
+    if (b) b.textContent = shared ? t('today') + ' · ' + shared.h : t('todayBtn');
+    if (A.open && A.dir) paint();
+  }
+  function open(from) { if (A.open) return; A.open = true; A.dir = from === 'dir'; paint(); sheet.hidden = false; sheet.scrollTop = 0; C.track('today.open'); if (from === 'dir') C.track('today.dir'); sX.focus({ preventScroll: true }); }
   function close() { if (A.card) return closeCard(); if (!A.open) return; A.open = false; sheet.hidden = true; }
 
   /* ---------- the invitation: a link that says what the first minute is ---------- */
@@ -272,9 +314,9 @@ export function initToday(C) {
     for (const [k, , way] of TRY) if (way && !tried[k] && !by[way]) by[way] = [{ never: true }];
     for (const b of box.querySelectorAll('button:not(.btn)')) { const rows = by[b.id]; b.classList.remove('td-next'); if (!rows) { delete b.dataset.p; continue; }
       b.dataset.p = rows[0].never ? t('never') : rows.every(r => r.done) ? '✓' : rows.length > 1 && rows.every(r => r.k === rows[0].k) ? `${rows.filter(r => r.done).length}/${rows.length}` : ((rows.find(r => !r.done && r.r) || {}).r || '').replace(/ · .*$/, '') || '•'; }
-    const n = next(S, true), target = n && $(n.way), usable = target && !target.hidden && !target.disabled && !$(target.parentNode.id).hidden;
-    if (nb) { nb.hidden = !usable; if (usable) { nb.textContent = t('next')(n.t); nb.dataset.way = n.way; target.classList.add('td-next'); } }
-    if (tb) tb.textContent = t('todayBtn'); }
+    const n = next(S, true), target = n && targetFor(n.way);
+    if (nb) { nb.hidden = !target; if (target) { nb.textContent = t('next')(n.t); nb.dataset.way = n.way; target.classList.add('td-next'); } }
+    if (tb) refreshGoals(); }
 
   for (const e of [sheet, card]) e.addEventListener('pointerdown', ev => ev.stopPropagation()); // or a drag here swings the camera behind
   sX.addEventListener('click', close); bClose.addEventListener('click', close); bInv.addEventListener('click', invite); bCopy.addEventListener('click', copy);
@@ -282,11 +324,11 @@ export function initToday(C) {
   addEventListener('keydown', e => { if (!A.open && !A.card) return; if (e.key === 'Escape') { close(); e.preventDefault(); } e.stopImmediatePropagation(); }, true); // immediate: the album's own listener on window must not see the Escape that closed a card over it (which runs first depends on which file loaded first)
   addEventListener('keyup', e => { if (A.open || A.card) e.stopPropagation(); }, true);
   { const ul = $('missions'); if (ul) { ul.addEventListener('click', () => { if (ul.classList.contains('td-home')) { C.track('today.home'); open('home'); } }); ul.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && ul.classList.contains('td-home')) { e.preventDefault(); e.stopPropagation(); open('home'); } }); } }
-  if ($('dirNext')) $('dirNext').addEventListener('click', () => { const b = $($('dirNext').dataset.way); C.track('dir.next'); if (b) b.click(); });
+  if ($('dirNext')) $('dirNext').addEventListener('click', () => go($('dirNext').dataset.way));
   if ($('dirToday')) $('dirToday').addEventListener('click', () => open('dir'));
   if ($('markShare')) $('markShare').addEventListener('click', () => showCard('ring', $('markShare').dataset.a));
   if (C.onTrack) C.onTrack(saw);
   home();
-  return { home, open, close, dir, invite, card: showCard, compose, lines, sections, next, invText: () => t('invText')(invLink()), invLine: n => t('invLine')(n), shareWord: () => t('shareStamps'), albumWord: () => t('shareAlbum'),
+  return { home, open, close, dir, welcome, refreshGoals, invite, card: showCard, compose, lines, sections, next, invText: () => t('invText')(invLink()), invLine: n => t('invLine')(n), shareWord: () => t('shareStamps'), albumWord: () => t('shareAlbum'),
     daysText: () => t('days')(C.days()), isOpen: () => A.open || !!A.card, state: () => A, tried: () => ({ ...tried }) };
 }

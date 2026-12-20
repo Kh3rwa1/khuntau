@@ -93,6 +93,8 @@ export class Room extends DurableObject {
     this.timer = null;
     this.tickN = 0;
     this.knocks = new Map(); this.nextKid = 1; this.open = true; this.code = null;
+    // Given only to admitted players. It grants a live count, never a seat or player identity.
+    this.presence = crypto.randomUUID();
     this.resetRound();
   }
 
@@ -115,7 +117,7 @@ export class Room extends DurableObject {
     { const old = key && re ? this.players.get(re) : null; // the same phone coming back: same player, new connection
       if (old && old.key === key) { const was = old.ws; this.attach(old, server); try { was.close(1000, "replaced"); } catch {}
         old.away = 0; old.gone = false; old.seen = old.lastP = Date.now(); old.voice = false; this.fixHost();
-        this.send(old, { t: "welcome", id: old.id, col: old.col, phase: this.phase, re: 1, round: old.inRound ? 1 : 0 });
+        this.send(old, { t: "welcome", presence: this.presence, id: old.id, col: old.col, phase: this.phase, re: 1, round: old.inRound ? 1 : 0 });
         this.broadcastRoster(); return new Response(null, { status: 101, webSocket: client }); } }
     if (this.players.size >= MAX_PLAYERS) {
       server.send(JSON.stringify({ t: "full" }));
@@ -129,7 +131,7 @@ export class Room extends DurableObject {
     this.players.set(id, p);
     if (this.hostId === null || !this.players.has(this.hostId)) this.hostId = id;
     this.attach(p, server);
-    this.send(p, { t: "welcome", id, col, phase: this.phase });
+    this.send(p, { t: "welcome", presence: this.presence, id, col, phase: this.phase });
     this.broadcastRoster();
     if (!this.timer) this.timer = setInterval(() => this.tick(), TICK_MS);
     return new Response(null, { status: 101, webSocket: client });
@@ -190,7 +192,7 @@ export class Room extends DurableObject {
     if (!this.code) return; const host = this.players.get(this.hostId), here = [...this.players.values()].filter(q => !q.away).length;
     // players who are away (a dropped connection, kept for a while) are not counted: a room whose people are all away is not
     // offered, and nobody is asked to knock at a door whose host cannot answer
-    const body = JSON.stringify({ code: this.code, host: host ? host.name : "", n: here, phase: this.phase, open: this.open !== false && !!host && !host.away });
+    const body = JSON.stringify({ code: this.code, presence: this.presence, host: host ? host.name : "", n: here, phase: this.phase, open: this.open !== false && !!host && !host.away });
     if (body === this.lastReport && Date.now() - this.lastReportAt < 10000) return; // chatty clients can't hammer the board
     this.lastReport = body; this.lastReportAt = Date.now();
     this.ctx.waitUntil(this.env.BOARD.getByName("global").fetch(new Request("https://board/internal/room", { method: "POST", body })).catch(() => {}));
@@ -209,7 +211,7 @@ export class Room extends DurableObject {
     if (this.bull.target === p.id) this.bull.target = null;
     this.broadcastRoster();
     if (this.phase === "play" && this.players.size) this.checkEnd(); // the last one standing left: end the round for everyone
-    if (this.players.size === 0) { clearInterval(this.timer); this.timer = null; this.phase = "lobby"; this.resetRound(); this.open = true; this.co = null; this.report(); }
+    if (this.players.size === 0) { clearInterval(this.timer); this.timer = null; this.phase = "lobby"; this.resetRound(); this.open = true; this.presence = crypto.randomUUID(); this.co = null; this.report(); }
   }
 
   onMessage(p, raw) {
@@ -738,15 +740,21 @@ export class Board extends DurableObject {
       const code = String(m.code || ""); let e = [...this.rooms.values()].find(r => r.code === code);
       if (!m.n) { if (e) this.rooms.delete(e.id); return this.json({ ok: 1 }); }
       if (!e) { e = { id: b64u(crypto.getRandomValues(new Uint8Array(8))).toLowerCase().replace(/[^a-z0-9]/g, "x"), code }; this.rooms.set(e.id, e); }
-      Object.assign(e, { host: cleanName(m.host), n: m.n | 0, phase: m.phase === "play" ? "play" : "lobby", open: !!m.open, at: Date.now() });
+      Object.assign(e, { presence: m.presence, host: cleanName(m.host), n: m.n | 0, phase: m.phase === "play" ? "play" : "lobby", open: !!m.open, at: Date.now() });
       return this.json({ ok: 1 });
     }
     if (path === "/internal/resolve") { const e = this.rooms && this.rooms.get(url.searchParams.get("id")); return e && e.open && Date.now() - e.at < 45000 ? this.json({ code: e.code }) : new Response("gone", { status: 404 }); }
     if (path === "/api/rooms") {
       const t = Date.now(), list = []; if (this.rooms) for (const [id, e] of this.rooms) { if (t - e.at > 45000) { this.rooms.delete(id); continue; } if (e.open && e.n < 6) list.push({ id, host: e.host, n: e.n, phase: e.phase }); }
       list.sort((a, b) => (a.phase === "play") - (b.phase === "play") || b.n - a.n);
-      // rooms this phone was in before (it sends their codes): is somebody there now? Only says so to a phone that already holds the code
-      const mine = [...new Set((url.searchParams.get("mine") || "").split(","))].filter(c => /^[A-Z0-9]{4,6}$/.test(c)).slice(0, 4).map(c => { const e = this.rooms && [...this.rooms.values()].find(r => r.code === c); return e && t - e.at <= 45000 && e.n > 0 && e.n < 6 ? { code: c, n: e.n, host: e.host, phase: e.phase } : null; }).filter(Boolean);
+      // A room code alone cannot disclose its activity. The receipt is in the POST body,
+      // never a URL or public room listing, and expires when the last seat leaves.
+      const mine = [];
+      for (const item of Array.isArray(m?.mine) ? m.mine.slice(0, 4) : []) {
+        if (typeof item?.presence !== "string" || !item.presence || !this.rooms) continue;
+        const room = [...this.rooms.values()].find(r => r.code === item.code && r.presence === item.presence);
+        if (room && room.n > 0 && room.n < MAX_PLAYERS) mine.push({ code: room.code, n: room.n });
+      }
       return this.json({ rooms: list.slice(0, 8), ...(mine.length ? { mine } : {}) });
     }
     if (path === "/internal/push") { await this.ctx.storage.setAlarm(Date.now() + 1000); return this.json({ ok: 1 }); }

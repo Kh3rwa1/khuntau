@@ -63,6 +63,8 @@ export function initStory(C) {
   const OLWHO = { Gogo: 'ᱜᱚᱜᱚ', 'गोगो': 'ᱜᱚᱜᱚ', Majhi: 'ᱢᱟᱹᱡᱷᱤ', 'माझी': 'ᱢᱟᱹᱡᱷᱤ' };
   const GATED = !/[?&]debug\b/.test(location.search) || /[?&]fest\b/.test(location.search);
   const dateKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  // Capture the prior visit before the Today list reads and rolls the daily save.
+  let welcomePending = save.ch > 0 && !!(save.day || C.meta.lastDay) && save.day !== dateKey();
   if (!save.fest) { save.fest = { day: save.ch >= 5 ? 4 : save.ch >= 3 || save.garland ? 3 : save.oiled ? 2 : 1, on: '', fin: 0, seen: 0 }; if (save.fest.day >= 3) save.alpana = 1; } /* players from before the festival keep what they did */
   const F = save.fest;
   function festDay() { if (GATED && !F.fin && F.on && F.on !== dateKey() && F.day < 5) { F.day++; F.on = ''; persist(); S.objKey = ''; } return F.day; }
@@ -1499,6 +1501,7 @@ export function initStory(C) {
     castCrowd(); placeAnimal(); applyPaint(true);
     C.setMusic('game'); C.musicLevel(C.BED.village); /* the Khuntau BGM */
     if (fromRing) return;
+    S.welcomeAt = welcomePending ? now() + 1.8 : 0;
     S.teach = save.ch === 0 && !save.w ? 'walk' : ''; S.teachOn = false; S.teachD = 0; S.teachPos = null; /* new players: how to walk, held until they have walked (see update) */
     if (save.ch === 0) { S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.bedSide); game.p.yaw = 0.4; setTimeout(() => { if (S.on && save.ch === 0) say(GATED && !F.fin ? T.wakeFest : T.wake); }, 700); } /* lived over five days, the first morning is Um Hilok; Khuntau is day 3 */
     else { S.inside = false; W.room.visible = false; game.p.pos.copy(YARD); game.p.yaw = H.rot; S.camYaw = H.rot; }
@@ -1687,6 +1690,11 @@ export function initStory(C) {
     const p = game.p, pl = C.player(), bull = C.bull(), tn = now();
     S.lock -= dt; S.tipsy = Math.max(0, S.tipsy - dt); S.boost -= dt; S.bullReact -= dt; S.sat -= dt;
     const free = S.mode === 'walk' && !S.dlg && !pick.on && S.lock <= 0;
+    if (S.welcomeAt && tn >= S.welcomeAt && free && !S.dayCard && !cine.shot && !S.keep && !game.menuOpen && !$('hint').classList.contains('show')) {
+      const line = C.welcome?.();
+      if (line) { C.hint(line, 4500); welcomePending = false; S.welcomeAt = 0; }
+      else S.welcomeAt = tn + 1;
+    }
     if (S.keep && tn >= S.keep.at && free && !cine.shot && !S.dayCard && !game.menuOpen) { const k = S.keep, al = C.album && C.album(); S.keep = null; if (al) al.keep(k.d); }
     // a new player's first lesson: how to walk. It comes up when they are free (not under the day card or Gogo's
     // words), stays until they have walked a few steps, and a ghost stick shows where to drag on a phone.

@@ -47,6 +47,7 @@
     hold('day', (!/[?&]debug\b/.test(q) || /[?&]fest\b/.test(q)) && !(F && (F.fin || (F.on && F.on === today)))); // the festival day's name (story.dayOl())
     hold('remind', push && !meta.push && !off);                      // the evening reminder row (refreshRemind)
     var st = json('khuntau-story'), room = /^[A-Za-z0-9]{4}$/.test(P.get('room') || '');
+    hold('invite', room && (P.get('go') === 'v' || !!P.get('from'))); // reserve the in-flow Join row above Play
     hold('new', !(st.ch > 0 || st.w || +get('khuntau-best') > 0 || meta.xp > 0) && !(beat > 0 && beat < 1000) && !room); // a phone that has never played: PLAY and little else (the rest is behind "More", see the CSS)
     hold('off', off); hold('notalk', off);                           // offline: no friends, no board, a note instead (netState); no village talk row (talk.js)
   } catch (e) {} // a browser that cannot do one of these: the game's script still shows and hides every row itself, as it always did
@@ -503,6 +504,9 @@ html.hs-remind #remindBtn[hidden], html.hs-album #albumBtn[hidden] { display: fl
 @media (min-height: 601px) { html.hs-day #dayOl[hidden] { display: block !important; visibility: hidden; } } /* shorter screens show no Ol Chiki line at all */
 html.hs-chal #quickBtn, html.hs-notalk #talkBtn, html.hs-off #friendsBtn, html.hs-off #boardBtn { display: none; }
 html.hs-off #offlineNote[hidden] { display: block !important; }
+#inviteBar { display: none; width: min(360px, 100%); min-width: 0; box-sizing: border-box; align-items: center; gap: 8px; height: 62px; padding: 6px 10px 10px 14px; background: rgba(30,18,12,.9); border: 1px solid rgba(255,179,71,.6); border-radius: 16px; text-align: left; }
+html.hs-invite:not(.hs-off) #inviteBar { display: flex; }
+#inviteBar span { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 700 15px/20px var(--font-ui); overflow: hidden; overflow-wrap: anywhere; }
 html.hs-room #onlineBox[hidden] { display: grid !important; }
 /* open rooms arrive from the server at any moment: on a phone they come in under "Play with friends" (they used to push
    that link down under a thumb), on a laptop they hang under the today panel without moving the centred columns */
@@ -711,6 +715,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <h1>Sohrai</h1>
     <p class="tag" id="tagLine">Snatch the pitha. Dodge the bull.</p>
     <p class="challenge" id="challenge" hidden></p>
+    <div id="inviteBar"><span></span><button class="btn small" type="button" id="inviteJoin" disabled></button></div>
     <div class="playwrap"><button class="btn play" id="startBtn" disabled>Loading…</button><div class="bar" id="loadBar"><i></i></div></div>
     <p class="playsub" id="playSub"></p>
     <div class="langrow" id="langRow" aria-label="Language"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="hi" lang="hi">हिन्दी</button></div>
@@ -3032,7 +3037,8 @@ function onCoreLoaded() {
   resetGame();
   const btn = $('startBtn'); btn.disabled = false; btn.textContent = playLabel(); appReady(); if (directRing) $('quickBtn').hidden = true;
   { const t = performance.now() / 1000; track('ready.' + (t < 3 ? 'lt3' : t < 6 ? '3_6' : t < 10 ? '6_10' : t < 20 ? '10_20' : 'gt20')); } // seconds from opening the link to PLAY
-  $('createBtn').disabled = false; $('joinBtn').disabled = false;
+  $('createBtn').disabled = $('joinBtn').disabled = false;
+  $('inviteJoin').disabled = qs.get('go') === 'v' && !story && !storyFailed; // a village invite waits for the village
   $('loadBar').hidden = true;
   // the textured title font (200 KB) comes after the game is playable; until then titles use Baloo 2
   try { const ff = new FontFace('Rubik Dirt', 'url(/fonts/rubik-dirt-latin.woff2) format("woff2")', { display: 'swap', unicodeRange: 'U+0000-00FF, U+2000-206F, U+20B9, U+2212' }); document.fonts.add(ff); ff.load().catch(() => {}); } catch (e) {}
@@ -3097,7 +3103,7 @@ function onCrowdLoaded() {
   import('./talk.js').then(m => { talk = m.initTalk({ $, meta, game, track, sfx, spot: talkSpot, story: () => story, project: toScreen, named: n => { if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; } }); }).catch(e => console.error(e)); // village talk
   lookLate = true; lookSync(); // a saved look is put on now, after PLAY is ready: nothing of the wardrobe loads before that
   import('./album.js').then(m => { album = m.initAlbum({ $, track, story: () => story, pause: () => openPause(), tr: s => T2(s), ring: () => ANIMALS.map(q => ({ id: q.id, name: q.name, ...recordFor(q.id) })), canCard: () => !!todayList, card: (k, a) => todayList && todayList.card(k, a), cardOpen: () => !!(todayList && todayList.isOpen()) }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
-  import('./today.js').then(m => { todayList = m.initToday({ $, track, meta, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
+  import('./today.js').then(m => { todayList = m.initToday({ $, track, meta, objectives: () => social?.objectives(), closePause, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
     missions: () => { rollDay(); return missionsFor(meta.day).map(m => ({ label: m.label, n: m.n, have: meta.cnt[m.k] || 0, done: !!meta.done[m.id] })); },
     ring: () => ANIMALS.map(a => ({ id: a.id, name: a.name, cur: a === animal, ...recordFor(a.id) })) }); renderToday(); inviteLine(); }).catch(e => { console.error(e); todayFailed = true; renderToday(); }); // today's list, the stamp and album cards, the invitation
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
@@ -3118,6 +3124,7 @@ function onCrowdLoaded() {
         track('play'); track('play.khunt'); game.storyRun = false; game.villageRun = true; game.online = false; game.mod = buildMod(src); startGame(); },
       festDone: async (d) => { try { const r = await fetch('/api/fest', { method: 'POST', body: JSON.stringify({ pid: meta.pid, d }) }); if (!r.ok) return; const j = await r.json();
           if (j.n > 1 && meta.vil) setTimeout(() => toast(L(j.n + ' from your village kept the festival today'), 2800), 5200); loadVillages(); } catch (e) {} }, /* the village's festival count */
+      welcome: () => todayList?.welcome(),
       social: (k, n) => { if (net.village && net.ws) loadSocial().then(s => s.did(k, n), () => {}); }, // routes.js and the story tell social.js what was done (a delivery, a thing found)
       netVev: (k, n) => { if (net.village && net.ws) netSend({ t: 'vev', k, n }); }, shared: () => !!(net.village && net.ws),
       // the small scenes that already live in the village, for the story's journal of things seen
@@ -3128,11 +3135,11 @@ function onCrowdLoaded() {
     });
     document.documentElement.classList.toggle('lang-sat', story.lang() === 'sat'); // the page's own lines in Santali find the Ol Chiki font from the home screen on
     if (story.langs && story.langs().includes('sat') && !document.querySelector('#langRow [data-l=sat]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.l = 'sat'; b.lang = 'sat'; b.textContent = story.langName('sat'); b.classList.toggle('on', story.lang() === 'sat'); $('langRow').append(b); } // only once a Santali speaker has filled the sheet
-    $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn(); loadWords();
+    $('inviteJoin').disabled = $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn(); loadWords();
     try { if (qs.get('room') || localStorage.getItem('khuntau-friends')) loadSocial().catch(() => {}); } catch (e) {} // friends played with before, or an invitation: have social.js in hand
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
-  }).catch(err => { console.error(err); $('playSub').textContent = ''; $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); renderToday(); musicLoad(); setTimeout(registerSW, 2500);
+  }).catch(err => { console.error(err); $('playSub').textContent = ''; $('inviteJoin').disabled = $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); renderToday(); musicLoad(); setTimeout(registerSW, 2500);
     // the village could not be loaded (asked for twice): PLAY must not wait for ever. It starts a round at the khunt, which needs nothing more
     if (villageWanted && !$('startScreen').hidden) { villageWanted = false; $('startBtn').textContent = playLabel(); enterVillage(); } });
 }
@@ -3197,7 +3204,15 @@ const challenge = (() => { const b = parseInt(qs.get('beat'), 10); if (!(b > 0 &
 if (challenge) { const c = $('challenge'); c.textContent = `${challenge.from || 'Your friend'} scored ${challenge.beat}. Beat it!`; c.hidden = false; }
 // an invitation (?src=inv&from=Name, sent from the Today list in today.js): one line saying who asks and what the first minute is
 const invited = !challenge && qs.get('src') === 'inv' ? { from: (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) } : null;
-function inviteLine() { if (!invited) return; const c = $('challenge'), hi = isHi();
+function inviteLine() {
+  if (document.documentElement.classList.contains('hs-invite')) {
+    const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14);
+    const row = $('inviteBar').firstElementChild, note = $('netNote'), updateNote = !note.textContent.trim() || note.textContent === row.textContent;
+    row.textContent = isHi() ? `${f || 'एक दोस्त'} ने तुम्हें गाँव बुलाया है।` : `${f || 'A friend'} invites you to the village`;
+    if (updateNote) note.textContent = row.textContent;
+    $('inviteJoin').textContent = isHi() ? 'चलो' : 'Join';
+  }
+  if (!invited) return; const c = $('challenge'), hi = isHi();
   c.textContent = hi ? `${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल` : `${invited.from || 'A friend'} invites you: the village, then the bull`; c.hidden = false; }
 inviteLine();
 // 'Invite a friend' on the home screen: the same message as in the Today list; a plain one until today.js is in
@@ -3205,14 +3220,10 @@ $('inviteBtn').addEventListener('click', () => { if (todayList) return todayList
   if (window.SohraiApp && window.SohraiApp.share) { try { window.SohraiApp.share(text); } catch (e) {} return; } window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); });
 // a room link (?room=ABCD) opens the join box. Its room on the home screen is kept from the first paint (hs-room in the <head>)
 { const q = qs.get('room'); if (q && /^[A-Za-z0-9]{4}$/.test(q)) { $('onlineBox').hidden = false; $('codeIn').value = q.toUpperCase(); $('joinBtn').classList.remove('ghost'); $('createBtn').classList.add('ghost'); $('joinBtn').textContent = 'Join ' + q.toUpperCase();
-  const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14); let hi = false; try { hi = localStorage.getItem('khuntau-lang') === 'hi'; } catch (e) {}
-  if (f) { $('netNote').textContent = hi ? f + ' ने तुम्हें बुलाया है। Join दबाओ।' : f + ' invites you. Tap Join.';
-    // on a phone the join box is below the first screen: the invitation gets a bar of its own, fixed at the bottom (nothing on the home screen moves)
-    const bar = document.createElement('div'), b = document.createElement('button'), t = document.createElement('span'); bar.id = 'inviteBar'; b.type = 'button'; b.className = 'btn small'; b.disabled = true;
-    bar.style.cssText = 'position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(30,18,12,.94);color:#f6eedd;font-size:15px;line-height:20px';
-    t.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; t.textContent = hi ? f + ' ने तुम्हें अपने गाँव बुलाया है' : f + ' invites you to the village'; b.textContent = hi ? 'चलो' : 'Join'; b.style.flex = 'none';
-    bar.append(t, b); document.body.appendChild(bar); b.onclick = () => { bar.remove(); $('joinBtn').click(); };
-    const iv = setInterval(() => { b.disabled = $('joinBtn').disabled; if (game.mode !== 'menu' || $('startScreen').hidden || !bar.isConnected) { bar.remove(); clearInterval(iv); } }, 250); } } homeHold('room', false); }
+  if (document.documentElement.classList.contains('hs-invite')) {
+    $('inviteJoin').onclick = () => { $('codeIn').value = q.toUpperCase(); $('joinBtn').click(); };
+  }
+} homeHold('room', false); }
 function renderBestLine() { const el = $('bestLine'); el.hidden = best <= 0; homeHold('best', best > 0); el.textContent = `Best ${best} · ${rankOf(best)}`; }
 renderBestLine();
 /* ---------- reasons to come back: daily board, streak, missions, levels ---------- */
@@ -4574,7 +4585,7 @@ function myName() { const n = $('nameIn').value.trim().slice(0, 14); try { local
 function roomLink() { const n = myName(); return location.origin + location.pathname + '?room=' + net.code + (n !== 'Player' ? '&from=' + encodeURIComponent(n) : '') + (net.village ? '&go=v' : ''); }
 // social.js (friends: invitations, who is where, things done together) comes with the first room, or a tap that needs it
 let social = null, socialP = null; const SL = s => social ? social.t(s) : s;
-function loadSocial() { return socialP = socialP || import('./social.js').then(m => social = m.initSocial({ $, net, netSend, game, toast, hint, track, meta, saveMeta, addXp, myName, roomLink, connect, closePause, istDay, isTouch, story: () => story, villageRoom, enterSharedVillage })).catch(e => { socialP = null; throw e; }); }
+function loadSocial() { return socialP = socialP || import('./social.js').then(m => social = m.initSocial({ $, refreshGoals: () => todayList?.refreshGoals(), net, netSend, game, toast, hint, track, meta, saveMeta, addXp, myName, roomLink, connect, closePause, istDay, isTouch, story: () => story, villageRoom, enterSharedVillage })).catch(e => { socialP = null; throw e; }); }
 function villageRoom() { if (net.ws || !story || game.mode !== 'story') return false; let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; track('room.create'); track('village.shared'); net.village = true; connect(c); return true; } // a room opened from inside the village: you stay where you are
 function netSend(m) { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(m)); }
 function nameOf(id) { const r = net.roster.find(p => p.id === id); return r ? r.name : 'Someone'; }
@@ -4726,7 +4737,7 @@ function onNet(m) {
     case 'gamesNote': cup?.close(); toast(m.message, 2500); break;
     case 'full': $('netNote').textContent = 'That room is full (6 players).'; net.wantClose = true; break;
     case 'welcome':
-      { const same = !!m.re && m.id === net.id; net.id = m.id; net.phase = m.phase; net.retries = 0; net.downAt = undefined; loadSocial().catch(() => {});
+      { const same = !!m.re && m.id === net.id; net.id = m.id; net.presence = m.presence; homeHold('invite', false); net.phase = m.phase; net.retries = 0; net.downAt = undefined; loadSocial().catch(() => {});
         if (same) { // the room kept my place: same player, same lamps and score
           if (voice.on) { [...voice.pcs.keys()].forEach(closePeer); netSend({ t: 'voice', on: true }); }
           track('soc.re');
@@ -4772,7 +4783,7 @@ function onNet(m) {
 }
 function onNetEvent(m) {
   switch (m.e) {
-    case 'start': { clearBikes(); if (story && story.active()) story.stop(); net.village = false; playTap(); track('online.play'); game.storyRun = game.villageRun = false; ringLabels();
+    case 'start': { todayList?.close(); closePause(); clearBikes(); if (story && story.active()) story.stop(); net.village = false; playTap(); track('online.play'); game.storyRun = game.villageRun = false; ringLabels();
       for (const r of net.remotes.values()) { r.fx.stop(); r.impact = null; r.lastHit = undefined; }
       resetGame(); game.mode = 'play'; game.online = true; MUSIC_VOL.game = BED.ring; refreshMusicVol(); setMusic('game'); setTimeout(() => sfx.bellow(), 300);
       const sp = m.spawn.find(s => s[0] === net.id);
