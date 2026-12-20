@@ -183,23 +183,80 @@ export function initLife(C) {
     const m = herd(g, 2, [0xffffff, 0x8a7a68]);
     DOG_GAPS.forEach(([gi, r, ry], i) => { const a = 0.35 + (2 * Math.PI / 9) * gi; dogPos.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, ry, lift: 0 }); if (C.props) C.props.push({ x: dogPos[i].x, z: dogPos[i].z, r: 0.5, top: 0.5 }); });
     return m; })();
+  // Only draw a bowl or scattered kernels for the few seconds they are in use.
+  const bowl = new THREE.Mesh(build([
+    part(new THREE.CylinderGeometry(.245, .16, .13, 12), 0xa74c29, 0, .065),
+    part(new THREE.CylinderGeometry(.223, .223, .01, 12), 0x6bc8df, 0, .13),
+    part(new THREE.TorusGeometry(.235, .025, 5, 12), 0xe79950, 0, .14, 0, 1, 1, 1, Math.PI / 2)
+  ]), vmat);
+  const kernels = new THREE.Mesh(build(Array.from({ length: 28 }, () =>
+    part(new THREE.OctahedronGeometry(.04), 0xffd464, rand(-.55,.55), .04, rand(-.55,.55), .7, .7, 1.4, 0, rand(0, 3)))), vmat);
+  bowl.visible = kernels.visible = false;
+  scene.add(bowl, kernels);
+  let grainTime = 0, drinking = null;
+  function clearCare() {
+    for (const d of dogPos) d.happy = 0;
+    for (const c of flock) c.eating = false;
+    drinking = null; grainTime = 0;
+    kernels.visible = bowl.visible = false;
+  }
+  function greetDog(d, water) {
+    d.happy = 3;
+    if (water) {
+      drinking = d;
+      bowl.position.set(d.x + .8 * Math.sin(d.ry) + .1 * Math.cos(d.ry), 0, d.z + .8 * Math.cos(d.ry) - .1 * Math.sin(d.ry));
+      bowl.visible = true;
+      C.sfx.splash();
+    } else {
+      if (drinking === d) { drinking = null; bowl.visible = false; }
+      C.sfx.huff(.7);
+    }
+  }
+  function scatter(bird) {
+    kernels.position.copy(bird.p);
+    kernels.visible = true;
+    grainTime = 6;
+    for (const c of flock) {
+      c.eating = c.p.distanceTo(bird.p) < 6;
+      if (!c.eating) continue;
+      // The nearest chicken can peck right here. Others share the feed if the path is clear.
+      c.t.copy(bird.p);
+      if (c !== bird) { c.t.x += rand(-.5,.5); c.t.z += rand(-.5,.5); }
+      c.st = 'walk';
+    }
+    C.sfx.cluck(.9);
+  }
   function dogsUpdate(dt) { const p = game.p.pos;
     dogPos.forEach((d, i) => { const near = Math.hypot(p.x - d.x, p.z - d.z) < 2.6; if (near && !d.near && C.sfx) C.sfx.huff(0.8); d.near = near; d.lift += ((near ? 1 : 0) - d.lift) * Math.min(1, dt * 3);
       if (C.sfx) { const v = C.sfx.near(d, 3.5); if (v > 0 && !near && (d.sn = (d.sn ?? rand(0, 3)) - dt) < 0) { d.sn = 3.4; C.sfx.snore(v * 0.45); } } /* dogs snore too */
-      const br = 1 + Math.sin(t * 1.6 + i * 2) * 0.035; E.set(0, d.ry, 0); Q.setFromEuler(E); M.compose(P3.set(d.x, 0, d.z), Q, S3.set(1.2, (br + d.lift * 0.35) * 1.2, 1.2)); dogs.setMatrixAt(i, M); });
+      if (d.happy > 0) d.happy -= dt;
+      if (drinking === d && d.happy <= 0) { drinking = null; bowl.visible = false; }
+      const wag = d.happy > 0 && !C.reduceMotion ? Math.sin(t * 11) : 0;
+      const br = 1 + Math.sin(t * 1.6 + i * 2) * 0.035;
+      E.set(drinking === d ? .08 + wag * .07 : 0, d.ry + (drinking === d ? 0 : wag * .15), 0, 'YXZ'); Q.setFromEuler(E); M.compose(P3.set(d.x, 0, d.z), Q, S3.set(1.2, (br + d.lift * 0.35) * 1.2, 1.2)); dogs.setMatrixAt(i, M); });
     dogs.instanceMatrix.needsUpdate = true; }
   function update(dt) {
     dt = Math.min(dt, 0.1); t += dt; const thin = perf.thin;
     fxUpdate(dt); dogsUpdate(dt);
     // chickens
     const th = threats();
+    if (grainTime > 0) { grainTime -= dt; kernels.visible = grainTime > 0; }
     flock.forEach((c, i) => {
       let scare = null; for (const q of th) { const d = Math.hypot(c.p.x - q.x, c.p.z - q.z); if (d < 2.2) scare = q; }
-      if (scare && c.st !== 'run' && C.sfx && C.sfx.gate('flutter', 0.5)) C.sfx.flutter(Math.max(0.3, C.sfx.near(c.p, 9))); /* wings and a squawk */
-      if (scare) { c.st = 'run'; const a = Math.atan2(c.p.x - scare.x, c.p.z - scare.z) + rand(-0.5, 0.5); c.t = near(V(c.p.x + Math.sin(a) * 3, 0, c.p.z + Math.cos(a) * 3), 0.6, 1.0); c.w = 0.8; }
-      if (c.st === 'run') { if (step(c, 3.6, dt) || (c.w -= dt) < 0) { c.st = 'peck'; c.w = rand(0.6, 2.5); } }
-      else if (c.st === 'walk') { if (step(c, 0.7, dt)) { c.st = 'peck'; c.w = rand(0.8, 3); } }
-      else if ((c.w -= dt) < 0) { c.st = 'walk'; c.t = near(c.home, 2.5, 1.0); }
+      if (c.eating && (grainTime <= 0 || scare === game.b.pos)) { c.eating = false; c.w = .3; }
+      if (c.eating) {
+        if (c.st === 'walk') {
+          const goal = c.t;
+          if (step(c, 2.5, dt)) c.st = 'peck';
+          if (goal !== c.t) c.eating = false; // blocked by a house or prop
+        }
+      } else {
+        if (scare && c.st !== 'run' && C.sfx && C.sfx.gate('flutter', 0.5)) C.sfx.flutter(Math.max(0.3, C.sfx.near(c.p, 9))); /* wings and a squawk */
+        if (scare) { c.st = 'run'; const a = Math.atan2(c.p.x - scare.x, c.p.z - scare.z) + rand(-0.5, 0.5); c.t = near(V(c.p.x + Math.sin(a) * 3, 0, c.p.z + Math.cos(a) * 3), 0.6, 1.0); c.w = 0.8; }
+        if (c.st === 'run') { if (step(c, 3.6, dt) || (c.w -= dt) < 0) { c.st = 'peck'; c.w = rand(0.6, 2.5); } }
+        else if (c.st === 'walk') { if (step(c, 0.7, dt)) { c.st = 'peck'; c.w = rand(0.8, 3); } }
+        else if ((c.w -= dt) < 0) { c.st = 'walk'; c.t = near(c.home, 2.5, 1.0); }
+      }
       const peck = c.st === 'peck' ? Math.max(0, Math.sin(t * 9 + c.bob)) * 0.5 : 0, hop = c.st === 'run' ? Math.abs(Math.sin(t * 22 + i)) * 0.06 : c.st === 'walk' ? Math.abs(Math.sin(t * 10 + i)) * 0.02 : 0;
       E.set(peck, c.yaw, 0); Q.setFromEuler(E); M.compose(P3.set(c.p.x, hop, c.p.z), Q, S3.set(1.3, 1.3, 1.3)); chicks.setMatrixAt(i, M);
     });
@@ -237,5 +294,5 @@ export function initLife(C) {
   }
   update(0);
   const active = () => ({ prints: prints.visible, breath: breath.visible, petals: petals.visible });
-  return { update, fx, active, dogs, dogPos, goats: herdG, feed, forget, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
+  return { update, fx, active, dogs, dogPos, greetDog, flock, scatter, clearCare, goats: herdG, feed, forget, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
 }

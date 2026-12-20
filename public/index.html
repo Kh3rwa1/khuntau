@@ -180,7 +180,27 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #dirBox button:not(.btn):focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; }
 #dirBox button[hidden] { display: none; }
 #dirNote { margin: 0; text-align: left; } #dirNote[hidden] { display: none; }
-@media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; column-gap: 16px; gap: 6px 16px; } #dirBack, #dirNote { grid-column: 1 / -1; } #dirBox button:not(.btn) { min-height: 40px; padding-block: 4px; } #dirBack { padding-block: 7px; } }
+@media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; column-gap: 16px; } #dirBox button:not(.btn) { min-height: 40px; } }
+/* Keep room for the three errands on small phones. Back stays beside the title. */
+.pcard.dir { position: relative; }
+.pcard.dir .pc-head { text-align: left; padding-right: 98px; }
+.pcard.dir #dirBack { position: absolute; top: 8px; right: 16px; padding: 7px 14px; min-height: 38px; }
+.pcard.dir #dirBox, .pcard.dir #dirTop { min-width: 0; }
+.pcard.dir #dirBox { grid-template-columns: minmax(0, 1fr); }
+@media (max-height: 730px) {
+  .card.pcard.dir { gap: 6px; padding-bottom: 8px; }
+  .pcard.dir .pc-head { padding-block: 5px 14px; }
+  .pcard.dir .pc-head h2 { font-size: 25px; line-height: 32px; }
+  .pcard.dir #dirBack { top: 3px; }
+  .pcard.dir #dirBox, .pcard.dir .dir-sec { row-gap: 3px; }
+  .pcard.dir #dirTop .btn { padding: 6px 10px; font-size: 13px; }
+  .pcard.dir #dirBox button:not(.btn) { padding: 3px 6px; font-size: 13px; }
+}
+@media (max-height: 540px) and (min-width: 600px) {
+  .pcard.dir #dirBox { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pcard.dir #dirTop { flex-wrap: nowrap; position: absolute; top: 3px; left: 36%; right: 100px; justify-content: end; }
+  .pcard.dir #dirNote { grid-column: 2; align-self: center; }
+}
 #hideBtn.cool { opacity: .45; }
 #leaveBtn { grid-area: leave; justify-self: end; width: 60px; height: 60px; background: #47703a; color: #f6eedd; font-size: 11px; box-shadow: 0 5px 0 #2f4b26; }
 #rollBtn { grid-area: roll; } #grabBtn { grid-area: grab; }
@@ -802,6 +822,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <b class="dir-h"><span id="dirWay">Show me the way</span><i id="farmBalance"></i></b>
         <button id="farmGo3" type="button"></button><button id="farmGo4" type="button"></button><button id="farmGo5" type="button"></button><button id="farmGo6" type="button"></button>
         <button id="farmGo0" type="button"></button><button id="farmGo7" type="button"></button><button id="farmGo1" type="button"></button><button id="farmGo2" type="button"></button>
+        <button id="farmGo8" type="button" hidden></button><button id="farmGo9" type="button" hidden></button><button id="farmGo10" type="button" hidden></button>
       </div>
       <div class="dir-sec" id="travelBar" hidden>
         <b class="dir-h" id="travelTitle"></b>
@@ -3036,7 +3057,7 @@ function onCrowdLoaded() {
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
   import('./routines.js').then(m => { routines = m.initRoutines({ THREE, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
-  import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
+  import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx, reduceMotion }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
   { let l = null; try { l = localStorage.getItem('khuntau-lang'); if (!l && /^hi\b/i.test(navigator.language || '')) { l = 'hi'; localStorage.setItem('khuntau-lang', l); } } catch (e) {} // before the story loads: it reads the saved language
     loadWords();
     const row = $('langRow'), mark = v => row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === v)); mark(l || 'en');
@@ -5231,7 +5252,10 @@ function frame() {
     for (const c of crowd) c.root.visible = (!inStory && (c.busy || c.goingHome)) || seen(c);
     for (const d of drummers) d.root.visible = seen(d);
     if (market.carrier) { const W = market.carrier, a = W.a, p = a.wrap.position; // walk the route, pause at each end, the pot rides on her head
-      if (W.wait > 0) { W.wait -= dt; if (a.curName !== 'Idle') a.play('Idle', { fade: 0.3 }); }
+      if (story?.routine.S.dlg?.speaker === a) {
+        a.wrap.rotation.y = turnTo(a.wrap.rotation.y, Math.atan2(game.p.pos.x - p.x, game.p.pos.z - p.z), 6, dt);
+        if (a.curName !== 'Idle') a.play('Idle', { fade: 0.3 });
+      } else if (W.wait > 0) { W.wait -= dt; if (a.curName !== 'Idle') a.play('Idle', { fade: 0.3 }); }
       else { const ni = W.i + W.dir, t = W.route[ni], dx = t[0] - p.x, dz = t[1] - p.z, d = Math.hypot(dx, dz);
         if (d < 0.15) { W.i = ni; if (ni === 0 || ni === W.route.length - 1) { W.dir = -W.dir; W.wait = rand(2.5, 4.5); } }
         else { const st = Math.min(d, 1.05 * dt); p.x += dx / d * st; p.z += dz / d * st; a.wrap.rotation.y = turnTo(a.wrap.rotation.y, Math.atan2(dx, dz), 6, dt); if (a.curName !== 'Walk') a.play('Walk', { fade: 0.25, ts: 0.85 }); } }
