@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import * as THREE from '../public/vendor/three/build/three.module.min.js';
 
 import { tossSystem } from '../public/toss.js';
-import { impact, trajectory, advance, flightStep, crowdResponse } from '../public/impacts.js';
+import { impact, trajectory, advance, launch, rollStep, flightStep, crowdResponse } from '../public/impacts.js';
 
 const game = { mode: 'play' };
 function setup(reduceMotion, emit, model = 'casual_male') {
@@ -203,3 +203,36 @@ console.log('OK: equal travel at 20–120 FPS, post/edge/bull rebounds, aerial c
   }
   console.log(`OK: ${n} flights stay on the plane, in the ring and off the post`);
 }
+
+// Glancing hits steer the actual collision point. Cosmetic variation cannot
+// move it, even inside the centre dead zone where sign is chosen by the seed.
+for (const yaw of [0, .73, -2.2]) {
+  const dir = new V(Math.sin(yaw),0,Math.cos(yaw)), side = new V(dir.z,0,-dir.x);
+  for (const offset of [-.95,-.04,0,.04,.95]) {
+    const throwAt = seed => launch(new V(),dir,trajectory(impact(12,offset,yaw,false,seed)),9);
+    const v = throwAt(1);
+    near(v.length(),9);
+    near(v.distanceTo(throwAt(2)),0);
+    if (Math.abs(offset) < .05) near(v.dot(side),0);
+    else assert(v.dot(side)*offset > 4);
+    assert(v.dot(dir) > 6);
+  }
+}
+const rebound = (speed,dead=false) => trajectory(impact(speed,0,0,dead)).rebound;
+assert(rebound(6) < rebound(10) && rebound(10) < rebound(14));
+assert.equal(rebound(14,true),0);
+for (const fps of [15,30,60,120]) {
+  for (const [kind,x,v,bx] of [['post',.9,-1,5],['edge',11,1,5],['bull',3,1,4.5]]) {
+    const p = {pos:new V(x,0,0),rollDir:new V(v,0,0),vel:new V()};
+    const contacts = [];
+    for (let frame=1; frame<=fps*.6; frame++) {
+      p.t = frame/fps;
+      rollStep(p,new V(bx,0,0),11.5,1/fps,k => contacts.push(k));
+      assert(p.pos.x >= .45 && p.pos.x <= 11.5);
+      assert(p.rollDir.length() <= 1+1e-9);
+    }
+    assert.deepEqual(contacts,[kind]);
+    assert(p.rollDir.x*v < 0);
+  }
+}
+console.log('OK: horn impulse, landing energy and one clean roll rebound at 15–120 FPS');

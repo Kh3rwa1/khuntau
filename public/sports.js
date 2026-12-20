@@ -15,7 +15,7 @@ function kickoff(s){
   s.ball={x:0,y:0,vx:0,vy:0};
   s.players.forEach((p,i)=>{
     const count=Math.floor((s.players.length+1-i%2)/2);
-    Object.assign(p,{x:(Math.floor(i/2)-(count-1)/2)*5,y:i%2?-5:5,vx:0,vy:0,cd:0});
+    Object.assign(p,{x:(Math.floor(i/2)-(count-1)/2)*5,y:i%2?-5:5,vx:0,vy:0,cd:0,jolt:0});
   });
 }
 function begin(s){
@@ -30,33 +30,57 @@ export function inputFor(s,id,raw){
   const axis=x=>Number.isFinite(x)?clamp(x,-1,1):0;
   return {x:axis(raw.x),y:axis(raw.y),fire:raw.fire===true};
 }
+// Shoulder contact between equal masses. Separate resting overlaps without
+// injecting more energy. Preserve each player's speed along the tangent.
+function shoulders(players){
+  for(let i=0;i<players.length;i++)for(let j=i+1;j<players.length;j++){
+    const a=players[i], b=players[j], dx=b.x-a.x, dy=b.y-a.y;
+    const d=Math.hypot(dx,dy);
+    if(d>=1.42)continue;
+    const nx=d?dx/d:1, ny=d?dy/d:0, gap=(1.42-d)*.5;
+    a.x=clamp(a.x-gap*nx,-9.3,9.3); a.y=clamp(a.y-gap*ny,-14.25,14.25);
+    b.x=clamp(b.x+gap*nx,-9.3,9.3); b.y=clamp(b.y+gap*ny,-14.25,14.25);
+    const closing=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+    if(closing<=0)continue;
+    const impulse=.64*closing;
+    a.vx-=impulse*nx; a.vy-=impulse*ny;
+    b.vx+=impulse*nx; b.vy+=impulse*ny;
+    if(closing>7 && !a.jolt && !b.jolt){a.jolt=-8;b.jolt=8;}
+  }
+}
 function football(s,inputs){
   if(s.flash>0){s.flash--;return;}
   const b=s.ball;
   for(const [i,p] of s.players.entries()){
     const dir=i%2?1:-1;
-    const u=p.bot?{x:b.x-p.x,y:b.y-dir*.35-p.y,fire:true}:inputs.get(p.id)||{};
+    const u=p.bot?{x:b.x-p.x,y:b.y-dir*.35-p.y}:inputs.get(p.id)||{};
     const norm=Math.max(1,Math.hypot(u.x||0,u.y||0)),speed=p.bot?5.1:6.6;
     p.vx+=((u.x||0)/norm*speed-p.vx)*.42;p.vy+=((u.y||0)/norm*speed-p.vy)*.42;
     p.x=clamp(p.x+p.vx*.05,-9.3,9.3);p.y=clamp(p.y+p.vy*.05,-14.25,14.25);
     p.cd=Math.max(0,p.cd-1);
+  }
+  shoulders(s.players);
+  for(const [i,p] of s.players.entries()){
+    const dir=i%2?1:-1, u=inputs.get(p.id)||{};
     const dx=b.x-p.x,dy=b.y-p.y,d=Math.hypot(dx,dy);
-    if(d<1.7 && u.fire && !p.cd){
+    if(d<1.7 && (p.bot || u.fire) && !p.cd){
       // Automatic goal aim with lateral adjustment from the stick.
       const ax=-b.x+(p.bot?Math.sin(s.remaining)*2.8:(u.x||0)*2.5),ay=dir*15.8-b.y;
       const k=(p.bot?13:18)/Math.hypot(ax,ay);
       b.vx=ax*k;b.vy=ay*k;p.cd=9;
-    } else if(d<1.04 && d>.001 && !p.cd){
-      b.x=p.x+dx/d*1.04;b.y=p.y+dy/d*1.04;
-      const impulse=((p.vx-b.vx)*dx+(p.vy-b.vy)*dy)/d;
-      if(impulse>0){b.vx+=1.15*impulse*dx/d;b.vy+=1.15*impulse*dy/d;}
+    } else if(d<1.04 && !p.cd){
+      const nx=d?dx/d:0, ny=d?dy/d:dir;
+      b.x=p.x+nx*1.04;b.y=p.y+ny*1.04;
+      const impulse=(p.vx-b.vx)*nx+(p.vy-b.vy)*ny;
+      if(impulse>0){b.vx+=1.15*impulse*nx;b.vy+=1.15*impulse*ny;}
+      if(impulse>9 && !p.jolt)p.jolt=nx<0?8:-8;
     }
   }
   b.x+=b.vx*.05;b.y+=b.vy*.05;b.vx*=.976;b.vy*=.976;
-  if(Math.abs(b.x)>9.7){b.x=Math.sign(b.x)*9.7;b.vx*=-.8;}
+  if(Math.abs(b.x)>9.7){b.x=Math.sign(b.x)*9.7;if(b.vx*b.x>0)b.vx*=-.8;}
   if(Math.abs(b.y)>=15){
     if(Math.abs(b.x)<3.25){s.score[b.y<0?0:1]++;kickoff(s);s.flash=22;}
-    else {b.y=Math.sign(b.y)*14.95;b.vy*=-.82;}
+    else {b.y=Math.sign(b.y)*14.95;if(b.vy*b.y>0)b.vy*=-.82;}
   }
 }
 function race(s,inputs){
@@ -78,7 +102,7 @@ function race(s,inputs){
       const line=Math.floor(old)+at;
       if(old<line && p.dist>=line){
         if(Math.abs(p.lane-clear)<.48){p.energy=Math.min(1,p.energy+.24);p.boost=10;}
-        else p.speed*=.47;
+        else {p.speed*=.47;p.jolt=p.lane<clear?-9:9;}
       }
     }
     if(p.dist>=2)finishers.push([p,(2-old)/(p.dist-old)]);
@@ -101,6 +125,7 @@ export function sportsTick(s,inputs){
   if(s.phase==='done')return;
   if(s.phase==='ready'){if(--s.t<=0)s.phase='live';return;}
   if(s.phase==='break'){if(--s.t<=0){s.round++;begin(s);}return;}
+  for(const p of s.players)if(p.jolt)p.jolt-=Math.sign(p.jolt);
   if(s.event==='football')football(s,inputs);else race(s,inputs);
   if(--s.remaining<=0 || s.score.some(n=>n>=3) || s.finished===s.players.length)award(s);
 }

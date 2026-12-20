@@ -4,6 +4,12 @@
 
 This history follows the gameplay phases. Android package numbers and web cache versions are tracked separately.
 
+## Falls and collisions
+
+A glancing horn now throws you sideways. Your arms and legs scramble in midair, your knees bend on landing, and nearby spectators hop back in a wave. Roll into the post at an angle and you can glance off it.
+
+A running jump lands with a crouch. Brush a wall on a bike and the wheels turn along it. Hit it squarely at speed and the rider bounces back into the saddle. Pots tip away from the ball, footballers bump shoulders and riders wobble over ruts in both races.
+
 ## Village life, navigation and physics
 
 Villagers run errands, greet you and take shelter from rain. Explore the rebuilt River and Hill villages through **Pause → Things to do**. Use the same menu for directions to local activities. The ring has clearer charge warnings and landing reactions. Bikes bounce on impact, with a stronger reaction at speed.

@@ -19,6 +19,10 @@ export function rollStep(b, dt, down) {
       if (down & (1 << j)) continue;
       const x = b.x - target, z = b.z - lanes[j], d = Math.hypot(x,z);
       if (d > .45 || x * b.vx + z * b.vz >= 0) continue;
+      // Transfer the normal component to the pot. A clip near its rim
+      // sends it across the lane and leaves more pace in the ball.
+      b.tipX = -x / d; b.tipZ = -z / d;
+      b.force = -(x * b.vx + z * b.vz) / d;
       const impulse = 1.32 * (x * b.vx + z * b.vz) / (d * d);
       b.vx = .62 * (b.vx - impulse * x);
       b.vz = .62 * (b.vz - impulse * z);
@@ -78,7 +82,8 @@ export function courtyard(C, angle, { hint, toast, pop }) {
     ...Array.from({length:6},(_,i) => box(.48+i*.45,0,.32,.065,0xffc432)),
     ...[-1,1].map(sign => box(0,0,.48,.105,chalk).rotateY(sign * .72).translate(3.45,0,sign * .15))
   ]);
-  const falls = [0,0,0];
+  const falls = [0,0,0], tips = lanes.map(() => ({ x:1, z:0, speed:1 }));
+  const axis = new T.Vector3(), roll = new T.Quaternion();
   // A wheel going by fast rocks a standing pot on its foot. It never falls for that: only the ball knocks pots down.
   const rock = [0,0,0].map(() => ({ a: 0, t: 0, x: 0, z: 1 }));
   let nearby = false, reaction = 0, strike = false, introduced = false;
@@ -89,11 +94,18 @@ export function courtyard(C, angle, { hint, toast, pop }) {
   }
   function arrange() {
     pots.forEach((m,i) => {
-      const f = falls[i], angle = f * Math.PI / 2;
-      const r = rock[i], sway = f || !r.a ? 0 : r.a * Math.sin(r.t * 15) * Math.exp(-3.2 * r.t);
-      m.rotation.z = -angle + sway * r.x;
-      m.rotation.x = sway * r.z;
-      m.position.set(target + f * .25,.215 * Math.sin(angle),lanes[i]);
+      const f = falls[i], tip = tips[i], r = rock[i];
+      if (!f) {
+        const sway = r.a * Math.sin(r.t * 15) * Math.exp(-3.2 * r.t);
+        m.rotation.set(sway*r.z,0,sway*r.x);
+        m.position.set(target,0,lanes[i]);
+        return;
+      }
+      // Accelerate down onto the rim, rock back once, then settle.
+      const u = Math.min(1,f/.65), v = Math.max(0,(f-.65)/.35);
+      const angle = Math.PI/2*u*(.48+.52*u) - .23*Math.sin(Math.PI*v)*tip.speed;
+      m.quaternion.setFromAxisAngle(axis.set(tip.z,0,-tip.x),angle);
+      m.position.set(target + tip.x*u*.25,.24*Math.sin(angle),lanes[i] + tip.z*u*.25);
     });
   }
   function reset() {
@@ -165,10 +177,12 @@ export function courtyard(C, angle, { hint, toast, pop }) {
     }
     const b = state.ball;
     if (!b) return;
-    const before = b.hit;
+    const before = b.hit, oldX = b.x, oldZ = b.z;
     rollStep(b,dt,state.down);
     if (before < 0 && b.hit >= 0) {
       state.down |= 1 << b.hit;
+      tips[b.hit] = { x:b.tipX, z:b.tipZ, speed:.64 + .36*Math.min(1,b.force/5) };
+      rock[b.hit].a = 0;
       reaction = 1.15; strike = true;
       if (nearby) {
         sfx.thud(.85);
@@ -182,11 +196,17 @@ export function courtyard(C, angle, { hint, toast, pop }) {
     }
     let moving = false;
     for (let i = 0; i < 3; i++) if ((state.down & (1 << i)) && falls[i] < 1) {
-      falls[i] = reduceMotion ? 1 : Math.min(1,falls[i] + dt * 3.8); moving = true;
+      falls[i] = reduceMotion ? 1 : Math.min(1,falls[i] + dt * 2.65 * tips[i].speed); moving = true;
     }
     if (moving) arrange();
     ball.position.set(b.x,radius,b.z);
-    if (!reduceMotion) ball.rotation.z = -b.travel / radius;
+    if (!reduceMotion) {
+      // Roll around the horizontal axis perpendicular to actual travel,
+      // including sideways glances and reversals after a rebound.
+      axis.set(b.z-oldZ,0,oldX-b.x);
+      const distance = axis.length();
+      if (distance) ball.quaternion.premultiply(roll.setFromAxisAngle(axis.normalize(),distance/radius));
+    }
     if (b.t >= 1.45) {
       if (b.hit < 0) {
         reaction = .75; strike = false;
