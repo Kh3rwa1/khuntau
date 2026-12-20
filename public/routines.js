@@ -312,6 +312,7 @@ export function initRoutines(C) {
       r.shown = r.seen; if (c.rt && !r.seen && c.root.visible && !dbg.all) c.root.visible = false;
       if (!r.seen) unseen(r, dt);
       else { r.steps++; if (r.st === 'line') { dynR[mine] = 0.35; continue; }
+        if (S.dlg?.speaker === c) r.gr = 0.45; // stay and face the player for the whole conversation
         if (!vehicle(r, dt, ride)) { if (r.gr > 0) { r.gr -= dt; r.v = 0; r.yaw = turnTo(r.yaw, Math.atan2(p.x - r.x, p.z - r.z), 6, dt); if (!(r.spot && r.spot.kind === 'sit' && r.ph > 0)) { anim(r, 'Idle'); setPose(c, 2.25, 0.55 + 0.3 * Math.sin(T * 11), 0, 0, 0, 0); } }
           else if (r.st === 'do') act(r, dt); else move(r, dt);
           if (r.st !== 'line') greet(r); } }

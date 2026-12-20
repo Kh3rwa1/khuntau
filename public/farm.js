@@ -216,6 +216,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     $('farmBalance').textContent=coins();
     places.forEach((place,i)=>{
       const btn=$('farmGo'+i);
+      if(place.note)btn.title=tr(place.note);
       btn.hidden=i===2?!!S.inside:!!place.ok&&!place.ok();
       btn.textContent=tr(place.title)+(!i&&f.plots.some(p=>p&&Date.now()>=p.end)?' · '+tr('Ready'):'');
       btn.classList.toggle('on',route===i);
@@ -325,6 +326,11 @@ export function villageFarm(C,S,tr,door,more=[]){
   return {sites,action,update,sheaves,labels,close,ui,
     // livestock.js: the farm's own state (coins, basket), rows in the two panels, a repaint after a change, the way to a place
     state:()=>f,extend:x=>{extras.push(x);if(ui.open)render();},redraw:()=>{stamp='';if(ui.open)render();},way:i=>{route=i;C.track?.('dir.way');},
+    // Moving destinations can change as the player picks up a supply or finishes a job.
+    addPlace(place){
+      const i=places.push(place)-1;
+      return {show:()=>{route=i;},clear:()=>{if(route===i)route=null;}};
+    },
     balance:()=>f.coins,
     // Save the purchase and balance together with the existing farm progress.
     spend:cost=>Number.isSafeInteger(cost)&&cost>=0&&changeBalance(-cost),

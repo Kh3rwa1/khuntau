@@ -1,11 +1,12 @@
-// routes.js (the River and Hill villages), gatherings.js (the Baha, Karam and Tusu games) and house.js (Decorate, indoors) are
-// not needed to stand in the village: they are fetched once the village is ready (18 Dec; `later()` below), three requests and
-// their parsing fewer on the way to PLAY. Until they are in, W.routes, W.games and W.house are stand-ins that do nothing.
+// Fetch travel, festival games, decorating, errands and livestock after the village is ready.
+// The home village remains playable while those features load.
 const LATER = { p: null, m: null, on: [], tries: 0 };
-function later() { // one go for all three; if it fails, once more under another address the next time somebody needs them (a failed import() is remembered)
+function later() { // one request group; if it fails, once more under another address the next time somebody needs them (a failed import() is remembered)
   if (LATER.p || LATER.tries >= 2) return LATER.p;
   const q = LATER.tries++ ? '?again' : '', get = f => import('./' + f + q);
-  return LATER.p = Promise.all([get('routes.js'), get('gatherings.js').catch(e => { console.error(e); return null; }), get('house.js'), get('livestock.js').catch(e => { console.error(e); return null; })]) // livestock.js: the hens, the orders and the long buys; the village stands without it
+  const optional = file => get(file).catch(e => { console.error(e); return null; });
+  return LATER.p = Promise.all([get('routes.js'), optional('gatherings.js'), get('house.js'),
+    optional('errands.js'), optional('livestock.js')])
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
 import { villageFarm } from './farm.js';
@@ -133,6 +134,51 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    "Can you see those ripe stalks? Cut a few sheaves and check your basket.": "वे पकी बालियाँ दिख रही हैं? कुछ पूले काटो और अपनी टोकरी देखो।",
+    "I watch the bull’s feet. When they stop, I run for the pitha!": "मेरी नज़र बैल के पैरों पर रहती है। पैर रुकते ही पीठे के लिए दौड़ पड़ता हूँ!",
+    "I came for water and got a soaking. Who splashed that bucket?": "पानी लेने आया था, खुद ही भीग गया। बाल्टी से पानी किसने उछाला?",
+    "This is the best seat in the village. I can see the whole ring.": "गाँव में बैठने की सबसे अच्छी जगह यही है। यहाँ से पूरा अखाड़ा दिखता है।",
+    "I came for pumpkin seeds. Now I just need another plot.": "कद्दू के बीज लेने आया था। अब बस एक और क्यारी चाहिए।",
+    "Look for a sleepy dog in the square. You can put the bowl right by its nose.": "चौक में ऊँघते कुत्ते को ढूँढो। कटोरा उसकी नाक के पास रख देना।",
+    "Water carrier": "पानी लाने वाली",
+    "Village dogs": "गाँव के कुत्ते",
+    "Water a dog · +3": "कुत्ते को पानी दो · +3",
+    "Pork stall": "सूअर के मांस की दुकान",
+    "Weigh orders · +6": "सामान तौलो · +6",
+    "Yard chickens": "आँगन की मुर्गियाँ",
+    "Grain at the market": "बाज़ार से दाना",
+    "Feed chickens · +3": "मुर्गियों को दाना दो · +3",
+    "Done today · play again": "आज पूरा हुआ · फिर खेलो",
+    "Find the chickens": "मुर्गियाँ ढूँढो",
+    "Take free grain": "मुफ़्त दाना लो",
+    "Still got the water? Either dog will be glad of it.": "पानी अभी भी तुम्हारे पास है? किसी भी कुत्ते को पिला दो।",
+    "I saw that wet nose! Here, take a little more water.": "मैंने उसकी गीली नाक देखी! लो, थोड़ा और पानी ले जाओ।",
+    "My pot is full. Take a bowl of water to one of the dogs in the square.": "मेरा घड़ा भर गया है। चौक में किसी एक कुत्ते को कटोरा भर पानी दे आओ।",
+    "Neighbour": "पड़ोसी",
+    "I saved some grain from the market. Scatter it near the chickens and watch them come running!": "मैंने बाज़ार से थोड़ा दाना बचाया है। मुर्गियों के पास बिखेरो, फिर देखो कैसे दौड़ी आती हैं!",
+    "Hold out that grain. You can get quite close before they scatter.": "दाना हाथ में रखो। मुर्गियाँ भागें उससे पहले तुम उनके काफ़ी पास पहुँच सकते हो।",
+    "The dogs are thirsty. Look for the woman with the water pot near the pump.": "कुत्ते प्यासे हैं। नल के पास घड़ा लिए औरत को ढूँढो।",
+    "Hear that chopping? The seller behind the house needs a hand with the scales.": "काटने की आवाज़ सुनी? घर के पीछे दुकान पर तौलने में मदद चाहिए।",
+    "There’s room under the eaves. Let’s wait for the rain to pass.": "छप्पर के नीचे जगह है। चलो, बारिश रुकने तक यहीं रहें।",
+    "Even the dogs have had their fill. Come sit with us for a while!": "कुत्तों ने भी जी भरकर पानी पी लिया। आओ, थोड़ी देर हमारे साथ बैठो!",
+    "WEIGH": "तौलो",
+    "Help at the pork stall": "मांस की दुकान पर मदद करो",
+    "Talk to the water carrier": "घड़ा लिए औरत से बात करो",
+    "GIVE": "दो",
+    "Give the dog water": "कुत्ते को पानी दो",
+    "Pet the dog": "कुत्ते को दुलारो",
+    "The dog leans in for another scratch": "कुत्ता और दुलार पाने के लिए पास झुकता है",
+    "A drink for the dog": "कुत्ते को पानी पिलाया",
+    "Scatter grain for the chickens": "मुर्गियों के लिए दाना बिखेरो",
+    "The chickens are pecking": "मुर्गियाँ दाना चुग रही हैं",
+    "Talk to a neighbour": "पड़ोसी से बात करो",
+    "Three orders packed!": "तीन ऑर्डर बाँध दिए!",
+    "# g": "# ग्राम",
+    "Balanced!": "बराबर!",
+    "Remove weight": "बाट हटाओ",
+    "Add weight": "बाट रखो",
+    "Replay": "फिर खेलो",
+    "Pack order": "ऑर्डर बाँधो",
     "Pitha": "पीठा",
     "Daring dodge": "जांबाज़ बचाव",
     "Combo": "लगातार",
@@ -517,7 +563,8 @@ export function initStory(C) {
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
     for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), Mat({ color: 0xa88a44, roughness: 1 }), bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
-    { const put = ([r, f, h, l]) => {
+    { const put = ([r, f, h, errands, l]) => {
+        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers });
         if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
@@ -1002,7 +1049,7 @@ export function initStory(C) {
       if (parked) return parked;
     }
     if (!list.length && !S.inside && !S.dayCard && !(S.jy > 0)) {
-      const play = W.rides.action(p) || W.court.action(p) || W.farm.action(p) || W.stock.action(p) || villageAction(p);
+      const play = W.rides.action(p) || W.court.action(p) || W.farm.action(p) || W.stock.action(p) || villageAction(p) || W.errands?.action(p);
       if (play) return play;
     }
     // nothing else to do here, and grass or standing paddy in front of you: the sickle
@@ -1430,7 +1477,7 @@ export function initStory(C) {
     W.games?.stop();
     W.routes?.stop();
     W.house?.stop();
-    W.farm?.stop(); W.stock?.stop();
+    W.errands?.stop(); W.farm?.stop(); W.stock?.stop();
     W.rides?.stop();
     if (S.rest) { S.rest = null; C.player().wrap.rotation.set(0, 0, 0); }
     S.on = false; S.dlg = null; S.focus = null; pick.on = false; if (S.mode === 'drum') drumStop(); if (S.mode === 'echo') echoStop(); if (S.mode === 'aim' || S.mode === 'fish') tapStop(); S.mode = 'walk';
@@ -1869,7 +1916,7 @@ export function initStory(C) {
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
     roadOffset: () => W.routes?.offset || 0,
     onRoad: () => !!W.routes?.onRoad?.(),
-    panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on || W.routes?.away) return;

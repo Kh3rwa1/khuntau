@@ -54,6 +54,16 @@ After the first drink, go outdoors on foot and choose **Pause → Things to do �
 
 These are original games inspired by regional festivals. The routes, challenges, rhythm patterns and rewards are fictional. Cultural references include [Jharkhand Tourism on Baha](https://tourism.jharkhand.gov.in/festivals), [Karam](https://cm.jharkhand.gov.in/karam) and [Tusu Parab](https://cm.jharkhand.gov.in/tusu-parab-or-makar). No dates or ritual instructions are assigned to the games.
 
+## Helping around the village
+
+Open **Pause → Things to do** for directions. Walk up on foot and use the action button or **E**. Each job pays farm coins once per local calendar day. You can play again for free. Your farm basket and festival progress stay the same.
+
+- **Water carrier** · Talk to the woman with the pot near the pump. Take water to either sleeping dog in the square for **3 coins**. Visit empty-handed to pet the dog.
+- **Grain at the market** · Take free grain at the produce market or talk to a neighbour out walking. Follow the marker and choose **Feed** near a yard chicken for **3 coins**. Watch for other birds coming to peck.
+- **Pork stall** · Find the hanging scale behind the house. Choose **Weigh** and match the order on the left by tapping weights on the right. Tap again to remove a weight. **Pack order** when the pans balance. Pack three orders for **6 coins**.
+
+The marker follows your next stop. Pick a different destination any time. If you leave the game, collect water or grain again or start a fresh set of orders. Completed jobs stay paid in your save.
+
 ## Village free play
 
 Walk up to an activity and tap its action button or press **E**.
