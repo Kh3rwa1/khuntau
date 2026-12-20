@@ -136,7 +136,7 @@ export function initRoutines(C) {
     R.length = 0;
     list.forEach((c, i) => { if (i < KEEP) { c.rt = false; return; }
       const r = c.rtRec || (c.rtRec = { c, path: new Float32Array(WP * 2) });
-      Object.assign(r, { i, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, stuck: 0, mx: 0, mz: 0, mt: 0,
+      Object.assign(r, { i, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
         stride: STRIDE * c.root.scale.x, acc: rand(0, 1.5), steps: 0, coarse: 0, v: 0, ts: 0, seen: false, greet: -99, gr: 0, rx: 0, rxT: 0, hop: 0, vx: 0, vz: 0, talk: false, wetMode: false, shown: false, base: c.sBase, goalX: 0, goalZ: 0 });
       c.rt = false; R.push(r); });
   }
@@ -147,9 +147,11 @@ export function initRoutines(C) {
       let sc = Math.random(); if (kind === 'eave') sc = 100 - Math.hypot(s.x - r.x, s.z - r.z); if (kind === 'talk' && s.mate.by) sc += 5; if (sc > bs) { bs = sc; best = s; } }
     return best;
   }
+  function markProgress(r) { r.mt = 0; r.mx = r.x; r.mz = r.z; }
   function go(r, s, sp = WALK) { free(r); if (!plan(r, s.x, s.z)) return false;
     if (s.leg && r.whole && r.n < WP) { r.path[r.n * 2] = s.leg[0]; r.path[r.n * 2 + 1] = s.leg[1]; r.n++; }
-    r.spot = s; s.by = r; r.st = 'go'; r.sp = sp; r.wait = 0; r.stuck = 0; r.mt = 0; r.mx = r.x; r.mz = r.z; r.goalX = s.x; r.goalZ = s.z; return true; }
+    if (r.st !== 'go' && r.st !== 'toLine') markProgress(r);
+    r.spot = s; s.by = r; r.st = 'go'; r.sp = sp; r.wait = 0; r.goalX = s.x; r.goalZ = s.z; return true; }
   // Select the activity first. Availability and walking routes are handled in next.
   function chooseActivity(was, roll) {
     const weights = PART[part()];
@@ -199,9 +201,20 @@ export function initRoutines(C) {
     if (st > 0 && deeper(r.x, r.z, nx, nz)) st = 0;                                                               // turning late at a corner: never deeper into the ring or a kept-clear place
     r.x += fx * st; r.z += fz * st; r.v = st / dt;
     if (r.v > 0.12) anim(r, 'Walk', r.v / r.stride); else anim(r, 'Idle');
-    // stuck? no ground made for a while: look for another way, then for something else to do
-    r.mt += dt; if (r.mt > 0.75) { const made = Math.hypot(r.x - r.mx, r.z - r.mz); r.mt = 0; r.mx = r.x; r.mz = r.z; r.stuck = made < 0.18 ? r.stuck + 1 : 0;
-      if (r.stuck >= 2) { r.stuck = 0; r.ghost = 4; /* hemmed in by other people: squeeze past them (never past you, a vehicle or the animal) */ if (r.st === 'toLine') { if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); } } else { if (r.spot) r.spot.no = T + 40; /* could not get there: somewhere else for a while */ next(r); } } }
+    // Time from the last real displacement. Fixed sampling windows could count
+    // the last stride before a blockage as progress for another whole window.
+    // Changing plans for rain or a drum call does not move the walker either.
+    if ((r.x - r.mx) ** 2 + (r.z - r.mz) ** 2 > 0.2 ** 2) markProgress(r);
+    else if ((r.mt += dt) >= 1.5) {
+      markProgress(r);
+      r.ghost = 4; // squeeze past other people, never the player, a vehicle or the animal
+      if (r.st === 'toLine') {
+        if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); }
+      } else {
+        if (r.spot) r.spot.no = T + 40;
+        next(r);
+      }
+    }
   }
   function sidestep(r, b, ux, uz) { const bx = dynX[b] - r.x, bz = dynZ[b] - r.z, side = (ux * bz - uz * bx) > 0 ? 1 : -1; // pass on the side the body is not
     for (const s of [side, -side]) { const px = r.x + uz * s * 1.15 + ux * 0.5, pz = r.z - ux * s * 1.15 + uz * 0.5; if (blocked(px, pz) || !los(r.x, r.z, px, pz)) continue;
@@ -303,7 +316,7 @@ export function initRoutines(C) {
       if (r.st === 'line') { r.x = c.wrap.position.x; r.z = c.wrap.position.z; r.yaw = c.wrap.rotation.y; r.shown = false;
         if (!gather && I.dance.energy < 0.05 && !(S.sat > 0)) { r.tm -= dt; if (r.tm <= 0) { c.rt = true; r.y = 0; next(r); r.ghost = 2.5; /* stepping out of the line, shoulder to shoulder */ if (r.st !== 'go') toLine(r); } } continue; }
       const mine = r.slot >= 0 ? r.slot : 47; dynR[mine] = -9;                                                                           // not an obstacle to myself
-      if (gather && r.st !== 'toLine') { free(r); if (!r.seen && !dbg.all) { r.x = r.base.x; r.z = r.base.z; toLine(r); c.wrap.position.copy(r.base); dynR[mine] = 0.35; continue; } r.st = 'toLine'; r.sp = BRISK; r.rx = 0; r.gr = 0; r.stuck = 0; r.mt = 0; r.mx = r.x; r.mz = r.z; if (!plan(r, r.base.x, r.base.z)) { r.n = 0; r.k = 0; } }
+      if (gather && r.st !== 'toLine') { free(r); if (!r.seen && !dbg.all) { r.x = r.base.x; r.z = r.base.z; toLine(r); c.wrap.position.copy(r.base); dynR[mine] = 0.35; continue; } if (r.st !== 'go') markProgress(r); r.st = 'toLine'; r.sp = BRISK; r.rx = 0; r.gr = 0; if (!plan(r, r.base.x, r.base.z)) { r.n = 0; r.k = 0; } }
       else if (!gather && r.st === 'toLine') next(r);
       else if (wet && !r.wetMode && r.st !== 'toLine' && T > (r.wetT || 0)) { r.wetT = T + 4; next(r); }
       else if (!wet && r.wetMode && r.st === 'do' && r.tm > 5) r.tm = rand(0.5, 4);                                  // the rain has stopped

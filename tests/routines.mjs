@@ -133,6 +133,27 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
 
   /* --- indoors: everybody waits as they are --- */
   check(await ev(() => { const k = __k, D = k.routines.debug, S = k.story.debug.S, was = D.R.map(r => [r.x, r.z, r.steps]); S.inside = true; for (let i = 0; i < 200; i++) k.routines.update(0.05, true); S.inside = false; return D.R.every((r, i) => r.x === was[i][0] && r.z === was[i][1] && r.steps === was[i][2]); }), 'while you are indoors nobody is updated');
+
+  // A walker reaches a crowd just after taking a stride. Three neighbours
+  // block the route and both sidesteps, as can happen on the way to market.
+  // The earlier stride must not buy a fresh delay at the next timer tick.
+  const jam = await ev(() => {
+    const D = __k.routines.debug, [walker, ...crowd] = D.R;
+    for (const r of D.R) { D.toLine(r); r.c.rt = true; r.want = null; }
+    const x = -9.7, z = 13.3, stall = D.spots.find(s => s.kind === 'stall');
+    for (const [i, r] of crowd.entries()) {
+      Object.assign(r, { x: x + (i ? 0.5 : 0.94), z: z + [0, -1.15, 1.15][i], st: 'do', tm: 10 });
+    }
+    Object.assign(walker, { x: x - 0.35, z, mx: x - 0.35, mz: z, mt: 0, wait: 0, ghost: 0,
+      st: 'go', sp: 1.08, yaw: Math.PI / 2, spot: stall, n: 1, k: 0, whole: true });
+    stall.by = walker; stall.no = 0;
+    walker.path.set([x + 3, z]);
+    for (let i = 0; i < 12; i++) D.step(0.05);
+    const blocked = Math.abs(walker.x - x) < 0.06 && walker.v === 0 && walker.spot === stall;
+    for (let i = 0; i < 28; i++) D.step(0.05);
+    return { blocked, rerouted: stall.no > D.T && walker.spot !== stall };
+  });
+  check(jam.blocked && jam.rerouted, 'a crowded route is abandoned within two seconds, including the last stride');
   await page.close(); }
 
 /* ===== 2. a budget phone: two people out; a motorcycle, the greeting, out of sight, the draw cap ===== */
