@@ -62,6 +62,10 @@ try {
     await wait(() => !document.getElementById('controls').hidden);
     await page.screenshot({path:'tests/out/ring-'+(denied?'portrait':'landscape')+'.jpg'});
     assert(await visible('grabBtn','rollBtn','hideBtn'),'ring controls usable after launch');
+    assert(await page.evaluate(() => ['grabBtn','rollBtn','hideBtn'].every((id,i) => {
+      const r = document.getElementById(id).getBoundingClientRect();
+      return Math.min(r.width,r.height) >= (i ? 80 : 100);
+    })), 'large ring targets in both orientations at 390px short edge');
     assert.deepEqual(errors,[]);
     console.log('OK:',denied?'rotation denied, portrait stays playable':'landscape requested, both phone sizes and resized ring controls pass');
     await page.close();

@@ -121,7 +121,7 @@ html:has(#startScreen:not([hidden])) .hud-tr { z-index: 11; }
 #hint.show { opacity: 1; }
 html.lang-sat { --font-ui: "Baloo 2", "Noto Sans Ol Chiki", system-ui, sans-serif; } #langRow [data-l=sat] { font-family: var(--font-olchiki); } /* Santali anywhere else on the page (words.js) finds the Ol Chiki font after Baloo 2 */
 .lang-sat #dlg, .lang-sat #toast, .lang-sat #pop, .lang-sat #hint, .lang-sat #objText, .lang-sat #actBtn, .lang-sat #prompt, .lang-sat #tapHint, .lang-sat .story-ui { font-family: var(--font-olchiki); } /* Santali story text in Ol Chiki */
-@media (orientation: portrait) { .touch:not(.story-on) #hint { bottom: calc(232px + env(safe-area-inset-bottom, 0px)); } } /* above the HIDE / ROLL / GRAB buttons it talks about; in landscape they sit to the side */
+@media (orientation: portrait) { .touch:not(.story-on) #hint { bottom: calc(254px + env(safe-area-inset-bottom, 0px)); } } /* above the HIDE / ROLL / GRAB buttons it talks about; in landscape they sit to the side */
 
 /* Touch controls */
 #outLobbyBtn { position: fixed; z-index: 6; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); }
@@ -348,6 +348,17 @@ select.vil { font: 700 16px var(--font-ui); color: var(--ink); background: var(-
 .plist .pts { margin-left: auto; font-family: var(--font-display); font-size: 24px; color: var(--saffron); font-variant-numeric: tabular-nums; }
 /* one UI scale for every screen: smaller on short landscape phones, larger on tablets and big monitors */
 .card, .hud, .acts, #board { zoom: var(--ui, 1); }
+/* Keep a clear thumb lane on narrow phones. The stick still reaches full speed at 50px. */
+.touch #joy { width: 136px; height: 136px; margin: -68px 0 0 -68px; }
+.touch #knob { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+.touch .acts { gap: 12px; }
+.touch .acts :is(#jumpBtn,#rollBtn,#hideBtn) { width: 86px; height: 86px; }
+.touch .acts #leaveBtn { width: 68px; height: 68px; }
+.touch .acts #grabBtn { width: 108px; height: 108px; }
+.touch .acts #actBtn { width: 116px; height: 116px; }
+@media (orientation: landscape) and (max-height: 519px) {
+  .touch:not(.story-on) #hint { max-width: clamp(140px, 100vw - 470px - 2 * env(safe-area-inset-right, 0px), 520px); }
+}
 #board { position: fixed; z-index: 5; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(60px + env(safe-area-inset-top, 0px)); display: grid; gap: 4px; pointer-events: none; min-width: 130px; }
 #board .r { display: flex; align-items: center; gap: 8px; background: var(--glass); border-radius: 10px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
 #board .r.out { opacity: .45; text-decoration: line-through; }
@@ -1090,7 +1101,15 @@ function awayHide() { const H = awayCull.hid; H.length = 0;
       else { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); c[3] = (A === 2 ? b.min.y > -15 : b.min.z > south) ? 1 : 0; } } /* the box, not the sphere: the baked village is wide and flat */
     if (c[3]) { o.visible = false; H.push(o); } }
   return H; }
-function draw() { renderer.info.reset(); farCullTick(); const H = awayHide(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); for (let i = 0; i < H.length; i++) H[i].visible = true; }
+let lastShadow = -Infinity;
+function draw() {
+  // Reuse the last shadow map between updates. Input, camera and the scene still run every frame.
+  if (isTouch && !QFORCED && sun.castShadow) {
+    const now = performance.now();
+    renderer.shadowMap.autoUpdate = false;
+    if (now - lastShadow >= 32) { renderer.shadowMap.needsUpdate = true; lastShadow = now; }
+  }
+  renderer.info.reset(); farCullTick(); const H = awayHide(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); for (let i = 0; i < H.length; i++) H[i].visible = true; }
 
 const UPV = new THREE.Vector3(0, 1, 0);
 const ARENA_R = 11.5, ROPE_L = 6.2, GRAB_R = 1.45, POST_H = 2.7;
@@ -5279,7 +5298,7 @@ function frame() {
       marketPeople(dt, v); }
     updateReactions(dt);
     if (!inStory) crowdWatch(dt);
-    if (QUALITY === 2 && perf.stage < 3) { for (const c of crowd) if (c.wrap.visible && c.root.visible) c.mixer.update(dt); }
+    if (QUALITY === 2 && perf.stage < 3) { perf.cdt = 0; for (const c of crowd) if (c.wrap.visible && c.root.visible) c.mixer.update(dt); }
     else if (perf.odd) { for (const c of crowd) if (c.wrap.visible && c.root.visible) c.mixer.update(perf.cdt); perf.cdt = 0; } // villagers animate at half rate on phones and tablets
     if (routines) { try { routines.update(dt, inStory); } catch (e) { if (!routines.err) { routines.err = 1; console.error(e); } } } // after the mixers: their arm poses go on top of the clip
     updateDrummers(dt);
@@ -5314,8 +5333,11 @@ if (/[?&]fps\b/.test(location.search)) {
 }
 function applyStage(n) {
   perf.stage = n;
-  perf.scale = n >= 6 ? 0.55 : n >= 5 ? 0.7 : n >= 1 ? 0.85 : 1; renderer.setPixelRatio(targetPR());
-  if (fx) { fx.on = n < 1; fx.setSize(); } /* screen effects are the first thing to go */
+  perf.scale = n >= 6 ? 0.55 : n >= 5 ? 0.7 : n >= 1 ? 0.85 : 1;
+  // Changing pixel ratio reallocates the canvas, even when the scale stayed the same.
+  const ratio = targetPR();
+  if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
+  if (fx) { fx.on = n < 1; if (fx.on) fx.setSize(); } /* screen effects are the first thing to go */
   setShadows(n < 2);
   if (n >= 3 && !CHEAP && !perf.lambert) { // mid-session switch; from the next launch everything is built cheap from the start
     perf.lambert = true; scene.environment = null; const cache = new Map();
@@ -5337,6 +5359,8 @@ function adaptQuality(now) {
   perf.acc += d; perf.n++;
   if (perf.acc < 1.2) return;
   const fps = perf.n / perf.acc; perf.acc = 0; perf.n = 0; perf.fps = fps;
+  // A battery saver cap can lift, or a busy village can push the phone below it.
+  if (perf.capped && (fps < 25 || fps >= 45)) { perf.capped = false; perf.hist.length = 0; }
   if (fps >= 56 && perf.stage > 0 && !perf.noUp && !perf.capped && !QFORCED) { if (++perf.good >= 10) stepUp(); } else perf.good = 0;
   if (fps >= 45 || perf.stage >= 6 || perf.capped || QFORCED) { perf.bad = 0; return; }
   if (++perf.bad < 2) return; // two slow readings in a row, so one hiccup doesn't cost quality

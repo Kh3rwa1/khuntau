@@ -1,5 +1,5 @@
 {
- "v": "1f0a8e98ec",
+ "v": "3a205f627c",
  "files": {
   "album.js": "df76b39475c6d867a7fc2f59412568e1066d3de92fd47221bf270626613963d4",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -93,7 +93,7 @@
   "icon-512.png": "6cb783592cc5ac41153eba360c73dcffc1e40c7203012c190a4ac546d6610283",
   "icon-maskable-512.png": "721ffb7fa1f80b53d67c2a7b60685b21472b5f5bb0499f87d0902e788d3c89de",
   "impacts.js": "2de64f8bffae22bdb66c54f469efb8d1b433670e305b8a930f234429f55e1a3d",
-  "index.html": "907389533c09d67f7c938c26950f2fc9bc941e9ba19b02efd099c6d2b88a3974",
+  "index.html": "cc7dc8c7fe54887eb3a9009c98694ff40570e17ee058305c2fcac4768b9ed96f",
   "life.js": "7232056312204d7f4f04bfdd88311fe4f36ea2e04efe60377770ae89f2d28a86",
   "livestock.js": "2e020c259abfbac6d89768886f3a8b36ba1743dbc94723aab6b753fb7addabb0",
   "manifest.webmanifest": "b034a0fb27e5ffbd15f067221b1553f4ea0f84970a69c2f49296b9721db8b13e",
