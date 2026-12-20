@@ -1,5 +1,6 @@
 // Optional home-village jobs. Only the daily payments persist. Supplies are free, separate
 // from the player's basket and hen shelter, and can always be picked up again.
+import { villageFriends } from './friendships.js';
 import { daily, ghostGuard } from './farm.js';
 
 const WATER = 1, GRAIN = 2, SCALE = 4;
@@ -49,6 +50,36 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     pos: () => grain ? bird.p : farm.sites[1], near: 2.1, ok: () => !!C.life()
   });
 
+  const friends = villageFriends(C, S, { tr, say, hint, pop, guide });
+  // Reuse the directory beam, including after a reload when supplies have
+  // to be picked up again. Only search the fields when asked for directions.
+  let personalRoute, destination;
+  function guide(action, b) {
+    if (action === 'gogo') return S.inside ? hint('Talk to Gogo', 2500) : farm.way(2);
+    if (action === 'bini') return farm.way(1);
+    if (action === 'grain') return feedRoute.show();
+    if (action === 'water') return waterRoute.show();
+    if (action === 'scale') return stallRoute.show();
+    if (action === 'mala') destination = { title: 'Mala', pos: carrier.wrap.position };
+    else if (action === 'pet') {
+      const d = C.life()?.dogPos[1 - b.dog];
+      if (!d) { hint('Opening the village…', 2000); return; }
+      destination = { title: 'Pet the other dog', pos: new THREE.Vector3(d.x, 0, d.z) };
+    } else if (action === 'dance') destination = { title: 'Join the dancers', pos: dancers()[0].wrap.position };
+    else if (action === 'paddy') {
+      let plant;
+      for (const p of C.cut.plants) {
+        if (p.kind && !p.cut && Math.hypot(p.x, p.z) < 46 && (!plant || distance(p) < distance(plant))) plant = p;
+      }
+      if (!plant) { hint('No ripe paddy left here today', 3000); return; }
+      destination = { title: 'Cut the paddy', pos: new THREE.Vector3(plant.x, 0, plant.z) };
+    } else return;
+    personalRoute ??= farm.addPlace({
+      directory: false, get title() { return destination.title; },
+      pos: () => destination.pos, near: 1.25
+    });
+    personalRoute.show();
+  }
   function takeGrain() {
     grain = true;
     bird = nearestBird();
@@ -57,6 +88,10 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   farm.extend({ market({ section, button }) {
     if (!C.life()) return;
     const row = section(tr('Yard chickens'));
+    button(row, tr('Talk to Bini'), () => {
+      farm.close();
+      friends.visit('bini', null, task => { if (task === 'grain') takeGrain(); });
+    }, 'talkBini');
     button(row, tr(grain ? 'Find the chickens' : 'Take free grain'), () => {
       farm.close();
       takeGrain();
@@ -70,6 +105,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
       C.sfx.clink(.8);
       pop('+' + amount + ' ' + tr('coins'), message);
     } else hint(message, 2400);
+    if (job === GRAIN) friends.event('grain');
+    if (job === SCALE) friends.event('scale');
     return true;
   }
 
@@ -81,10 +118,13 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     S.dlg.speaker = person;
   }
   function askCarrier() {
-    const line = water ? 'Still got the water? Either dog will be glad of it.'
-      : paid(WATER) ? 'I saw that wet nose! Here, take a little more water.'
-      : 'My pot is full. Take a bowl of water to one of the dogs in the square.';
-    talk(carrier, 'Water carrier', line, () => { water = true; waterRoute.show(); });
+    const q = carrier.wrap.position, p = game.p.pos;
+    game.p.yaw = Math.atan2(q.x - p.x, q.z - p.z);
+    friends.visit('mala', carrier, task => {
+      if (task === 'pet') { guide(task, meta.bonds.mala); return; }
+      water = true;
+      waterRoute.show();
+    });
   }
   // A villager's first line follows the errand they are actually on. On a return
   // visit they skip it until they have moved on to something else.
@@ -99,7 +139,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   const lastChat = new WeakMap();
   function chat(person) {
     const activity = person.rtRec?.spot?.kind;
-    const greeting = lastChat.get(person) !== activity && greetings[activity];
+    const memory = friends.remember(person.rtRec?.i, activity);
+    const greeting = lastChat.get(person) !== activity && (memory || greetings[activity]);
     lastChat.set(person, activity);
     if (!grain && !paid(GRAIN)) {
       talk(person, 'Neighbour', 'I saved some grain from the market. Scatter it near the chickens and watch them come running!', takeGrain, greeting);
@@ -118,7 +159,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     C.player().play('PickUp', { once: true, fade: .1, ts: 1.5 });
   }
   let scale;
-  const close = () => scale?.close() ?? false;
+  const close = () => friends.close() || (scale?.close() ?? false);
   function action(p) {
     if (distance(stall) < 2.4) return { label: 'WEIGH', text: 'Help at the pork stall', go() {
       stallRoute.clear();
@@ -133,8 +174,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
       label: water ? 'GIVE' : 'PET', text: water ? 'Give the dog water' : 'Pet the dog', go() {
         bend(d);
         life.greetDog(d, water);
-        if (!water) { hint('The dog leans in for another scratch', 2100); return; }
-        if (finish(WATER, 'A drink for the dog')) { water = false; waterRoute.clear(); }
+        if (!water) { hint('The dog leans in for another scratch', 2100); friends.event('pet', life.dogPos.indexOf(d)); return; }
+        if (finish(WATER, 'A drink for the dog')) { water = false; waterRoute.clear(); friends.event('water', life.dogPos.indexOf(d)); }
       }
     };
     if (grain) {
@@ -147,7 +188,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     const neighbour = dancers().find(c => c.rt && c.rtRec?.st !== 'toLine' && c.wrap.visible && c.root.visible && p.distanceToSquared(c.wrap.position) < 1.85 ** 2);
     if (neighbour) return { label: 'TALK', text: 'Talk to a neighbour', go: () => chat(neighbour) };
   }
-  return { action, close, stop() {
+  return { action, close, friends, stop() {
     close(); water = grain = false; bird = null;
     C.life()?.clearCare();
   } };

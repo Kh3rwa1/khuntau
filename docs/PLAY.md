@@ -54,6 +54,16 @@ After the first drink, go outdoors on foot and choose **Pause → Things to do �
 
 These are original games inspired by regional festivals. The routes, challenges, rhythm patterns and rewards are fictional. Cultural references include [Jharkhand Tourism on Baha](https://tourism.jharkhand.gov.in/festivals), [Karam](https://cm.jharkhand.gov.in/karam) and [Tusu Parab](https://cm.jharkhand.gov.in/tusu-parab-or-makar). No dates or ritual instructions are assigned to the games.
 
+## Getting to know your neighbours
+
+Open **Pause → Things to do → Neighbours**. Choose **Visit** to find someone or **Show task** to follow a favour. Finish a conversation to pick up a request. When you’ve helped, go back to the person to hear what happened.
+
+- **Gogo** is inside your house. Talk to her after the first handi to learn about your grandmother’s harvest and dance.
+- **Mala** carries water near the pump. She remembers which dog you watered. When she asks about the shy dog, follow the marker to the other one.
+- **Bini** is at the produce market. Choose **Trade → Talk to Bini** to help her look after her grain and get her sister home for a meal.
+
+Each person gives one heart for your first visit each day and two when you return after a favour. Three hearts make a friend and five make a close friend. You can help several people at once, and their requests never expire. Your neighbours remember you even if you miss a few days.
+
 ## Helping around the village
 
 Open **Pause → Things to do** for directions. Walk up on foot and use the action button or **E**. Each job pays farm coins once per local calendar day. You can play again for free. Your farm basket and festival progress stay the same.

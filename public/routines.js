@@ -262,7 +262,7 @@ export function initRoutines(C) {
   function greet(r) {
     if (T - lastGreet < dbg.cool || T - r.greet < 60 || r.rx > 0 || r.st === 'toLine' || (r.spot && r.spot.kind === 'sit' && r.ph > 0)) return;
     const p = game.p.pos, d = Math.hypot(p.x - r.x, p.z - r.z); if (d > 2.4 || d < 0.7 || !quiet()) return;
-    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
+    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = I.W.errands?.friends.remember(r.i) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
     lastGreet = T; r.greet = T; r.gr = 2.3; say = r; sayT = 2.3; bub.textContent = tr ? tr(line) : line; bub.hidden = false; dbg.said = line; dbg.greets = (dbg.greets || 0) + 1;
     const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6);
   }

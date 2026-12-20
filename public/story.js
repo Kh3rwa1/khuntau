@@ -135,6 +135,69 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    "Gogo": "गोगो",
+    "At home": "घर में",
+    "Come sit by me. Can you smell the rice toasting?": "मेरे पास आकर बैठो। भुनते चावल की खुशबू आ रही है?",
+    "There you are! I kept your place by the fire.": "आ गए! चूल्हे के पास तुम्हारी जगह रखी है।",
+    "The golden stalks past the houses are ready for your sickle.": "घरों के पार धान की सुनहरी बालियाँ कटने को तैयार हैं।",
+    "Cut ripe paddy in the fields": "खेत में पका धान काटो",
+    "Your grandmother used to smell the first rice before she ground it. Will you cut some golden paddy and come tell me how it smells?": "तुम्हारी नानी नए चावल को पीसने से पहले सूँघती थीं। थोड़ा सुनहरा धान काटकर आओगे? मुझे बताना कैसी खुशबू है।",
+    "Sweet as the first rain, isn’t it? Your grandmother said just the same.": "पहली बारिश जैसी मीठी, है न? तुम्हारी नानी भी यही कहती थीं।",
+    "We remembered the smell of the first rice.": "हमने नए चावल की खुशबू याद की।",
+    "Listen for the drums. Step into the line and dance with them!": "ढोल सुनो। कतार में लगकर सबके साथ नाचो!",
+    "Join the dancers by the drums": "ढोल के पास सबके साथ नाचो",
+    "She taught me a step before I was tall enough to see over the drum. Join the dancers for me, then come home.": "जब मैं ढोल से भी छोटी थी, तभी उन्होंने मुझे एक चाल सिखाई थी। मेरी ख़ातिर थोड़ा नाचकर घर आओगे?",
+    "I knew that step was yours. I could hear you keeping time all the way from here!": "मैंने तुम्हारी चाल पहचान ली। यहाँ तक तुम्हारे पैरों की ताल सुनाई दे रही थी!",
+    "You danced your grandmother’s step.": "तुमने नानी की चाल पर नृत्य किया।",
+    "You still tap that step with your heel when you sit down. Just like her.": "बैठे हुए भी तुम एड़ी से वही ताल देते हो। बिल्कुल उनकी तरह।",
+    "Listen to the pestle. Two quick beats, one slow. That’s how we learnt the dance.": "मूसल की आवाज़ सुनो। दो तेज़ चोटें, एक धीमी। हमने ऐसे ही नाचना सीखा था।",
+    "Mala": "माला",
+    "Johar! I’m Mala. Two little noses follow my water pot around the square.": "जोहार! मैं माला हूँ। चौक में दो नन्ही नाकें मेरे घड़े के पीछे लगी रहती हैं।",
+    "I know those footsteps. So do the dogs!": "मैंने तुम्हारी आहट पहचान ली। कुत्तों ने भी!",
+    "Give a dog water": "किसी कुत्ते को पानी पिलाओ",
+    "Will you take a bowl to one of the dogs? Come back and tell me which one drank.": "एक कटोरा पानी किसी कुत्ते को पिला आओगे? लौटकर बताना किसने पिया।",
+    "Every drop gone? That one always gets to the bowl first.": "एक बूँद भी नहीं बची? वह हमेशा कटोरे तक पहले पहुँचता है।",
+    "You shared Mala’s water with a thirsty dog.": "तुमने माला के घड़े से एक प्यासे कुत्ते को पानी पिलाया।",
+    "Try a scratch behind the ears. The shy one is by the other side of the square.": "कान के पीछे सहलाकर देखो। शर्मीला वाला चौक के उस पार है।",
+    "Pet the other dog": "दूसरे कुत्ते को दुलारो",
+    "The other one hangs back. Could you give that one a scratch and tell me if the tail wags?": "दूसरा थोड़ा पीछे रहता है। उसे सहलाकर आओगे? बताना उसने पूँछ हिलाई या नहीं।",
+    "A wag! It took me a whole season to earn one. You’ve made a friend.": "पूँछ हिलाई! मुझे तो एक पूरा मौसम लगा था। तुम्हारा एक दोस्त बन गया।",
+    "The shy dog wagged its tail for you.": "शर्मीले कुत्ते ने तुम्हें देखकर पूँछ हिलाई।",
+    "Both dogs waited for you at the pump this morning. Even the shy one!": "आज सुबह दोनों कुत्ते नल पर तुम्हारा इंतज़ार कर रहे थे। शर्मीला वाला भी!",
+    "Remember that first little wag? Now I have to hold my pot with both hands when they see you.": "याद है पहली बार उसने ज़रा सी पूँछ हिलाई थी? अब तो तुम्हें देखते ही वे ऐसे उछलते हैं कि घड़ा दोनों हाथों से पकड़ना पड़ता है।",
+    "Bini": "बिनी",
+    "I’m Bini. See the holes in my grain sack? Little beaks!": "मैं बिनी हूँ। मेरी अनाज की बोरी में छेद देखे? नन्ही चोंचों का काम है!",
+    "I was hoping you’d stop by my stall again.": "मुझे आस थी कि तुम फिर मेरी दुकान पर आओगे।",
+    "Here’s a handful of grain. Scatter it where the chickens can see you.": "लो, मुट्ठी भर दाना। जहाँ मुर्गियों को दिखे वहाँ बिखेर दो।",
+    "Can you lead the chickens away from my sacks? Scatter some grain in the yard, then come back to my stall.": "मुर्गियों को मेरी बोरियों से दूर ले जाओगे? आँगन में दाना बिखेरकर मेरी दुकान पर लौट आना।",
+    "A whole morning without a single beak in the rice. Now I can finish my work!": "पूरी सुबह चावल में एक भी चोंच नहीं पड़ी। अब मैं अपना काम पूरा कर सकती हूँ!",
+    "You drew the chickens away from Bini’s sacks.": "तुम मुर्गियों को बिनी की बोरियों से दूर ले गए।",
+    "Look for the hanging scales behind the house. My sister needs three orders packed.": "घर के पीछे लटकता तराज़ू ढूँढो। मेरी बहन को तीन ऑर्डर बाँधने हैं।",
+    "Pack three orders at the pork stall": "मांस की दुकान पर तीन ऑर्डर बाँधो",
+    "My sister is alone at the pork stall. Will you weigh three orders for her and let me know when you’re done?": "सूअर के मांस की दुकान पर मेरी बहन अकेली है। उसके लिए तीन ऑर्डर तौलकर मुझे बताओगे?",
+    "She made it home in time to eat with me. We haven’t sat down together in days.": "वह वक़्त पर घर आ गई। कितने दिनों बाद हमने साथ बैठकर खाना खाया!",
+    "You gave the sisters time to share a meal.": "तुम्हारी मदद से बहनें साथ बैठकर खा सकीं।",
+    "We set out a third plate today. There’s always room for you at our table.": "आज हमने तीसरी थाली भी रख दी। हमारे साथ खाने के लिए तुम्हारी जगह हमेशा है।",
+    "My sister says nobody balances those scales as quickly as you. I think she misses you.": "मेरी बहन कहती है तुमसे तेज़ कोई नहीं तौलता। लगता है उसे तुम्हारी याद आती है।",
+    "Close friend": "पक्का दोस्त",
+    "Friend": "दोस्त",
+    "Familiar": "जान-पहचान",
+    "Say hello": "जोहार कहो",
+    "Try the other dog": "दूसरे कुत्ते के पास जाओ",
+    "Go back and talk": "लौटकर बात करो",
+    "Neighbours": "पड़ोसी",
+    "Friendships and favours": "दोस्ती और मदद",
+    "Visit each day for a heart. Help someone and return for two more.": "रोज़ मिलने पर एक दिल। मदद करके लौटने पर दो और मिलेंगे।",
+    "Visit": "मिलने जाओ",
+    "Show task": "काम का रास्ता",
+    "Talk to Bini": "बिनी से बात करो",
+    "No ripe paddy left here today": "आज यहाँ पका धान नहीं बचा",
+    "Did you cut any of that paddy we saw?": "वह धान काटा जो हमने देखा था?",
+    "Back for another soaking at the pump?": "फिर नल पर भीगने आए हो?",
+    "Remember those pumpkin seeds? Still looking for a plot!": "कद्दू के बीज याद हैं? अभी भी क्यारी की तलाश है!",
+    "Remember when we sheltered under the eaves together?": "याद है हम साथ में छप्पर के नीचे बारिश से बचे थे?",
+    "I saved you a seat by the ring.": "अखाड़े के पास तुम्हारे बैठने की जगह रखी है।",
+    "Have you tried that trick with the bull’s feet yet?": "बैल के पैरों वाली तरकीब आज़माई क्या?",
     "Can you see those ripe stalks? Cut a few sheaves and check your basket.": "वे पकी बालियाँ दिख रही हैं? कुछ पूले काटो और अपनी टोकरी देखो।",
     "I watch the bull’s feet. When they stop, I run for the pitha!": "मेरी नज़र बैल के पैरों पर रहती है। पैर रुकते ही पीठे के लिए दौड़ पड़ता हूँ!",
     "I came for water and got a soaking. Who splashed that bucket?": "पानी लेने आया था, खुद ही भीग गया। बाल्टी से पानी किसने उछाला?",
@@ -952,7 +1015,7 @@ export function initStory(C) {
     if (!c.done && c.t > 0.17) { c.done = true; const x = p.pos.x + Math.sin(p.yaw) * CUT_FWD, z = p.pos.z + Math.cos(p.yaw) * CUT_FWD, r = C.cut.cut(x, z, CUT_R), n = r.grass + r.paddy;
       if (C.sfx.sickle) C.sfx.sickle(); if (n) { C.buzz(18); for (let k = 0; k < Math.min(7, 2 + n); k++) C.emit(C.dustPool, V(x + rand(-0.5, 0.5), 0.25, z + rand(-0.5, 0.5)), { life: 0.4, vel: V(rand(-0.6, 0.6), rand(0.5, 1.3), rand(-0.6, 0.6)), size: 0.16, grow: 0.5 }); }
       if (r.grass && !S.grass) { S.grass = true; if (!r.paddy) toast('Grass for a goat',1200); }
-      if (r.paddy) { const td = today(); td.reap = (td.reap || 0) + r.paddy; const before = Math.floor((td.reap - r.paddy) / SHEAF), now2 = Math.floor(td.reap / SHEAF);
+      if (r.paddy) { W.errands?.friends.event('paddy'); const td = today(); td.reap = (td.reap || 0) + r.paddy; const before = Math.floor((td.reap - r.paddy) / SHEAF), now2 = Math.floor(td.reap / SHEAF);
         for (let k = before; k < now2; k++) { C.cut.sheaf(p.pos.x - Math.sin(p.yaw) * 0.5 + rand(-0.4, 0.4), p.pos.z - Math.cos(p.yaw) * 0.5 + rand(-0.4, 0.4), rand(0, 3.1)); if (k < 25) C.addXp(1, 'Paddy cut'); }
         if (now2 > before) { const got = W.farm.sheaves(now2-before); hint(got < now2-before ? 'Your basket has paddy enough for today' : 'Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
         if (r.plots.length) setTimeout(() => hint('This plot is reaped', 2600), 1400); persist(); }
@@ -994,7 +1057,7 @@ export function initStory(C) {
   function joinDance(remote) {
     if (S.dlg || S.mode !== 'walk' || S.inside) return;
     if (!remote) {
-      S.join = 2.4; C.netVev('dance',0);
+      S.join = 2.4; C.netVev('dance',0); W.errands?.friends.event('dance');
       C.player().play('Walk',{ts:1.2,fade:.15});
     }
     S.steps = 4; S.beat = 0;
@@ -1052,7 +1115,11 @@ export function initStory(C) {
       const I = W.inside;
       add(I.handi, 1.25, 'DRINK', 'Drink the handi', drinkHandi);
       if (save.ch >= 1) { add(I.pitha, 1.1, 'EAT', 'Eat a pitha', eatPitha); add(I.bed, 1.5, 'REST', 'Rest on the khatia', rest); } /* first the handi: a new player's first orange button was REST (the bed is where they wake) */
-      add(mother.wrap.position, 1.3, 'TALK', 'Talk to Gogo', () => say(save.ch === 0 ? T.wake.slice(1) : T.gogoIdle));
+      add(mother.wrap.position, 1.3, 'TALK', 'Talk to Gogo', () => {
+        if (save.ch === 0) say(T.wake.slice(1));
+        else if (W.errands) W.errands.friends.visit('gogo', mother);
+        else say(T.gogoIdle);
+      });
       add(I.door, 1.1, 'GO OUT', 'Go outside', () => leaveHouse());
     } else {
       add(DOOR_OUT, 1.5, 'ENTER', 'Go into the house', enterHouse);
@@ -1999,7 +2066,7 @@ export function initStory(C) {
     dropBike: r => W.rides?.drop(r),
     riderPose: walkPose,
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
-    farmLabels: () => { W.farm?.labels(); W.routes?.labels(); W.games?.labels(); },
+    farmLabels: () => { W.farm?.labels(); W.errands?.friends.labels(); W.routes?.labels(); W.games?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
     roadOffset: () => W.routes?.offset || 0,
