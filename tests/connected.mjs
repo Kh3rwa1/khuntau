@@ -22,7 +22,7 @@ try{
   await page.tap('#startBtn');
   await wait(()=>__k.story?.debug.W.routes?.canTravel?.());
   const result=await ev(async()=>{
-    const {roads}=await import('./routes.js');
+    const {roads,ROAD_Z}=await import('./routes.js');
     const {game,input,story}=__k,{W,S}=story.debug,{rides, routes}=W,p=game.p;
     const reports=[];
     const startCoins=W.farm.balance();
@@ -72,6 +72,18 @@ try{
       input.x=input.y=0;
       rides.action(p.pos).go();
       v.mesh.position.set(0,0,0);
+    }
+    // Walk both shoulders in both directions without a jump at the rails.
+    for(const side of [-1,1])for(const dir of [-1,1]){
+      p.pos.set(72+side*5.9,0,ROAD_Z-15-dir*19);
+      for(let i=0;i<190;i++){
+        const before=p.pos.clone();
+        p.pos.z+=dir*.2;
+        story.debug.collide(p.pos);
+        routes.follow();
+        if(p.pos.distanceTo(before)>.25 || !routes.onRoad())throw Error('Shoulder discontinuity');
+        if(i===94 && Math.abs(p.pos.x-72)>2.96)throw Error('Walked through bridge rail');
+      }
     }
     return reports;
   });
