@@ -40,8 +40,12 @@ async function open({ w = 390, h = 780, story = null, meta = null, best = 0, lan
   const body = () => ev(() => { const p = __k.player, g = p.body.geometry; let sk = 0, m = 0; p.wrap.traverse(o => { if (o.isSkinnedMesh) sk++; if (o.isMesh && o.visible) m++; });
     const part = n => g.userData.parts.find(q => q.name === n), col = n => { const q = part(n); if (!q) return null; const c = g.attributes.color; return '#' + new __k.THREE.Color(c.getX(q.start), c.getY(q.start), c.getZ(q.start)).getHexString(); };
     return { kind: p.kind || 'man', verts: g.attributes.position.count, tris: g.index.count / 3, dressed: !!g.userData.dressed, skinned: sk, meshes: m, parts: g.userData.parts.map(q => q.name), skin: col('Skin'), shirt: col('Shirt'), hair: col('Hair'), sari: col('Sari'), border: col('SariBorder'), cloth: col('XCloth'), gamchha: col('Gamchha'), inScene: (() => { let o = p.wrap; while (o.parent) o = o.parent; return o === __k.scene; })(), vis: p.wrap.visible }; });
-  const village = async () => { await ev(() => document.getElementById('startBtn').click()); await until(() => __k.game.mode === 'story', 60000);
-    if (await until(() => { const c = document.getElementById('dayCard'); return c && !c.hidden && c.classList.contains('show'); }, 6000)) { await ev(() => document.getElementById('dayCard').click()); }
+  const village = async () => {
+    await ev(() => document.getElementById('startBtn').click());
+    check(await until(() => __k.game.mode === 'story' && document.querySelector('#dayCard.show:not([hidden])'), 60000),
+      'the first-day painting is ready before controlling the player');
+    await page.tap('#dayCard');
+    check(await until(() => document.getElementById('dayCard').hidden, 6000), 'the opening card releases the controls');
     await frames(20); await ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; d.S.mode = 'walk'; d.S.lock = 0; }); await frames(5); };
   const pause = async () => { await ev(() => document.getElementById('pauseBtn').click()); await until(() => !document.getElementById('pauseScreen').hidden); };
   const beacons = () => ev(() => (window.__beacons || []).join(' '));
@@ -115,9 +119,12 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   check(b.inScene && b.kind === 'woman' && b.dressed, 'the player stands in the world again, dressed');
   const saved = await ev(() => JSON.parse(localStorage.getItem('khuntau-meta')).look);
   check(typeof saved === 'string' && /^1[0-9a-z]{15}$/.test(saved) && saved[1] === '1' && saved[4] === '1', `saved on the phone as a short code (${saved})`);
-  await until(() => / look\.open/.test((window.__beacons || []).join(' ')) || (window.__beacons || []).length > 0, 9000);
-  await ev(() => __k.flushEv && __k.flushEv()); await until(() => /look\.woman/.test((window.__beacons || []).join(' ')), 9000);
-  { const bc = await P.beacons(); check(['look.open', 'look.set', 'look.woman', 'look.locked', 'look.pose'].every(k => bc.includes(k)), 'counted: look.open, look.set, look.woman, look.locked, look.pose'); }
+  // The game batches events after five quiet seconds. On slow renderers the pose
+  // tap and the body change can arrive in separate batches.
+  const events = ['look.open', 'look.set', 'look.woman', 'look.locked', 'look.pose'];
+  await until(keys => keys.every(k => (window.__beacons || []).some(body => body.includes(k))), 9000, events);
+  const sent = await P.beacons(), missing = events.filter(k => !sent.includes(k));
+  check(!missing.length, 'counted: ' + events.join(', ') + (missing.length ? ' (missing ' + missing.join(', ') + ')' : ''));
   // she plays: into the village, a few steps, the pause menu's Wardrobe button
   await P.village(); b = await P.body();
   check(b.kind === 'woman' && b.inScene && b.vis, 'PLAY: she walks into the village as she was dressed');

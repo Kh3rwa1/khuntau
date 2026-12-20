@@ -223,7 +223,9 @@ export function initWardrobe(C) {
       }
       // Omit only the hidden knee and calf triangles, leaving the feet and ankles below the hem.
       const leg = seated && new Set(['UpperLegR', 'UpperLegL', 'LowerLegR', 'LowerLegL'].map(K.bi));
-      const skinPart = K.part('Skin'), hem = K.hips.dot(K.up) - .665 * K.T;
+      // The last fully hidden ring of calf vertices sits 0.71–0.73 torso lengths
+      // below the hips. Keep the visible ankle ring and all foot bones.
+      const skinPart = K.part('Skin'), hem = K.hips.dot(K.up) - .74 * K.T;
       const covered = i => K.inPart(skinPart, i) && leg.has(K.dom[i]) && K.pos[i].dot(K.up) > hem;
       for (let t = 0; t < bi.length; t += 3) {
         if (gone(bi[t]) || seated && covered(bi[t]) && covered(bi[t + 1]) && covered(bi[t + 2])) continue;

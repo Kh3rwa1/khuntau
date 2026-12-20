@@ -109,20 +109,42 @@ export function initStory(C) {
     const line = tr('Hoy! Today is {a}. {b} belongs to {c}, day {d}.').replace(/\{([abcd])\}/g, (_, key) => parts[key]);
     const speaker = hi ? (elder ? 'बुज़ुर्ग' : 'माझी') : tr(elder ? 'Elder' : 'Majhi');
     say([[speaker, line + ' ' + (hi ? tail[1] : tr(tail[0]))], [speaker, tr('Go on then. But remember it.')]], go); }
+  let pendingDay = null, dismissDay = null;
   function festHello() { if (!GATED || F.fin) return; const d = festDay(); if (F.seen === d || festWaiting()) return; F.seen = d; persist();
     const img = new Image(); img.src = 'art/day' + d + '.webp'; const ready = img.decode().then(() => true, () => false); /* fetched while the village settles */
     // the day's title comes first, like a chapter title: the card covers everything, so anyone who starts talking
     // (Gogo on the first morning) waits underneath until it is tapped away. The banner fallback keeps clear of talk.
-    setTimeout(async () => { if (!S.on) { F.seen = 0; return; }
-      if (await ready) dayCard(d, img.src); else if (!S.dlg) banner(tr('Day ' + d + ' of Sohrai: ' + FEST[d - 1][0]), tr(FEST[d - 1][1]), OLD[d - 1]); else F.seen = 0; }, 1000); }
+    // Stop can run during the delay or the decode (e.g. when the host starts a round).
+    pendingDay = img;
+    setTimeout(async () => {
+      const decoded = await ready;
+      if (pendingDay !== img || !S.on) return;
+      pendingDay = null;
+      if (decoded) dayCard(d, img.src);
+      else if (!S.dlg) banner(tr('Day ' + d + ' of Sohrai: ' + FEST[d - 1][0]), tr(FEST[d - 1][1]), OLD[d - 1]);
+      else F.seen = 0;
+    }, 1000);
+  }
   // the day's painting, title and task; tap anywhere to begin (the old banner is the fallback when it cannot load)
-  function dayCard(d, src) { const el = $('dayCard'); if (!el) return; el.querySelector('img').src = src; el.querySelector('i').textContent = OLD[d - 1] || '';
+  function dayCard(d, src) { dismissDay?.(true); const el = $('dayCard'); if (!el) return; el.querySelector('img').src = src; el.querySelector('i').textContent = OLD[d - 1] || '';
     const title = tr('Day ' + d + ' of Sohrai: ' + FEST[d - 1][0]), cut = title.lastIndexOf(': '); /* 'Day 3 of Sohrai' small, 'Khuntau' large (Hindi too) */
     el.querySelector('em').textContent = cut > 0 ? title.slice(0, cut) : ''; el.querySelector('b').textContent = cut > 0 ? title.slice(cut + 2) : title; el.querySelector('p').textContent = tr(FEST[d - 1][1]); el.querySelector('small').textContent = tr('Tap to begin');
-    el.hidden = false; requestAnimationFrame(() => el.classList.add('show')); S.dayCard = true;
-    const close = () => { el.classList.remove('show'); S.dayCard = false; removeEventListener('keydown', key); setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; }, 450); };
-    const key = e => { if (['Enter', ' ', 'Escape', 'e', 'E'].includes(e.key)) { e.preventDefault(); close(); } }; /* laptops */
-    el.onclick = close; addEventListener('keydown', key); }
+    el.hidden = false; S.dayCard = true;
+    const close = (immediate = false) => {
+      el.classList.remove('show'); S.dayCard = false; dismissDay = null; el.onclick = null;
+      removeEventListener('keydown', key, true);
+      if (immediate || C.reduceMotion) el.hidden = true;
+      else setTimeout(() => { if (!dismissDay) el.hidden = true; }, 450);
+    };
+    const key = e => {
+      if (!['Enter', ' ', 'Escape', 'e', 'E'].includes(e.key)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); close();
+    };
+    dismissDay = close;
+    el.onclick = () => close();
+    addEventListener('keydown', key, true);
+    requestAnimationFrame(() => { if (dismissDay === close) el.classList.add('show'); });
+  }
 
   /* ---------- words (one table, ready to translate) ---------- */
   const T_EN = {
@@ -1540,6 +1562,8 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    if (pendingDay) { pendingDay = null; F.seen = 0; persist(); }
+    dismissDay?.(true);
     if (S.brace) bracePose(0);
     S.brace = null; S.blocked = false; S.jy = S.jvy = 0;
     W.games?.stop();
@@ -2044,7 +2068,7 @@ export function initStory(C) {
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
     roadOffset: () => W.routes?.offset || 0,
     onRoad: () => !!W.routes?.onRoad?.(),
-    panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (dismissDay) { dismissDay(); return true; } if (W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on || W.routes?.away) return;
