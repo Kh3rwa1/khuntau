@@ -26,7 +26,7 @@ export function initWardrobe(C) {
   const FLOWERS = [null, [0xf4f1e6, 0xf4f1e6, 0xf4f1e6], [0xf2a01e, 0xf5b62e, 0xf2a01e], [0xf4f1e6, 0xc9302a, 0xf4f1e6]];
   // the look as a short code: "1" then one base-36 digit per field, in this order (the Worker's LOOK_MAX is the same list)
   const FIELDS = ['m', 'sk', 'hc', 'hs', 'lo', 'ed', 'cp', 'cc', 'ck', 'vs', 'wf', 'nk', 'bg', 'fl', 'top'];
-  const MAX = { m: 1, sk: SKIN.length - 1, hc: HAIR.length - 1, hs: 1, lo: LOWER.length - 1, ed: EDGE.length - 1, cp: 3, cc: CLOTH.length - 1, ck: 1, vs: 1, wf: 1, nk: BEADS.length, bg: BANGLES.length, fl: 3, top: C.SHIRTS.length - 1 };
+  const MAX = { m: 1, sk: SKIN.length - 1, hc: HAIR.length - 1, hs: 2, lo: LOWER.length - 1, ed: EDGE.length - 1, cp: 3, cc: CLOTH.length - 1, ck: 1, vs: 1, wf: 1, nk: BEADS.length, bg: BANGLES.length, fl: 3, top: C.SHIRTS.length - 1 };
   const DEF = { m: 0, sk: 0, hc: 0, hs: 0, lo: 0, ed: 0, cp: 0, cc: 0, ck: 0, vs: 0, wf: 0, nk: 1, bg: 1, fl: 0, top: 0 };
   const parse = (code) => { const L = { ...DEF }; if (typeof code !== 'string' || code[0] !== '1') return L;
     FIELDS.forEach((f, i) => { const n = parseInt(code[i + 1], 36); if (n >= 0 && n <= MAX[f]) L[f] = n; }); return L; };
@@ -107,15 +107,32 @@ export function initWardrobe(C) {
         const at = (h, dir) => { const p = base.clone().addScaledVector(up, top - h), r = K.reach(K.chest, p, dir, up, T * 0.06, T * 0.1); return p.addScaledVector(dir, (r > 0 ? r : T * 0.2) + T * 0.03); };
         const bk = fwd.clone().negate(), pts = [at(T * 0.62, bk), at(T * 0.36, bk), at(T * 0.14, bk), base.clone().addScaledVector(up, top).addScaledVector(fwd, -T * 0.06), base.clone().addScaledVector(up, top).addScaledVector(fwd, T * 0.08), at(T * 0.14, fwd), at(T * 0.36, fwd), at(T * 0.58, fwd), at(T * 0.8, fwd)];
         add('XCloth', strip(pts, right, T * 0.3, T * 0.05), iTorso, two); }
-      if (L.cp === 2) { // tied round the head, the ends hanging at the side
-        const c = hc.clone().addScaledVector(up, hh * 0.34), N = 14, bh = hh * 0.17, band = []; let rs = 0;
-        for (let j = 0; j < N; j++) { const th = j / N * Math.PI * 2, rad = right.clone().multiplyScalar(Math.sin(th)).addScaledVector(fwd, Math.cos(th)), tan = right.clone().multiplyScalar(Math.cos(th)).addScaledVector(fwd, -Math.sin(th));
-          let r = K.reach(K.headAll, c, rad, up, bh * 0.5, hh * 0.09); if (r < 0) r = K.skullR; r = Math.min(r, K.skullR * 1.16) + hh * 0.012; rs = r; band.push(box(c.clone().addScaledVector(rad, r), tan, up, rad, 2 * r * Math.tan(Math.PI / N) * 1.25, bh, hh * 0.06)); }
-        add('XCloth', band, K.iHead, two);
-        const kd = right.clone().multiplyScalar(0.8).addScaledVector(fwd, -0.6).normalize(); let kr = K.reach(K.headAll, c, kd, up, bh * 0.5, hh * 0.09); if (kr < 0) kr = rs; kr = Math.min(kr, K.skullR * 1.16); const kp = c.clone().addScaledVector(kd, kr + hh * 0.07);
-        add('XCloth', [ball(kp, hh * 0.085)], K.iHead, cloth);
-        const tl = [0.1, -0.12].map(s => { const dir = up.clone().multiplyScalar(-1).addScaledVector(kd, 0.22).addScaledVector(fwd, s).normalize(); return strip([kp.clone(), kp.clone().addScaledVector(dir, hh * 0.3), kp.clone().addScaledVector(dir, hh * 0.58)], new V3().crossVectors(dir, kd).normalize(), hh * 0.13, hh * 0.03); }).flat();
-        add('XCloth', tl, K.iHead, L.ck ? [other(cloth), cloth] : cloth); }
+      if (L.cp === 2) {
+        // Fold the cloth over itself in continuous layers. The hem slopes towards the knot.
+        const at = (a, h, r) => hc.clone().addScaledVector(right, hh * (.51 + r) * Math.sin(a))
+          .addScaledVector(fwd, hh * (.59 + r) * Math.cos(a))
+          .addScaledVector(up, hh * (h - .035 * Math.sin(a) + .015 * Math.cos(2 * a)));
+        const folds = [[.112, -.015], [.14, .05], [.18, .057], [.195, .046], [.245, .064], [.28, .06], [.32, .038], [.34, -.04]];
+        for (let j = 1; j < folds.length; j++) {
+          const g = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), p = g.attributes.position;
+          for (let k = 0; k < p.count; k++) {
+            const q = at(-Math.PI * 2 * (k % 25) / 24, ...folds[j - (k >= 25 ? 1 : 0)]);
+            p.setXYZ(k, q.x, q.y, q.z);
+          }
+          g.computeVertexNormals();
+          add('XCloth', [g], K.iHead, L.ck && (j === 3 || j === 5) ? other(cloth) : cloth);
+        }
+        const kp = at(2.18, .21, .075);
+        add('XCloth', [ball(kp, hh * .097, 1, .86, .88, K)], K.iHead, cloth);
+        for (const sign of [-1, 1]) {
+          const pts = [0, .22, .38, .46, .51].map((t, i) => kp.clone()
+            .addScaledVector(up, -hh * t * (1 + sign * .18))
+            .addScaledVector(right, hh * (.13 * t + .034 * Math.sin(i)))
+            .addScaledVector(fwd, hh * t * (-.32 + sign * .29)));
+          add('XCloth', strip(pts, right.clone().addScaledVector(fwd, .84).normalize(), hh * .13, hh * .024),
+            K.iHead, L.ck ? [cloth, cloth, other(cloth), cloth] : cloth);
+        }
+      }
       if (L.wf) { // a fold of the waist cloth hanging in front
         const belt = K.part('Belt'), bc = new V3(); if (belt) { for (let i = belt.start; i < belt.start + belt.count; i++) bc.add(K.pos[i]); bc.divideScalar(belt.count); } else bc.copy(K.hips);
         const c = K.hips.clone().addScaledVector(up, bc.clone().sub(K.hips).dot(up) - T * 0.02), pts = [];
@@ -123,14 +140,54 @@ export function initWardrobe(C) {
         add('XFold', strip(pts, right, T * 0.26, T * 0.04), iHips, LOWER[L.lo]); }
     } else {
       if (L.hs === 1) add('XHair', [ball(K.bun.c, K.bun.r, 1.05, 0.95, 0.85, K)], K.iHead, HAIR[L.hc]); // a bun at the back of the head
+      if (L.hs === 2) {
+        // Overlapping, alternating sections of the plait, narrowing away from the tie.
+        const locks = [], root = K.bun.c;
+        for (let j = 0; j < 9; j++) {
+          const side = j % 2 ? -1 : 1, r = hh * (.133 - .0075 * j);
+          const c = root.clone().addScaledVector(up, -hh * (.035 + .1 * j))
+            .addScaledVector(right, side * r * .34).addScaledVector(fwd, hh * (.04 - .01 * j));
+          const g = new THREE.SphereGeometry(r, 8, 5).scale(.94, 1.45, .96).rotateZ(side * .62);
+          g.applyMatrix4(_m.makeBasis(right, up, fwd.clone().negate())).translate(c.x, c.y, c.z);
+          locks.push(g);
+        }
+        add('XHair', locks, K.iHead, HAIR[L.hc]);
+      }
       if (L.fl) { const cols = FLOWERS[L.fl], fl = []; // flowers at the side of the bun, as the dancers on the wall wear them
-        const bun = L.hs === 1, o = bun ? K.bun.c : hc;
+        const bun = L.hs !== 0, o = bun ? K.bun.c : hc;
         [[0.5, 0.52], [0.72, 0.05], [0.5, -0.5]].forEach(([s, u]) => { const d = right.clone().multiplyScalar(s).addScaledVector(fwd, bun ? -0.45 : -0.75).addScaledVector(up, u * (bun ? 1 : 0.6)).normalize();
-          let r = bun ? K.bun.r * 0.92 : Math.min(K.skullR * 1.22, K.reach(K.headAll, hc, d, new V3().crossVectors(d, up).normalize(), hh * 0.07, hh * 0.07)); if (r < 0) r = K.skullR * 1.1;
+          let r = bun ? K.bun.r * (L.hs === 2 ? .76 : .92) : Math.min(K.skullR * 1.22, K.reach(K.headAll, hc, d, new V3().crossVectors(d, up).normalize(), hh * 0.07, hh * 0.07)); if (r < 0) r = K.skullR * 1.1;
           const q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 0, 1), d), g = new THREE.SphereGeometry(hh * 0.055, 6, 4); g.scale(1, 1, 0.5); g.applyQuaternion(q); const p = o.clone().addScaledVector(d, r + hh * 0.012); g.translate(p.x, p.y, p.z); fl.push(g); });
         add('XFlower', fl, K.iHead, cols); }
     }
     return out; }
+
+  // The walking drape follows the thighs. On a saddle the knee bends through a right
+  // angle, so carry the hem on the shins. Each side follows its own pedal and the
+  // centre pleats share both legs. Keep the two coincident rings at the border together.
+  function seatedDrape(K, pos, si, sw) {
+    const legs = ['UpperLegR', 'UpperLegL', 'LowerLegR', 'LowerLegL'].map(K.bi);
+    const hips = K.bi('Hips'), w = new V3();
+    for (const p of [K.part('Sari'), K.part('SariBorder')]) {
+      for (let i = p.start; i < p.start + p.count; i++) {
+        w.subVectors(K.pos[i], K.hips).divideScalar(K.T);
+        const y = w.dot(K.up), x = w.dot(K.right), z = w.dot(K.fwd);
+        const right = THREE.MathUtils.smoothstep(x, -.205, .205);
+        const thigh = 1 - THREE.MathUtils.smoothstep(y, -.13, .15);
+        const shin = 1 - THREE.MathUtils.smoothstep(y, -.52, -.22);
+        w.addScaledVector(K.fwd, -z * (.34 * thigh + .16 * shin));
+        w.addScaledVector(K.right, -.13 * x * shin);
+        w.multiplyScalar(K.T).add(K.hips).toArray(pos, i * 3);
+        if (shin > 0) {
+          si.set(legs, 4 * i);
+          sw.set([right * (1 - shin), (1 - right) * (1 - shin), right * shin, (1 - right) * shin], 4 * i);
+        } else {
+          si.set([hips, legs[0], legs[1], 0], 4 * i);
+          sw.set([1 - thigh, right * thigh, (1 - right) * thigh, 0], 4 * i);
+        }
+      }
+    }
+  }
 
   // remember an actor's shared mesh, once
   const baseOf = a => a.wb || (a.wb = { g: a.body.geometry, parts: a.body.geometry.userData.parts, n: a.body.geometry.attributes.position.count });
@@ -141,24 +198,72 @@ export function initWardrobe(C) {
       const bc = K.hc.clone().addScaledVector(K.up, -K.hh * 0.04); let rb = K.reach(rest, bc, K.fwd.clone().negate(), K.up, K.hh * 0.1, K.hh * 0.12); if (rb < 0) rb = K.skullR * 1.1; const r = K.hh * 0.2; K.bun = { tail, r, c: bc.addScaledVector(K.fwd, -(rb + r * 0.35)) }; }
     const cur = a.body.geometry, n = B.n, C0 = B.g.attributes.color.array;
     if (cur !== B.g) C0.set(cur.attributes.color.array.subarray(0, n * 3)); // colours the game gave it since (a room's player colour)
-    const plain = kind === 'man' ? L.cp === 0 && !L.ck && !L.vs && !L.wf && L.hs === 0 : L.hs === 0 && !L.fl && L.nk > 0 && L.bg > 0;
-    const ex = plain ? [] : extras(K, kind, L); let xn = 0; for (const e of ex) xn += e.geo.attributes.position.count;
+    const seated = kind === 'woman' && !!a.onSaddle;
+    if (kind === 'woman') a.fitSari = on => {
+      if (!!a.onSaddle === on) return;
+      a.onSaddle = on;
+      dress(a, kind, L, opt);
+    };
+    const plain = kind === 'man' ? L.cp === 0 && !L.ck && !L.vs && !L.wf && L.hs === 0 : !seated && L.hs === 0 && !L.fl && L.nk > 0 && L.bg > 0;
     // the same look as last time (a new round, a new roster): the mesh stays, only the colours are written again
-    const key = kind + encode(L) + '|' + (opt.top != null ? opt.top : '') + '|' + (opt.col || ''), same = a.wkey === key && cur === (plain ? B.g : a.wg); a.wkey = key;
+    const key = kind + (seated ? 'seat' : '') + encode(L) + '|' + (opt.top != null ? opt.top : '') + '|' + (opt.col || ''), same = a.wkey === key && cur === (plain ? B.g : a.wg); a.wkey = key;
     let g = same ? cur : B.g, col = same ? cur.attributes.color.array : C0, pos = null;
     if (!same) { for (const nm of a.wx || []) delete a.mats[nm]; a.wx = []; }
     if (!plain && !same) {
+      const ex = extras(K, kind, L); let xn = 0; for (const e of ex) xn += e.geo.attributes.position.count;
       g = new THREE.BufferGeometry(); const N = n + xn, src = B.g.attributes;
       const cp = (k, T, size) => { const o = new T(N * size); o.set(src[k].array.subarray(0, n * size)); return o; };
       pos = cp('position', Float32Array, 3); const nor = cp('normal', Float32Array, 3), si = cp('skinIndex', Uint16Array, 4), sw = cp('skinWeight', Float32Array, 4), bp = cp('bp', Float32Array, 3), bk = cp('bk', Float32Array, 3); col = cp('color', Float32Array, 3);
       // the triangles that stay
       const drop = []; if (kind === 'man') { if (L.cp !== 0 || L.ck) drop.push(K.part('Gamchha')); } else { if (!L.nk) drop.push(K.part('Necklace')); if (!L.bg) drop.push(K.part('Bangles')); }
       const gone = i => drop.some(p => K.inPart(p, i)), bi = B.g.index.array, idx = [];
-      for (let t = 0; t < bi.length; t += 3) if (!gone(bi[t])) idx.push(bi[t], bi[t + 1], bi[t + 2]);
+      if (seated) {
+        seatedDrape(K, pos, si, sw);
+        drop.push(K.part('Pants'));
+      }
+      // Omit only the hidden knee and calf triangles, leaving the feet and ankles below the hem.
+      const leg = seated && new Set(['UpperLegR', 'UpperLegL', 'LowerLegR', 'LowerLegL'].map(K.bi));
+      const skinPart = K.part('Skin'), hem = K.hips.dot(K.up) - .665 * K.T;
+      const covered = i => K.inPart(skinPart, i) && leg.has(K.dom[i]) && K.pos[i].dot(K.up) > hem;
+      for (let t = 0; t < bi.length; t += 3) {
+        if (gone(bi[t]) || seated && covered(bi[t]) && covered(bi[t + 1]) && covered(bi[t + 2])) continue;
+        idx.push(bi[t], bi[t + 1], bi[t + 2]);
+      }
       // hair shapes move hair, nothing else
       const hair = K.part('Hair'), w = new V3();
       if (hair && L.hs === 1 && kind === 'man') for (let i = hair.start; i < hair.start + hair.count; i++) { w.subVectors(K.pos[i], K.hc); const r = w.length(), rs = K.grid[K.cell(w)] * 1.1; if (r > rs) { w.multiplyScalar((rs + (r - rs) * 0.4) / r).add(K.hc); pos[i * 3] = w.x; pos[i * 3 + 1] = w.y; pos[i * 3 + 2] = w.z; } }
-      if (hair && L.hs === 1 && kind === 'woman') for (const i of K.bun.tail) { pos[i * 3] = K.bun.c.x; pos[i * 3 + 1] = K.bun.c.y; pos[i * 3 + 2] = K.bun.c.z; }
+      if (hair && L.hs && kind === 'woman') for (const i of K.bun.tail) { pos[i * 3] = K.bun.c.x; pos[i * 3 + 1] = K.bun.c.y; pos[i * 3 + 2] = K.bun.c.z; }
+      if (hair && kind === 'man' && (L.hs === 2 || L.cp === 2)) {
+        for (let i = hair.start; i < hair.start + hair.count; i++) {
+          w.fromArray(pos, i * 3).sub(K.hc).divideScalar(K.hh);
+          const h = w.dot(K.up), front = w.dot(K.fwd);
+          if (L.hs === 2) {
+            // Lift the fringe and sweep the crown towards the nape.
+            const t = THREE.MathUtils.smoothstep(h, .08, .63);
+            w.addScaledVector(K.up, .16 * t * front).addScaledVector(K.fwd, -.39 * t);
+          }
+          if (L.cp === 2) {
+            // Tuck tufts under the wrap instead of letting them pierce it.
+            const side = w.dot(K.right), z = w.dot(K.fwd), r = Math.hypot(side / .505, z / .58);
+            const tuck = THREE.MathUtils.smoothstep(h, -.025, .1) * (1 - THREE.MathUtils.smoothstep(h, .37, .53));
+            if (r > 1) w.addScaledVector(K.right, side * tuck * (1 / r - 1)).addScaledVector(K.fwd, z * tuck * (1 / r - 1));
+          }
+          w.multiplyScalar(K.hh).add(K.hc).toArray(pos, i * 3);
+        }
+      }
+      if (kind === 'man' && L.vs) {
+        // The source mesh ends its bare arms at the cuffs. Shape the remaining fabric into
+        // an upper arm that meets that same seam. The armhole is higher at the shoulder.
+        const shirt = K.part('Shirt');
+        for (let i = shirt.start; i < shirt.start + shirt.count; i++) {
+          w.subVectors(K.pos[i], K.hips).divideScalar(K.T);
+          const side = Math.abs(w.dot(K.right)), y = w.dot(K.up) - .86, z = w.dot(K.fwd) - .005;
+          if (!K.armB.has(K.dom[i]) || side < .29) continue;
+          const fit = Math.min(1, (.116 + .018 * Math.max(0, 1 - Math.abs(side - .37) * 9)) / Math.hypot(y, z));
+          w.addScaledVector(K.up, y * (fit - 1)).addScaledVector(K.fwd, z * (fit - 1));
+          w.multiplyScalar(K.T).add(K.hips).toArray(pos, i * 3);
+        }
+      }
       let v = n; const parts = B.parts.slice(), ch = bk[0];
       for (const e of ex) { const eg = e.geo, m = eg.attributes.position.count; pos.set(eg.attributes.position.array, v * 3); nor.set(eg.attributes.normal.array, v * 3); hex.set(e.color);
         for (let i = 0; i < m; i++) { const k = v + i; si[k * 4] = e.bone; sw[k * 4] = 1; col[k * 3] = hex.r; col[k * 3 + 1] = hex.g; col[k * 3 + 2] = hex.b; bp[k * 3] = bp[k * 3 + 1] = bp[k * 3 + 2] = 0.5; bk[k * 3] = ch; }
@@ -168,6 +273,7 @@ export function initWardrobe(C) {
       const A = (arr, size) => new THREE.BufferAttribute(arr, size);
       g.setAttribute('position', A(pos, 3)); g.setAttribute('normal', A(nor, 3)); g.setAttribute('skinIndex', A(si, 4)); g.setAttribute('skinWeight', A(sw, 4)); g.setAttribute('bp', A(bp, 3)); g.setAttribute('bk', A(bk, 3)); g.setAttribute('color', A(col, 3));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.userData.parts = parts; g.userData.skinBox = B.g.userData.skinBox; g.userData.dressed = true;
+      if (seated || L.hs || (kind === 'man' && (L.vs || L.cp === 2))) g.computeVertexNormals();
       for (const p of parts.slice(B.parts.length)) if (!a.mats[p.name]) { a.mats[p.name] = { part: p }; a.wx.push(p.name); }
       a.wg = g;
     }
@@ -178,7 +284,15 @@ export function initWardrobe(C) {
     { const f = P('Face'); if (f) { let y0 = 1e9, y1 = -1e9; for (let i = f.start; i < f.start + f.count; i++) { const y = K.pos[i].y; y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const cut = y0 + (y1 - y0) * 0.66; hex.set(hairC); // the brows go with the hair (person() in index.html made them so)
         for (let i = f.start; i < f.start + f.count; i++) if (K.pos[i].y > cut) { col[i * 3] = hex.r; col[i * 3 + 1] = hex.g; col[i * 3 + 2] = hex.b; } } }
     if (kind === 'man') { paint(P('Shirt'), opt.col || top); paint(P('Pants'), LOWER[L.lo]); paint(P('Belt'), EDGE[L.ed]); paint(P('Gamchha'), CLOTH[L.cc]);
-      if (L.vs) { const s = P('Shirt'); hex.set(skin); for (let i = s.start; i < s.start + s.count; i++) if (K.armB.has(K.dom[i])) { col[i * 3] = hex.r; col[i * 3 + 1] = hex.g; col[i * 3 + 2] = hex.b; } } } // a vest: the sleeves are bare arm
+      if (L.vs) {
+        const shirt = P('Shirt'), d = new V3();
+        hex.set(skin);
+        for (let i = shirt.start; i < shirt.start + shirt.count; i++) {
+          d.subVectors(K.pos[i], K.hips);
+          if (K.armB.has(K.dom[i]) || (Math.abs(d.dot(K.right)) > .238 * K.T && d.dot(K.up) > .72 * K.T)) hex.toArray(col, i * 3);
+        }
+      }
+    }
     else { const edge = opt.col || (kind === 'worker' ? 0xf1ead9 : EDGE[L.ed]); for (const nm of ['Sari', 'Pallu', 'Pants']) paint(P(nm), top); for (const nm of ['SariBorder', 'Shirt', 'Vest', 'Belt']) paint(P(nm), edge);
       if (L.nk) paint(P('Necklace'), BEADS[L.nk - 1]); if (L.bg) paint(P('Bangles'), BANGLES[L.bg - 1]); }
     if (cur !== g) { a.body.geometry = g; if (cur !== B.g) cur.dispose(); }
@@ -200,13 +314,13 @@ export function initWardrobe(C) {
   /* ---------- the words ---------- */
   const STR = {
     en: { title: 'Wardrobe', done: 'Done', body: 'Body', hair: 'Hair', clothes: 'Clothes', extras: 'Extras', model: 'Body', man: 'Man', woman: 'Woman', skin: 'Skin', hcol: 'Hair colour', hstyle: 'Hair',
-      stock: 'As it is', short: 'Short', bun: 'Bun', loose: 'Tied back', flowers: 'Flowers in the hair', none: 'None', white: 'White', marigold: 'Marigold', redwhite: 'Red and white',
+      stock: 'As it is', short: 'Short', swept: 'Swept back', braid: 'Braid', bun: 'Bun', loose: 'Tied back', flowers: 'Flowers in the hair', none: 'None', white: 'White', marigold: 'Marigold', redwhite: 'Red and white',
       shirt: 'Shirt', sari: 'Sari', shorts: 'Shorts', belt: 'Belt', border: 'Border and blouse', top: 'Top', sleeves: 'Shirt', vest: 'Vest', cloth: 'Cloth (gamchha)', neck: 'Neck', shoulder: 'Shoulder', headc: 'Head', ccol: 'Cloth colour', pattern: 'Cloth pattern', plainp: 'Plain', stripes: 'Stripes',
       fold: 'Waist fold', off: 'Off', on: 'On', beads: 'Bead necklace', bangles: 'Bangles', pose: ['Stand', 'Walk', 'Run'], drag: 'Drag to turn · pinch to look closer', worn: 'You wear this',
       lvl: (n, h) => `Reach level ${n} to wear this (you are level ${h})`, best: (n, h) => `Score ${n} in one round at the khunt to wear this (your best: ${h})`, days: (n, h) => n >= 5 ? `Keep all five festival days to wear this (kept: ${h})` : `Keep ${n} festival day${n > 1 ? 's' : ''} to wear this (kept: ${h})`, finds: (n, h) => `Find ${n} things in the village to wear this (found: ${h})`,
       count: (a, b) => `${a} of ${b} earned`, online: 'In a room your player colour shows on your shirt or sari border.' },
     hi: { title: 'पहनावा', done: 'हो गया', body: 'शरीर', hair: 'बाल', clothes: 'कपड़े', extras: 'और चीज़ें', model: 'शरीर', man: 'पुरुष', woman: 'महिला', skin: 'रंगत', hcol: 'बालों का रंग', hstyle: 'बाल',
-      stock: 'जैसे हैं', short: 'छोटे', bun: 'जूड़ा', loose: 'पीछे बँधे', flowers: 'बालों में फूल', none: 'नहीं', white: 'सफ़ेद', marigold: 'गेंदा', redwhite: 'लाल और सफ़ेद',
+      stock: 'जैसे हैं', short: 'छोटे', swept: 'पीछे सँवारे', braid: 'चोटी', bun: 'जूड़ा', loose: 'पीछे बँधे', flowers: 'बालों में फूल', none: 'नहीं', white: 'सफ़ेद', marigold: 'गेंदा', redwhite: 'लाल और सफ़ेद',
       shirt: 'कमीज़', sari: 'साड़ी', shorts: 'निकर', belt: 'पेटी', border: 'किनारी और ब्लाउज़', top: 'ऊपर', sleeves: 'कमीज़', vest: 'बनियान', cloth: 'गमछा', neck: 'गले में', shoulder: 'कंधे पर', headc: 'सिर पर', ccol: 'गमछे का रंग', pattern: 'गमछे का नमूना', plainp: 'सादा', stripes: 'धारीदार',
       fold: 'कमर की चुन्नट', off: 'नहीं', on: 'हाँ', beads: 'मोतियों की माला', bangles: 'चूड़ियाँ', pose: ['खड़े', 'चलते', 'दौड़ते'], drag: 'घुमाने के लिए खींचो · पास से देखने के लिए चुटकी', worn: 'तुमने यह पहना है',
       lvl: (n, h) => `इसे पहनने के लिए लेवल ${n} तक पहुँचो (अभी लेवल ${h})`, best: (n, h) => `इसे पहनने के लिए खूँटे पर एक दौर में ${n} अंक बनाओ (तुम्हारा सबसे अच्छा: ${h})`, days: (n, h) => n >= 5 ? `इसे पहनने के लिए पर्व के पाँचों दिन मनाओ (मनाए: ${h})` : `इसे पहनने के लिए पर्व के ${n} दिन मनाओ (मनाए: ${h})`, finds: (n, h) => `इसे पहनने के लिए गाँव में ${n} चीज़ें खोजो (खोजीं: ${h})`,
@@ -271,20 +385,25 @@ export function initWardrobe(C) {
   function rows() { const L = ui.L, w = L.m === 1, sw = (arr, off = 0) => arr.map((c, i) => [i + off, { col: c }]), chips = (...names) => names.map((n, i) => [i, { text: t(n) }]);
     return [
       [[t('model'), 'm', chips('man', 'woman')], [t('skin'), 'sk', sw(SKIN)]],
-      [[t('hcol'), 'hc', sw(HAIR)], [t('hstyle'), 'hs', w ? chips('loose', 'bun') : chips('stock', 'short')], ...(w ? [[t('flowers'), 'fl', chips('none', 'white', 'marigold', 'redwhite')]] : [])],
+      [[t('hcol'), 'hc', sw(HAIR)], [t('hstyle'), 'hs', w ? chips('loose', 'bun', 'braid') : chips('stock', 'short', 'swept')], ...(w ? [[t('flowers'), 'fl', chips('none', 'white', 'marigold', 'redwhite')]] : [])],
       w ? [[t('sari'), 'top', C.SHIRTS.map((s, i) => [i, { col: s[1] }])], [t('border'), 'ed', sw(EDGE)]]
         : [[t('shirt'), 'top', C.SHIRTS.map((s, i) => [i, { col: s[1] }])], [t('top'), 'vs', chips('sleeves', 'vest')], [t('shorts'), 'lo', sw(LOWER)], [t('belt'), 'ed', sw(EDGE)]],
       w ? [[t('beads'), 'nk', [[0, { none: 1 }], ...sw(BEADS, 1)]], [t('bangles'), 'bg', [[0, { none: 1 }], ...sw(BANGLES, 1)]]]
         : [[t('cloth'), 'cp', [[0, { text: t('neck') }], [1, { text: t('shoulder') }], [2, { text: t('headc') }], [3, { text: t('none') }]]], [t('ccol'), 'cc', sw(CLOTH)], [t('pattern'), 'ck', chips('plainp', 'stripes')], [t('fold'), 'wf', chips('off', 'on')]],
     ]; }
   function render() { const S = ui.S = stats(), L = ui.L, R = rows();
+    // Replacing the options used to send keyboard focus back to the page.
+    const focus = root.contains(doc.activeElement) ? doc.activeElement.dataset : null;
     h2.textContent = t('title'); doneBtn.textContent = t('done'); tip.textContent = t('drag'); poseBtn.textContent = t('pose')[ui.pose];
     let have = 0, all = 0; for (const f in NEED) for (const v in NEED[f]) { all++; if (earned(f, +v, S)) have++; } cnt.textContent = t('count')(have, all);
     tabsEl.replaceChildren(...['body', 'hair', 'clothes', 'extras'].map((k, i) => { const b = el('button', i === ui.tab ? 'on' : '', t(k)); b.type = 'button'; b.dataset.tab = i; b.setAttribute('aria-pressed', i === ui.tab); return b; }));
     list.replaceChildren(...R[ui.tab].map(([label, f, opts]) => { const row = el('div', 'wd-row'), box = el('div', 'wd-opts'); row.append(el('b', '', label), box); row.dataset.f = f;
       for (const [v, o] of opts) { const b = el('button', (o.text ? 'wd-chip' : 'wd-sw' + (o.none ? ' none' : '')) + (L[f] === v ? ' on' : '') + (earned(f, v, S) ? '' : ' wd-lock'), o.text || null); b.type = 'button'; b.dataset.f = f; b.dataset.v = v;
         if (o.col != null) b.style.background = hx(o.col); const nm = o.text || (o.none ? t('none') : cname(o.col)); b.title = nm; b.setAttribute('aria-label', label + ': ' + nm); b.setAttribute('aria-pressed', L[f] === v); box.appendChild(b); }
-      return row; })); }
+      return row; }));
+    if (focus?.tab != null) tabsEl.children[ui.tab].focus({ preventScroll: true });
+    else if (focus?.f) list.querySelector(`button[data-f="${focus.f}"][data-v="${focus.v}"]`)?.focus({ preventScroll: true });
+  }
   function say(text, warn) { note.textContent = text || ''; note.classList.toggle('warn', !!warn); }
   function choose(f, v) { const S = ui.S, n = need(f, v);
     if (n && S[n[0]] < n[1]) { say(t(n[0])(n[1], S[n[0]]), true); C.track('look.locked'); return; }
@@ -312,7 +431,7 @@ export function initWardrobe(C) {
     const tex = new THREE.CanvasTexture(bg); tex.colorSpace = THREE.SRGBColorSpace; s.background = tex;
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28), new THREE.MeshBasicMaterial({ color: 0x1c110a, transparent: true, opacity: 0.55 })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.01; s.add(disc);
     return { s, cam }; }
-  function stage() { const pl = C.player(); studio = studio || makeStudio(); const w = pl.wrap;
+  function stage() { const pl = C.player(); studio = studio || makeStudio(); pl.fitSari?.(false); const w = pl.wrap;
     ui.saved = { pl, parent: w.parent, pos: w.position.clone(), rot: w.rotation.clone(), vis: w.visible, hide: pl.hide ? pl.hide.visible : null, anim: pl.curName, sticks: pl.sticks ? pl.sticks.map(s => s.visible) : null };
     studio.s.add(w); w.position.set(0, 0, 0); w.rotation.set(0, ui.yaw, 0); w.visible = true; if (pl.hide) pl.hide.visible = false; if (pl.sticks) pl.sticks.forEach(s => s.visible = false);
     pl.play(['Idle', 'Walk', 'Run'][ui.pose], { fade: 0 }); }
@@ -326,7 +445,8 @@ export function initWardrobe(C) {
     pl.wrap.rotation.y = ui.yaw; pl.mixer.update(dt);
     const b = stageEl.getBoundingClientRect(), k = gl.width / (gl.clientWidth || innerWidth), sw = Math.max(40, Math.min(b.width, gl.clientWidth || innerWidth)), sh = Math.max(40, Math.min(b.height, gl.clientHeight || innerHeight));
     cam.aspect = sw / sh; const view = Math.max(1.98, 1.35 / cam.aspect), d = view / (2 * Math.tan(cam.fov * Math.PI / 360)); // the whole person, a little air round them
-    const z = ui.zoom, ty = 0.9 + (z - 1) * 0.36; cam.position.set(0, ty + 0.15 / z, d / z); cam.lookAt(0, ty, 0); // closer = higher: toward the face cam.updateProjectionMatrix();
+    const z = ui.zoom, ty = 0.9 + (z - 1) * 0.36; cam.position.set(0, ty + 0.15 / z, d / z); cam.lookAt(0, ty, 0); // closer = higher: toward the face
+    cam.updateProjectionMatrix();
     const rt = r.getRenderTarget(), st = r.getScissorTest(); r.getViewport(_vp); r.getScissor(_sc);
     r.setRenderTarget(null); r.setViewport(0, 0, sw, sh); r.setScissor(0, 0, sw, sh); r.setScissorTest(true); r.info.reset(); r.render(studio.s, cam); ui.calls = r.info.render.calls;
     const pw = Math.round(sw * k), ph = Math.round(sh * k); if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
@@ -338,6 +458,6 @@ export function initWardrobe(C) {
   function close() { if (!ui.open) return; ui.open = false; root.hidden = true; unstage();
     if (ui.changed) { C.backupProgress(); C.sendMe(); } C.renderToday(); C.closed(ui.from); }
 
-  return { open, close, isOpen: () => ui.open, frame, dressPlayer, dressRemote, parse, encode,
+  return { open, close, isOpen: () => ui.open, frame, dressPlayer, dressRemote, parse, encode, shareLook: () => encode(mine()),
     debug: { STR, CN, ui, dress, stats, earned, need, NEED, FIELDS, MAX, DEF, mine, kits, studio: () => studio, isPlain } };
 }

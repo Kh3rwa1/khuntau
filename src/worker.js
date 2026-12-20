@@ -13,7 +13,7 @@ const SHIRT_COLORS = ["#ffb347", "#3f8a4f", "#c8372d", "#2f5fa8", "#e8b33c"];
 // A player's look (public/wardrobe.js, LOOK_MAX there): "1" then one base-36 digit per choice, each no bigger than its
 // maximum here. Untrusted: anything else is dropped and the player is shown as before the wardrobe existed. Digits past
 // the ones known here (a newer game) are cut off, so an old server and a new game, or the reverse, still agree.
-const LOOK_MAX = [1, 4, 3, 1, 6, 5, 3, 4, 1, 1, 1, 5, 4, 3, 5];
+const LOOK_MAX = [1, 4, 3, 2, 6, 5, 3, 4, 1, 1, 1, 5, 4, 3, 5];
 function cleanLook(v) { if (typeof v !== "string" || v.length < 2 || v.length > 40 || v[0] !== "1") return "";
   let out = "1"; for (let i = 0; i < LOOK_MAX.length && i + 1 < v.length; i++) { const n = parseInt(v[i + 1], 36); if (!(n >= 0) || n > LOOK_MAX[i] || !/[0-9a-z]/.test(v[i + 1])) return ""; out += v[i + 1]; }
   return out; }

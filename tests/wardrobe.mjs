@@ -80,7 +80,7 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   // choices from the start, and locks that say how
   const counts = await ev(() => { const out = {}; const W = __k.wardrobe.debug, S = W.stats(); for (const f of W.FIELDS) { let free = 0; for (let v = 0; v <= W.MAX[f]; v++) if (W.earned(f, v, S)) free++; out[f] = [free, W.MAX[f] + 1]; } return out; });
   const freeN = Object.values(counts).reduce((a, c) => a + c[0], 0), allN = Object.values(counts).reduce((a, c) => a + c[1], 0);
-  check(counts.m[0] === 2 && counts.sk[0] === 5 && counts.hc[0] === 4 && counts.hs[0] === 2 && counts.cp[0] >= 3 && counts.nk[0] >= 4 && freeN >= 34 && freeN < allN, `a new player may wear ${freeN} of the ${allN} things at once (body 2, skin 5, hair colours 4, hair 2, cloth worn ${counts.cp[0]} ways…); the rest is earned`);
+  check(counts.m[0] === 2 && counts.sk[0] === 5 && counts.hc[0] === 4 && counts.hs[0] === 3 && counts.cp[0] >= 3 && counts.nk[0] >= 4 && freeN >= 34 && freeN < allN, `a new player may wear ${freeN} of the ${allN} things at once (body 2, skin 5, hair colours 4, hair 3, cloth worn ${counts.cp[0]} ways…); the rest is earned`);
   check(counts.top[0] === 1, 'the shirts keep their levels: a new player has the first one');
   await P.tab(2);
   check(await ev(() => document.querySelectorAll('.wd-opts button[data-f="top"]').length === 6 && document.querySelectorAll('.wd-opts button[data-f="top"].wd-lock').length === 5), 'clothes: six shirt colours, five still locked at level 1');
@@ -102,6 +102,10 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   check(b.hair === '#2e1c10' && b.parts.includes('XHair') && b.parts.includes('XFlower') && b.skinned === 1, 'hair: its colour, a bun and white flowers, all in the one mesh');
   await P.pick('fl', 2); check((await P.look()).fl === 1 && await ev(() => /festival/i.test(document.querySelector('.wd-note').textContent)), 'marigolds wait for three festival days');
   await ev(() => { __k.wardrobe.debug.ui.yaw = 2.5; }); await P.wframes(3); await shot(P, 'phone-woman-back');
+  await P.pick('hs', 2);
+  check((await P.body()).verts > b.verts && await ev(() => __k.wardrobe.shareLook()[4] === '2'), 'the braid has its own shape and survives the room code');
+  await shot(P, 'phone-braid');
+  await P.pick('hs', 1);
   // the pose button
   await page.tap('.wd-pose'); await P.wframes(2); const walk = await ev(() => __k.player.curName); await page.tap('.wd-pose'); await P.wframes(8); const run = await ev(() => __k.player.curName);
   check(walk === 'Walk' && run === 'Run', 'the pose button: stand, walk, run'); await shot(P, 'phone-woman-run');
@@ -121,6 +125,36 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
     await until((p0) => Math.hypot(__k.game.p.pos.x - p0[0], __k.game.p.pos.z - p0[2]) > 0.5, 20000, p0); const an = await ev(() => __k.player.curName); await t.end();
     const p1 = await ev(() => __k.game.p.pos.toArray()); check(Math.hypot(p1[0] - p0[0], p1[2] - p0[2]) > 0.5 && /Walk|Run/.test(an), `the stick walks her (${an})`); }
   await ev(() => { const d = __k.story.debug; if (d.S.inside) { d.S.inside = false; d.W.room.visible = false; } __k.game.p.pos.set(3, 0, 17); d.snapCam && d.snapCam(); }); await P.frames(6);
+  // Both real seats use the same shape for the player and for friends. The feet keep moving
+  // with each pedal while no hidden knee triangles can poke through the cloth.
+  for (const [i, name] of ['cycle', 'motorcycle'].entries()) {
+    const before = await P.body();
+    await ev(i => {
+      const { W, S } = __k.story.debug, p = __k.game.p;
+      p.pos.copy(W.rides.fleet[i].mesh.position);
+      W.rides.action(p.pos).go();
+      W.rides.current.angle = 2.86; S.camYaw = p.yaw + 1.38; S.lookT = 1e8; __k.story.debug.snapCam();
+    }, i);
+    await P.frames(4);
+    check(await ev(() => {
+      const pl = __k.player, g = pl.body.geometry, K = __k.wardrobe.debug.kits.woman;
+      const border = K.part('SariBorder'), legs = new Set(['LowerLegL', 'LowerLegR'].map(K.bi));
+      const ids = new Set(g.index.array);
+      const knees = K.pos.map((v, j) => legs.has(K.dom[j]) && v.clone().sub(K.hips).dot(K.up) > -.5 * K.T && K.inPart(K.part('Skin'), j) ? j : -1).filter(j => j !== -1);
+      if (!knees.length || knees.some(j => ids.has(j))) return false;
+      for (let j = border.start; j < border.start + border.count; j++) {
+        const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+        if (!legs.has(si.getZ(j)) || !legs.has(si.getW(j)) || sw.getZ(j) + sw.getW(j) < .999) return false;
+      }
+      const saved = g.uuid;
+      __k.story.debug.W.rides.pose();
+      return saved === pl.body.geometry.uuid;
+    }) && (await P.body()).skinned === 1, name + ': no knee pokes through and both shins carry the border without rebuilding it each frame');
+    await shot(P, 'sari-' + name);
+    await ev(() => __k.story.debug.W.rides.action(__k.game.p.pos).go());
+    await P.frames(3);
+    check((await P.body()).tris === before.tris && await ev(() => !__k.player.onSaddle), name + ': parking restores the complete walking mesh');
+  }
   await P.pause();
   // no extra draw call: the same paused view, plain and dressed
   const calls = async () => { await P.frames(3); return ev(() => ({ c: __k.renderer.info.render.calls, t: __k.renderer.info.render.triangles })); };
@@ -189,6 +223,9 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   await P.tab(3); await P.pick('wf', 1); await P.pick('cc', 4); const b = await P.body();
   check((await P.look()).wf === 1 && b.parts.includes('XFold') && b.cloth === '#e8b33c', 'the last row of the longest tab is reached by scrolling and tapped (waist fold; gold cloth)');
   await P.tab(1); await P.pick('hs', 1); await ev(() => { __k.wardrobe.debug.ui.yaw = -0.7; __k.wardrobe.debug.ui.zoom = 1.5; }); await P.wframes(3); await shot(P, 'land-man');
+  await P.pick('hs', 2);
+  check((await P.look()).hs === 2 && (await P.body()).skinned === 1, 'new hair on the phone in Hindi, with the head cloth');
+  await shot(P, 'land-swept');
   await ev(() => window.__appBack()); check(await until(() => !__k.wardrobe.isOpen() && !document.getElementById('startScreen').hidden), "the phone's back button closes it");
   await P.ctx.close();
 }
@@ -201,6 +238,18 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   check(await ev((y0) => __k.wardrobe.debug.ui.yaw - y0 > 0.3, y0), 'the arrow keys turn the character');
   { const b = await ev(() => { const r = document.querySelector('.wd-stage').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }); await page.mouse.move(b.x, b.y); const y1 = await ev(() => __k.wardrobe.debug.ui.yaw); await page.mouse.down(); await page.mouse.move(b.x + 120, b.y, { steps: 6 }); await page.mouse.up(); await page.mouse.wheel({ deltaY: -400 }); await P.wframes(3);
     check(await ev((y1) => __k.wardrobe.debug.ui.yaw - y1 > 1 && __k.wardrobe.debug.ui.zoom > 1.05, y1), 'the mouse drags it round; the wheel comes closer'); }
+  check(await ev(() => {
+    const cam = __k.wardrobe.debug.studio().cam, m = cam.projectionMatrix.elements;
+    return Math.abs(m[5] / m[0] - cam.aspect) < .001;
+  }), 'wide screens keep the same proportions as portrait');
+  await P.tab(1); await page.focus('button[data-f="hs"][data-v="2"]'); await page.keyboard.press('Space'); await P.wframes(3);
+  check(await ev(() => document.activeElement.dataset.v === '2' && __k.player.look.hs === 2), 'keyboard selection keeps focus on swept hair');
+  await shot(P, 'laptop-swept');
+  await P.tab(2); await P.pick('vs', 1);
+  check(await ev(() => {
+    const pl = __k.player, K = __k.wardrobe.debug.kits.man, g = pl.body.geometry, part = K.part('Shirt');
+    return K.pos.some((v, i) => K.inPart(part, i) && K.armB.has(K.dom[i]) && v.distanceTo(new __k.THREE.Vector3().fromBufferAttribute(g.attributes.position, i)) > .005 * K.T);
+  }), 'the vest changes the sleeve shape as well as its colour');
   // every item on, both bodies, for the eye
   await P.tab(0); await page.keyboard.press('Tab'); // keys reach the buttons
   check(await ev(() => document.activeElement && document.getElementById('wardrobe').contains(document.activeElement)), 'Tab stays inside the wardrobe');

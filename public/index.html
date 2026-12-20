@@ -3428,7 +3428,15 @@ $('boardNameBtn').addEventListener('click', async () => { const n = $('boardName
   try { localStorage.setItem('khuntau-name', n); } catch (e) {} if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; $('nameRow').hidden = true;
   if (game.online) netSend({ t: 'hello', name: n });
   const d = runTicket ? await postScore(Math.max(0, game.score | 0)) : await loadBoard(); if (d && d.me) toast(`Saved. You are #${d.me.rank} today`, 1600); else toast('Saved. Your next run goes on the board', 1600); });
-function sendMe() { const sh = SHIRTS[meta.shirt] || SHIRTS[0], lvl = levelOf(meta.xp); netSend({ t: 'me', village: meta.vil?.v || '', pid: meta.pid, lvl, col: meta.shirt > 0 && lvl >= sh[0] ? '#' + sh[1].toString(16).padStart(6, '0') : null, look: typeof meta.look === 'string' ? meta.look : undefined }); }
+function sendMe() {
+  const sh = SHIRTS[meta.shirt] || SHIRTS[0], lvl = levelOf(meta.xp), hasLook = typeof meta.look === 'string' && meta.look[0] === '1';
+  // Send the same earned choices that appear on this phone. A room link may open before the wardrobe has loaded.
+  netSend({ t: 'me', village: meta.vil?.v || '', pid: meta.pid, lvl, col: meta.shirt > 0 && lvl >= sh[0] ? '#' + sh[1].toString(16).padStart(6, '0') : null, look: hasLook ? wardrobe?.shareLook() : undefined });
+  if (hasLook && !wardrobe) {
+    const ws = net.ws;
+    loadWardrobe().then(() => { if (ws === net.ws) sendMe(); }).catch(e => console.error(e));
+  }
+}
 // progress is also kept on the server under a short code, so a new phone or a cleared browser can get it back
 let backupT = 0;
 async function backupProgress() { clearTimeout(backupT); backupT = setTimeout(async () => {
