@@ -1,6 +1,6 @@
 // Fixed architecture and cooking utensils. Leave the space above the mural,
 // bed and centre floor free for the decorations in house.js.
-export function finishHome(C, room, doorZ, width, depth, height) {
+export function finishHome(C, room, doorZ, width, depth, height, fixedMaterials) {
   const { THREE:T, kit } = C, parts = [], back = -depth/2;
   const timber = 0x713c23, bamboo = 0xd18a43, saffron = 0xffbd4e, clay = 0xbf4726;
   function add(geo, colour, x, y, z) {
@@ -57,6 +57,14 @@ export function finishHome(C, room, doorZ, width, depth, height) {
   add(new T.SphereGeometry(.155,10,6).scale(1,.85,.48),0x291613,2.35,.118,-1.663);
   for (let i=-1;i<=1;i++) add(new T.SphereGeometry(.046,6,4),saffron,2.35+i*.08,.08,-1.595);
   add(new T.SphereGeometry(.046,8,6).scale(1,2,1),0xffdf82,2.9,1.51,back+.14);
+  // Fold the fixed furniture into this batch in room coordinates. Its meshes
+  // own their geometry. Leave the moving lid, food and purchased items alone.
+  for (const item of [...room.children]) {
+    if (!fixedMaterials.includes(item.material)) continue;
+    item.updateMatrix();
+    parts.push(kit.vc(item.geometry.applyMatrix4(item.matrix),item.material.color));
+    room.remove(item);
+  }
   const trim = new T.Mesh(C.mergeGeometries(parts),kit.shade(C.Mat({vertexColors:true}),{room:true}));
   room.add(trim);
   parts.forEach(g=>g.dispose());

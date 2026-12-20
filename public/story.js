@@ -523,7 +523,6 @@ export function initStory(C) {
     mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0x271a20, side: THREE.BackSide, fog: false }), 0, 8, 0, g);
     // doorway of light on the right wall
     const dz = 1.15;
-    finishHome(C,g,dz,RW,RD,RH);
     const dglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xffe2a8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); W.dglow = dglow; dglow.scale.set(2.45, 2.6, 1); dglow.position.set(RW / 2 - 0.3, 1.0, dz); g.add(dglow);
     for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.1, 2.0, 0.12), wood, RW / 2 - 0.04, 1.0, dz + s * 0.56, g);
     mesh(new THREE.BoxGeometry(0.1, 0.12, 1.24), wood, RW / 2 - 0.04, 2.0, dz, g);
@@ -561,8 +560,10 @@ export function initStory(C) {
     W.cakes = [[-0.08, 0], [0.1, 0.05], [0, -0.1]].map(([ox, oz], i) => { const m = mesh(cakeGeo, cakeMat, px + ox, 0.3 + i * 0.012, pz + oz, g); m.scale.setScalar(0.62); return m; });
     // bandi (grain store wound from straw rope)
     const bx = -2.85, bz = 0.75;
+    const binding = Mat({ color: 0xa88a44, roughness: 1 });
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
-    for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), Mat({ color: 0xa88a44, roughness: 1 }), bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
+    for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), binding, bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
+    finishHome(C,g,dz,RW,RD,RH,[wood,straw,binding]);
     g.traverse(o => {
       const fx = o.material?.userData.fx;
       if (fx && !fx.outside && !fx.room) C.kit.shade(o.material,{room:true});

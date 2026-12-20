@@ -1,5 +1,5 @@
 {
- "v": "9e21a13a4d",
+ "v": "dfcd38a925",
  "files": {
   "album.js": "df76b39475c6d867a7fc2f59412568e1066d3de92fd47221bf270626613963d4",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -94,7 +94,7 @@
   "icon-maskable-512.png": "721ffb7fa1f80b53d67c2a7b60685b21472b5f5bb0499f87d0902e788d3c89de",
   "impacts.js": "2de64f8bffae22bdb66c54f469efb8d1b433670e305b8a930f234429f55e1a3d",
   "index.html": "6b465c8f2066e7716f8614740ee2767e60fdc3a615c17275c5cb4e2d5b563f60",
-  "interior.js": "1c968d80eb050ca9d7d0be5ed62f076a9b1cb4b795d5b28f6881e6d2c2e5f3c3",
+  "interior.js": "c886ce74a5de747c6169f059e891c0cf303d585692e2d001ec3fa3326d2982be",
   "life.js": "7232056312204d7f4f04bfdd88311fe4f36ea2e04efe60377770ae89f2d28a86",
   "livestock.js": "2e020c259abfbac6d89768886f3a8b36ba1743dbc94723aab6b753fb7addabb0",
   "manifest.webmanifest": "b034a0fb27e5ffbd15f067221b1553f4ea0f84970a69c2f49296b9721db8b13e",
@@ -113,7 +113,7 @@
   "soundscape.js": "a6b7a3dda2990efffe4db0c1bd55b3c5b75ef2a6ade7d9ab018b87f8ae54ddd8",
   "sports.js": "a502572e91a38b4be567459c913b56fb3eb1256ea3a9bfdb96216491cb47a30b",
   "stats.html": "c7c0b9aa731f1d5dc688718635303fb80a8a90c5896cd16e7f454f6a26a71400",
-  "story.js": "685eb31f84979d6dd7e3512c19fe1eed77993ef73ebf16abff7bb9f442017d1d",
+  "story.js": "64727380c6057969833b2c6cddc73c0c59a94337501f36adc870dc2796c38112",
   "surfaces.js": "9435b1d59bcee31c2c5f297e9d2d7c6d5ad4e6d8bae0a8641157496aeaac0dec",
   "talk.js": "b0f26f9f0da4c8e66dc04fb1313de8c3a2f929d74be1f825732bbbe21c6989d9",
   "today.js": "1b830946d8f5fa907284302735aacbdba754d5e80a9a157aa9435c75318eeaf8",
