@@ -209,7 +209,9 @@ if (listed) {
   const get = (who, other) => who.snap?.ps.find(row=>row[0]===other.id);
   move(A, 2, 8, 1, 3); move(B, -4, 7, 2, 4);
   await sleep(450);
-  check(get(A,B)?.[9]===4 && get(B,A)?.[9]===3 && !get(A,B)?.[10] && !get(B,A)?.[10], 'river and hill IDs travel with players and bikes stay home');
+  check(get(A,B)?.[9]===4 && get(B,A)?.[9]===3 && get(A,B)?.[10]===2 && get(B,A)?.[10]===1, 'river and hill IDs and bikes travel with players');
+  move(A,72,-440,1,5); move(B,73,-443,2,5); await sleep(450);
+  check(get(A,B)?.[9]===5 && get(A,B)?.[2]===-443 && get(B,A)?.[10]===1,'the road carries full coordinates and both rides');
   move(A, -20, 15, 7); move(B, -20, 17, 2, 2);
   await sleep(450);
   check(!get(A,B)?.[10] && !get(B,A)?.[10], 'indoors and unknown ride types are ignored');

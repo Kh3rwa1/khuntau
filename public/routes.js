@@ -1,6 +1,70 @@
-// The two destinations reuse an isolated stage beyond the home camera's far plane.
-// Snapshots carry local coordinates and an area ID, never the rendering offset.
-export const ROAD_Z=600;
+// One spatial graph, in metres. The same segments drive the dirt surface,
+// tyre probes, walking bounds and directions. The bend crosses the river.
+export const ROAD_Z=-420;
+const centre=id=>id===3?ROAD_Z:id===4?-840:0;
+const fork=[0,-328];
+export const roads=[
+  [[-7,-33],[-13,-66],[-17,-91],[-16,-112],[-8,-143],[4,-175],[8,-199],[7,-222],[0,-270],fork],
+  [fork,[0,-365],[0,-401],[0,-408]],
+  [fork,[18,-339],[49,-353],[65,-369],[72,-390],[72,-485],[66,-515],[41,-551],[26,-588],[24,-620],[31,-674],[28,-710],[5,-757],[0,-780],[0,-828]]
+];
+const legs=roads.flatMap((path,route)=>path.slice(1).map(([u,v],i)=>{
+  const [x,z]=path[i],len=Math.hypot(u-x,v-z);
+  return {route,x,z,len,dx:(u-x)/len,dz:(v-z)/len};
+}));
+function nearest(p){
+  let best,d2=Infinity,at;
+  for(const s of legs){
+    const x=p.x-s.x,z=p.z-s.z,t=Math.max(0,Math.min(s.len,x*s.dx+z*s.dz));
+    const d=(x-t*s.dx)**2+(z-t*s.dz)**2;
+    if(d<d2){best=s;at=t;d2=d;}
+  }
+  return {s:best,t:at,d:Math.sqrt(d2)};
+}
+function country(C){
+  const T=C.THREE, root=new T.Group(), rand=rng(583);
+  root.name='Village roads';
+  const field=new T.PlaneGeometry(480,1060).rotateX(-Math.PI/2).translate(0,-.06,-420);
+  const uv=field.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1.2,uv.getY(i)*2.65);
+  root.add(new T.Mesh(field,C.kit.grass));
+  const track=[],groves=[],wood=[];
+  const box=(x,y,z,w,h,l)=>wood.push(new T.BoxGeometry(w,h,l).translate(x,y,z));
+  for(const s of legs){
+    const {x,z,len,dx,dz}=s,theta=Math.atan2(dx,dz);
+    // Mirror the left quarter of the village road atlas every nine metres.
+    const dirt=(start,end)=>{
+      const n=Math.ceil((end-start)/9),g=new T.PlaneGeometry(6,end-start,1,n);
+      const uv=g.attributes.uv,mid=(start+end)/2;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,.25*uv.getX(i),Math.floor(i/2)%2);
+      track.push(g.rotateX(-Math.PI/2).rotateY(theta).translate(x+dx*mid,.048,z+dz*mid));
+    };
+    if(x===72 && z>ROAD_Z && z+dz*len<ROAD_Z){
+      dirt(-.9,z-ROAD_Z+6);dirt(z-ROAD_Z+23.5,len+.9);
+    }else dirt(-.9,len+.9);
+    for(let t=5;t<len;t+=7+rand()*8){
+      const side=(rand()<.5?-1:1)*(9+rand()*7),a=x+t*dx+side*dz,b=z+t*dz-side*dx;
+      if(b>-105||Math.abs(b-ROAD_Z)<42||b<-786||nearest({x:a,z:b}).d<8)continue;
+      const h=3+rand()*4;
+      groves.push(C.kit.tree.trunkG(.14,.32,h,6).translate(a,h/2,b));
+      for(let k=0;k<3;k++)groves.push(C.kit.tree.leafG(1.6+rand(),k).translate(a+rand()*2-1,h+rand(),b+rand()*2-1));
+    }
+  }
+  // Timber crossing with low rails over the existing river mesh.
+  for(let i=0;i<36;i++)box(72,.06,ROAD_Z-6-i*.5,7,.055,.48);
+  for(const x of [68.65,75.35]){
+    for(let i=0;i<=6;i++)box(x,.52,ROAD_Z-6-i*3,.16,1,.16);
+    box(x,.92,ROAD_Z-15,.15,.14,18.4);
+  }
+  const batch=(parts,material)=>{
+    const m=new T.Mesh(C.mergeGeometries(parts,false),material);
+    m.receiveShadow=true;root.add(m);parts.forEach(g=>g.dispose());
+  };
+  batch(track,C.kit.road);batch(groves,C.kit.tree.mat);
+  batch(wood,new T.MeshLambertMaterial({color:0x995932}));
+  C.scene.add(root);
+  return root;
+}
 const names={1:'Home village',3:'River village',4:'Hill village'};
 const goods={3:'Clay pots',4:'Woven cloth'};
 export const DELIVERY_REWARD=6;
@@ -113,6 +177,7 @@ function plan(id){
     h.door=[h.x+Math.sin(h.rot)*(h.d/2+.8),h.z+Math.cos(h.rot)*(h.d/2+.8)];
     if(h.to)P.roads.push([...h.door,...h.to]);
   }
+  P.trees=P.trees.filter(t=>t.z<16 || Math.abs(t.x)>5);
   for(const t of P.trees){
     if(Math.abs(t.x)<17 && Math.abs(t.z)<18.5 && !t.y)P.walls.push([t.x,t.z,.45,.45,t.h]);
     P.roofs.push([t.x,t.z,t.r1+t.spread*.6,t.r1+t.spread*.6,t.y+t.h-t.r1*.8,t.y+t.h+3.2]);
@@ -147,7 +212,7 @@ function* scenery(C,W,id,P,root){
   // the far hills: the home village's own ridge, drawn a second time; pulled in close and tall round the Hill village
   { const far=new T.Mesh(K.hills.geometry,K.hills.material);
     if(!river){far.scale.set(.8,1.35,.8);far.rotation.y=.9;far.position.y=3;}else far.rotation.y=2.1;
-    root.add(far); }
+    root.add(far);P.ridge=far; }
   // --- earth: the square, a swept yard at every door, the way in and a path to every door (the home road atlas)
   const patch=(x,z,w,d,rot,y=0)=>{
     const g=new T.PlaneGeometry(w,d), uv=g.attributes.uv;
@@ -183,7 +248,16 @@ function* scenery(C,W,id,P,root){
   show(bucket.earth,K.road,false,true);
   // --- the river: the pond's own water and wavelets, laid along the bend
   if(river && W.water){
-    const mid=bend(BEND.r+BEND.half), water=strip(mid,BEND.half,.03), waves=strip(mid,BEND.half-.15,.034);
+    // Leave space under the timber deck. A transparent water layer drawn
+    // across the span would obscure the planks at grazing angles.
+    const mid=bend(BEND.r+BEND.half), bank=mid[0][1];
+    const crossing=(width,y)=>{
+      const a=strip([[120,bank],[75.4,bank]],width,y);
+      const b=strip([[68.6,bank],...mid.filter(([x])=>x<68.6)],width,y);
+      const merged=C.mergeGeometries([a,b],false);a.dispose();b.dispose();
+      return merged;
+    };
+    const water=crossing(BEND.half,.03),waves=crossing(BEND.half-.15,.034);
     { const uv=water.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*4,.5); }       // across the pond's picture: shallow, deep, shallow
     { const uv=waves.attributes.uv,p=waves.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/6.2,p.getZ(i)/6.2); }
     const a=new T.Mesh(water,W.water.material), b=new T.Mesh(waves,W.waves.material);
@@ -462,6 +536,76 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   const counter=new T.Vector3(0,0,ROAD_Z-1.2),gate=new T.Vector3(0,0,ROAD_Z+12);
   const scenes=new Map(), lamps=new Map();
   let area=1,origin=null;
+  let landscape=null;
+  const outside=()=>!S.inside && save.ch>=1 && !W.games?.active;
+  const onRoad=()=>outside() && area===1 && game.p.pos.z<-32 && Math.hypot(game.p.pos.x,game.p.pos.z)>46.001;
+  function roadBound(p){
+    if(!outside() || p.z>-32)return false;
+    const {s,t,d}=nearest(p);
+    const width=Math.abs(p.z-ROAD_Z+15)<9.5 && p.x>50?2.95:6;
+    if(d<=width)return true;
+    // Do not snap an unrelated point on the village boundary onto a road.
+    if(d>width+2 || (d>width && !onRoad()))return false;
+    const x=s.x+t*s.dx,z=s.z+t*s.dz;
+    p.x=x+(p.x-x)*width/d;p.z=z+(p.z-z)*width/d;
+    return true;
+  }
+  function follow(){
+    if(!outside()){
+      if(landscape)landscape.visible=false;
+      for(const [id,site] of scenes)site.root.visible=id===area;
+      return;
+    }
+    const p=game.p.pos;
+    if(!landscape && (W.rides.current || (area===1?p.z<-30:p.z-centre(area)>10)))landscape=country(C);
+    if(!landscape)return;
+    for(const id of [3,4]){
+      const z=p.z-centre(id),near=Math.hypot(p.x,z)<145;
+      if(near){
+        const site=visit(id);
+        site.root.visible=true;
+        if(site.plan.ridge)site.plan.ridge.visible=Math.hypot(p.x,z)<48;
+      }else if(scenes.has(id))scenes.get(id).root.visible=false;
+      // Only a real crossing changes area. A tyre or camera probe never does.
+      if(area===1 && Math.abs(p.x)<7 && z>=10 && z<=15.7){
+        switchTo(id); C.toast(tr(names[id]),1200);
+      }else if(area===id && z>15.8){
+        switchTo(1);origin=null;
+        scenes.get(id).root.visible=true;
+      }
+    }
+    const road=onRoad();
+    landscape.visible=road || !!W.rides.current || (area===1?p.z<-28:p.z-centre(area)>8);
+    C.kit.hills.visible=!road;
+    C.skyMesh.position.z=road?p.z:centre(area);
+  }
+  function guide(){
+    const p=game.p.pos;
+    if(!outside() || (!W.rides.current && !onRoad()))return null;
+    if(area!==1){
+      const task=nextStop(meta.routes,area);
+      if(task.from)return {pos:counter,text:tr(task.type)+' · '+tr(goods[task.from])};
+      return {pos:gate,text:tr(names[task.to])};
+    }
+    if(p.z>-33)return {pos:new T.Vector3(-8,0,-40),text:tr(names[3])+' · '+tr(names[4])};
+    const {s,t}=nearest(p),forward=game.p.vel.lengthSq()>.2?
+      game.p.vel.x*s.dx+game.p.vel.z*s.dz>=0:Math.sin(game.p.yaw)*s.dx+Math.cos(game.p.yaw)*s.dz>=0;
+    const id=forward?(s.route===2?4:3):1;
+    const at=t+(forward?12:-12);
+    const destination=centre(id)+(id===1?-40:12);
+    let distance=Math.hypot(p.x-(id===1?-8:0),p.z-destination);
+    if(!forward && s.route!==0)distance=Math.hypot(p.x,p.z-fork[1])+Math.abs(fork[1]+40);
+    let text=tr(names[id]);
+    if(Math.hypot(p.x,p.z-fork[1])<40){
+      // Show the choices relative to the approach, including the return trip.
+      const from=s.route;
+      const [left,right]=[[3,4],[4,1],[1,3]][from];
+      text=tr(names[left])+(from===0?' ↑':' ←')+'  ·  '+tr(names[right])+(from===1?' ↑':' →');
+      distance=0;
+    }
+    return {pos:new T.Vector3(s.x+s.dx*at,0,s.z+s.dz*at),text,distance,road:true};
+  }
+
   const canTravel=()=>S.on && save.ch>=1 && !S.inside && !W.rides.current && !S.dlg && !pick.on &&
     !S.rest && !S.dayCard && !S.cut && !(S.jy>0) && S.mode==='walk' && S.lock<=0;
   // A village is built on the first visit and kept (hidden) afterwards: later visits reuse every buffer and texture.
@@ -477,8 +621,8 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       return scenes.get(id);
     }
     const P=plan(id), root=new T.Group();
-    lamps.set(id,P.houses.map(h=>({x:h.x,z:h.z+ROAD_Z,rot:h.rot,d:h.d,y:h.y})));
-    root.position.z=ROAD_Z;root.name=names[id];C.scene.add(root);
+    lamps.set(id,P.houses.map(h=>({x:h.x,z:h.z+centre(id),rot:h.rot,d:h.d,y:h.y})));
+    root.position.z=centre(id);root.name=names[id];C.scene.add(root);
     const build=scenery(C,W,id,P,root), place={root,walls:P.walls,roofs:P.roofs,people:P.people,done:false,ms:[],plan:P};
     const step=()=>{
       const t=performance.now(), last=build.next().done;
@@ -504,24 +648,25 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   function switchTo(id){
     if(area!==1)scenes.get(area).root.visible=false;
     area=id;air(id);
-    C.skyMesh.position.z=id===1?0:ROAD_Z;
+    counter.z=centre(id)-1.2;gate.z=centre(id)+12;
+    C.skyMesh.position.z=centre(id);
     if(id!==1)visit(id).root.visible=true;
     U.waterDist=id===3?(x,z)=>BEND.r-shore(x,z-ROAD_Z):null;   // metres from the river's edge, for its sound (soundscape.js)
-    U.lampsAt=id===1?null:Object.assign(lamps.get(id),{z0:ROAD_Z});   // where a lamp burns by a door at night (weather.js)
+    U.lampsAt=id===1?null:Object.assign(lamps.get(id),{z0:centre(id)});   // where a lamp burns by a door at night (weather.js)
   }
   function travel(id){
     if(!canTravel() || ![1,3,4].includes(id) || id===area)return;
     W.games?.stop();
     if(game.menuOpen)C.closePause();
     const p=game.p;
-    if(area===1)origin={pos:p.pos.clone(),yaw:p.yaw,cam:S.camYaw};
+    if(area===1)origin=onRoad()?null:{pos:p.pos.clone(),yaw:p.yaw,cam:S.camYaw};
     switchTo(id);
     if(id!==1)C.track?.(id===3?'go.river':'go.hill');
     if(id===1){
       p.pos.copy(origin?.pos||home);p.yaw=origin?.yaw||0;S.camYaw=origin?.cam||0;
       origin=null;
     }else{
-      p.pos.set(0,0,ROAD_Z+5);p.yaw=Math.PI;S.camYaw=0;
+      p.pos.set(0,0,centre(id)+5);p.yaw=Math.PI;S.camYaw=0;
     }
     p.vel.set(0,0,0);C.player().wrap.position.copy(p.pos);
     S.act=false;S.lock=.38;S.join=0;S.steps=0;S.near=null;S.label=null;
@@ -574,23 +719,25 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     return null;
   }
   function collide(p){
-    p.x=C.clamp(p.x,-13.6,15.8);p.z=C.clamp(p.z,ROAD_Z-16.6,ROAD_Z+15.8);
+    if(p.z>centre(area)+15.8 && Math.abs(p.x)<6 && outside())return;
+    p.x=C.clamp(p.x,-13.6,15.8);p.z=C.clamp(p.z,centre(area)-16.6,centre(area)+15.8);
     if(area===3){
       // the river: its bank is the edge of the land, straight to the north and west and round the bend between them
-      const dx=p.x-BEND.x, dz=p.z-ROAD_Z-BEND.z, lim=BEND.r-.6;
+      const dx=p.x-BEND.x, dz=p.z-centre(area)-BEND.z, lim=BEND.r-.6;
       if(dx<0 && dz<0){
         const d=Math.hypot(dx,dz);
-        if(d>lim){p.x=BEND.x+dx*lim/d;p.z=ROAD_Z+BEND.z+dz*lim/d;}
-      }else if(-dz>lim)p.z=ROAD_Z+BEND.z-lim;
+        if(d>lim){p.x=BEND.x+dx*lim/d;p.z=centre(area)+BEND.z+dz*lim/d;}
+      }else if(-dz>lim)p.z=centre(area)+BEND.z-lim;
     }
     for(const [x,z,w,d] of scenes.get(area).walls){
-      const dx=p.x-x,dz=p.z-ROAD_Z-z,a=w+.31-Math.abs(dx),b=d+.31-Math.abs(dz);
+      const dx=p.x-x,dz=p.z-centre(area)-z,a=w+.31-Math.abs(dx),b=d+.31-Math.abs(dz);
       if(a>0 && b>0){
         if(a<b)p.x+=Math.sign(dx||1)*a;else p.z+=Math.sign(dz||1)*b;
       }
     }
   }
-  return {labels,action,target,collide,travel,gate,counter,canTravel,
+  return {labels,action,target,collide,travel,gate,counter,canTravel,roadBound,follow,guide,onRoad,
+    get offset(){return centre(area);},
     get away(){return area!==1;},get area(){return area;},
     get built(){return area===1 || scenes.get(area).done;},
     get steps(){return area===1?[]:scenes.get(area).ms;},
@@ -599,10 +746,10 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     update(dt){if(area!==1)for(const a of scenes.get(area).people)a.mixer.update(dt);},
     // the camera keeps clear of walls from the ground up, and of roofs, canopies and the hill's steps at their height
     blocked(q){
-      const place=scenes.get(area), z=q.z-ROAD_Z;
+      const place=scenes.get(area), z=q.z-centre(area);
       return place.walls.some(([x,wz,w,d,h])=>q.y<h && Math.abs(q.x-x)<w+.3 && Math.abs(z-wz)<d+.3) ||
         place.roofs.some(([x,wz,w,d,y0,y1])=>q.y>y0 && q.y<y1 && Math.abs(q.x-x)<w && Math.abs(z-wz)<d);
     },
-    stop(){if(area!==1){switchTo(1);game.p.pos.copy(origin?.pos||home);origin=null;}}
+    stop(){if(landscape)landscape.visible=false;C.kit.hills.visible=true;C.skyMesh.position.z=0;for(const s of scenes.values())s.root.visible=false;if(area!==1){switchTo(1);game.p.pos.copy(origin?.pos||home);origin=null;}}
   };
 }

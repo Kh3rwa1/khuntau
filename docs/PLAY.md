@@ -34,13 +34,15 @@ The Sunrise quilt is free. Sell crops at the market to earn coins for the other 
 
 ## Visit neighbouring villages
 
-After the first drink, go outside on foot. Open **Pause → Things to do** and tap **River village** or **Hill village**. Both villages work offline. Friends in the same room can meet by choosing the same destination.
+After the first drink, take the bicycle or motorcycle and follow the marker to the north road. Ride straight at the fork for **River village**, or take the right branch over the wooden bridge for **Hill village**. To ride between them, head out through the gate and take the other branch at the fork. You can also walk this route. Park by the stall to collect or deliver goods, then get back on the same bike.
+
+For quick travel, park first. Open **Pause → Things to do** and tap **River village** or **Hill village**. Both villages work offline. Friends in the same room can meet by choosing the same destination.
 
 1. Follow the marker to the pottery stall by the river or the cloth stall in the hills. Tap **COLLECT** or press **E**.
 2. Follow the marker to the flag-covered gate and choose **TRAVEL**. Deliver the parcel at the other stall for six farm coins.
 3. Carry the return parcel for another six coins. The gate leads home once both deliveries are done. **Pause → Things to do → Home village** also works mid-trip.
 
-Parcels and rewards are personal. You can start at either end and complete each delivery once per local calendar day. Reloading starts you at home with any unfinished parcel from that day. Park bikes before travelling. These visits leave your festival progress and leaderboard village unchanged.
+Parcels and rewards are personal. You can start at either end and complete each delivery once per local calendar day. Reloading starts you at home with any unfinished parcel from that day. These visits leave your festival progress and leaderboard village unchanged.
 
 ## Festival games
 

@@ -244,13 +244,13 @@ export class Room extends DurableObject {
       case "p":
         p.lastP = Date.now();
         if (typeof m.x === "number" && typeof m.z === "number") {
-          p.v = this.phase === "play" || ![1,2,3,4].includes(m.v) ? 0 : m.v;
-          const ride = p.v === 1 && (m.ride === 1 || m.ride === 2) ? m.ride : 0;
+          p.v = this.phase === "play" || ![1,2,3,4,5].includes(m.v) ? 0 : m.v;
+          const ride = [1,3,4,5].includes(p.v) && (m.ride === 1 || m.ride === 2) ? m.ride : 0;
           if (p.ride !== ride) p.prevRide = null;
           p.ride = ride;
           p.speed = ride ? clamp(m.speed | 0,-26,ride === 2 ? 130 : 80) : 0;
           p.lean = ride ? clamp(m.lean | 0,-30,30) : 0;
-          const lim = p.v >= 3 ? 24 : p.v ? VILLAGE_R : ARENA_R, r = Math.hypot(m.x, m.z), k = r > lim ? lim / r : 1;
+          const lim = p.v === 5 ? 860 : p.v >= 3 ? 24 : p.v ? VILLAGE_R : ARENA_R, r = Math.hypot(m.x, m.z), k = r > lim ? lim / r : 1;
           p.x = m.x * k; p.z = m.z * k;
         }
         if (typeof m.yaw === "number") p.yaw = m.yaw;
@@ -519,18 +519,18 @@ export class Room extends DurableObject {
     const moving = [];
     let mounted = 0;
     for (const p of this.players.values()) {
-      if (!p.ride || p.v !== 1 || p.away || now - p.lastP > 1500) { p.prevRide = null; continue; }
+      if (!p.ride || !p.v || p.v === 2 || p.away || now - p.lastP > 1500) { p.prevRide = null; continue; }
       mounted++;
       const old = p.prevRide;
-      p.prevRide = { x:p.x, z:p.z, at:now };
-      if (!old) continue;
+      p.prevRide = { x:p.x, z:p.z, at:now, area:p.v };
+      if (!old || old.area!==p.v) continue;
       const dx = p.x-old.x, dz = p.z-old.z, d = Math.hypot(dx,dz);
       if (d > .12 && d <= (p.ride === 2 ? 13 : 8) * ((now-old.at)/1000 + .18))
         moving.push({p,dx,dz,d});
     }
     let best = 0;
     for (const a of moving) for (const b of moving) {
-      if (a === b || Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z) > 8) continue;
+      if (a === b || a.p.v!==b.p.v || Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z) > 8) continue;
       if (a.dx*b.dx+a.dz*b.dz > .5*a.d*b.d) best = Math.max(best,Math.min(a.d,b.d));
     }
     this.metres = mounted ? Math.min(25,(this.metres || 0)+best) : 0;
@@ -544,7 +544,7 @@ export class Room extends DurableObject {
       t: "s", ts: Date.now() - (this.t0 || (this.t0 = Date.now())), ph: this.phase, h: this.phase === "play" && this.handi && this.handi.on ? [this.handi.x, this.handi.z] : 0, tl: Math.max(0, Math.ceil(this.timeLeft)), pr: this.pithaReady ? 1 : 0, d: +this.difficulty().toFixed(2),
       b: [+b.x.toFixed(2), +b.z.toFixed(2), +b.yaw.toFixed(3), st, b.target || 0, b.speed, b.charge || 0],
       metres: this.teamRide(Date.now()),
-      ps: [...this.players.values()].filter(p => !p.away).map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.a, p.lives, p.score, p.alive ? 1 : 0, p.inRound ? 1 : 0, p.v || 0, ...(p.ride && p.v === 1 ? [p.ride,p.speed,p.lean] : [])]),
+      ps: [...this.players.values()].filter(p => !p.away).map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.a, p.lives, p.score, p.alive ? 1 : 0, p.inRound ? 1 : 0, p.v || 0, ...(p.ride && p.v && p.v !== 2 ? [p.ride,p.speed,p.lean] : [])]),
     });
   }
 

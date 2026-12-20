@@ -966,7 +966,7 @@ export function initStory(C) {
 
   function interactions() {
     if (W.games.active) return W.games.action();
-    if (W.routes.away) return W.routes.action();
+    if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.rides.action(game.p.pos);
     if (W.rides.current) return W.rides.action(game.p.pos);
     const p = game.p.pos, list = [];
     const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, label, text, go }); };
@@ -1487,7 +1487,7 @@ export function initStory(C) {
     for (const o of C.props || []) circ.push([o.x, o.z, o.r]); // hand pump, cart, clothesline, trees // hidden dancers (slow phones) don't block
     for (const [cx, cz, r] of circ) pushOut(p, cx, cz, r + 0.32, v, step);
     fenceBlock(p);
-    const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
+    const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
     p.y = 0;
   }
   // routines.js: the places the village people keep clear of when they go about their day (circles and lanes, in metres)
@@ -1603,7 +1603,7 @@ export function initStory(C) {
     const air = S.jy > 0;
     W.farm.update(); W.stock.update(dt, !S.inside && !W.routes.away);
     W.house.update(S.inside && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
-    W.rides.show(!S.inside && !W.routes.away);
+    W.rides.show(!S.inside);
     if (W.rides.current) W.rides.drive(dt,free);
     else if (mag > 0.08) {
       const sp = (S.inside ? 3.4 : 5.4) * mag * (S.boost > 0 ? 1.15 : 1);
@@ -1613,6 +1613,7 @@ export function initStory(C) {
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
     if (!W.rides.current) collide(p.pos, p.vel, dt);
+    W.routes.follow?.();
     pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = S.mode !== 'decorate';
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling
       const r = S.rest; r.t += dt; const a = W.inside.restAt;
@@ -1730,11 +1731,11 @@ export function initStory(C) {
       if (!td.arch) { target = ARCH; text = tr('Today: archery contest'); } else if (!td.fish) { target = FSTAND; text = tr('Today: catch fish at the pond'); }
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
-    const farmTarget = W.routes.away ? W.games.target() || W.routes.target() : W.farm.target();
+    const farmTarget = W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
     if (farmTarget && !S.inside) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
-    W.marker.visible = show && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
+    W.marker.visible = show && !farmTarget?.road && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
     $('objArrow').style.visibility = target ? 'visible' : 'hidden';
     if (!target) { $('objDist').textContent = ''; return; }
     W.marker.position.set(target.x, target.y, target.z);
@@ -1742,7 +1743,7 @@ export function initStory(C) {
     const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz);
     const ang = Math.atan2(dx * camR.x + dz * camR.z, dx * camF.x + dz * camF.z);
     $('objArrow').style.transform = `rotate(${ang.toFixed(2)}rad)`;
-    const dtxt = d > 2.5 ? Math.round(d) + ' m' : ''; if ($('objDist').textContent !== dtxt) $('objDist').textContent = dtxt;
+    const dtxt = (farmTarget?.distance ?? d) > 2.5 ? Math.round(farmTarget?.distance ?? d) + ' m' : ''; if ($('objDist').textContent !== dtxt) $('objDist').textContent = dtxt;
   }
 
   /* ---------- camera: behind the player outside, a cut-away view indoors ---------- */
@@ -1866,7 +1867,8 @@ export function initStory(C) {
     farmLabels: () => { W.farm?.labels(); W.routes?.labels(); W.games?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
-    roadOffset: () => W.routes?.away ? LATER.m[0].ROAD_Z : 0,
+    roadOffset: () => W.routes?.offset || 0,
+    onRoad: () => !!W.routes?.onRoad?.(),
     panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
