@@ -18,6 +18,9 @@ await page.evaluate(()=>{
   d.S.dlg=null;document.getElementById('dlg').hidden=true;d.S.mode='walk';
   __k.game.p.pos.set(0,0,14);d.S.camYaw=0;d.snapCam();
 });
+// A weather round trip should restore the chosen device's original daylight.
+const lighting=()=>page.evaluate(()=>__k.scene.children.filter(o=>o.isLight).map(o=>o.intensity));
+const daylight=await lighting();
 for(const mode of ['Night','Thunderstorm','Rain','Daylight','Auto']){
   await click('pauseBtn');
   await page.waitForSelector('#skyMode',{visible:true});
@@ -29,11 +32,18 @@ for(const mode of ['Night','Thunderstorm','Rain','Daylight','Auto']){
   check(w.active&&w.mode===mode,mode+' selected');
   if(mode==='Night')check(w.night===1&&!w.drops,'clear moonlit sky');
   if(mode==='Rain'||mode==='Thunderstorm')check(w.drops>0&&w.drops<=420,'rain stays within phone budget');
-  if(mode==='Daylight')check(!w.drops&&!w.night,'daylight restored');
+  if(mode==='Daylight'){
+    check(!w.drops&&!w.night,'daylight restored');
+    const restored=await lighting();
+    check(daylight.length>=3 && daylight.every((v,i)=>Math.abs(restored[i]-v)<1e-6),
+      'sun, sky fill and bounce return to their initial intensities');
+  }
   if(mode==='Rain'){
     await page.evaluate(()=>__k.story.debug.enterHouse());
     await until(()=>__k.weather.inside&&!__k.weather.drops);
     check(true,'no drops inside the house');
+    check(await page.evaluate(()=>__k.story.debug.W.dglow.material.opacity<.15),
+      'overcast light softens the doorway');
     await sleep(900);
     await page.evaluate(()=>__k.story.debug.leaveHouse());
     await until(()=>!__k.weather.inside&&__k.weather.drops>0);

@@ -19,6 +19,7 @@ export function forecast(seconds,mode='Auto',reduced=false){
 // lampsAt = [{ x, z, rot, d, y }] (the doors a lamp burns beside at night). See routes.js.
 export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,reduced,env={}){
   const colour=hex=>new THREE.Color(hex);
+  const daylight = {sun:sun.intensity, hemi:hemi.intensity, fill:fill.intensity};
   const day=sun.color.clone(), evening=colour(0xff8951),moon=colour(0x94baff),cloud=colour(0xb9cce3);
   const U=scene.userData, fog0=U.fog0||{color:scene.fog.color.clone(),near:scene.fog.near,far:scene.fog.far};
   U.fog0=fog0;   // the home village's own haze, kept for the other places (routes.js) while the weather moves the fog about
@@ -255,9 +256,9 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
     scene.fog.color.copy(air.color).lerp(gold,dusk*.7).lerp(dark,night).lerp(mist,rain);
     scene.fog.far=air.far*(1-.52*rain);scene.fog.near=air.near*(1-.62*rain);
     sun.color.copy(day).lerp(evening,dusk).lerp(moon,night).lerp(cloud,rain);
-    sun.intensity=(3.5-2.4*night-1.25*dusk)*(1-.64*rain)+flash*1.6;
-    hemi.intensity=.85-.15*night+.22*rain+flash*.52;
-    fill.intensity=.35-.24*night-.16*rain;
+    sun.intensity=(daylight.sun-(daylight.sun-1.1)*night-1.25*dusk)*(1-.64*rain)+flash*1.6;
+    hemi.intensity=daylight.hemi-(daylight.hemi-.78)*night-.28*dusk+.22*rain+flash*.52;
+    fill.intensity=daylight.fill-(daylight.fill-.14)*night-.18*rain-.14*dusk;
     heaven(night,dusk);
     shower(w,t,inside);sound(w,inside,paused||!active);
     lamps(night,now,inside);wetGround(wet);puddles(w,now,inside,paused?0:dt);
