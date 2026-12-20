@@ -34,6 +34,13 @@ Use `/?debug&q=low` locally for the browser test hooks and the low graphics tier
 
 Preserve existing `khuntau-*` storage keys and stable item IDs. Include a regression test when changing save data or coin transactions. For new player-facing text, include English and Hindi, then add a row to the [translation inventory](../design/santali-strings.csv). Leave unreviewed Santali translations blank for a speaker to supply.
 
+## Profiles, rooms and translations
+
+- `tests/recovery.mjs` uses local Wrangler. It restores two independent codes through the phone form and checks the score, level and identity after the reload. The profile write must survive outstanding callbacks from the previous account.
+- `tests/wardrobe.mjs` checks the walking and seated meshes and keyboard selection. `tests/wardrobe-online.mjs` checks appearance codes in a room. Keep `LOOK_MAX` in the Worker in sync with the wardrobe fields. Unlocks are checked by the client, so the room cannot certify a player's progress.
+- The room sends a presence receipt in its welcome message. A recent player can request a live count with a POST to `/api/rooms`. GET still lists open rooms. Old saved codes remain usable to join. The receipt changes when the last seat leaves. Never put receipts in links or count them as player IDs.
+- Run `node tests/card-words.mjs` and `node tools/strings-audit.mjs` for the [translation inventory](../design/santali-review.md). Use `--review` on the audit to refresh the counts. Card templates accept named slots for values such as names and links.
+
 ## Run the suites
 
 Keep both servers running in separate terminals. Each command starts one server.

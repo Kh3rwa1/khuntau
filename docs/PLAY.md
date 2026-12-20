@@ -22,6 +22,12 @@ After the lesson, watch the strip below your score. **Wait** through a feint. Wh
 
 Each of the five animals has three stamps to earn in regular solo rounds. Grab a pitha, dodge a close charge after waving the hide, and grab three pitha in a row without taking a hit. You can earn them across different rounds. The results show your next target, and the animal picker shows your progress. Stamps stay in your save and give no extra points.
 
+## What to try next
+
+- Open **Today** on the home screen to see your festival day, farm, stamps and missions. On a later day the village can remind you about a harvest or eggs when you are free to move.
+- Open **Pause → Things to do → Today** in the village. Tap a row with an arrow for directions or travel. If the marker is already on, the game resumes with that marker in place.
+- Open **Wardrobe** from the home screen or pause menu. Try a braid or swept hair, turn the model and check the outfit in a different pose. Choices stay on this device and friends see your look in a room.
+
 ## Home and farm
 
 Open **Pause → Things to do** to see activities and destinations. Choose a local activity for directions. Tap it again in the list to clear the marker.
@@ -82,7 +88,8 @@ The Android app opens in landscape and supports either side up. Installed web ap
 ## Friends, photos and progress
 
 - Open **Play with friends → Create a room**. Share the code privately. Each friend can choose **Walk in the village together**. Visit the same destination to see each other.
+- In a shared village, open **Pause → Things to do → Today**. Under **Together**, meet at River and Hill for 5 XP each. Complete a delivery with a friend by the stall for 4 bonus coins. Each bonus pays once per day.
 - Choose **Village Cup** for football, bicycle racing or motorcycle racing. You can also play solo.
 - Pause and select **Photo** to frame a shot. Open **Album** on the home screen to see your collection.
-- Use **Keep my progress** while online to get a recovery code. Keep the code private. Save it before clearing site data or changing devices.
+- Use **Keep my progress** while online to get a recovery code. Keep the code private. Save it before clearing site data or changing devices. Restoring a code keeps the higher of the two best scores. The restored profile replaces the current profile, so keep its code first.
 - Village talk is public. Voice chat is optional and limited to your room. See [Privacy](https://khuntau.dulalkisku0.workers.dev/privacy).
