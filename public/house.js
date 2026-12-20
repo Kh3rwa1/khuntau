@@ -99,6 +99,7 @@ function furnishings(C,room,bedX,bedZ) {
       object=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),C.Mat({map,roughness:1}));
       object.position.set(x,y,z);
     }
+    C.kit.shade(object.material,{room:true});
     object.name='Home '+id;
     room.add(object);
     return object;

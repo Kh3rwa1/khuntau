@@ -11,6 +11,7 @@ function later() { // one request group; if it fails, once more under another ad
 }
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
+import { finishHome } from './interior.js';
 import { courtyard } from './courtyard.js';
 // Khuntau · Sohrai Day: a small village story wrapped around the ring game.
 // Walk the village, go into the mud house, drink handi, paint the wall, dress the animal,
@@ -519,11 +520,10 @@ export function initStory(C) {
     mesh(new THREE.PlaneGeometry(RW, RH), wallM, 0, RH / 2, -RD / 2, g);
     mesh(new THREE.PlaneGeometry(RD, RH).rotateY(Math.PI / 2), wallM, -RW / 2, RH / 2, 0, g);
     mesh(new THREE.PlaneGeometry(RD, RH).rotateY(-Math.PI / 2), wallM, RW / 2, RH / 2, 0, g);
-    mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0x100905, side: THREE.BackSide, fog: false }), 0, 8, 0, g);
+    mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0x271a20, side: THREE.BackSide, fog: false }), 0, 8, 0, g);
     // doorway of light on the right wall
     const dz = 1.15;
-    mesh(new THREE.PlaneGeometry(1.0, 1.9).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xfff1cf, fog: false }), RW / 2 - 0.02, 0.95, dz, g);
-    const dglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xffe2a8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); dglow.scale.set(3.2, 3.6, 1); dglow.position.set(RW / 2 - 0.3, 1.0, dz); g.add(dglow);
+    const dglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xffe2a8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); W.dglow = dglow; dglow.scale.set(2.45, 2.6, 1); dglow.position.set(RW / 2 - 0.3, 1.0, dz); g.add(dglow);
     for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.1, 2.0, 0.12), wood, RW / 2 - 0.04, 1.0, dz + s * 0.56, g);
     mesh(new THREE.BoxGeometry(0.1, 0.12, 1.24), wood, RW / 2 - 0.04, 2.0, dz, g);
     // painting on the back wall and a lamp in its niche
@@ -560,8 +560,14 @@ export function initStory(C) {
     W.cakes = [[-0.08, 0], [0.1, 0.05], [0, -0.1]].map(([ox, oz], i) => { const m = mesh(cakeGeo, cakeMat, px + ox, 0.3 + i * 0.012, pz + oz, g); m.scale.setScalar(0.62); return m; });
     // bandi (grain store wound from straw rope)
     const bx = -2.85, bz = 0.75;
+    const binding = Mat({ color: 0xa88a44, roughness: 1 });
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
-    for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), Mat({ color: 0xa88a44, roughness: 1 }), bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
+    for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), binding, bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
+    finishHome(C,g,dz,RW,RD,RH,[wood,straw,binding]);
+    g.traverse(o => {
+      const fx = o.material?.userData.fx;
+      if (fx && !fx.outside && !fx.room) C.kit.shade(o.material,{room:true});
+    });
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
     { const put = ([r, f, h, errands, l]) => {
         if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers });
@@ -673,12 +679,12 @@ export function initStory(C) {
         return al < 12.5 ? Math.hypot(q.x - ux * 12.5, q.z - uz * 12.5) : al > L ? Math.hypot(q.x - dx, q.z - dz) : Math.abs(q.x * uz - q.z * ux); }));
       const tree = [[3.9, -1.2], [3.4, -1.7], [4.4, -0.8], [3.0, -2.2], [-4.4, -1.8], [-3.8, -2.4]].map(([a, b]) => AC.clone().addScaledVector(W.aR, a).addScaledVector(W.aIn, b)).reduce((best, q) => pathGap(q) > pathGap(best) + 0.01 ? q : best);
       W.akTree = tree.clone(); put(new THREE.CylinderGeometry(0.3, 0.5, 5.6, 8), 0x4a3f33, tree, 2.8);
-      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, o = tree.clone().add(V(Math.cos(a) * rand(0.6, 1.5), 0, Math.sin(a) * rand(0.6, 1.5))); const cg = new THREE.SphereGeometry(rand(1.4, 2.1), 16, 11).scale(1, 0.86, 1), cm = put(cg, [0x3e6b2c, 0x4f7d35, 0x355a26][k % 3], o, 5.9 + rand(-0.3, 1.1)), cc = cg.attributes.color, cn = cg.attributes.normal;
+      for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, o = tree.clone().add(V(Math.cos(a) * rand(0.6, 1.5), 0, Math.sin(a) * rand(0.6, 1.5))); const cg = new THREE.SphereGeometry(rand(1.4, 2.1), 16, 11).scale(1, 0.86, 1), cm = put(cg, [0x649436, 0x89ad41, 0x37794b][k % 3], o, 5.9 + rand(-0.3, 1.1)), cc = cg.attributes.color, cn = cg.attributes.normal;
         for (let i = 0; i < cc.count; i++) { const f = 0.5 + 0.5 * (cn.getY(i) * 0.5 + 0.5); cc.setXYZ(i, cc.getX(i) * f, cc.getY(i) * f, cc.getZ(i) * f); } cm.userData.smooth = true; (W.akhraBalls = W.akhraBalls || []).push({ x: o.x, y: cm.position.y, z: o.z, r: cg.parameters.radius }); } /* soft canopy, darker underneath */
       for (let k = 0; k < 5; k++) { const side = k % 2 ? 1 : -1, q = AC.clone().addScaledVector(W.aIn, 2.2 + rand(-0.4, 0.4)).addScaledVector(W.aR, side * (3.3 + k * 0.25)), yw = rand(0, 6.28), col = [0x2e241a, 0x5a3a22, 0x7a2a22][k % 3];
         for (const o of [-0.065, 0.065]) put(new THREE.BoxGeometry(0.1, 0.02, 0.26), col, q.clone().add(V(Math.cos(yw) * o, 0, -Math.sin(yw) * o)), 0.012, yw); } /* sandals left at the edge: people dance barefoot */
       for (const o of props) { if (o.geometry.index) o.geometry = o.geometry.toNonIndexed(); if (!o.userData.smooth) o.geometry.computeVertexNormals(); scene.add(o); } /* faceted props keep their look through face normals; the canopy is smooth */
-      scene.updateMatrixWorld(true); C.bakeStatic(props, Mat({ vertexColors: true, roughness: 0.95 }));
+      scene.updateMatrixWorld(true); C.bakeStatic(props, C.kit.shade(Mat({ vertexColors: true, roughness: 0.95 }), { crown:true }));
       if (C.leafCoat && W.akhraBalls) C.leafCoat(W.akhraBalls); /* the shade tree gets its leaves too */
       // what you can bump into
       if (C.props) C.props.push({ x: bench.x + W.aIn.x * 0.6, z: bench.z + W.aIn.z * 0.6, r: 0.4 }, { x: bench.x - W.aIn.x * 0.6, z: bench.z - W.aIn.z * 0.6, r: 0.4 }, { x: cot.x, z: cot.z, r: 0.9 }, { x: tree.x, z: tree.z, r: 0.55, top: 9, cr: 2.4, cy: 4.2 });
@@ -745,21 +751,33 @@ export function initStory(C) {
     W.fIn = t1.copy(FSTAND).sub(POND).setY(0).normalize().clone();
     { const PR = 3.2, BR = 3.9, fa = Math.atan2(W.fIn.z, W.fIn.x); // fa: the side you fish from (the camera is behind you there)
       const away = (a, w) => Math.abs(Math.atan2(Math.sin(a - fa), Math.cos(a - fa))) > w; // keep tall things off the camera side
+      // Use the same outline for wet mud, water and the small surface ripples.
+      // The fishing spot stays clear and the ducks keep their full swimming radius.
+      function shoreline(radius) {
+        const geo = new THREE.CircleGeometry(radius,64).rotateX(-Math.PI/2);
+        const p = geo.attributes.position;
+        for (let i=1;i<p.count;i++) {
+          const a = Math.atan2(p.getZ(i),p.getX(i));
+          const r = radius*(1+.033*Math.sin(5*a)+.022*Math.sin(9*a)+.012*Math.cos(16*a));
+          p.setXYZ(i,r*Math.cos(a),0,r*Math.sin(a));
+        }
+        return geo;
+      }
       // bank: dark wet mud at the waterline drying out to earth, flecked with grit
       const bankTex = C.canvasTex(256, 256, (c, w) => { const m = w / (2 * BR), cx = w / 2;
         const g = c.createRadialGradient(cx, cx, PR * m * 0.96, cx, cx, BR * m); g.addColorStop(0, '#34281c'); g.addColorStop(0.3, '#55422f'); g.addColorStop(0.75, 'rgba(112,94,66,.7)'); g.addColorStop(1, 'rgba(112,94,66,0)');
         c.fillStyle = g; c.fillRect(0, 0, w, w); for (let i = 0; i < 900; i++) { c.fillStyle = i % 2 ? 'rgba(40,30,20,.35)' : 'rgba(170,150,115,.3)'; c.fillRect(rand(0, w), rand(0, w), 1.5, 1.5); } });
-      mesh(new THREE.CircleGeometry(BR, 32).rotateX(-Math.PI / 2), Mat({ map: bankTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), POND.x, 0.015, POND.z, scene);
+      mesh(shoreline(BR), Mat({ map: bankTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), POND.x, 0.015, POND.z, scene);
       // water: deep in the middle, shallow and green at the edge, with a sky sheen; a second layer of wavelets drifts over it
       const waterTex = C.canvasTex(256, 256, (c, w) => { const cx = w / 2, g = c.createRadialGradient(cx, cx, 0, cx, cx, cx);
         g.addColorStop(0, '#24607d'); g.addColorStop(0.6, '#2f7b92'); g.addColorStop(0.9, '#4f8f84'); g.addColorStop(1, '#5e8f6c'); c.fillStyle = g; c.fillRect(0, 0, w, w);
         const s = c.createLinearGradient(0, 0, w, w); s.addColorStop(0, 'rgba(255,255,255,0)'); s.addColorStop(0.45, 'rgba(220,240,255,.16)'); s.addColorStop(0.6, 'rgba(255,255,255,0)'); c.fillStyle = s; c.fillRect(0, 0, w, w); });
       // small depth offsets for bank < water < wavelets: a big one buried the lily pads at low camera angles
-      W.water = mesh(new THREE.CircleGeometry(PR, 32).rotateX(-Math.PI / 2), Mat({ map: waterTex, roughness: 0.2, transparent: true, opacity: 0.94, polygonOffset: true, polygonOffsetFactor: -2 }), POND.x, 0.03, POND.z, scene);
+      W.water = mesh(shoreline(PR), Mat({ map: waterTex, roughness: 0.2, transparent: true, opacity: 0.94, polygonOffset: true, polygonOffsetFactor: -2 }), POND.x, 0.03, POND.z, scene);
       const waveTex = C.canvasTex(128, 128, (c, w) => { c.lineWidth = 1.4; for (let i = 0; i < 46; i++) { const x = rand(0, w), y = rand(0, w), l = rand(8, 22); c.strokeStyle = `rgba(235,248,255,${rand(0.15, 0.4).toFixed(2)})`; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + l / 2, y - 2.5, x + l, y); c.stroke(); } });
       waveTex.wrapS = waveTex.wrapT = THREE.RepeatWrapping; waveTex.repeat.set(3, 3);
-      scene.userData.waterMat = W.water.material; /* the weather dulls the water's glitter in rain (weather.js) */
-      W.waves = mesh(new THREE.CircleGeometry(PR * 0.97, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: waveTex, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3 }), POND.x, 0.034, POND.z, scene);
+      scene.userData.waterMat = C.kit.shade(W.water.material, {water:true}); /* the weather dulls the water's glitter in rain (weather.js) */
+      W.waves = mesh(shoreline(PR * 0.97), new THREE.MeshBasicMaterial({ map: waveTex, transparent: true, opacity: 0.085, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3 }), POND.x, 0.034, POND.z, scene);
       // ripple rings (one draw, hidden when still): faded by dimming their colour, as they add light
       const RN = 14; W.rip = new THREE.InstancedMesh(new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), RN);
       W.rip.frustumCulled = false; W.rip.visible = false; W.rip.renderOrder = 2; W.ripples = []; for (let i = 0; i < RN; i++) { W.ripples.push({ t: 9, x: 0, z: 0, s: 1 }); W.rip.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); W.rip.setColorAt(i, new THREE.Color(0)); } scene.add(W.rip);
@@ -773,6 +791,19 @@ export function initStory(C) {
           [0xffffff, 0xa98a62, 0xffffff].forEach((c, i) => W.ducks.setColorAt(i, new THREE.Color(c))); scene.add(W.ducks); } }
       // the rest is one vertex-coloured draw: reeds and cattails, lily pads with lotus, stones, a washing stone and a pot
       const parts = [], put = (g, hex, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(vcol(g, hex)); o.position.set(POND.x + x, y, POND.z + z); o.rotation.set(rx, ry, rz); parts.push(o); scene.add(o); return o; };
+      // Low sedges and little stones between the cattails, in the same draw.
+      for (let k=0;k<32;k++) {
+        const a=fa+k*Math.PI/16;
+        if (!away(a,.45) || k%6===0) continue;
+        const r=3.38+.2*Math.sin(k*19.1), x=r*Math.cos(a), z=r*Math.sin(a);
+        const size=.09+.055*Math.cos(k*5);
+        put(new THREE.SphereGeometry(size,5,3).scale(1.58,.81,1), k%2 ? 0xb89f76 : 0x61523f, x,.045,z,0,k);
+        for (let j=-2;j<=2;j++) {
+          const h=.29+.13*Math.cos(k*8+j);
+          put(new THREE.ConeGeometry(.052,h,3),[0x639740,0xa8b83e,0x518231][(k+j+3)%3],
+            x+.1*j,h*.48,z+.09*Math.sin(j+k),j*.32,k,-j*.39);
+        }
+      }
       for (let k = 0; k < 13; k++) { const a = k / 13 * 6.28 + rand(-0.15, 0.15); if (!away(a, 0.95)) continue; const r = rand(3.05, 3.5), cx = Math.cos(a) * r, cz = Math.sin(a) * r;
         for (let b = 0; b < 8; b++) { const h = rand(0.6, 1.3); put(new THREE.ConeGeometry(0.022, h, 3), [0x4f7d35, 0x5f8a3a, 0x3e6b2c][b % 3], cx + rand(-0.2, 0.2), h / 2, cz + rand(-0.2, 0.2), rand(-0.22, 0.22), 0, rand(-0.22, 0.22)); }
         if (k % 2) { const x = cx + rand(-0.1, 0.1), z = cz + rand(-0.1, 0.1); put(new THREE.CylinderGeometry(0.008, 0.008, 1.1, 3), 0x6f7a3a, x, 0.55, z); put(new THREE.CylinderGeometry(0.03, 0.03, 0.16, 6), 0x5a3a22, x, 1.12, z); } }
@@ -1592,7 +1623,7 @@ export function initStory(C) {
   function pondUpdate(dt, tn) {
     sightsCheck(dt);
     { const n = save.td && save.td.fishN || 0; if (fish.flop > 0) { fish.flop = Math.max(0, fish.flop - dt); basketFish(n, fish.flop); W.catchN = n; if (fish.flop > 0.3 && C.sfx.flop && C.sfx.gate('flop', 0.3)) C.sfx.flop(0.8); } else if (n !== W.catchN) { W.catchN = n; basketFish(n); } }
-    if (W.waves) { W.waves.material.map.offset.set(tn * 0.012, tn * 0.007); }
+
     if (W.ducks) for (let i = 0; i < 3; i++) { const [r, w, a0] = W.duckS[i], a = a0 + tn * w, x = POND.x + Math.cos(a) * r, z = POND.z + Math.sin(a) * r;
       pondE.set(Math.sin(tn * 2 + i) * 0.05, -a + (w > 0 ? 0 : Math.PI), 0); pondQ.setFromEuler(pondE); W.ducks.setMatrixAt(i, pondM.compose(pondP.set(x, 0.05 + Math.sin(tn * 2.3 + i) * 0.012, z), pondQ, pondS.set(1, 1, 1)));
       if (Math.random() < dt * 1.2) ripple(x - Math.cos(a + Math.sign(w) * 1.57) * 0.25, z - Math.sin(a + Math.sign(w) * 1.57) * 0.25, 0.35); }
@@ -1647,6 +1678,10 @@ export function initStory(C) {
     W.rides?.pose();
   }
   function update(dt) {
+    if (W.waves && !C.reduceMotion) {
+      const t = C.kit.flow.value += dt;
+      W.waves.material.map.offset.set(t * .012, t * .007);
+    }
     if (S.brace) S.brace.t += dt;
     { const n = performance.now(); if (S.lastNow) S.gap = Math.max(Math.min(1.5, (n - S.lastNow) / 1000), (S.gap || 0) * 0.985); S.lastNow = n; } /* real frame gap, decaying: the drum's click look-ahead grows with it */
     const p = game.p, pl = C.player(), bull = C.bull(), tn = now();
@@ -1798,7 +1833,12 @@ export function initStory(C) {
     // the shed roof clears when you stand under it, so the animal is never hidden
     { const m = W.shedRoof.material, near = pick.on || (!S.inside && Math.hypot(p.pos.x - GOHAL.x, p.pos.z - GOHAL.z) < 6.5); m.opacity = lerp(m.opacity, near ? 0.12 : 1, 1 - Math.pow(0.01, dt)); m.depthWrite = m.opacity > 0.9; W.shedRoof.castShadow = m.opacity > 0.5; }
     // house lights
-    if (S.inside) { const f = 1 + Math.sin(tn * 9) * 0.08 + Math.sin(tn * 23) * 0.05; W.lamp.scale.setScalar(0.5 * f); W.ember.scale.setScalar(0.9 * f); W.hlid.rotation.y += dt * 0.2; }
+    if (S.inside) {
+      const sky = C.skyMesh.material.uniforms.skyCycle.value;
+      W.dglow.material.opacity = .33*(1-sky.x)*(1-.73*sky.z);
+      const f = C.reduceMotion ? 1 : 1 + Math.sin(tn*9)*.06 + Math.sin(tn*23)*.04;
+      W.lamp.scale.setScalar(.78*f); W.ember.scale.setScalar(.89*f); W.hlid.rotation.y += dt*.2;
+    }
 
     objective(camF, camR);
   }
@@ -1830,7 +1870,11 @@ export function initStory(C) {
     $('objArrow').style.visibility = target ? 'visible' : 'hidden';
     if (!target) { $('objDist').textContent = ''; return; }
     W.marker.position.set(target.x, target.y, target.z);
-    const tn = now(); W.beam.material.opacity = 0.4 + Math.sin(tn * 4) * 0.12; W.mring.scale.setScalar(1 + Math.sin(tn * 4) * 0.12);
+    const pulse = C.reduceMotion ? 0 : Math.sin(now()*4)*.12;
+    W.beam.scale.y = S.inside ? .32 : 1;
+    W.beam.position.y = 3*W.beam.scale.y;
+    W.beam.material.opacity = (.4+pulse)*(S.inside ? .43 : 1);
+    W.mring.scale.setScalar(1+pulse);
     const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz);
     const ang = Math.atan2(dx * camR.x + dz * camR.z, dx * camF.x + dz * camF.z);
     $('objArrow').style.transform = `rotate(${ang.toFixed(2)}rad)`;

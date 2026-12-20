@@ -914,6 +914,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { surfaceKit, paintSurface, villageCover, ridge } from './surfaces.js';
 import { impact, trajectory, launch, flightStep, rollStep, crowdResponse } from './impacts.js';
 import { tossSystem } from './toss.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -964,6 +965,7 @@ const rimU = { rimDir: { value: new THREE.Vector3() }, rimCol: { value: new THRE
 //        box, 0..1) and blended by the rest-pose normal; it holds how much lighter or darker each spot is, so every
 //        coat and shirt colour keeps its own colour. bk = (colour channel, strength, face rect + 1). Off until it loads.
 const skinU = { skinTex: { value: null }, skinOn: { value: 0 }, skinFace: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } };
+const surfaces = surfaceKit(THREE);
 function shade(m, o) {
   const fx = m.userData.fx = Object.assign({}, m.userData.fx, o), key = JSON.stringify(fx);
   m.onBeforeCompile = sh => {
@@ -984,22 +986,23 @@ function shade(m, o) {
         f = mix(f, q, wf);
         float d = s * w.x + (animal ? (n.y > 0.0 ? q : s) : f) * w.y + f * w.z;
         diffuseColor.rgb *= mix(1.0, 2.0 * d, skinOn * vBk.y); }`); }
-    sh.vertexShader = 'varying float vAoY;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+    sh.vertexShader = 'varying vec3 vPlace;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 aw = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         aw = instanceMatrix * aw;
       #endif
-        vAoY = (modelMatrix * aw).y; }`);
+        vPlace = (modelMatrix * aw).xyz; }`);
     let f = '';
     if (fx.ao) f += `float nUp = dot(normal, normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz));
       ao = mix(1.0, mix(${fx.ao.toFixed(3)}, 1.0, smoothstep(0.0, 0.6, y)), 1.0 - clamp(nUp, 0.0, 1.0));\n`;
     if (fx.eave) f += `ao *= 1.0 - 0.34 * smoothstep(1.8, 2.6, y);\n`;
     if (fx.under) f += `if (!gl_FrontFacing) ao *= 0.5;\n`;
-    sh.fragmentShader = 'varying float vAoY;\n' + (fx.rim ? 'uniform vec3 rimDir; uniform vec3 rimCol;\n' : '') + sh.fragmentShader
+    sh.fragmentShader = 'varying vec3 vPlace;\n' + (fx.rim ? 'uniform vec3 rimDir; uniform vec3 rimCol;\n' : '') + sh.fragmentShader
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { float y = vAoY < -20.0 ? vAoY + 40.0 : vAoY, ao = 1.0; ${f} diffuseColor.rgb *= ao; }`)
+      { float y = vPlace.y < -20.0 ? vPlace.y + 40.0 : vPlace.y, ao = 1.0; ${f} diffuseColor.rgb *= ao; }`)
       .replace('#include <opaque_fragment>', (fx.rim ? `{ vec3 vd = normalize(vViewPosition); float fr = pow(1.0 - clamp(dot(normal, vd), 0.0, 1.0), 3.0);
       float back = clamp(dot(rimDir, -vd), 0.0, 1.0); outgoingLight += rimCol * fr * (0.3 + 0.7 * back) * smoothstep(-0.35, 0.45, dot(normal, rimDir)); }\n` : '') + '#include <opaque_fragment>');
+    paintSurface(sh, fx, surfaces, skyMesh.material.uniforms);
   };
   m.customProgramCacheKey = () => key; m.needsUpdate = true; return m;
 }
@@ -1020,7 +1023,7 @@ renderer.shadowMap.type = QUALITY === 2 ? THREE.PCFSoftShadowMap : THREE.PCFShad
 $('stage').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xe6cfaa, 45, 165);
+scene.fog = new THREE.Fog(0xf1dabb, 45, 165);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400);
 camera.position.set(0, 6, 14);
 
@@ -1122,7 +1125,7 @@ const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE
 // late afternoon on Sohrai (harvest, November): a low warm sun from behind the post, cool blue in the shade,
 // golden haze on the horizon. The haze colour is the fog colour, so the land melts into the sky.
 const sunDir = new THREE.Vector3(-0.62, 0.40, -0.68).normalize();
-const HAZE = new THREE.Color(0xe6cfaa); let skyMesh;
+const HAZE = new THREE.Color(0xf1dabb); let skyMesh;
 {
   // clouds painted once into a strip that wraps round the sky (one texture read per pixel, no extra draw)
   const cloudTex = canvasTex(1024, 256, (ctx, w, h) => {
@@ -1155,6 +1158,7 @@ const HAZE = new THREE.Color(0xe6cfaa); let skyMesh;
           vec3 pc = texture2D(pano, uv).rgb; pc = mix(vec3(dot(pc, vec3(0.3, 0.55, 0.15))), pc, 1.25) * 1.62; /* tone mapping greys and darkens it: brighter and a little richer to look as painted */ pc = mix(pc, pc * vec3(0.86, 0.92, 1.08), smoothstep(0.7, 1.0, h));
           pc = mix(pc, vec3(1.0,0.80,0.55), pow(s, 3.0) * 0.18 * (1.0 - smoothstep(0.0, 0.5, h)));
           c = mix(c, pc, panoK * smoothstep(-0.02, 0.03, h)); }
+        c *= mix(vec3(1.0),vec3(0.48,0.83,1.24),smoothstep(0.01,0.32,h)*(1.0-0.62*pow(s,5.0)));
         c += vec3(1.0,0.82,0.55) * pow(s, 14.0) * 0.4 + vec3(1.0,0.95,0.82) * pow(s, 1100.0) * 3.5;
         if (h < 0.0) c = mix(haze, c, panoK * smoothstep(-0.02, 0.0, h));
         if (treesK > 0.0 && h < 0.07) { /* the far horizon (Nano Banana): sal forest, palms and low hills, deep in the haze, along the line where the land ends */
@@ -1189,8 +1193,8 @@ const HAZE = new THREE.Color(0xe6cfaa); let skyMesh;
   });
   skyMesh = new THREE.Mesh(g, m); scene.add(skyMesh);
 }
-const hemi = new THREE.HemisphereLight(0xa9c4ea, 0x7a5a36, 0.85); scene.add(hemi); /* cool sky in the shadows, warm earth bounce from below */
-const sun = new THREE.DirectionalLight(0xffcf96, 3.5);
+const hemi = new THREE.HemisphereLight(0xbddcff, 0xd09671, CHEAP ? 1.66 : 1.32); scene.add(hemi); /* cool sky in the shadows, warm earth bounce from below */
+const sun = new THREE.DirectionalLight(0xffd297, 3.75);
 sun.position.copy(sunDir).multiplyScalar(35);
 sun.castShadow = !CHEAP;
 { const ms = [512, 1024, 2048][QUALITY]; sun.shadow.mapSize.set(ms, ms); }
@@ -1203,7 +1207,7 @@ const sunFollow = (() => { const step = 32 / sun.shadow.mapSize.x, f = new THREE
   q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sunDir); qi.copy(q).invert();
   return (x, z) => { l.set(x, 0, z).applyQuaternion(qi); l.x = Math.round(l.x / step) * step; l.y = Math.round(l.y / step) * step; f.copy(l).applyQuaternion(q);
     sun.target.position.copy(f); sun.position.copy(f).addScaledVector(sunDir, 40); }; })();
-const fill = new THREE.DirectionalLight(0xffd9b0, 0.35); /* warm bounce from the sunlit ground on the side away from the sun */
+const fill = new THREE.DirectionalLight(0xffe0b9, 0.68); /* warm bounce from the sunlit ground on the side away from the sun */
 fill.position.set(10, 4, 12);
 scene.add(fill);
 
@@ -1388,8 +1392,10 @@ const arrowTex = canvasTex(96, 384, (ctx, w, h) => {
 const bumpTex = CHEAP ? null : (() => { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#808080'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = (Math.random() * 255) | 0, r = rand(0.8, 3.2); c.fillStyle = `rgba(${v},${v},${v},${rand(0.25, 0.7)})`; c.beginPath(); c.arc(rand(0, w), rand(0, h), r, 0, 6.3); c.fill(); } }, 1); t.colorSpace = THREE.NoColorSpace; return t; })();
 const bumped = (m, rep, k) => { if (bumpTex && m.isMeshStandardMaterial) { const t = bumpTex.clone(); t.repeat.set(rep, rep); t.needsUpdate = true; m.bumpMap = t; m.bumpScale = k; } return m; };
 const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 48), bumped(Mat({ map: grassTex, roughness: 1 }), 170, 1.6));
+shade(ground.material, { land: 'grass' });
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 const dirt = new THREE.Mesh(new THREE.CircleGeometry(19, 64), bumped(Mat({ map: dirtTex, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), 22, 2.2));
+shade(dirt.material, { land: 'earth' });
 dirt.rotation.x = -Math.PI / 2; dirt.position.y = 0.005; dirt.receiveShadow = true; scene.add(dirt);
 const alpana = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), Mat({ map: alpanaTex, transparent: true, roughness: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }));
 alpana.material.opacity = 0.88; alpana.material.polygonOffsetFactor = -2;
@@ -1513,7 +1519,7 @@ for (let i = 0; i < 9; i++) {
 }
 // The other villages (routes.js) are built from this village's own parts. worldKit.house builds one house with the builder
 // above and hands its meshes back instead of leaving them here; road, tree and hills are filled in where those are made.
-const worldKit = { wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
+const worldKit = { flow: surfaces.flow, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
   house(x, z, rot, w, d, tiles) { const L = [houseWalls, housePlinth, houseWood, houseTiles, houseRoofs], n = L.map(l => l.length); house(x, z, rot, w, d, tiles); houses.pop();
     const [walls, plinth, wood, tile, thatch] = L.map((l, i) => l.splice(n[i])), g = walls[0].parent; g.updateMatrixWorld(true); g.removeFromParent(); return { walls, vc: plinth.concat(wood), tiles: tile, thatch }; } };
 // village props, all in the houses' shared vertex-coloured mesh (no extra draw calls): worn paths to every door, a hand
@@ -1578,7 +1584,7 @@ const villageProps = [], villageFences = [], market = { people: [] }; // market:
     else { at(-0.75, 0.14, 0.32, new THREE.CylinderGeometry(0.02, 0.022, 0.65, 5), 0x7a5a3a, 0, -0.18, 0); at(-0.75, 0.2, 0.06, new THREE.ConeGeometry(0.08, 0.32, 6).rotateX(Math.PI), 0xb59a5a, 0, -0.18, 0); } // broom by the door
     if (i % 4 === 0) { at(-2.3, 0.3, 0.75, new THREE.CylinderGeometry(0.045, 0.05, 1.7, 6), 0x6a5541, 0, -0.35, 0); at(-2.3, 0.62, 0.08, new THREE.BoxGeometry(0.08, 0.12, 0.42), 0x4e3c2c, 0, 0, 0); at(-2.3, 0.05, 1.45, new THREE.BoxGeometry(0.38, 0.05, 0.05), 0x5e4630); } // plough against the wall
   });
-  if (groundGeos.length) { const gm = new THREE.Mesh(mergeGeometries(groundGeos), Mat({ map: groundTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); gm.receiveShadow = true; scene.add(gm); worldKit.road = gm.material; }
+  if (groundGeos.length) { const gm = new THREE.Mesh(mergeGeometries(groundGeos), Mat({ map: groundTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); gm.receiveShadow = true; scene.add(gm); worldKit.road = shade(gm.material, { land: 'earth' }); }
   // a pork stall in the backyard of house 7 (no garden or big tree there): a log chopping block with a cleaver, meat
   // on sal-leaf plates on a low bamboo table, a bamboo tripod with a hanging balance scale, and the singed pig on leaves.
   { const h = houses[7], c = Math.cos(h.rot), sn = Math.sin(h.rot), B = (lx, lb) => { const z = h.d / 2 + lb; return [h.x + lx * c - z * sn, h.z - lx * sn - z * c]; };
@@ -1694,7 +1700,7 @@ const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sh
         corners.forEach(([rr, a], i) => { pos.push(Math.cos(a) * rr, 0.04, Math.sin(a) * rr); uv.push(u0 + (i === 1 || i === 2 ? 0.5 : 0), i >= 2 ? 1 : 0); });
         idx.push(base, base + 1, base + 2, base, base + 2, base + 3); /* counter-clockwise from above: facing up */ const pl = { r0: r, r1: rb, a0: aa, a1: ab, gold, vert: base, n: 0, cut: 0 }; if (r === 36 && k === 1) { const am = (aa + ab) / 2; pl.crow = [Math.cos(am) * (r + 2.8), Math.sin(am) * (r + 2.8)]; } /* a scarecrow stands in it */ paddyFields.plots.push(pl); } } }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); fg.computeVertexNormals();
-  const fields = new THREE.Mesh(fg, Mat({ map: fieldTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); fields.receiveShadow = true; scene.add(fields); paddyFields.mesh = fields;
+  const fields = new THREE.Mesh(fg, Mat({ map: fieldTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); shade(fields.material, { land: 'earth' }); fields.receiveShadow = true; scene.add(fields); paddyFields.mesh = fields;
   const inPlot = (pl, pad = 0.6) => { const rr = rand(pl.r0 + pad, pl.r1 - pad), a = rand(pl.a0 + pad / rr, pl.a1 - pad / rr); return [Math.cos(a) * rr, Math.sin(a) * rr, a]; };
   // standing paddy near the village edge, where you see it up close: golden stalks with drooping heads (one draw)
   const tuftTex = canvasTex(128, 64, (c, w, h) => { for (let i = 0; i < 52; i++) { const x = rand(8, 56) + (i & 1) * 64, lean = rand(-10, 10); c.strokeStyle = ['#c9a23a', '#a8822a', '#dcb850'][i % 3]; c.lineWidth = 2; c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x + lean * 0.3, h * 0.45, x + lean, rand(10, 22)); c.stroke();
@@ -1836,7 +1842,7 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
   // trunks and leaves in three greens share one vertex-coloured mesh: one draw for every tree (it was four)
   // soft-shaded canopies (flat shading made every leaf ball a faceted gem): lumpy, lighter on top, dark underneath
   // where the leaves shade themselves. Duplicated corners get the same bump from a hash of their position, so no cracks.
-  const treeM = Mat({ vertexColors: true, roughness: 0.9 }), LEAF = [0x3e6b2c, 0x4f7d35, 0x355a26];
+  const treeM = shade(Mat({ vertexColors: true, roughness: 0.9 }), { crown: true }), LEAF = [0x649436, 0x89ad41, 0x37794b];
   const hash = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
   const leafG = (r, k) => { const g = new THREE.IcosahedronGeometry(r, QUALITY >= 1 ? 2 : 1), p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(LEAF[k % 3]), col = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = hash(Math.round(x * 100), Math.round(y * 100), Math.round(z * 100)), b = 1 + (h - 0.5) * 0.2;
@@ -1862,6 +1868,7 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
   scene.updateMatrixWorld(true);
   leafCoat([].concat(...leaves).map(f => { const v = f.getWorldPosition(new THREE.Vector3()); return { x: v.x, y: v.y, z: v.z, r: f.geometry.parameters.radius }; }));
   bakeStatic(trunks.concat(...leaves));
+  surfaces.cover.value = villageCover(THREE, houses, villageProps, sunDir);
 }
 // diyas ring: clay cups with a pinched spout and an oil-soaked wick, and a teardrop flame that flickers and leans
 // in the breeze. Cups in one instanced draw, all 30 flames in one billboard draw (they were 30 sprites, 30 draws).
@@ -1892,7 +1899,7 @@ const flames = billboards(flameTex, 30, THREE.AdditiveBlending);
 // the places you play at. Budget phones get a thin scatter; a flat green texture was what made the ground look painted.
 const grassWind = { value: 0 };
 {
-  const blade = (h, w, lean, yaw) => { const g = new THREE.BufferGeometry(), c0 = [0.27, 0.35, 0.13], c1 = [0.60, 0.66, 0.30], P = [], Cc = [], seg = 2;
+  const blade = (h, w, lean, yaw) => { const g = new THREE.BufferGeometry(), c0 = [0.066, 0.12, 0.03], c1 = [0.44, 0.58, 0.145], P = [], Cc = [], seg = 2;
     for (let k = 0; k <= seg; k++) { const t = k / seg, ww = w * (1 - t * 0.85), x = lean * t * t, y = h * t; for (const sd of [-1, 1]) { P.push(sd * ww + x, y, 0); Cc.push(c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t); } }
     const I = []; for (let k = 0; k < seg; k++) { const a = k * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.rotateY(yaw); return g; };
@@ -1900,6 +1907,8 @@ const grassWind = { value: 0 };
   const clump = mergeGeometries(parts); { const n = clump.attributes.position.count, N = new Float32Array(n * 3); for (let k = 0; k < n; k++) N[k * 3 + 1] = 1; clump.setAttribute('normal', new THREE.BufferAttribute(N, 3)); } /* lit like the ground under them */
   const m = shade(Mat({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), { ao: 0 }), prev = m.onBeforeCompile, /* the blades carry their own dark roots */ key0 = m.customProgramCacheKey();
   m.onBeforeCompile = sh => { prev(sh); sh.uniforms.gWind = grassWind;
+    // Both faces of a blade share the upward normal of the grass below it.
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal *= faceDirection;');
     sh.vertexShader = 'uniform float gWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
       #ifdef USE_INSTANCING
         { float ph = instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.27, up = clamp((length(instanceMatrix[1].xyz) / length(instanceMatrix[0].xyz) - 0.35) * 4.0, 0.0, 1.0), k = position.y * position.y * 5.0 * up /* a cut clump (squashed to a fifth of its height) lies still */; transformed.x += (sin(gWind * 1.7 + ph) * 0.07 + sin(gWind * 3.1 + ph * 1.7) * 0.03) * k; transformed.z += cos(gWind * 1.3 + ph * 0.8) * 0.04 * k; }
@@ -1945,16 +1954,14 @@ const grassWind = { value: 0 };
     blotches(c, w, h, 150, ['#3f5a2f', '#4c6a37', '#35502a', '#6f8450'], 6, 20, 0.75); blotches(c, w, h, 26, ['#8b8f5c', '#9a9468'], 10, 28, 0.4); /* tree crowns, then a few bare slopes */
     speckle(c, w, h, 2500, ['#2f4826', '#5a7440', '#44603a'], 3); }, 1);
   hillTex.repeat.set(5, 2); NB_TEX.hills = hillTex;
-  const hm = shade(Mat({ map: hillTex, roughness: 1 }), { ao: 0 }); /* smooth shading; no contact shading (their feet are under the ground) */
+  const hm = shade(Mat({ map: hillTex, roughness: 1 }), { ao: 0, hills: true }); /* smooth shading; no contact shading (their feet are under the ground) */
   const hills = [];
   for (let i = 0; i < 14; i++) {
     const a = i / 14 * Math.PI * 2 + rand(-0.1, 0.1), r = rand(105, 135);
-    const g = new THREE.SphereGeometry(1, 30, 9, 0, Math.PI * 2, 0, Math.PI / 2), P = g.attributes.position, p1 = rand(0, 6.28), p2 = rand(0, 6.28), p3 = rand(0, 6.28);
-    for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), z = P.getZ(k), th = Math.atan2(z, x), up = Math.max(0, y);
-      const n = 1 + (Math.sin(th * 2 + p1) * 0.16 + Math.sin(th * 5 + p2) * 0.08 + Math.sin(th * 9 + p3 + y * 6) * 0.035) * (0.4 + 0.6 * (1 - up)); P.setXYZ(k, x * n, y * (1 + Math.sin(th * 3 + p2) * 0.18 * up), z * n); }
-    g.computeVertexNormals();
+    const g = new THREE.SphereGeometry(1, 30, 9, 0, Math.PI * 2, 0, Math.PI / 2);
+    ridge(g, rand(0,6.28), rand(0,6.28), rand(0,6.28));
     const h = new THREE.Mesh(g, hm);
-    h.scale.set(rand(22, 40), rand(7, 14), rand(14, 24));
+    h.scale.set(rand(29, 45), rand(8, 16), rand(28, 43));
     h.position.set(Math.cos(a) * r, -0.5, Math.sin(a) * r); h.rotation.y = -a + rand(-0.3, 0.3); scene.add(h); hills.push(h);
   }
   worldKit.hills = bakeStatic(hills);
@@ -2555,6 +2562,13 @@ const blobGeo = new THREE.PlaneGeometry(1, 1);
 // none for characters that are culled off screen (their discs used to be drawn anyway)
 const blobIM = new THREE.InstancedMesh(blobGeo, blobMat, 48); blobIM.frustumCulled = false; blobIM.renderOrder = 2; blobIM.count = 0; blobIM.userData.everywhere = 1; scene.add(blobIM);
 const _bz = new THREE.Matrix4().makeScale(0, 0, 0);
+function softShadow(parent, width, depth) {
+  const blob = new THREE.Object3D();
+  blob.rotation.x = -Math.PI/2; blob.position.y = .035;
+  blob.scale.set(width,depth,1); blob.visible = !sun.castShadow;
+  parent.add(blob); blobs.push(blob);
+  return blob;
+}
 function blobDraw() { let n = 0;
   for (const b of blobs) { if (n >= 48) break; let o = b, vis = true; while (o) { if (!o.visible) { vis = false; break; } o = o.parent; } const ow = b.userData.owner; if (vis && ow && ow.root && !ow.root.visible) vis = false;
     if (!vis || !b.parent) continue; b.updateWorldMatrix(true, false); blobIM.setMatrixAt(n++, b.matrixWorld); }
@@ -2606,8 +2620,8 @@ function actor(gltf, height, clone) {
     o.geometry = g; o.material = charMat; a.body = o;
     for (const p of parts) a.mats[p.name] = { part: p };
   });
-  const blob = new THREE.Object3D(); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.035; blob.scale.setScalar(height * 0.62); blob.visible = !sun.castShadow; // a placeholder: blobDraw() draws every shadow in one call
-  wrap.add(blob); blobs.push(blob); a.blob = blob; blob.userData.owner = a;
+  a.blob = softShadow(wrap, height*.62, height*.62);
+  a.blob.userData.owner = a;
   a.play = (name, { fade = 0.18, once = false, ts = 1 } = {}) => {
     const next = actions[name]; if (!next) return;
     next.timeScale = ts;

@@ -90,9 +90,16 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     const side=motor?1:-1;
     mesh.position.copy(homeW(side*2.65,H.d/2+4.6));
     mesh.rotation.y=H.rot;
+    mesh.castShadow=true;
     return {mesh,spin,motor,radius,top:motor?13:8,angle:0,speed:0};
   }
   const fleet=[build(false),build(true)];
+  // Only the two persistent bikes park. Mounted friends already have a shadow
+  // and their temporary meshes must not stay in the instanced shadow list.
+  for (const v of fleet) {
+    v.parked=new T.Group(); v.mesh.add(v.parked);
+    C.kit.softShadow(v.parked,v.motor ? 1.12 : .86,2.46);
+  }
   let ride=null, braking=false;
   // Riding into something solid. Harmless: the speed is lost in a small bounce back, the frame shudders, dust comes off
   // the wheel, and from a fast ride the rider is bucked off the saddle and drops back onto it. Nothing is taken away.
@@ -285,7 +292,10 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
       ['LowerLegL','x',1.05-k],['LowerLegR','x',1.05+k]]);
   }
   function show(outside){
-    for(const v of fleet)v.mesh.visible=outside && (ride===v || v.mesh.position.distanceToSquared(game.p.pos)<15**2);
+    for(const v of fleet) {
+      v.mesh.visible=outside && (ride===v || v.mesh.position.distanceToSquared(game.p.pos)<15**2);
+      v.parked.visible=ride!==v;
+    }
   }
   return {packet,sync,drop,fleet,action,drive,pose,show,brakeLabel,get current(){return ride;},get sound(){return snd?.state;},stop(){park(false);show(false);},
     onBump(f){listeners.push(f);},get kick(){return ride?kick:0;}};

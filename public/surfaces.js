@@ -1,0 +1,198 @@
+// Shared by the Lambert and Standard materials, including a mid-game quality change.
+// A small periodic noise tile supplies patches of grass, leaf clusters and two slopes
+// for water. Use a private seed so painting the world never advances the game RNG.
+export function surfaceKit(T) {
+  const size = 128, pixels = new Uint8Array(size * size * 4);
+  let seed = 713;
+  const random = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296;
+  function octave(n) {
+    const grid = Float32Array.from({length: n*n}, random);
+    const at = (x, y) => grid[(y % n)*n + x % n];
+    const mix = (a, b, t) => a + (b-a)*t*t*(3-2*t);
+    return (x, y) => {
+      x *= n/size; y *= n/size;
+      const i = Math.floor(x), j = Math.floor(y);
+      return mix(mix(at(i,j),at(i+1,j),x-i),mix(at(i,j+1),at(i+1,j+1),x-i),y-j);
+    };
+  }
+  const [a,b,c,d] = [8,16,32,64].map(octave);
+  for (let y=0; y<size; y++) for (let x=0; x<size; x++) {
+    const i = 4*(y*size+x);
+    pixels[i] = 255*(.59*a(x,y)+.27*b(x,y)+.14*d(x,y));
+    pixels[i+1] = 255*(.62*b(y,x)+.38*c(x,y));
+    pixels[i+2] = 255*(.64*c(y,x)+.36*d(x,y));
+    pixels[i+3] = 255;
+  }
+  const tile = new T.DataTexture(pixels,size,size);
+  tile.wrapS = tile.wrapT = T.RepeatWrapping;
+  tile.generateMipmaps = true;
+  tile.minFilter = T.LinearMipmapLinearFilter; tile.magFilter = T.LinearFilter;
+  tile.needsUpdate = true;
+  return { grain: {value:tile}, cover: {value:null}, flow: {value:0} };
+}
+
+// One static contact map instead of another shadow pass. The outer white margin
+// clamps to full light beyond the home village, including the two travel maps.
+export function villageCover(T, houses, props, sun) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1024;
+  const c = canvas.getContext('2d');
+  c.fillStyle = 'white'; c.fillRect(0,0,1024,1024);
+  c.translate(512,512); c.scale(8,8);
+  function patch(x,z,w,d,angle,strength) {
+    c.save(); c.translate(x,z); c.rotate(angle); c.scale(w,d);
+    const g = c.createRadialGradient(0,0,.28,0,0,1);
+    g.addColorStop(0,'black'); g.addColorStop(1,'transparent');
+    c.fillStyle = g; c.globalAlpha = strength; c.fillRect(-1,-1,2,2); c.restore();
+  }
+  for (const h of houses) {
+    patch(h.x,h.z,h.w*.86,h.d*.9,-h.rot,.88);
+    for (let i=1;i<=4;i++) {
+      patch(h.x-sun.x*i,h.z-sun.z*i,h.w*.74,h.d*.77,-h.rot,.32);
+    }
+  }
+  for (const p of props) {
+    patch(p.x,p.z,p.r*1.9,p.r*1.65,0,.76);
+    if (!p.cr) continue;
+    const x=p.x-sun.x*p.cy, z=p.z-sun.z*p.cy;
+    patch((x+p.x)/2,(z+p.z)/2,p.cy*.7,.45,Math.atan2(-sun.z,-sun.x),.6);
+    patch(x,z,p.cr*1.95,p.cr*1.55,.8,.62);
+    for (let i=0; i<8; i++) patch(x+Math.cos(i*2.4)*2,z+Math.sin(i*2.4)*2,1.6,1.2,i,.29);
+  }
+  const tex = new T.CanvasTexture(canvas);
+  tex.flipY = false;
+  return tex;
+}
+
+// Roughen the slopes in Cartesian coordinates. All longitudes agree at the top
+// and along the seam. The ridges lean across one another instead of forming cones.
+export function ridge(g, a, b, c) {
+  const p = g.attributes.position;
+  for (let i=0; i<p.count; i++) {
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+    const fold = .17*Math.sin(6*x+3*z+a)+.12*Math.sin(9*z-4*x+b)
+      + .067*Math.sin(15*x+9*z+c)+.043*Math.sin(22*z-18*x+a);
+    p.setXYZ(i,x*(1+fold*.37)+.19*y*Math.cos(a), y*y*(1+fold), z*(1+fold*.34));
+  }
+  g.computeVertexNormals();
+}
+
+const land = `
+  vec3 terrain = texture2D(grain, vPlace.xz*.026).rgb;
+  float seed = texture2D(grain, vPlace.zx*.19).g;
+  float dry = smoothstep(.28,.73,terrain.r*.7 + terrain.g*.15 + seed*.15);
+  float shade = texture2D(cover, .5+vPlace.xz/128.).r;
+  shade = mix(1.,shade,1.-.62*skyCycle.z);
+  outgoingLight *= mix(vec3(.19,.33,.51),vec3(1.),shade);
+  outgoingLight *= .78 + terrain.b*.32 + seed*.18;
+`;
+const grass = `
+  outgoingLight *= mix(vec3(.43,1.03,1.36),vec3(1.55,1.23,.87),dry);
+`;
+const crown = `
+  if (vPlace.y>1.6 && diffuseColor.g > diffuseColor.r) {
+    vec3 leaf = texture2D(grain,(vPlace.xz + vPlace.y*vec2(.57,1.))*.22).rgb;
+    vec3 fleck = texture2D(grain,vec2(vPlace.x-vPlace.z,vPlace.y)*.53).rgb;
+    float light = smoothstep(.31,.68,dot(leaf+fleck,vec3(.14,.15,.21)));
+    outgoingLight *= mix(vec3(.46,.64,.86),vec3(1.95,1.62,.87),light);
+    outgoingLight += diffuseColor.rgb*vec3(.13,.19,.21)*(1.-.8*skyCycle.x);
+  }
+`;
+const hills = `
+  float valley = 1.-smoothstep(0.,12.,vPlace.y);
+  outgoingLight = mix(outgoingLight*vec3(.58,.98,1.4), vec3(.115,.23,.30)*(1.-.84*skyCycle.x),.23+.35*valley);
+`;
+
+export function paintSurface(sh, fx, u, sky) {
+  if (!(fx.land || fx.crown || fx.hills || fx.water || fx.room || fx.rim || fx.outside)) return;
+  sh.uniforms.skyCycle = sky.skyCycle;
+  let declarations = 'uniform vec4 skyCycle;\n', body = '';
+  if (fx.land || fx.crown || fx.water) {
+    sh.uniforms.grain = u.grain;
+    declarations += 'uniform sampler2D grain;\n';
+  }
+  if (fx.land) {
+    sh.uniforms.cover = u.cover;
+    declarations += 'uniform sampler2D cover;\n';
+    body = land + (fx.land==='grass' ? grass : '');
+  }
+  if (fx.crown) body = crown;
+  if (fx.hills) body = hills;
+  if (fx.outside) body = outside;
+  if (fx.room || fx.rim) body = room;
+  if (fx.water) {
+    const {sun,pano,panoK,trees,treesK} = sky;
+    Object.assign(sh.uniforms,{sun,pano,panoK,trees,treesK,flow:u.flow});
+    declarations += 'uniform vec3 sun; uniform sampler2D pano, trees; uniform float flow, panoK, treesK;\n';
+    body = water;
+  }
+  sh.fragmentShader = declarations + sh.fragmentShader.replace('#include <opaque_fragment>', '{'+body+'}\n#include <opaque_fragment>');
+}
+
+// Pond UVs run from the centre to the bank. River UVs cut through the same
+// diameter. World coordinates keep the reflection continuous around the bend.
+const water = `
+  vec2 p = vPlace.xz;
+  vec3 a = texture2D(grain,p*vec2(.105,.23)+flow*vec2(.013,-.029)).rgb-.5;
+  vec3 b = texture2D(grain,p.yx*vec2(.13,.08)+flow*vec2(.021,.011)).rgb-.5;
+  vec2 slope = (a.rg+b.gr*.65+a.bb*.23)*(.205+.21*skyCycle.z);
+  vec3 N = normalize(vec3(slope.x,1.,slope.y));
+  vec3 V = normalize(cameraPosition-vPlace);
+  vec3 R = reflect(-V,N);
+  float edge = length(vMapUv-.5)*2.;
+  float shallows = smoothstep(.55,1.,edge+a.r*.15);
+  float facing = 1.-clamp(dot(N,V),0.,1.);
+  float az = atan(R.x,R.z);
+  vec2 uv = vec2((az-atan(sun.x,sun.z))/3.14159,clamp(R.y/.7,.002,.998));
+  vec3 sky = mix(vec3(.26,.55,.85),texture2D(pano,uv).rgb,panoK*.77);
+  float sunDot = max(0.,dot(R,sun));
+  sky += vec3(1.,.72,.27)*pow(sunDot,16.)*.75;
+  sky = mix(sky,vec3(.25,.36,.49),skyCycle.z);
+  sky = mix(sky,sky*vec3(1.34,.51,.36),skyCycle.y);
+  sky = mix(sky,vec3(.038,.087,.22),skyCycle.x);
+  vec4 treesAtBank = texture2D(trees,vec2(az*.955,clamp((R.y+.04)/.46,0.,1.)));
+  sky = mix(sky,treesAtBank.rgb*.32,treesAtBank.a*treesK*.83);
+  vec3 pool = mix(vec3(.003,.166,.227),vec3(.083,.49,.32),shallows);
+  pool *= (1.+.65*a.g+.44*b.g)*(1.-.8*skyCycle.x-.32*skyCycle.z);
+  vec3 lake = mix(pool,sky*vec3(.58,.87,1.06),.045+.74*facing*facing);
+  float glint = pow(sunDot,250.)*2.5 + .48*smoothstep(.42,.69,a.b+b.g);
+  float foam = smoothstep(.94,.992,edge+.06*a.g)*(1.-smoothstep(.982,1.,edge));
+  vec3 gleam = mix(vec3(1.,.88,.55),vec3(.44,.69,1.),skyCycle.x);
+  lake += gleam*(glint+.16*foam)*(1.-.87*skyCycle.z)*(1.-.52*skyCycle.x);
+  outgoingLight = mix(outgoingLight,lake,.8)+.15*skyCycle.w;
+`;
+
+// Light entering the cutaway room. Keep the apertures in interior.js aligned
+// with these projections. The decorative floor and rug receive the same light.
+const outside = `
+  vec3 daylight = mix(vec3(1.5,1.3,1.05),vec3(.32,.44,.6),skyCycle.z);
+  daylight *= mix(vec3(1.),vec3(1.,.52,.35),skyCycle.y);
+  outgoingLight = diffuseColor.rgb*mix(daylight,vec3(.028,.09,.24),skyCycle.x)+.22*skyCycle.w;
+`;
+const room = `
+  if (vPlace.y < -20.) {
+    vec3 p = vPlace+vec3(0.,40.,0.);
+    float day = (1.-skyCycle.x)*(1.-.8*skyCycle.z)*(1.-.6*skyCycle.y);
+    vec3 lamp = p-vec3(2.9,1.56,-2.64), fire = p-vec3(2.35,.28,-1.66);
+    float glow = 1./(.28+dot(lamp,lamp))+.57/(.2+dot(fire,fire));
+    vec3 edge = vec3(3.5-abs(p.x),2.72-p.y,p.z+2.8);
+    float distanceIn = max(0.,min(edge.x,edge.z));
+    float occlusion = .56+.44*smoothstep(0.,.6,min(edge.y,min(edge.z+edge.x,min(p.y+distanceIn,p.y+.25))));
+    float sunbeam = 0.;
+    if (p.y < .54) {
+      float z = p.z+2.8;
+      float slat = (p.x+2.12-.34*z)/.226;
+      float glass = (1.-smoothstep(2.65,3.25,abs(slat)))*smoothstep(1.47,1.69,z)*(1.-smoothstep(3.32,3.56,z));
+      sunbeam = glass*(.26+.74*smoothstep(.01,.25,abs(fract(slat+.5)-.5)))*smoothstep(.025,.15,abs(z-2.36));
+      sunbeam += (1.-smoothstep(.42,.65,abs(p.z-1.15+.23*edge.x)))*smoothstep(-.45,.3,p.x);
+      occlusion *= .42+.58*smoothstep(.5,1.,length((p.xz-vec2(-2.1,-1.75))*vec2(.72,1.17)));
+      occlusion *= .32+.68*smoothstep(.21,.87,length(p.xz-vec2(-2.85,.75)));
+      occlusion *= .45+.55*smoothstep(.15,.7,length(p.xz-vec2(-.25,-2.2)));
+    }
+    vec3 base = diffuseColor.rgb;
+    vec3 light = outgoingLight*.49+base*vec3(.54,.32,.21)*(.52+.48*day);
+    light += (base+.055)*vec3(1.,.38,.079)*glow;
+    light += (base+.038)*vec3(1.9,1.43,.74)*sunbeam*day;
+    outgoingLight = light*occlusion;
+  }
+`;
