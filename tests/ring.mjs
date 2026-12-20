@@ -56,10 +56,25 @@ await ev(() => { __k.hs.next = 999; }); // keep the handi for its own check
   check(await ev(() => __k.QUALITY !== 0 || __k.crowd.slice(0, 3).every(c => { const a = Math.atan2(c.home.z, c.home.x); return Math.abs(a + Math.PI / 2) < 0.9; })), 'a thinned crowd stays in the middle of the view');
   await ev(() => { const b = __k.game.b, o = window.__bs; b.state = o.state; b.t = o.t; b.pos.copy(o.pos); b.yaw = o.yaw; }); }
 // grab at the post
-await ev(() => { __k.game.p.pos.set(0, 0, 1.0); __k.game.p.state = 'free'; __k.input.grab = true; });
-check(await until(() => __k.game.pitha === 1 && __k.game.score > 0, 4000), 'GRAB at the post takes a pitha and scores');
-check(await until(() => __k.life && __k.life.active().petals, 2000), 'marigold petals rain on a snatch');
-check(await until(() => __k.cine.shot && __k.camera.fov < 62 * 0.95 && __k.game.slow > 0, 1500), 'a snatch gets a cinematic shot: black bars, a tighter lens, slow motion');
+// Observe all three effects on game frames. Trips back to Puppeteer to
+// check the score and petals can outlast the whole zoom on software WebGL.
+const grab = await ev(async () => {
+  const g = __k.game, start = g.t, deadline = performance.now() + 45000;
+  g.p.pos.set(0, 0, 1.0); g.p.state = 'free'; __k.input.grab = true;
+  const seen = { score:false, petals:false, zoom:false };
+  while (g.t - start < 2 && performance.now() < deadline) {
+    await new Promise(requestAnimationFrame);
+    if (g.pitha !== 1) continue;
+    seen.score ||= g.score > 0;
+    seen.petals ||= !!__k.life?.active().petals;
+    seen.zoom ||= !!__k.cine.shot && __k.camera.fov < 62 * .95 && g.slow > 0;
+    if (seen.score && seen.petals && seen.zoom) break;
+  }
+  return seen;
+});
+check(grab.score, 'GRAB at the post takes a pitha and scores');
+check(grab.petals, 'marigold petals rain on a snatch');
+check(grab.zoom, 'a snatch gets a cinematic shot: black bars, a tighter lens, slow motion');
 await until(() => !__k.cine.shot, 4000);
 await shot('1-grab');
 await until(() => __k.game.p.state === 'free', 4000);

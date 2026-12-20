@@ -1,6 +1,7 @@
 import {startSports,sportsTick,gates,colours,events} from './sports.js';
 const names={football:'Football',cycle:'Bicycle race',moto:'Motorcycle race',cup:'Village Cup'};
 export function villageGames($,net,send,name,village,leave,track=()=>{}){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const root=document.createElement('section');
   root.id='sports'; root.hidden=true;
   root.innerHTML=`<style>
@@ -123,14 +124,14 @@ export function villageGames($,net,send,name,village,leave,track=()=>{}){
       set('Fire',foot?'Shoot':'Boost');
       set('Help',(foot?(i%2?'Teal · Attack ↓':'Orange · Attack ↑')+' · Drag to move. Hold shoot near the ball.':'← Inner · Outer → Follow gold strips. Boost '+Math.round((me?.energy||0)*100)+'%')+(matchMedia('(pointer:fine)').matches?' WASD + Space':''));
       
-      draw(ctx,s,i);
+      draw(ctx,s,i,reduced.matches);
     }
     return true;
   }
   return {frame,close,receive};
 }
 
-function draw(c,s,me){
+function draw(c,s,me,reduced){
   const cream='#fff2cf',dark='#16392d',gold='#ffdc62',foot=s.event==='football';
   c.setTransform(2,0,0,2,360,510);c.clearRect(-180,-255,360,510);
   function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h);}
@@ -183,6 +184,15 @@ function draw(c,s,me){
     if(foot)c.translate(p.x*15,p.y*15);else at(p.dist,p.lane);
     oval(2,4,13,10,'#122c2766');
     if(i===me)oval(0,0,15,15,cream);
+    // The ground marker stays at the simulation point as the rider bucks
+    // over a rut or the footballer stumbles after shoulder contact.
+    if(!reduced && p.jolt){
+      const u=1-Math.abs(p.jolt)/(foot?8:9), side=Math.sign(p.jolt);
+      const hop=4*u*(1-u);
+      for(let j=-1;j<=1;j++)oval(j*(9+9*u),8+5*u,3*(1-u),2*(1-u),'#ffebb1');
+      c.translate(side*3*hop,-(foot?6:10)*hop);
+      c.rotate(side*.62*Math.sin(2*Math.PI*u)*(1-u));
+    }
     if(!foot){
       const w=s.event==='moto'?7:4;
       for(const x of [-16,6])box(x,-w/2,10,w,dark);
@@ -193,7 +203,10 @@ function draw(c,s,me){
     c.restore();
   }
   if(foot){
-    const {x,y}=s.ball;
+    const {x,y,vx,vy}=s.ball;
+    if(!reduced && Math.hypot(vx,vy)>10){
+      for(let i=3;i>0;i--)oval(15*x-vx*i*.42,15*y-vy*i*.42,6-i,6-i,'#fff7d577');
+    }
     oval(15*x+2,15*y+3,7,7,dark);oval(15*x,15*y,7,7,'white');oval(15*x,15*y,3,3,dark);
   }
   if(s.phase==='ready'||s.flash){

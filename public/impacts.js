@@ -20,8 +20,7 @@ export function impact(speed, offset, facing, dead, seed = 0) {
     : glance > .48 || Math.abs(Math.cos(facing)) < .45 ? 'side'
     : strength >= 1.17 ? 'high' : Math.cos(facing) > 0 ? 'forward' : 'backward';
   const sign = Math.abs(offset) > .05 ? Math.sign(offset) : (seed & 1) ? -1 : 1;
-  // glance (how far out on the horn, 0..1) is for the picture only. Old pages ignore it; a room still on old code
-  // sends none and trajectory() falls back on the reaction.
+  // Old rooms omit glance. Keep a fallback for their animation packets.
   return { reaction, strength, sign, seed: seed >>> 0, glance };
 }
 
@@ -35,14 +34,24 @@ export function trajectory(hit) {
   const bounce = Math.min(.22, .86 - flight);
   const flip = hit.reaction === 'high' && hit.strength >= 1.30;
   // The picture varies from hit to hit by the seed alone, so every phone in a room draws the same toss.
-  // Nothing below feeds flightStep: height, flight and bounce (which decide where the body may touch) are as before.
+  const height = flip ? 1.8 : style.height * scale;
   const h = Math.imul((hit.seed >>> 0) ^ 0x9e3779b9, 0x85ebca6b) >>> 0, r1 = (h & 255) / 255, r2 = (h >>> 8 & 255) / 255;
   const glance = Number.isFinite(hit.glance) ? clamp(hit.glance, 0, 1) : hit.reaction === 'side' ? .7 : 0;
-  return { ...style, ...hit, height: flip ? 1.8 : style.height * scale,
+  return { ...style, ...hit, height,
     twist: style.twist * hit.sign * (.8 + .45 * r2), flip, flight, bounce, duration: flight + bounce,
     // thrown off the line toward the horn that caught you: up to about 45 degrees for a hit on the very tip
-    lateral: hit.sign * glance * .8,
+    lateral: hit.sign * Math.max(0, glance - .05) * .8,
+    // More vertical speed at touchdown means a higher second hop. Stumbles barely leave the dirt.
+    rebound: hit.reaction === 'collapse' ? 0 : Math.min(.16, .0019 * (4 * height / flight) ** 2),
+    pedal: hit.reaction === 'collapse' ? 0 : hit.sign * (.65 + .35 * r2) * Math.min(1, hit.strength),
     lean: leans[hit.reaction] * (.75 + .5 * r1), sway: (r2 > .5 ? 1 : -1) * (.1 + .16 * r1) * (hit.reaction === 'collapse' ? 0 : 1) };
+}
+
+// Rotate the impulse without adding speed. The dead zone at the centre keeps
+// the seed (which chooses the leading arm) out of the collision simulation.
+export function launch(vel, dir, hit, speed) {
+  const c = Math.cos(hit.lateral), s = Math.sin(hit.lateral);
+  return vel.set(dir.x * c + dir.z * s, 0, dir.z * c - dir.x * s).setLength(speed);
 }
 
 const drag = -Math.log(.02);
@@ -69,6 +78,41 @@ function contact(p, v, x, z, radius, inside, restitution) {
   return Math.abs(normal);
 }
 
+// Resolve in the same order for dodges and tosses, keeping the post and
+// perimeter solid even when the bull pushes a player against them.
+function resolveRing(p, bull, radius, lift, t, hit, onContact) {
+  const vx = p.vel.x, vz = p.vel.z;
+  const body = lift < 1.35 ? contact(p.pos, p.vel, bull.x, bull.z, .95, false, .16) : 0;
+  const post = contact(p.pos, p.vel, 0, 0, .45, false, .34);
+  const edge = contact(p.pos, p.vel, 0, 0, radius, true, .24);
+  const speed = Math.max(post, edge, body);
+  if (hit ? speed <= 1 || hit.contact : speed <= 3 || p.rollBumped) return;
+  const kind = speed === post ? 'post' : speed === edge ? 'edge' : 'bull';
+  if (hit) {
+    hit.contact = kind;
+    // Use the actual change in momentum for oblique and compound contacts.
+    const dx = p.vel.x - vx, dz = p.vel.z - vz, length = Math.hypot(dx, dz) || 1;
+    hit.kickX = dx / length;
+    hit.kickZ = dz / length;
+    hit.kick = Math.min(1, speed / 8);
+    hit.contactTime = t;
+  } else p.rollBumped = true;
+  onContact(kind, speed);
+}
+
+// Keep the tangential part of a dodge. Feed the reduced velocity back into
+// rollDir so the next frame cannot drive straight back into the same obstacle.
+export function rollStep(p, bull, radius, dt, onContact) {
+  const speed = 9.5 * Math.max(1 - p.t / .6, .2);
+  p.vel.copy(p.rollDir).multiplyScalar(speed);
+  const steps = Math.max(1, Math.ceil(speed * dt / .08));
+  for (let i = 0; i < steps; i++) {
+    p.pos.addScaledVector(p.vel, dt / steps);
+    resolveRing(p, bull, radius, 0, p.t, null, onContact);
+  }
+  p.rollDir.copy(p.vel).multiplyScalar(1 / speed);
+}
+
 export function flightStep(p, bull, radius, dt, onContact) {
   const hit = p.impact;
   // Short steps prevent a fast toss tunnelling through the post on a slow frame.
@@ -81,15 +125,7 @@ export function flightStep(p, bull, radius, dt, onContact) {
     const t = start + dt * i / steps;
     const u = clamp(t / hit.flight, 0, 1);
     const lift = hit.height * 4 * u * (1 - u);
-    const body = lift < 1.35 ? contact(p.pos, p.vel, bull.x, bull.z, .95, false, .16) : 0;
-    const post = contact(p.pos, p.vel, 0, 0, .45, false, .34);
-    const edge = contact(p.pos, p.vel, 0, 0, radius, true, .24);
-    const speed = Math.max(post, edge, body);
-    if (speed > 1 && !hit.contact) {
-      hit.contact = post ? 'post' : edge ? 'edge' : 'bull';
-      hit.contactTime = t;
-      onContact(hit.contact, speed);
-    }
+    resolveRing(p, bull, radius, lift, t, hit, onContact);
   }
 }
 

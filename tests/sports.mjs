@@ -28,3 +28,32 @@ for(let t=0;t<3500;t++)sportsTick(solo,none);
 assert.equal(solo.phase,'done');
 assert(solo.players[1].bot&&solo.players[1].points>=7);
 console.log('ok   goals, input limits, draws, race finishes, solo and full cup');
+
+// Contact conserves the pair's sideways motion. A second tick with the
+// players separating must not repeat the hit.
+const tackle=startSports('football',pair);
+tackle.phase='live';
+const [left,right]=tackle.players;
+Object.assign(left,{x:-.8,y:5,vx:6,vy:2});
+Object.assign(right,{x:.8,y:5,vx:-6,vy:2});
+const run=new Map([[1,{x:1}],[2,{x:-1}]]);
+sportsTick(tackle,run);
+assert(left.vx<0 && right.vx>0 && right.x-left.x>=1.419);
+assert.equal(left.vy,right.vy);
+assert(left.jolt<0 && right.jolt>0);
+sportsTick(tackle,none);
+assert.equal(right.jolt,7);
+const copy=JSON.parse(JSON.stringify(tackle));
+for(let i=0;i<30;i++){sportsTick(tackle,run);sportsTick(copy,run);}
+assert.deepEqual(copy,JSON.parse(JSON.stringify(tackle)));
+for(const mode of ['cycle','moto']){
+  const race=startSports(mode,pair);
+  race.phase='live';
+  for(const p of race.players)Object.assign(p,{dist:.099,speed:.1});
+  sportsTick(race,none);
+  assert(!race.players[0].jolt && race.players[1].jolt);
+  assert(race.players[0].speed>race.players[1].speed);
+  for(let i=0;i<9;i++)sportsTick(race,none);
+  assert.equal(race.players[1].jolt,0);
+}
+console.log('ok   glancing tackles, separating bodies, deterministic replay and recovery after a rut');
