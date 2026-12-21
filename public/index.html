@@ -952,6 +952,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { villageEffects } from './effects.js';
 import { ease, follow, lens, orbit } from './director.js';
 import { surfaceKit, paintSurface, villageCover, ridge } from './surfaces.js';
 import { impact, trajectory, launch, flightStep, rollStep, crowdResponse } from './impacts.js';
@@ -1416,11 +1417,6 @@ const thatchTex = canvasTex(128, 128, (ctx, w, h) => {
 const glowTex = canvasTex(64, 64, (ctx, w) => {
   const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
   g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,210,140,.8)'); g.addColorStop(1, 'rgba(255,140,40,0)');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
-});
-const dustTex = canvasTex(64, 64, (ctx, w) => {
-  const g = ctx.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-  g.addColorStop(0, 'rgba(176,154,120,.85)'); g.addColorStop(1, 'rgba(176,154,120,0)');
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, w);
 });
 const arrowTex = canvasTex(96, 384, (ctx, w, h) => {
@@ -2046,18 +2042,22 @@ const flames = billboards(flameTex, 30, THREE.AdditiveBlending);
 }
 
 /* ---------- particles ---------- */
-// Dust and sparks are pools of camera-facing quads in one InstancedMesh each (one draw while anything is live, none
-// otherwise). They were one THREE.Sprite per puff, one draw call each: a charge peaked at 76 calls on a budget phone.
-const dustPool = billboards(dustTex, 46, THREE.NormalBlending);
-const sparkPool = billboards(glowTex, 30, THREE.AdditiveBlending);
-const bbC = new THREE.Color();
-function emit(P, pos, o) {
-  const i = P.items.findIndex(u => !u.on); if (i < 0) return;
-  const u = P.items[i]; u.on = true; u.pos.copy(pos); u.vel.copy(o.vel); u.life = 0; u.max = o.life; u.size = o.size; u.grow = o.grow; u.grav = o.grav || 0;
-  P.im.setColorAt(i, bbC.set(o.color || 0xffffff)); P.im.instanceColor.needsUpdate = true;
-  P.al.array[i] = 1; P.al.needsUpdate = true; P.im.setMatrixAt(i, bbM.compose(u.pos, camera.quaternion, bbS.set(u.size, u.size, 1))); P.im.instanceMatrix.needsUpdate = true;
-  P.live++; P.im.visible = true;
-}
+// One small, linear RGBA atlas for light, dust, water, petals and foliage.
+// Keep a soft mask until the local texture has arrived, including on a cold start.
+const fallback=canvasTex(128,128,ctx=>{
+  for(let y=16;y<128;y+=32)for(let x=16;x<128;x+=32){
+    const g=ctx.createRadialGradient(x,y,0,x,y,15);
+    g.addColorStop(0,'#ff0000');g.addColorStop(1,'#ff000000');
+    ctx.fillStyle=g;ctx.fillRect(x-16,y-16,32,32);
+  }
+});
+const effects=villageEffects(THREE,scene,camera,QUALITY,perf,reduceMotion,fallback);
+const {dustPool,sparkPool,emit}=effects;
+new THREE.TextureLoader().load('art/village-fx.png',texture=>{
+  texture.flipY=false;
+  effects.im.material.uniforms.sheet.value=texture;
+  fallback.dispose();
+});
 // The hind hooves dig in together at take-off, throwing two fans of
 // earth backwards before the individual galloping footfalls start.
 function pushOff(b) {
@@ -2071,21 +2071,6 @@ function pushOff(b) {
       vel:new THREE.Vector3(z*lateral-x*back,fine ? 1.25 : .73,-x*lateral-z*back),grav:1.9});
   }
 }
-function updateParticles(dt) {
-  for (const P of [dustPool, sparkPool]) {
-    if (!P.live) continue;
-    let live = 0;
-    for (let i = 0; i < P.items.length; i++) {
-      const u = P.items[i]; if (!u.on) continue; u.life += dt;
-      if (u.life >= u.max) { u.on = false; P.im.setMatrixAt(i, bbZero); P.al.array[i] = 0; continue; }
-      live++; u.vel.y -= u.grav * dt; u.pos.addScaledVector(u.vel, dt);
-      const k = u.life / u.max, s = u.size + u.grow * k;
-      P.im.setMatrixAt(i, bbM.compose(u.pos, camera.quaternion, bbS.set(s, s, 1))); P.al.array[i] = 1 - k;
-    }
-    P.live = live; P.im.instanceMatrix.needsUpdate = true; P.al.needsUpdate = true; P.im.visible = live > 0;
-  }
-}
-
 // charge telegraph arrow on the ground
 const arrow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1), new THREE.MeshBasicMaterial({ map: arrowTex, transparent: true, depthWrite: false, opacity: 0 }));
 arrow.geometry.translate(0, 0.5, 0); arrow.geometry.rotateX(-Math.PI / 2); arrow.geometry.rotateY(Math.PI); /* out in front of him, toward where he will run: it used to lie behind him (z 0..-1), where nobody looks */
@@ -2131,7 +2116,7 @@ const audio = { ctx: null, master: null, muted: SET.mute, intensity: 0, next: 0,
 // The weather is fetched only when a sky other than Daylight is chosen (18 Dec): most players never ask for it.
 const weather = { state: {}, sys: null, p: null,
   update(...a) { if (this.sys) { this.sys.update(...a); Object.assign(this.state, this.sys.state); }
-    else if (a[0] && a[4] !== 'Daylight' && !this.p) this.p = import('./weather.js').then(m => { this.sys = m.weatherSystem(THREE, scene, camera, skyMesh, sun, hemi, fill, audio, CHEAP, reduceMotion, { report: skyReport, sunDir, houses, flames, ringR: ARENA_R + 0.7, wet: () => [ground.material, dirt.material, worldKit.road] }); }).catch(e => { console.error(e); setTimeout(() => { this.p = null; }, 5000); }); } };
+    else if (a[0] && a[4] !== 'Daylight' && !this.p) this.p = import('./weather.js').then(m => { this.sys = m.weatherSystem(THREE, scene, camera, skyMesh, sun, hemi, fill, audio, CHEAP, reduceMotion, { report: skyReport, rainDrop: effects.rainDrop, sunDir, houses, flames, ringR: ARENA_R + 0.7, wet: () => [ground.material, dirt.material, worldKit.road] }); }).catch(e => { console.error(e); setTimeout(() => { this.p = null; }, 5000); }); } };
 function initAudio() {
   if (audio.ctx) { audio.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -3047,6 +3032,7 @@ function impactContact(kind, speed) {
 }
 
 function onLanding(pos, hit) {
+  effects.burst('land',pos,null,Math.min(1,hit.strength));
   if (gate('landing', .15)) sfx.thud(.48 * hit.strength);
   flames.shock = { x: pos.x, z: pos.z, t: 0, k: Math.min(1, hit.strength) }; /* the diyas near where you come down gutter in the gust (same instanced flames: no draw calls) */
   if (handi.visible && Math.hypot(handi.position.x - pos.x, handi.position.z - pos.z) < 2.2)
@@ -3208,7 +3194,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); loadWords(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -3830,6 +3816,7 @@ function roundNotes(delay) { if (!soloRun()) return; const notes = [...(animal.i
   notes.forEach((n, i) => tipTimers.push(setTimeout(() => { if (game.mode === 'play') hint(L(n), 2500); }, delay + i * 2800))); }
 
 function resetGame() {
+  effects.clear();
   if (cineR.shot) ringShotEnd();
   cineR.returning=cineR.kick=0;
   showCue(); game.runAnimal = animal; game.runMarks = 0; game.p.flair = null;
@@ -4107,7 +4094,7 @@ function updateBull(dt) {
       if (stage() >= 4 && !b.hitDone && distP > 1.6) { // the hunter: he bends his line toward you (not at the last moment, so a late roll still beats him)
         const want = Math.atan2(toP.x, toP.z), cur = Math.atan2(b.dir.x, b.dir.z), ny = turnTo(cur, want, stage() >= 5 ? 1.0 : 0.75, dt); b.dir.set(Math.sin(ny), 0, Math.cos(ny)); b.yaw = ny; }
       b.pos.addScaledVector(b.dir, step); b.dist -= step;
-      b.hoof -= dt; if (b.hoof <= 0) { b.hoof = 0.16; sfx.hoof(); if (life) life.fx('hoof', b.pos, b.dir); emit(dustPool, tmpV2.copy(b.pos).setY(0.25).addScaledVector(b.dir, -0.6), { life: 0.8, vel: new THREE.Vector3(rand(-0.6, 0.6), rand(0.6, 1.2), rand(-0.6, 0.6)), size: 0.6, grow: 1.4 }); }
+      b.hoof -= dt; if (b.hoof <= 0) { b.hoof = 0.16; sfx.hoof(); effects.burst('hoof', b.pos, b.dir); if (life) life.fx('hoof', b.pos, b.dir); emit(dustPool, tmpV2.copy(b.pos).setY(0.25).addScaledVector(b.dir, -0.6), { life: 0.8, vel: new THREE.Vector3(rand(-0.6, 0.6), rand(0.6, 1.2), rand(-0.6, 0.6)), size: 0.6, grow: 1.4 }); }
       // horns hit
       const head = tmpV2.copy(b.pos).addScaledVector(b.dir, 1.0);
       const hd = Math.hypot(head.x - p.pos.x, head.z - p.pos.z);
@@ -4613,14 +4600,18 @@ function updateCamera(dt) {
 
 function updateFlames(dt) {
   // diya flames: flicker in height and brightness, lean with a slow breeze, gutter when you run or roll past
-  { const P = flames, wind = Math.sin(game.t * 0.37) * 0.5 + Math.sin(game.t * 1.3) * 0.2, pp = game.p.pos, fast = game.p.state === 'roll' || game.p.vel.lengthSq() > 4;
+  { const P = flames, breeze=surfaces.wind.value, wind = reduceMotion ? 0 : breeze.z*(.46+.23*Math.sin(game.t*1.3)), pp = game.p.pos, fast = game.p.state === 'roll' || game.p.vel.lengthSq() > 4;
     let sh = P.shock; if (sh && (sh.t += dt) >= 0.55) sh = P.shock = null;
-    for (let i = 0; i < P.items.length; i++) { const u = P.items[i]; u.life += dt * 9; const t = u.life;
+    for (let i = 0; i < P.items.length; i++) { const u = P.items[i]; if (!reduceMotion) u.life += dt * 9; const t = u.life;
       let gust = 0; if (fast) { const d = Math.hypot(u.pos.x - pp.x, u.pos.z - pp.z); if (d < 1.6) gust = (1.6 - d) / 1.6; }
       if (sh) { const d = Math.hypot(u.pos.x - sh.x, u.pos.z - sh.z); if (d < 4.2) gust = Math.max(gust, (1 - d / 4.2) * sh.k * (1 - sh.t / 0.55)); }
       const h = 0.34 * u.size * (1 + Math.sin(t) * 0.1 + Math.sin(t * 2.3) * 0.07 + Math.sin(t * 5.1) * 0.04) * (1 - gust * 0.45), w = 0.17 * u.size * (1 + gust * 0.25);
-      bbS.set(u.pos.x + (wind + Math.sin(t * 1.7) * 0.25) * 0.025, u.pos.y + h * 0.3, u.pos.z + (wind * 0.6) * 0.025);
-      P.im.setMatrixAt(i, bbM.compose(bbS, camera.quaternion, tmpV3.set(w, h, 1))); P.al.array[i] = 0.82 + Math.sin(t * 1.9) * 0.1 + Math.sin(t * 4.3) * 0.08 - gust * 0.3; }
+      // Shear the tip along the breeze while the base stays on the wick.
+      const lean=wind+.12*Math.sin(t*1.7);
+      bbS.set(u.pos.x+breeze.x*lean*.049, u.pos.y+h*.3, u.pos.z+breeze.y*lean*.049);
+      bbM.compose(bbS,camera.quaternion,tmpV3.set(w,h,1));
+      bbM.elements[4]+=breeze.x*lean*.18;bbM.elements[6]+=breeze.y*lean*.18;
+      P.im.setMatrixAt(i,bbM); P.al.array[i] = 0.82 + Math.sin(t * 1.9) * 0.1 + Math.sin(t * 4.3) * 0.08 - gust * 0.3; }
     P.im.instanceMatrix.needsUpdate = true; P.al.needsUpdate = true; }
 }
 function updateDecor(dt) {
@@ -4984,7 +4975,7 @@ function netBull(dt) {
   if (st === 1) arrow.material.opacity = reduceMotion ? 0.8 : 0.65 + 0.3 * Math.abs(Math.sin(game.t * 10));
   else arrow.material.opacity = Math.max(0, arrow.material.opacity - dt * 4);
   if (st === 2) {
-    g.hoof -= dt; if (g.hoof <= 0) { g.hoof = 0.16; sfx.hoof(); if (life) life.fx('hoof', g.pos, g.dir); emit(dustPool, tmpV2.copy(g.pos).setY(0.25).addScaledVector(g.dir, -0.6), { life: 0.8, vel: new THREE.Vector3(rand(-0.6, 0.6), rand(0.6, 1.2), rand(-0.6, 0.6)), size: 0.6, grow: 1.4 }); }
+    g.hoof -= dt; if (g.hoof <= 0) { g.hoof = 0.16; sfx.hoof(); effects.burst('hoof', g.pos, g.dir); if (life) life.fx('hoof', g.pos, g.dir); emit(dustPool, tmpV2.copy(g.pos).setY(0.25).addScaledVector(g.dir, -0.6), { life: 0.8, vel: new THREE.Vector3(rand(-0.6, 0.6), rand(0.6, 1.2), rand(-0.6, 0.6)), size: 0.6, grow: 1.4 }); }
     const p = game.p, head = tmpV2.copy(g.pos).addScaledVector(g.dir, 1.0);
     if (game.mode === 'play' && !g.hitDone && Math.hypot(head.x - p.pos.x, head.z - p.pos.z) < 1.05 && p.invuln <= 0 && p.state !== 'roll' && p.state !== 'dead' && p.state !== 'celebrate') { g.hitDone = true; hitPlayer(); }
   }
@@ -5188,7 +5179,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -5217,7 +5208,7 @@ function quitToMenu() {
   if (game.villageRun && story && game.mode !== 'story') { gallop(false); story.back(); return; }
   game.storyRun = game.villageRun = false; if (story && story.active()) { story.stop(); story.toMenu(); return; }
   // Do not carry the last charge's particle batches into a fresh game.
-  updateParticles(Infinity); life?.clearRing();
+  effects.clear(); life?.clearRing();
   game.mode = 'menu'; resetGame(); gallop(false); renderStoryBtn();
   ['overScreen', 'hudScore'].forEach(id => $(id).hidden = true);
   $('startScreen').hidden = false; homeBack(); renderBestLine(); setMusic('intro');
@@ -5408,6 +5399,7 @@ function frame() {
       updatePlayer(dt); updateBull(dt); coachTick(dt); updatePitha(dt); updateHandi(dt); updateCue();
       if (game.storyRun && game.mode === 'play' && game.pitha >= 3 && !game.storyWon) { // story finale: three pitha wins the day
         game.storyWon = true; game.slow = 0.5; crowdCheer(1);
+        effects.burst('victory',game.p.pos);
         // A single rising arc from the winning angle, independent of frame rate.
         const startAngle = Math.atan2(camera.position.x, camera.position.z);
         ringShot({ dur: 1.9, at(t, P, L) { const a = startAngle + .88 * ease(t/1.9); P.set(Math.sin(a) * 8.5, 2.6 + t * 0.6, Math.cos(a) * 8.5); L.set(0, 1.4, 0); return { zoom: 0.85, snap: 0.003 }; } }); toast('3 pitha! The village roars', 1700);
@@ -5467,8 +5459,9 @@ function frame() {
     audio.intensity = lerp(audio.intensity, want, 1 - Math.pow(0.05, dt));
     gallop(!inStory && game.b.state === 'charge' && (game.mode === 'play' || game.online));
   }
-  updateParticles(dt); audioFrame();
+  audioFrame();
   updateCamera(dt); updateFlames(dt);
+  effects.update(dt,game,story,weather.state,surfaces.wind.value,flames);
   rimU.rimDir.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
   if (sun.castShadow) { camera.getWorldDirection(tmpV3); tmpV3.y = 0; if (tmpV3.lengthSq() < 1e-4) tmpV3.set(0, 0, -1); tmpV3.normalize(); sunFollow(camera.position.x + tmpV3.x * 13, camera.position.z + tmpV3.z * 13); }
   blobDraw(); draw();

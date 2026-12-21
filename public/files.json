@@ -1,5 +1,5 @@
 {
- "v": "c43131c57a",
+ "v": "0d02dce6ce",
  "files": {
   "album.js": "df76b39475c6d867a7fc2f59412568e1066d3de92fd47221bf270626613963d4",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -28,6 +28,7 @@
   "art/nb/thatch.webp": "dbd8d125e56b459e25e1c3ba4c932b311abe4b9d9f2056de8ee43e830539f8eb",
   "art/nb/tiles.webp": "95a06bee727fe2b01bf685eb5fb50d022971083fd7d9ca3e76a697d9674ca44c",
   "art/nb/treeline.webp": "8be476b3c518d7f5ab44cca4ff23286ae4748384437006a303b59d472bbc408f",
+  "art/village-fx.png": "2044c02db45dcc343ffb0b35279475bd6d28a536f6937c47a503cfdaf73f14aa",
   "audio/bellow.mp3": "974facb3a639a219dbb5db381a3ad237cee0e6c235127da97feb5acec13ed9bf",
   "audio/bells.mp3": "67d154be495a3ffcd5add0503da1c6908112ac81582aed12f8b6c933322a38d5",
   "audio/bonk.mp3": "79c49a9cfb33d79df4cf2047d2d31ada79731dc807cc6dc57829cc92f26ddaac",
@@ -76,6 +77,7 @@
   "courtyard.js": "ba21ff3fcde0aba24721f80e371503c860a34c0b531656ac9c7ebb770c6584e1",
   "director.js": "f86887838e65c0e93eb9a422852b0b323b3077595c5ebb28a42bdc0789121e1e",
   "economy.js": "f2d0735d4fb05cc8b965db81552945b6a8eafcc0da7190e333b0d1e227c5478b",
+  "effects.js": "0ec580d2335d7f0965e3562f32e67b17f4388d594f1c29bc6415e61883f3afdf",
   "errands.js": "f6957d00a7eea587fb980a1fa49b4b45722cf44951c1c2475d526ef42421d009",
   "farm.js": "793733f3045a6e6b527a34d0b988261f221476391d16b202531cfe75b8f80aab",
   "fonts/baloo-2-OFL.txt": "273d4bb4d30d7f7011adfa11ee858b1d70a6b1f94cae89e6fa261ed8f1b8839a",
@@ -97,7 +99,7 @@
   "icon-512.png": "6cb783592cc5ac41153eba360c73dcffc1e40c7203012c190a4ac546d6610283",
   "icon-maskable-512.png": "721ffb7fa1f80b53d67c2a7b60685b21472b5f5bb0499f87d0902e788d3c89de",
   "impacts.js": "2de64f8bffae22bdb66c54f469efb8d1b433670e305b8a930f234429f55e1a3d",
-  "index.html": "cfdea65eda4289932bd987003e02692a2b7de94dbc323508ea3389e3ad1f4d77",
+  "index.html": "ca4486d514976be6fe19a2e66923c72c50460ee34e8326980740d91d137b25bf",
   "interior.js": "c886ce74a5de747c6169f059e891c0cf303d585692e2d001ec3fa3326d2982be",
   "life.js": "50de3802813647f87464d5b9db4884765228b8d7befa4556e827337e76b3eb5d",
   "livestock.js": "2e020c259abfbac6d89768886f3a8b36ba1743dbc94723aab6b753fb7addabb0",
@@ -120,7 +122,7 @@
   "soundscape.js": "a6b7a3dda2990efffe4db0c1bd55b3c5b75ef2a6ade7d9ab018b87f8ae54ddd8",
   "sports.js": "3c105e325c93fdb673404785cd107dd04ee0b7c63eac6e778f3d6518a30ba5dd",
   "stats.html": "c7c0b9aa731f1d5dc688718635303fb80a8a90c5896cd16e7f454f6a26a71400",
-  "story.js": "72d3e4247414c5285c20b57d125e9984fa7fea570a34ea5dac858a7dd08ad0c4",
+  "story.js": "f3cd9c2cc01921aee0d11061b94f0722002802966ab3f2329d261e31e934e14f",
   "surfaces.js": "47acaf7b4a4570754c3bfb779ad66e54430107f4cdd7370c41435d996b235f84",
   "talk.js": "b0f26f9f0da4c8e66dc04fb1313de8c3a2f929d74be1f825732bbbe21c6989d9",
   "today.js": "160b9e07cb77326c6a6de214c121467836defcab5b43ed5637b8ff9ad16f3d64",
@@ -132,7 +134,7 @@
   "vendor/three/examples/jsm/utils/SkeletonUtils.js": "ee412be1aa05f3051c2bda8ea89612c1ba70c5c87de62b56040282120d5eb991",
   "visits.js": "822fa4147f07ec0f5a1c123adbe939a263227b31dea9192b940dae84ad779252",
   "wardrobe.js": "71a2d4255d8c490b9d14e42640ae50c2d5608a9ca30f0d5e2e56199b6f766663",
-  "weather.js": "c0528697cc36e541a33a514b9d321bf33f14d8a415e357225af9dcbd9e813cad",
+  "weather.js": "df4231ca54e31363fdf1085dbed932f0b112ae6fe96beae1212d3bf264f36380",
   "words.js": "2fb97c1e89b50d81bf0218124c93bfcf9e88dbe25bb53274de09c283d49edb39"
  }
 }

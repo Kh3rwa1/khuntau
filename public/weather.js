@@ -262,6 +262,7 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
         if(hash(i+t*3.1)>fall*.9){o.t=1;continue;}   // fewer drops land in lighter rain
         const a=hash(i*7.3+t)*6.283, r=Math.sqrt(hash(i*3.7+t*1.3))*10;
         o.x=cx+Math.cos(a)*r;o.z=cz+Math.sin(a)*r;o.t=0;o.life=.45+.3*hash(i+t);o.s=.14+.16*hash(i*1.9+t);
+        if(!reduced && dt>0 && i%6===0 && r<7)env.rainDrop?.(o.x,o.z);
       }
       im.setMatrixAt(n,m4.compose(v4.set(o.x,.03,o.z),q4,s4.set(o.s,1,o.s)));
       c.setXYZ(n++,0,1,o.t);

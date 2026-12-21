@@ -1,0 +1,3 @@
+[texture.mjs](https://github.com/octopus7/rustlab/blob/312d170c74e880e1714592324409509f7a8829fe/vfxlab/general/tools/texture.mjs) comes from octopus7's Rust Lab, licensed under the [MIT License](LICENSE). Only the offline texture baker uses this helper. The effects and their artwork are original to Sohrai.
+
+Run `node tools/bake-fx.mjs` with Node 22 or newer to regenerate the 4 by 4 straight-alpha atlas. Each tile has transparent margins. The game applies its own colour, timing and motion in world space using a single WebGL batch. After changing the artwork, regenerate the Android file manifest and service worker version as usual.

@@ -827,14 +827,7 @@ export function initStory(C) {
     mesh(new THREE.CircleGeometry(0.3, 14).rotateX(-Math.PI / 2), dark, cx, 0.345, cz, g);
     const cook = mesh(potGeo, Mat({ color: 0x3a2a22, roughness: 0.9 }), cx, 0.33, cz, g); cook.scale.setScalar(1.25);
     W.ember = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xff7a2a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); W.ember.position.set(cx, 0.3, cz + 0.42); g.add(W.ember);
-    // One small plume for the cooking pot. All points share the glow texture.
-    if (!C.reduceMotion) {
-      const steam = new THREE.BufferGeometry();
-      steam.setAttribute('position',new THREE.BufferAttribute(new Float32Array(24),3));
-      W.steam=new THREE.Points(steam,new THREE.PointsMaterial({map:C.glowTex,size:.32,color:0xffe9d5,
-        transparent:true,opacity:.22,depthWrite:false}));
-      W.steam.position.set(cx,.87,cz); g.add(W.steam);
-    }
+    // The stove flame, steam and embers share the village effects batch.
     // the handi, on its straw ring
     const hx = -0.25, hz = -2.2;
     W.hpot = mesh(potGeo, clay, hx, 0.06, hz, g); W.hpot.scale.setScalar(1.7);
@@ -1308,6 +1301,7 @@ export function initStory(C) {
       if (S.beat <= 0) {
         S.beat += .55;
         pulse(1.7, S.steps % 2 === 0);
+        if (S.join) C.effects.burst('beat',game.p.pos);
         if (game.p.pos.distanceTo(AKHRA) < 12) drumSound(S.steps % 2 ? 'U' : 'T', true);
         S.steps--;
       }
@@ -1592,6 +1586,7 @@ export function initStory(C) {
       if (best) { best.state = 1; best.el.classList.add('done'); drum.hits++; goal(); drum.errs.push(tn - best.time); power = 1; judge(lane, Math.abs(best.time - tn) < 0.085 ? 'Perfect' : 'Good'); }
       else if (drum.notes.some(n => n.lane === lane && n.state === 0 && n.time - tn > WIN && n.time - tn < 0.5)) judge(lane, 'Early');
     }
+    if (power>.6) C.effects.burst('beat',dp,null,lane==='T'?1:.72);
     pulse(power, lane === 'T');
   }
   // every hit is heard: the dance line steps, the cattle lift their heads, the ring drummers answer
@@ -1690,7 +1685,7 @@ export function initStory(C) {
     if (arch.fly) {
       const f = arch.fly; f.k = Math.min(1, f.k + dt / 0.42); f.a.position.lerpVectors(f.from, f.to, f.k); f.a.position.y += Math.sin(f.k * Math.PI) * 0.5;
       if (f.k >= 1) { arch.fly = null; arch.wait = 0.55;
-        if (f.hit) { arch.hits++; C.sfx.snap(); C.buzz(25); for (let i = 0; i < 6; i++) C.emit(C.sparkPool, f.to, { life: 0.45, vel: V(rand(-0.8, 0.8), rand(0.3, 1.4), rand(-0.8, 0.8)), size: 0.1, grow: -0.05, grav: 5, color: 0xdfeeb0 }); /* banana fibre flies */ pop(f.bull ? 'Bullseye!' : 'Hit!', ''); W.target.rotation.z = f.bull ? 0.16 : 0.09; } else { toast('Missed', 700); C.sfx.thud(0.8); for (let i = 0; i < 4; i++) C.emit(C.dustPool, f.to, { life: 0.5, vel: V(rand(-0.5, 0.5), rand(0.3, 0.8), rand(-0.5, 0.5)), size: 0.22, grow: 0.6 }); }
+        if (f.hit) { C.effects.burst('hit',f.to,W.aDir,f.bull?1:.7); arch.hits++; C.sfx.snap(); C.buzz(25); for (let i = 0; i < 6; i++) C.emit(C.sparkPool, f.to, { life: 0.45, vel: V(rand(-0.8, 0.8), rand(0.3, 1.4), rand(-0.8, 0.8)), size: 0.1, grow: -0.05, grav: 5, color: 0xdfeeb0 }); /* banana fibre flies */ pop(f.bull ? 'Bullseye!' : 'Hit!', ''); W.target.rotation.z = f.bull ? 0.16 : 0.09; } else { toast('Missed', 700); C.sfx.thud(0.8); for (let i = 0; i < 4; i++) C.emit(C.dustPool, f.to, { life: 0.5, vel: V(rand(-0.5, 0.5), rand(0.3, 0.8), rand(-0.5, 0.5)), size: 0.22, grow: 0.6 }); }
         $('tapScore').textContent = arch.hits + '/5';
         if (arch.n >= 5) { arch.over = true; const ok = arch.hits >= 3; setTimeout(() => { pop(arch.hits + '/5', ok ? 'Sharp eye' : 'Need 3. Try again'); if (ok) { C.crowdCheer(0.6); daily('arch', 'Archery contest'); } }, 500); setTimeout(() => { if (S.mode === 'aim') tapStop(); }, 2100); }
         else archNock(); }
@@ -1737,7 +1732,7 @@ export function initStory(C) {
   function fishUpdate(dt, tn) {
     const tap = S.tap; S.tap = false; fish.t += dt;
     const next = (msg) => { fish.n++; fish.st = 'rest'; fish.t = 0; W.float.visible = false; tapHint(''); if (msg) toast(msg, 900); };
-    if (fish.st === 'idle') { if (tap) { fish.st = 'wait'; fish.t = 0; fish.bite = rand(1.3, 3.6); C.sfx.whoosh(); W.float.visible = true; W.float.position.copy(W.floatHome); ripple(W.floatHome.x, W.floatHome.z, 0.7); setTimeout(() => C.sfx.plop(), 280); tapHint('Wait for the bite…'); } }
+    if (fish.st === 'idle') { if (tap) { fish.st = 'wait'; fish.t = 0; fish.bite = rand(1.3, 3.6); C.sfx.whoosh(); W.float.visible = true; W.float.position.copy(W.floatHome); ripple(W.floatHome.x, W.floatHome.z, 0.7); C.effects.burst('splash',W.floatHome,null,.42); setTimeout(() => C.sfx.plop(), 280); tapHint('Wait for the bite…'); } }
     else if (fish.st === 'wait') {
       W.float.position.y = 0.03 + Math.sin(tn * 3) * 0.015;
       if (tap) next('Too early'); else if (fish.t > fish.bite) { fish.st = 'bite'; fish.t = 0; C.buzz(70); ripple(W.floatHome.x, W.floatHome.z, 0.5); ripple(W.floatHome.x, W.floatHome.z, 0.9); tapHint('PULL!'); if (C.audio.ctx) C.tone(C.audio.ctx.currentTime, 'sine', 500, 180, 0.18, 0.5, C.audio.sfxBus);
@@ -1745,6 +1740,8 @@ export function initStory(C) {
     } else if (fish.st === 'bite') {
       W.float.position.y = -0.06 + Math.sin(tn * 30) * 0.02;
       if (tap) { fish.got++; fish.jump = 0.001; C.sfx.splash();
+        C.effects.burst('splash',W.floatHome);
+        ripple(W.floatHome.x,W.floatHome.z,1.34);
         { const side = V(W.fIn.z, 0, -W.fIn.x), mid = W.floatHome.clone().lerp(game.p.pos, 0.45);
           if (cinema({ dur: 1.0, at(t, P, L) { P.copy(mid).addScaledVector(side, 3.4).addScaledVector(W.fIn, -0.9).setY(0.5); L.copy(W.floatHome).lerp(game.p.pos, 0.3).setY(0.75); return { snap: 0.0008, zoom: 0.85 }; /* held still on the splash: the fish arcs through the frame */ } })) game.slow = 0.7; } /* low over the water; stops before the fish reaches you */ ripple(W.floatHome.x, W.floatHome.z, 1.2); for (let i = 0; i < 8; i++) C.emit(C.sparkPool, W.floatHome, { life: 0.6, vel: V(rand(-1.2, 1.2), rand(1.2, 2.6), rand(-1.2, 1.2)), size: 0.14, grow: -0.08, grav: 6, color: 0xdff2ff }); C.sfx.grab(); C.buzz([20, 30, 40]); $('tapScore').textContent = String(fish.got); next(''); pop('Got one!', ''); }
       else if (fish.t > 0.85) next('It got away');
@@ -2234,14 +2231,6 @@ export function initStory(C) {
       W.dglow.material.opacity = .33*(1-sky.x)*(1-.73*sky.z);
       const f = C.reduceMotion ? 1 : 1 + Math.sin(tn*9)*.06 + Math.sin(tn*23)*.04;
       W.lamp.scale.setScalar(.78*f); W.ember.scale.setScalar(.89*f);
-      if (W.steam) {
-        const pos=W.steam.geometry.attributes.position, t=C.kit.flow.value;
-        for (let i=0;i<pos.count;i++) {
-          const u=(t*.54+i/pos.count)%1;
-          pos.setXYZ(i,.09*Math.sin(6*u+t*2.3)+.12*u*u,u*.86,.055*Math.cos(u*8-t*2));
-        }
-        pos.needsUpdate=true;
-      }
     }
 
     objective(camF, camR);
@@ -2512,7 +2501,7 @@ export function initStory(C) {
       if (k === 'pump') { usePump(n === 1,true); return; }
       if (k === 'drum') { dance.peer = (dance.peer || 0) + 1; dance.peerT = now(); const ctx = C.audio.ctx, v = C.sfx.near(W.drumStand, 30); if (ctx && !C.audio.muted && v > 0) { const t = ctx.currentTime; if (n === 0) C.sfx.dhamsa(t); else C.sfx.madalHi(t); } dance.energy = Math.min(1.5, dance.energy + 0.12); } },
     toMenu: C.toMenu, active: () => S.on, energy: () => dance.energy,
-    routine: { S, W, dance, fences, places: routinePlaces, get dancers() { return dancers; }, get majhi() { return majhi; } }, // routines.js: the village people's everyday routines
+    routine: { S, W, arch, dance, fences, places: routinePlaces, get dancers() { return dancers; }, get majhi() { return majhi; } }, // routines.js: the village people's everyday routines
     langs: () => LANGS.slice(), lang: () => LANG, tr, langName, // the home screen offers the language before PLAY
     setLang: (l) => { if (!LANGS.includes(l) || l === LANG) return; LANG = l; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); },
     wantsControls: () => S.mode === 'walk' && !S.dlg && !pick.on,
