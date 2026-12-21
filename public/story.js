@@ -19,6 +19,27 @@ import { courtyard, kickabout } from './courtyard.js';
 // Walk the village, go into the mud house, drink handi, paint the wall, dress the animal,
 // beat the tamak so the village dances, then face the animal at the khunt.
 // Everything here is built in code on top of the main game's scene; the main file hands over what it needs as C.
+export const TAILS = [['Do not mix up the days of Sohrai, boy!', 'सोहराय के दिन मत गड़बड़ाओ, लड़के!'], ['Did nobody teach you our ways? The whole village is watching.', 'किसी ने हमारी रीत नहीं सिखाई? पूरा गाँव देख रहा है।'],
+    ['In my day we knew which day was which. Shame!', 'हमारे ज़माने में हमें हर दिन का पता था। शर्म करो!'], ['The ancestors see everything, child. Keep the order.', 'पुरखे सब देखते हैं, बच्चे। क्रम का मान रखो।']];
+
+// A canvas or a share sheet cannot use the page's DOM translator. The inventory
+// and the game generate identical keys, with names and links kept out of the lookup.
+export const cardFields = new Set(['kept', 'keptAll', 'sub', 'text', 'textAll', 'ringLine', 'ringBest',
+  'ringText', 'albLine', 'albKhunt', 'albText', 'invText', 'invLine', 'festHome']);
+export function cardPattern(fn, anonymous = false) {
+  return fn(anonymous ? '' : '{a}', '{b}', '{c}');
+}
+export function cardWords(table, key, sat) {
+  const value = table[key];
+  if (typeof value === 'string') return sat[value] || value;
+  if (!cardFields.has(key) || typeof value !== 'function') return value;
+  return (...args) => {
+    const template = sat[cardPattern(value, !args[0] && typeof args[0] !== 'number')];
+    if (!template) return value(...args);
+    return template.replace(/\{([abc])\}/g, (_, field) => args[field.charCodeAt(0) - 97] ?? '');
+  };
+}
+
 export function initStory(C) {
   const { THREE, scene, camera, game, input, $, Mat, rand, lerp, clamp } = C;
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -65,6 +86,8 @@ export function initStory(C) {
   const OLWHO = { Gogo: 'ᱜᱚᱜᱚ', 'गोगो': 'ᱜᱚᱜᱚ', Majhi: 'ᱢᱟᱹᱡᱷᱤ', 'माझी': 'ᱢᱟᱹᱡᱷᱤ' };
   const GATED = !/[?&]debug\b/.test(location.search) || /[?&]fest\b/.test(location.search);
   const dateKey = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  // Capture the prior visit before the Today list reads and rolls the daily save.
+  let welcomePending = save.ch > 0 && !!(save.day || C.meta.lastDay) && save.day !== dateKey();
   if (!save.fest) { save.fest = { day: save.ch >= 5 ? 4 : save.ch >= 3 || save.garland ? 3 : save.oiled ? 2 : 1, on: '', fin: 0, seen: 0 }; if (save.fest.day >= 3) save.alpana = 1; } /* players from before the festival keep what they did */
   const F = save.fest;
   function festDay() { if (GATED && !F.fin && F.on && F.on !== dateKey() && F.day < 5) { F.day++; F.on = ''; persist(); S.objKey = ''; } return F.day; }
@@ -83,24 +106,47 @@ export function initStory(C) {
   function rebuke(day, what, go) { const d = festDay(); if (!GATED || F.fin || d === day || scolded[what] === dateKey()) return go();
     scolded[what] = dateKey(); F.reb = (F.reb || 0) + 1; persist(); if (C.track) C.track('rebuke'); const hi = LANG === 'hi', elder = F.reb % 2 === 0, tail = TAILS[(F.reb >> 1) % TAILS.length];
     if (C.sfx.chatter) { C.sfx.chatter(1.4); setTimeout(() => C.sfx.chatter(1.2), 500); }
-    const line = hi ? `होय! आज ${FEST[d - 1][0]} है। ${tr(what)} का दिन ${FEST[day - 1][0]} है, दिन ${day}। ${tail[1]}` : `Hoy! Today is ${FEST[d - 1][0]}. ${what.charAt(0).toUpperCase() + what.slice(1)} belongs to ${FEST[day - 1][0]}, day ${day}. ${tail[0]}`;
-    say([[hi ? (elder ? 'बुज़ुर्ग' : 'माझी') : (elder ? 'Elder' : 'Majhi'), line], [hi ? (elder ? 'बुज़ुर्ग' : 'माझी') : (elder ? 'Elder' : 'Majhi'), hi ? 'जा, कर ले। पर याद रखना।' : 'Go on then. But remember it.']], go); }
-  const TAILS = [['Do not mix up the days of Sohrai, boy!', 'सोहराय के दिन मत गड़बड़ाओ, लड़के!'], ['Did nobody teach you our ways? The whole village is watching.', 'किसी ने हमारी रीत नहीं सिखाई? पूरा गाँव देख रहा है।'],
-    ['In my day we knew which day was which. Shame!', 'हमारे ज़माने में हमें हर दिन का पता था। शर्म करो!'], ['The ancestors see everything, child. Keep the order.', 'पुरखे सब देखते हैं, बच्चे। क्रम का मान रखो।']];
+    const subject = hi || LANG === 'sat' ? tr(what) : what.charAt(0).toUpperCase() + what.slice(1);
+    const parts = { a: FEST[d - 1][0], b: subject, c: FEST[day - 1][0], d: day };
+    const line = tr('Hoy! Today is {a}. {b} belongs to {c}, day {d}.').replace(/\{([abcd])\}/g, (_, key) => parts[key]);
+    const speaker = hi ? (elder ? 'बुज़ुर्ग' : 'माझी') : tr(elder ? 'Elder' : 'Majhi');
+    say([[speaker, line + ' ' + (hi ? tail[1] : tr(tail[0]))], [speaker, tr('Go on then. But remember it.')]], go); }
+  let pendingDay = null, dismissDay = null;
   function festHello() { if (!GATED || F.fin) return; const d = festDay(); if (F.seen === d || festWaiting()) return; F.seen = d; persist();
     const img = new Image(); img.src = 'art/day' + d + '.webp'; const ready = img.decode().then(() => true, () => false); /* fetched while the village settles */
     // the day's title comes first, like a chapter title: the card covers everything, so anyone who starts talking
     // (Gogo on the first morning) waits underneath until it is tapped away. The banner fallback keeps clear of talk.
-    setTimeout(async () => { if (!S.on) { F.seen = 0; return; }
-      if (await ready) dayCard(d, img.src); else if (!S.dlg) banner(tr('Day ' + d + ' of Sohrai: ' + FEST[d - 1][0]), tr(FEST[d - 1][1]), OLD[d - 1]); else F.seen = 0; }, 1000); }
+    // Stop can run during the delay or the decode (e.g. when the host starts a round).
+    pendingDay = img;
+    setTimeout(async () => {
+      const decoded = await ready;
+      if (pendingDay !== img || !S.on) return;
+      pendingDay = null;
+      if (decoded) dayCard(d, img.src);
+      else if (!S.dlg) banner(tr('Day ' + d + ' of Sohrai: ' + FEST[d - 1][0]), tr(FEST[d - 1][1]), OLD[d - 1]);
+      else F.seen = 0;
+    }, 1000);
+  }
   // the day's painting, title and task; tap anywhere to begin (the old banner is the fallback when it cannot load)
-  function dayCard(d, src) { const el = $('dayCard'); if (!el) return; el.querySelector('img').src = src; el.querySelector('i').textContent = OLD[d - 1] || '';
+  function dayCard(d, src) { dismissDay?.(true); const el = $('dayCard'); if (!el) return; el.querySelector('img').src = src; el.querySelector('i').textContent = OLD[d - 1] || '';
     const title = tr('Day ' + d + ' of Sohrai: ' + FEST[d - 1][0]), cut = title.lastIndexOf(': '); /* 'Day 3 of Sohrai' small, 'Khuntau' large (Hindi too) */
     el.querySelector('em').textContent = cut > 0 ? title.slice(0, cut) : ''; el.querySelector('b').textContent = cut > 0 ? title.slice(cut + 2) : title; el.querySelector('p').textContent = tr(FEST[d - 1][1]); el.querySelector('small').textContent = tr('Tap to begin');
-    el.hidden = false; requestAnimationFrame(() => el.classList.add('show')); S.dayCard = true;
-    const close = () => { el.classList.remove('show'); S.dayCard = false; removeEventListener('keydown', key); setTimeout(() => { if (!el.classList.contains('show')) el.hidden = true; }, 450); };
-    const key = e => { if (['Enter', ' ', 'Escape', 'e', 'E'].includes(e.key)) { e.preventDefault(); close(); } }; /* laptops */
-    el.onclick = close; addEventListener('keydown', key); }
+    el.hidden = false; S.dayCard = true;
+    const close = (immediate = false) => {
+      el.classList.remove('show'); S.dayCard = false; dismissDay = null; el.onclick = null;
+      removeEventListener('keydown', key, true);
+      if (immediate || C.reduceMotion) el.hidden = true;
+      else setTimeout(() => { if (!dismissDay) el.hidden = true; }, 450);
+    };
+    const key = e => {
+      if (!['Enter', ' ', 'Escape', 'e', 'E'].includes(e.key)) return;
+      e.preventDefault(); e.stopImmediatePropagation(); close();
+    };
+    dismissDay = close;
+    el.onclick = () => close();
+    addEventListener('keydown', key, true);
+    requestAnimationFrame(() => { if (dismissDay === close) el.classList.add('show'); });
+  }
 
   /* ---------- words (one table, ready to translate) ---------- */
   const T_EN = {
@@ -139,6 +185,16 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    '{a} invites you to the village': '{a} ने तुम्हें गाँव बुलाया है।',
+    'A friend': 'एक दोस्त',
+    '25 m together ✓': 'साथ में 25 मीटर ✓', 'Both hop on a ride': 'दोस्त भी सवारी करे',
+    'Ride together · within 8 m': 'साथ चलो · 8 मी के अंदर',
+    'GOAL!': 'गोल!', 'SOHRAI': 'सोहराय',
+    'A photo from my village. Sohrai, a free game about the Santal harvest festival: {a}': 'मेरे गाँव से एक फ़ोटो। सोहराय: संताल पर्व का मुफ़्त खेल। {a}',
+    'A free game about the Santal harvest festival': 'संताल पर्व का मुफ़्त खेल',
+    'Hoy! Today is {a}. {b} belongs to {c}, day {d}.': 'होय! आज {a} है। {b} का दिन {c} है, दिन {d}।',
+    'Go on then. But remember it.': 'जा, कर ले। पर याद रखना।',
+
     "Wedding feast": "शादी का भोज",
     "The wedding party is coming from across the river. Shall we welcome them with a dance or a pot of rice?": "नदी पार से बारात आ रही है। नाचकर स्वागत करें या हाँडी भर भात पकाएँ?",
     "Welcome the couple": "जोड़े का स्वागत करो",
@@ -837,7 +893,7 @@ export function initStory(C) {
   }
   const langName = (l) => ({ en: 'English', hi: 'हिन्दी', sat: SAT['Santali'] || 'Santali' })[l];
   const toast = (a, ms) => C.toast(tr(a), ms), pop = (a, b) => C.pop(tr(a), tr(b)), hint = (a, ms) => C.hint(tr(a), ms);
-  const walkTip = () => C.isTouch ? (LANG === 'hi' ? 'बाएँ खींचकर चलो, दाएँ खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो उसे दबाओ।' : 'Drag the left side to walk, the right side to look around. Tap the button when it turns orange.') : (LANG === 'hi' ? 'WASD से चलो, माउस खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो E दबाओ या उस पर क्लिक करो।' : 'Walk with WASD or the arrow keys, drag the mouse to look around. When the button turns orange, press E or click it.');
+  const walkTip = () => tr(C.isTouch ? (LANG === 'hi' ? 'बाएँ खींचकर चलो, दाएँ खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो उसे दबाओ।' : 'Drag the left side to walk, the right side to look around. Tap the button when it turns orange.') : (LANG === 'hi' ? 'WASD से चलो, माउस खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो E दबाओ या उस पर क्लिक करो।' : 'Walk with WASD or the arrow keys, drag the mouse to look around. When the button turns orange, press E or click it.'));
   function applyLang() {
     W.kickabout?.labels();
     $('pickOk').textContent = tr('Tie this one to the khunt'); $('padDone').textContent = tr('Done'); $('tapQuit').textContent = tr('Leave');
@@ -2006,12 +2062,15 @@ export function initStory(C) {
     castCrowd(); placeAnimal(); applyPaint(true);
     C.setMusic('game'); C.musicLevel(C.BED.village); /* the Khuntau BGM */
     if (fromRing) return;
+    S.welcomeAt = welcomePending ? now() + 1.8 : 0;
     S.teach = save.ch === 0 && !save.w ? 'walk' : ''; S.teachOn = false; S.teachD = 0; S.teachPos = null; /* new players: how to walk, held until they have walked (see update) */
     if (save.ch === 0) { S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.bedSide); game.p.yaw = 0.4; setTimeout(() => { if (S.on && save.ch === 0) say(GATED && !F.fin ? T.wakeFest : T.wake); }, 700); } /* lived over five days, the first morning is Um Hilok; Khuntau is day 3 */
     else { S.inside = false; W.room.visible = false; game.p.pos.copy(YARD); game.p.yaw = H.rot; S.camYaw = H.rot; }
     snapCam();
   }
   function stop(keepUi) {
+    if (pendingDay) { pendingDay = null; F.seen = 0; persist(); }
+    dismissDay?.(true);
     if (cine.shot) cinemaEnd();
     lens(camera,baseFov());
     motion.reset();
@@ -2253,6 +2312,11 @@ export function initStory(C) {
     const p = game.p, pl = C.player(), bull = C.bull(), tn = now();
     S.lock -= dt; S.tipsy = Math.max(0, S.tipsy - dt); S.boost -= dt; S.bullReact -= dt; S.sat -= dt;
     const free = S.mode === 'walk' && !S.dlg && !pick.on && S.lock <= 0;
+    if (S.welcomeAt && tn >= S.welcomeAt && free && !S.dayCard && !cine.shot && !S.keep && !game.menuOpen && !$('hint').classList.contains('show')) {
+      const line = C.welcome?.();
+      if (line) { C.hint(line, 4500); welcomePending = false; S.welcomeAt = 0; }
+      else S.welcomeAt = tn + 1;
+    }
     if (S.keep && tn >= S.keep.at && free && !cine.shot && !S.dayCard && !game.menuOpen) { const k = S.keep, al = C.album && C.album(); S.keep = null; if (al) al.keep(k.d); }
     // a new player's first lesson: how to walk. It comes up when they are free (not under the day card or Gogo's
     // words), stays until they have walked a few steps, and a ghost stick shows where to drag on a phone.
@@ -2699,7 +2763,7 @@ export function initStory(C) {
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
     roadOffset: () => S.inside ? 0 : W.routes?.offset || 0,
     onRoad: () => !!W.routes?.onRoad?.(),
-    panelBack: () => { if (W.visits?.close() || W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (dismissDay) { dismissDay(); return true; } if (W.visits?.close() || W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on || W.routes?.away) return;
@@ -2710,7 +2774,7 @@ export function initStory(C) {
       if (k === 'drum') { dance.peer = (dance.peer || 0) + 1; dance.peerT = now(); const ctx = C.audio.ctx, v = C.sfx.near(W.drumStand, 30); if (ctx && !C.audio.muted && v > 0) { const t = ctx.currentTime; if (n === 0) C.sfx.dhamsa(t); else C.sfx.madalHi(t); } dance.energy = Math.min(1.5, dance.energy + 0.12); } },
     toMenu: C.toMenu, active: () => S.on, energy: () => dance.energy,
     routine: { S, W, dance, fences, places: routinePlaces, get dancers() { return dancers; }, get majhi() { return majhi; } }, // routines.js: the village people's everyday routines
-    langs: () => LANGS.slice(), lang: () => LANG, tr, langName, // the home screen offers the language before PLAY
+    langs: () => LANGS.slice(), lang: () => LANG, tr, langName, cardText: (table, key) => cardWords(table, key, SAT), // the home screen offers the language before PLAY
     setLang: (l) => { if (!LANGS.includes(l) || l === LANG) return; LANG = l; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); },
     wantsControls: () => S.mode === 'walk' && !S.dlg && !pick.on,
     seenUi, // the journal of things seen, for the pause menu

@@ -108,9 +108,18 @@ const key = () => (rid() + rid()).slice(0, 16);
 { // rooms this phone was in before
   const code = newCode('M').slice(0, 4), A = await player(code, 'Asha', key()).hello();
   A.send({ t: 'open', on: false }); await sleep(400);
-  const j = await (await fetch(`${BASE}/api/rooms?mine=${code},ZZZZ,bad!`)).json(), k = await (await fetch(`${BASE}/api/rooms`)).json();
-  check(j.mine && j.mine.length === 1 && j.mine[0].code === code && j.mine[0].n === 1 && !('mine' in k) && !JSON.stringify(k).includes(code), `a phone that holds a room's code is told somebody is there now; nobody else is told the code (${JSON.stringify(j.mine)})`);
-  A.send({ t: 'bye' }); A.kill();
+  const lookup = async presence => (await fetch(BASE + '/api/rooms', {
+    method: 'POST', body: JSON.stringify({ mine: [{ code, presence }] })
+  })).json();
+  const j = await lookup(A.welcome.presence), k = await (await fetch(BASE + '/api/rooms')).json();
+  check(j.mine?.length === 1 && j.mine[0].code === code && j.mine[0].n === 1 && !('mine' in k) && !JSON.stringify(k).includes(code), 'a past player gets a live count and the public list never gives out the room code');
+  check(Object.keys(j.mine?.[0] || {}).sort().join() === 'code,n' && !JSON.stringify(j).includes(A.welcome.presence), 'even a saved receipt gives neither the host name nor the room phase');
+  const legacy = await (await fetch(BASE + '/api/rooms?mine=' + code)).json();
+  check(!legacy.mine && !(await lookup(key())).mine && !JSON.stringify(legacy).includes(code), 'a guessed code or an unrelated receipt discloses no private room activity');
+  A.send({ t: 'bye' }); A.kill(); await A.until(p => p.closed);
+  const again = await player(code, 'Asha', key()).hello(); await sleep(400);
+  check(again.welcome.presence !== A.welcome.presence && !(await lookup(A.welcome.presence)).mine && (await lookup(again.welcome.presence)).mine?.[0]?.n === 1, 'the last player leaving invalidates prior receipts even if the same code is used again');
+  again.send({ t: 'bye' }); again.kill();
 }
 { // a room whose people all lost the connection is not offered to strangers, and comes back when they do
   const code = newCode('L').slice(0, 4), ka = key(), A = await player(code, 'Lali', ka).hello();
@@ -178,6 +187,14 @@ await B.open((link || BASE + '/?room=' + inv.code) + '&debug&q=low&test');
 const home = await B.ev(() => ({ box: !document.getElementById('onlineBox').hidden, join: document.getElementById('joinBtn').textContent, note: document.getElementById('netNote').textContent, code: document.getElementById('codeIn').value }));
 check(home.box && home.code === inv.code && /Asha invites you/.test(home.note), `the link opens the home screen with the room filled in and says who invites (${JSON.stringify(home)})`);
 check(await B.until(() => { const bar = document.getElementById('inviteBar'), b = bar && bar.querySelector('button'); if (!b || b.disabled) return false; const r = b.getBoundingClientRect(); return /Asha invites you/.test(bar.textContent) && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && bar.scrollWidth <= innerWidth; }, 10000), 'on the first screen of a phone, without scrolling: who invites, and a Join button');
+check(await B.ev(() => {
+  const bar = document.querySelector('#inviteBar'), bottom = document.querySelector('#creditsBtn');
+  bottom.scrollIntoView({ block: 'end' });
+  const r = bottom.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  const ok = bottom.contains(hit) && bar.getBoundingClientRect().bottom < r.top;
+  document.querySelector('#startScreen').scrollTop = 0;
+  return ok;
+}), 'the invitation scrolls with the menu and the bottom link is tappable');
 await B.shot('1-link'); await A.watch();
 await B.tap(OLD ? '#joinBtn' : '#inviteBar button');
 check(await B.until(() => __k.game.mode === 'story' && __k.net.village && !!__k.net.ws && document.getElementById('lobbyScreen').hidden, 30000), 'one tap on Join and the friend is in the village, not in a lobby');
@@ -191,8 +208,19 @@ check(await A.sees('Biru'), 'the host sees the friend arrive');
 await A.ev(() => { const r = [...__k.net.remotes.values()][0], p = r.a.wrap.position, d = __k.story.debug; d.S.camYaw = Math.atan2(__k.game.p.pos.x - p.x, __k.game.p.pos.z - p.z); d.snapCam(); }); await A.shot('2-arrived');
 check(await A.park(), 'the host parks');
 
+async function goals(P) {
+  await P.tap('#pauseBtn'); await P.tap('#dirBtn'); await P.tap('#dirToday');
+  return P.ev(() => ({
+    label: document.querySelector('#dirToday').textContent,
+    rows: [...document.querySelectorAll('#tdSheet .td-row')].slice(0, 3).map(e => [e.dataset.k, e.lastElementChild.textContent])
+  }));
+}
+const tasks = await goals(B);
+check(/Together · 0\/3/.test(tasks.label) && JSON.stringify(tasks.rows) === JSON.stringify([['river','+5 XP'],['hill','+5 XP'],['deliver','+4 coins']]), 'the shared list offers both meetings and a joint delivery at the existing rewards');
+await B.shot('together-list');
 // 3. who is where: the friend goes to the River village, the host follows with a tap
-check(await B.trip(3), 'the friend travels to the River village');
+await B.tap('#tdSheet button[data-k="river"]');
+check(await B.until(() => !__k.game.menuOpen && document.querySelector('#tdSheet').hidden && __k.story.area() === 3 && __k.story.debug.W.routes.built), 'the shared objective takes the friend to the River village');
 check(await A.until(() => { const b = document.querySelector('#socWho button'); return b && !document.getElementById('socWho').hidden && /Biru · River village/.test(b.textContent); }, 15000), `the host is told where the friend is ("${await A.ev(() => (document.querySelector('#socWho') || {}).textContent)}")`);
 check(!(await A.remote('Biru')).vis, 'and does not see them standing in the home village');
 await A.shot('3-where');
@@ -220,6 +248,11 @@ check(await A.until(() => __k.meta.co && __k.meta.co.k.deliver === 1, 15000) && 
 const c1 = [await A.coins(), await B.coins()];
 check(c1[0] - c0[0] === 4 && c1[1] - c0[1] === 10, `it pays each of them 4 coins once (host ${c0[0]} -> ${c1[0]}; friend ${c0[1]} -> ${c1[1]}, with the 6 of the delivery itself)`);
 await B.shot('4-together');
+for (const P of [A, B]) {
+  const done = await goals(P);
+  check(/Together · 3\/3/.test(done.label) && done.rows.every(r => r[1] === '✓'), P.name + ' sees all three shared objectives completed');
+  await P.page.keyboard.press('Escape'); await P.tap('#dirBack'); await P.tap('#resumeBtn');
+}
 check(await A.ev(() => { const s = JSON.parse(localStorage.getItem('khuntau-story')), m = JSON.parse(localStorage.getItem('khuntau-meta')); return !(m.routes && Object.keys(m.routes).some(k => m.routes[k] === 2)) && !!s; }), 'the host\'s own deliveries and story are untouched: only the friend delivered');
 
 // 5. the connection drops and comes back: the same player, never two, never a ghost
@@ -278,8 +311,10 @@ await B.tap('#walkBtn'); await C.tap('#walkBtn'); await B.inVillage(); await C.i
 check(await A.until(() => [...__k.net.remotes.values()].filter(r => r.a.wrap.visible).length === 2, 30000), 'three friends are in the village');
 
 // 8. the ring: a dropped connection keeps the pitha and the lamps; the host leaves and the round goes on
+await goals(B);
 await A.free(); await A.ev(() => { __k.game.p.pos.set(0, 0, 6); }); await A.until(() => { const n = __k.story.debug.S.near; return n && n.label === 'RING'; }, 15000); await A.act();
 check((await Promise.all([A, B, C].map(P => P.until(() => __k.game.mode === 'play' && __k.game.online, 30000)))).every(Boolean), 'the host starts the khunt round from the village: all three are in the ring');
+check(await B.ev(() => !__k.game.menuOpen && document.getElementById('tdSheet').hidden), 'the host starting the round closes a guest’s open objective sheet');
 for (const P of [A, B, C]) await P.ev(() => { window.__safe = setInterval(() => { const g = __k.game; if (g.mode === 'play') g.p.invuln = 999; }, 100); });
 const cid = await C.me();
 await C.ev(() => { window.__g = setInterval(() => { const g = __k.game; if (g.mode !== 'play' || g.score >= 1) return clearInterval(window.__g); g.p.state = 'free'; g.p.pos.set(0, 0, 1.2); __k.netSend({ t: 'p', x: 0, z: 1.2, yaw: 0, a: 'Idle', st: 'free' }); __k.netSend({ t: 'grab' }); }, 250); });

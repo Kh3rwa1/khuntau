@@ -93,17 +93,26 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
   await P.tap('#missions'); await P.tap('.td-x'); check(!(await P.shown('#tdSheet')), 'the cross closes it');
   let s = await P.sent(); check(['today.open', 'today.home', 'inv.share', 'inv.copy'].every(k => s.includes(k)), 'counted: today.open, today.home, inv.share, inv.copy (' + s.filter(k => NEWK.test(k)).join(' ') + ')');
   // into the village: the pause menu's list of places carries the same progress and one suggestion
-  await P.village(); await P.tap('#pauseBtn'); await P.until(() => !document.getElementById('pauseScreen').hidden); await P.tap('#dirBtn'); await P.until(() => !document.getElementById('dirBox').hidden);
+  await P.village();
+  check(await P.until(() => /^Welcome back! 1 crop is ready/.test(document.querySelector('#hint.show')?.textContent || ''), 10000), 'after the day painting, the village welcomes a returning player with the crop ready to harvest');
+  await shot(P, 'welcome');
+  await P.tap('#pauseBtn'); await P.until(() => !document.getElementById('pauseScreen').hidden); await P.tap('#dirBtn'); await P.until(() => !document.getElementById('dirBox').hidden);
   const D = await ev(() => ({ next: document.getElementById('dirNext').hidden ? '' : document.getElementById('dirNext').textContent, today: !document.getElementById('dirToday').hidden, rows: [...document.querySelectorAll('#dirBox button:not(.btn)')].filter(b => b.getBoundingClientRect().height > 0).map(b => [b.id, b.dataset.p || '', b.classList.contains('td-next') ? 1 : 0]) }));
   const row = id => D.rows.find(r => r[0] === id) || [];
   check(/^Next: 1 crop is ready to harvest/.test(D.next) && row('farmGo0')[2] === 1, 'Things to do: one suggestion on top, the crop that waits, and its row is marked (' + D.next + ')');
   check(row('farmGo5')[1] === '+15 XP' && row('farmGo3')[1] === '0/3' && row('farmGo7')[1] === '0/3' && row('farmGo2')[1] === 'Not tried yet' && row('farmGo0')[1] === '•', 'each place says where it stands: archery +15 XP, the khunt 0/3 missions, the hens 0/3 orders, the house not tried (' + D.rows.map(r => r[0] + ':' + r[1]).join(' ') + ')');
   check(await P.inside('#dirNext') && await P.inside('#dirToday'), 'both fit the card'); await shot(P, 'day2-dir');
   await P.tap('#dirToday'); check(await P.shown('#tdSheet') && /Day 2 of Sohrai/.test(await ev(() => document.getElementById('tdSheet').innerText)), 'the whole list opens over the pause menu');
+  check(await P.shown('button[data-k="crops"]') && !await P.shown('[data-k="river"]'), 'the crop has directions and solo players see no multiplayer errands');
   await P.tap('.td-x'); check(!(await P.shown('#tdSheet')) && await ev(() => !document.getElementById('pauseScreen').hidden), 'closing it leaves the pause menu as it was');
   await P.tap('#dirNext');
   check(await P.until(() => !__k.game.menuOpen && __k.story.debug.W.farm.target(), 8000), 'a tap on the suggestion shows the way to the field');
   s = await P.sent(); check(['today.dir', 'dir.next', 'dir.open'].every(k => s.includes(k)), 'counted: today.dir, dir.next');
+  await P.tap('#pauseBtn'); await P.tap('#dirBtn'); await P.tap('#dirToday');
+  await ev(() => document.querySelector('button[data-k="crops"]').focus());
+  await page.keyboard.press('Enter');
+  check(await P.until(() => !__k.game.menuOpen && __k.story.debug.W.farm.target() && document.getElementById('tdSheet').hidden, 8000), 'Enter on an active task resumes the marker instead of clearing it');
+  check(await ev(() => { __k.story.setLang('hi'); return /^फिर से स्वागत है! 1 फ़सल/.test(__k.today.welcome()); }), 'return advice also follows Hindi');
   // the first thing done today: one more day played, the same 10 XP as any day
   const xp0 = await ev(() => __k.meta.xp); await ev(() => { const d = __k.story.debug; d.save.alpana = 1; d.festCheck(); });
   check(await ev((xp0) => __k.meta.days === 7 && __k.meta.xp >= xp0 + 10, xp0), 'keeping today\'s part: 7 days played');

@@ -1,6 +1,6 @@
 import {startSports,sportsTick,gates,colours,events} from './sports.js';
 const names={football:'Football',cycle:'Bicycle race',moto:'Motorcycle race',cup:'Village Cup'};
-export function villageGames($,net,send,name,village,leave,track=()=>{}){
+export function villageGames($,net,send,name,village,leave,track=()=>{},tr=s=>s){
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const root=document.createElement('section');
   root.id='sports'; root.hidden=true;
@@ -124,20 +124,20 @@ export function villageGames($,net,send,name,village,leave,track=()=>{}){
       set('Fire',foot?'Shoot':'Boost');
       set('Help',(foot?(i%2?'Teal · Attack ↓':'Orange · Attack ↑')+' · Drag to move. Hold shoot near the ball.':'← Lane → · ↓ Brake · Gold strips · Boost '+Math.round((me?.energy||0)*100)+'%')+(matchMedia('(pointer:fine)').matches?' · WASD + Space':''));
       
-      draw(ctx,s,i,reduced.matches);
+      draw(ctx,s,i,reduced.matches,tr);
     }
     return true;
   }
   return {frame,close,receive};
 }
 
-function draw(c,s,me,reduced){
+function draw(c,s,me,reduced,tr){
   const cream='#fff2cf',dark='#16392d',gold='#ffdc62',foot=s.event==='football';
   c.setTransform(2,0,0,2,360,510);c.clearRect(-180,-255,360,510);
   function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h);}
   function oval(x,y,w,h,col){c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill();}
   function label(str,x,y,size,col=cream){
-    c.font='bold '+size+'px system-ui';c.textAlign='center';c.fillStyle=col;c.fillText(str,x,y,140);
+    c.font='bold '+size+'px "Noto Sans Ol Chiki", system-ui';c.textAlign='center';c.fillStyle=col;c.fillText(str,x,y,140);
   }
   const angle=d=>d*2*Math.PI;
   function at(d,lane){
@@ -173,7 +173,7 @@ function draw(c,s,me,reduced){
       else {oval(0,0,8,13,'#764128');oval(-2,-3,3,7,'#985234');}
       c.restore();
     }
-    label('SOHRAI',0,-12,18);label('↻',0,30,35,gold);
+    label(tr('SOHRAI'),0,-12,18);label('↻',0,30,35,gold);
     if(me>=0){box(-50,54,100,7,dark);box(-50,54,100*s.players[me].energy,7,gold);}
   }
   const order=s.players.map((_,i)=>i).filter(i=>i!==me);
@@ -216,6 +216,6 @@ function draw(c,s,me,reduced){
     oval(15*x+2,15*y+3,7,7,dark);oval(15*x,15*y,7,7,'white');oval(15*x,15*y,3,3,dark);
   }
   if(s.phase==='ready'||s.flash){
-    box(-62,-27,124,54,dark);label(s.flash?'GOAL!':String(Math.ceil(s.t/20)),0,11,30,gold);
+    box(-62,-27,124,54,dark);label(s.flash?tr('GOAL!'):String(Math.ceil(s.t/20)),0,11,30,gold);
   }
 }

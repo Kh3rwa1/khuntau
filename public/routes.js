@@ -566,6 +566,18 @@ function* scenery(C,W,id,P,root){
   }).catch(()=>{});
 }
 
+// Prefer one chunk per frame. A busy renderer can take seconds between frames,
+// so let a foreground page make progress between paints too. Only one callback
+// advances the iterator and a hidden tab waits for its next frame.
+export function nextSceneryStep(step, clock=window){
+  const frame=clock.requestAnimationFrame(()=>{clock.clearTimeout(timer);step();});
+  const timer=clock.setTimeout(()=>{
+    if(clock.document.hidden)return;
+    clock.cancelAnimationFrame(frame);
+    step();
+  },80);
+}
+
 export function villages(C,S,W,save,tr,home,snapCam,pick){
   const {game,$,meta,THREE:T}=C;
   const counter=new T.Vector3(0,0,ROAD_Z-1.2),gate=new T.Vector3(0,0,ROAD_Z+12);
@@ -654,7 +666,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   const canTravel=()=>S.on && save.ch>=1 && !S.inside && !W.rides.current && !S.dlg && !pick.on &&
     !S.rest && !S.dayCard && !S.cut && !(S.jy>0) && S.mode==='walk' && S.lock<=0;
   // A village is built on the first visit and kept (hidden) afterwards: later visits reuse every buffer and texture.
-  // The land is there at once; the houses, props, trees and grass follow one a frame, so a slow phone never stalls.
+  // The land is there at once; the houses, props, trees and grass follow in small chunks.
   // somebody behind the counter: one of the game's own villagers, as soon as their models are in
   function staff(id,place){
     const keeper=place.people.length?null:villager(C,id===3?0:1);
@@ -672,7 +684,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     const step=()=>{
       const t=performance.now(), last=build.next().done;
       place.ms.push(Math.round(performance.now()-t));   // what each step cost, for the tests
-      if(last){place.done=true;staff(id,place);}else requestAnimationFrame(step);
+      if(last){place.done=true;staff(id,place);}else nextSceneryStep(step);
     };
     step();
     scenes.set(id,place);

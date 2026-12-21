@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {routeState,nextStop,exchange} from '../public/routes.js';
+import {routeState,nextStop,exchange,nextSceneryStep} from '../public/routes.js';
 const day='2026-12-18';
 assert.deepEqual(routeState({day,3:1,4:1},day),{day,3:1,4:0});
 assert.deepEqual(routeState({day,3:-1,4:'2'},day),{day,3:0,4:0});
@@ -24,3 +24,24 @@ for(const start of [3,4]){
   assert.equal(nextStop(state,other,'2026-12-19').type,'COLLECT');
 }
 console.log('OK both routes, rewards, duplicate actions, malformed saves and day rollover');
+
+// A slow paint must not hold up the village or run a build step twice.
+for(const first of ['frame','timer','hidden']){
+  let frame,timer,steps=0;
+  const clock={
+    document:{hidden:first==='hidden'},
+    requestAnimationFrame(f){frame=f;return 1;},
+    cancelAnimationFrame(id){assert.equal(id,1);frame=null;},
+    setTimeout(f,ms){assert.equal(ms,80);timer=f;return 2;},
+    clearTimeout(id){assert.equal(id,2);timer=null;}
+  };
+  nextSceneryStep(()=>++steps,clock);
+  if(first==='frame'){frame();assert.equal(timer,null);}
+  else {
+    timer();
+    if(first==='hidden'){assert.equal(steps,0);clock.document.hidden=false;frame();}
+    else assert.equal(frame,null);
+  }
+  assert.equal(steps,1);
+}
+console.log('OK village scenery advances once per step on fast frames, stalled frames and resume');

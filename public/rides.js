@@ -290,6 +290,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       S.lock=.25;
     }
     pl.wrap.position.copy(p.pos);
+    pl.fitSari?.(false);
     C.pose(pl,resetPose);
   }
   function action(p,range=1.85){
@@ -388,6 +389,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     const a = r.a;
     a.wrap.rotation.z = 0;
     a.wrap.rotation.order = 'XYZ';
+    a.fitSari?.(false);
     C.pose(a,resetPose);
   }
   function sync(r,kind,speed,lean,dt) {
@@ -410,6 +412,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     seat(ride,C.player(),game.p.pos,game.p.yaw);
   }
   function seat(v,pl,position,yaw){
+    pl.fitSari?.(true);
     const k=v.motor?0:.38*Math.sin(v.angle*.55);
     pl.wrap.rotation.order='YXZ';pl.wrap.rotation.z=v.mesh.rotation.z;
     pl.wrap.position.copy(position);

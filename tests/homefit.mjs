@@ -41,5 +41,28 @@ for (const [w, h] of [[640, 360], [780, 390], [800, 360], [915, 412]]) {
   check(await P.ev(() => !__k.audio.muted && __k.audio.master.gain.value > 0 && JSON.parse(localStorage.getItem('khuntau-set')).mute === false), 'a tap brings the sound back, and that is saved too');
   await P.ctx.close();
 }
+{
+  const P = await open(360, 640);
+  await P.page.tap('#moreBtn');
+  const clear = await P.ev(() => {
+    const home = document.getElementById('startScreen'), play = document.getElementById('startBtn');
+    if (!home.querySelector('.home.more')) return false;
+    home.scrollTop = home.scrollHeight;
+    const max = home.scrollTop;
+    for (let y = 0; y <= max; y += 5) {
+      home.scrollTop = y;
+      const r = play.getBoundingClientRect();
+      for (const id of ['muteBtn', 'fsBtn']) {
+        const b = document.getElementById(id), q = b.getBoundingClientRect();
+        if (!b.hidden && r.right > q.left - 5 && r.top < q.bottom + 5 &&
+            r.bottom > Math.max(home.getBoundingClientRect().top, q.top - 5) &&
+            home.getBoundingClientRect().top < q.bottom + 5) return false;
+      }
+    }
+    return true;
+  });
+  check(clear, '360px portrait: speaker and full-screen targets stay clear of Play while scrolling More');
+  await P.ctx.close();
+}
 check(!realErrors(logs).length, 'no page errors (' + realErrors(logs).join(' | ') + ')');
 await finish(browser);
