@@ -6,6 +6,7 @@
 // village shows, English -> Hindi), words.js HI (the page's own lines: home, boards, friends, results), and the modules that
 // keep their own tables by key (album.js, talk.js, wardrobe.js, photo.js). A sheet row is found by its English text.
 import fs from 'fs';
+import { cardFields, cardPattern, TAILS } from '../public/story.js';
 const read = f => fs.readFileSync(f, 'utf8'), FIX = process.argv.includes('--fix'), REVIEW = process.argv.includes('--review');
 // the text of the object literal that starts at `start` (balanced braces, strings skipped)
 function cut(s, start) { const i0 = s.indexOf(start); if (i0 < 0) return null; let i = s.indexOf('{', i0 + start.length - 1), d = 0, q = null, j = i;
@@ -24,17 +25,26 @@ export function collect() { const out = []; // { screen, where, en, hi, src }
   const flat = v => v.flat(); // [speaker, text] pairs -> flat; obj is flat already
   for (const k in T_EN) { const en = flat(T_EN[k]), hi = T_HI[k] ? flat(T_HI[k]) : []; en.forEach((e, i) => out.push({ screen: k === 'obj' ? 'Story: objectives' : 'Story: dialogue', where: `dialogue.${k}.${i}`, en: e, hi: hi[i] || '', src: 'story.js T_EN' })); }
   // story.js HI holds the lines of the December and Wave 1-2 modules too: each is filed under the module that writes it
-  const MODS = [['farm.js', 'Farm and market'], ['house.js', 'House designs'], ['visits.js', 'Village interiors'], ['routes.js', 'Travel: River and Hill villages, deliveries'], ['gatherings.js', 'Baha, Karam, Tusu stages'], ['rides.js', 'Rides (bicycle, motorcycle)'], ['weather.js', 'Weather and sky'], ['courtyard.js', 'Yard play'], ['photo.js', 'Photo mode'], ['routines.js', 'Villagers'], ['errands.js', 'Village errands'], ['friendships.js', 'Village friendships'], ['growth.js', 'Village projects'], ['index.html', 'Ring, pause card, How to play (index.html)']].map(([f, n]) => [read('public/' + f), n]);
+  const MODS = [['farm.js', 'Farm and market'], ['house.js', 'House designs'], ['visits.js', 'Village interiors'], ['routes.js', 'Travel: River and Hill villages, deliveries'], ['gatherings.js', 'Baha, Karam, Tusu stages'], ['rides.js', 'Rides (bicycle, motorcycle)'], ['weather.js', 'Weather and sky'], ['courtyard.js', 'Yard play'], ['photo.js', 'Photo mode'], ['routines.js', 'Villagers'], ['errands.js', 'Village errands'], ['friendships.js', 'Village friendships'], ['family.js', 'Family stories'], ['events.js', 'Village events'], ['growth.js', 'Village projects'], ['index.html', 'Ring, pause card, How to play (index.html)']].map(([f, n]) => [read('public/' + f), n]);
   const home = en => { const q = [`'${en.replace(/'/g, "\\'")}'`, `"${en}"`, `'${en.replace(/#/g, "' +")}`]; for (const [src, n] of MODS) if (q.some(x => src.includes(x))) return n; return 'Village and story (story.js)'; };
   for (const en in HI) out.push({ screen: home(en), where: 'ui', en, hi: HI[en], src: 'story.js HI' });
   { const L = obj(read('public/livestock.js'), 'export const HI={'); for (const en in L) { if (HI[en] == null) HI[en] = L[en]; out.push({ screen: 'Hens, orders, farm tools (livestock.js)', where: 'ui', en, hi: L[en], src: 'livestock.js HI' }); } }
+  for (const [en, hi] of TAILS)
+    out.push({ screen: 'Festival reminders', where: 'ui', en, hi, src: 'story.js TAILS' });
   const words = read('public/words.js'), W = obj(words, 'const HI = {'); let sec = 'Home screen';
   { // the comments inside words.js HI name the screens
     const body = cut(words, 'const HI = {'), names = { 'home screen': 'Home screen', 'ranks': 'Ranks, levels, shirts, missions', 'the board': 'Board and villages', 'keep my progress': 'Keep my progress, reminders', 'friends': 'Friends: rooms, lobby, voice', 'Village Cup': 'Village Cup', 'results': 'Results and ring notices' };
     const at = []; for (const m of body.matchAll(/^\s*\/\/ (.+)$/gm)) { const n = Object.keys(names).find(k => m[1].startsWith(k)); if (n) at.push([m.index, names[n]]); }
     for (const en in W) { const i = body.indexOf(JSON.stringify(en).slice(1, -1).replace(/'/g, "\\'")) >= 0 ? body.indexOf(JSON.stringify(en).slice(1, -1).replace(/'/g, "\\'")) : body.indexOf(en); sec = (at.filter(a => a[0] <= i).pop() || [0, 'Home screen'])[1];
       out.push({ screen: sec, where: 'ui', en, hi: W[en], src: 'words.js HI' }); } }
-  const pairs = (file, start, screen) => { const s = read(file), t = obj(s, start); if (!t.en || !t.hi) return; const walk = (e, h, path) => { if (typeof e === 'function') { for (const args of [[1, 9], [3, 9], [5, 9]]) { let x, y; try { x = e(...args); y = typeof h === 'function' ? h(...args) : ''; } catch (err) { continue; } if (typeof x === 'string') walk(x.replace(/\d+/g, '#'), String(y || '').replace(/\d+/g, '#'), path); } return; } // a line built from numbers: the translator looks it up with # for each number
+  const pairs = (file, start, screen) => { const s = read(file), t = obj(s, start); if (!t.en || !t.hi) return; const walk = (e, h, path) => { if (typeof e === 'function') {
+        if ((file === 'public/album.js' || file === 'public/today.js') && cardFields.has(path.split('.').pop())) {
+          walk(cardPattern(e), cardPattern(h), path);
+          if (['kept', 'keptAll', 'ringLine', 'albLine', 'invLine'].includes(path.split('.').pop()))
+            walk(cardPattern(e, true), cardPattern(h, true), path);
+          return;
+        }
+        for (const args of [[1, 9, 15], [3, 9, 15], [5, 9, 15]]) { let x, y; try { x = e(...args); y = typeof h === 'function' ? h(...args) : ''; } catch (err) { continue; } if (typeof x === 'string') walk(x.replace(/\d+/g, '#'), String(y || '').replace(/\d+/g, '#'), path); } return; } // a line built from numbers: the translator looks it up with # for each number
       if (typeof e === 'string') out.push({ screen, where: 'ui', en: e, hi: typeof h === 'string' ? h : '', src: `${file.split('/').pop()} ${path}` });
       else if (Array.isArray(e)) e.forEach((x, i) => walk(x, h && h[i], path + '.' + i)); else if (e && typeof e === 'object') for (const k in e) walk(e[k], h && h[k], path + '.' + k); };
     walk(t.en, t.hi, start.replace(/const | = \{/g, '')); };
@@ -72,7 +82,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
   console.log(`lines with no Hindi: ${noHi.length}` + noHi.map(o => `\n  [${o.src}] ${o.en.slice(0, 100)}`).join(''));
   console.log(`English passed to the translator that no table knows: ${lit.length}` + lit.map(l => '\n  ' + l).join(''));
   if (FIX && missing.length) { let csv = read(sheetFile); if (!csv.endsWith('\n')) csv += '\n'; csv += missing.map(o => [o.where, o.en, o.hi, ''].map(cell).join(',')).join('\n') + '\n'; fs.writeFileSync(sheetFile, csv); console.log(`\n${missing.length} rows appended to ${sheetFile}`); }
-  if (REVIEW) { const g = new Map(); for (const o of uniq) { if (!g.has(o.screen)) g.set(o.screen, []); g.get(o.screen).push(o); } fs.writeFileSync('/dev/stdout', ''); const done = o => { const r = have(o); return r && (r[3] || '').trim(); };
+  if (REVIEW) { const g = new Map(); for (const o of uniq) { if (!g.has(o.screen)) g.set(o.screen, []); g.get(o.screen).push(o); } const done = o => { const r = have(o); return r && (r[3] || '').trim(); };
     const lines = [...g].map(([s, l]) => `| ${s} | ${l.length} | ${l.filter(done).length} | ${l.reduce((a, o) => a + o.en.split(/\s+/).length, 0)} |`);
     fs.writeFileSync('design/santali-review.counts.md', `| Screen | Lines | Done | English words |\n|---|---|---|---|\n${lines.join('\n')}\n| **All** | **${uniq.length}** | **${uniq.filter(done).length}** | **${uniq.reduce((a, o) => a + o.en.split(/\s+/).length, 0)}** |\n`); console.log('\ncounts written to design/santali-review.counts.md'); }
   process.exit(!FIX && (missing.length || noHi.length || lit.length) ? 1 : 0);

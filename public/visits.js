@@ -124,6 +124,7 @@ export function initVisits(C,S,W,{ tr, say, hint, toast, fade, snapCam, drumSoun
     const pattern=before>=4?1:Math.max(1,before);
     if(!record(id,pattern+1))return;
     art.show(active,pattern);
+    if (type === 'kitchen' && active.area === 1) W.errands?.friends.event('kitchen');
     game.p.yaw=Math.atan2(bench.x-game.p.pos.x,bench.z-game.p.pos.z);
     S.lock=type==='drum'?.34:.7;
     if(type==='drum')drumSound(pattern===2?'U':'T');
@@ -219,5 +220,8 @@ export function initVisits(C,S,W,{ tr, say, hint, toast, fade, snapCam, drumSoun
     close(); generation++; leaving=false; art?.hide();
     goal=null; active=null;
   }
-  return {center,places,entrance,action,collide,labels,target,close,stop,update:dt=>art.update(dt,game.p.pos),get active(){return active;}};
+  function guideKitchen() {
+    if (W.routes.area === 1) goal = places().find(p => p.type === 'kitchen');
+  }
+  return {center,places,entrance,action,collide,labels,target,close,stop,guideKitchen,update:dt=>art.update(dt,game.p.pos),get active(){return active;}};
 }

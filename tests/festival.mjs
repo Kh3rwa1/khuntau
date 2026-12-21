@@ -30,6 +30,13 @@ check(await until(() => { const c = document.getElementById('dayCard'), i = c &&
 await sleep(700); await page.screenshot({ path: 'tests/out/fest-daycard.jpg', type: 'jpeg', quality: 75 });
 await ev(() => document.getElementById('dayCard').click());
 check(await until(() => document.getElementById('dayCard').hidden, 3000), 'a tap puts the day card away');
+for (const input of ['Android Back', 'Escape']) {
+  await ev(() => __k.story.debug.dayCard(1, 'art/day1.webp'));
+  if (input === 'Android Back') check(await ev(() => window.__appBack()), 'Android Back is handled by the painting');
+  else await page.keyboard.press('Escape');
+  check(await until(() => document.getElementById('dayCard').hidden && !__k.story.debug.S.dayCard && !__k.game.menuOpen, 3000),
+    input + ' dismisses the painting without opening Pause underneath');
+}
 check(await until(() => /Today is Um Hilok, the first day of Sohrai/.test(document.getElementById('dlgText').textContent), 8000), `under it Gogo names the right day (${(await page.$eval('#dlgText', e => e.textContent)).slice(0, 110)})`);
 check(await ev(() => __k.story.debug.GATED && __k.story.debug.fest.day === 1 && !__k.story.debug.festWaiting()), 'the festival is on: day 1, open');
 // day 1 (Um Hilok): wake, paint, choose the animal and oil its horns. Oiling closes the day.

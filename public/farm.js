@@ -205,6 +205,7 @@ export function villageFarm(C,S,tr,door,more=[]){
   #farmPanel section{padding:12px 0;border-top:1px solid #ffffff36}
   #farmPanel section b{width:100%}
   #farmPanel button{font:700 14px var(--font-ui);cursor:pointer;min-height:43px;border:0;padding:9px 12px;border-radius:12px;background:#ffce70;color:#183d32;flex:auto}
+  #farmPanel #marketEvent{width:100%;margin-bottom:10px;color:#ffebb6;background:#743321;border:1px solid #f5b162}
   #farmPanel button:disabled{background:#385c50;color:#bdd0be;cursor:default}
   #farmPanel small{color:#e5dab9;font-size:14px}
   #farmPanel footer{display:flex;gap:8px;margin-top:12px}
@@ -397,6 +398,7 @@ export function villageFarm(C,S,tr,door,more=[]){
       row.append(b);main.append(row);return row;
     };
     if(site){
+      for(const x of extras)x.notice?.(main,button);
       marketRows(main);
       const n=f.plots.length;
       if(n<PLOTS)button(main,tr('Unlock plot')+' '+(n+1)+'  −'+costs[n],()=>act('expand',n),'expandPlot',f.coins<costs[n]);
@@ -475,7 +477,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     if(!C.saveMeta()){f.coins-=delta; C.meta.farm=prev; return false;}
     C.backupProgress();return true;
   }
-  return {sites,action,update,sheaves,labels,close,ui,visitMarket,setBaskets,
+  return {sites,action,update,sheaves,labels,close,ui,visitMarket,setBaskets,paintMarket,
     // livestock.js: the farm's own state (coins, basket), rows in the two panels, a repaint after a change, the way to a place
     state:()=>f,extend:x=>{extras.push(x);if(ui.open)render();},redraw:()=>{stamp='';if(ui.open)render();},way:i=>{route=i;C.track?.('dir.way');},
     // Moving destinations can change as the player picks up a supply or finishes a job.

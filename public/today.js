@@ -11,7 +11,7 @@ export function initToday(C) {
   const doc = document, $ = C.$, FINDS = 'art/finds.webp';
   const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const STR = {
-    en: { today: 'Today', close: 'Close', days: n => n === 1 ? '1 day played' : `${n} days played`, days0: 'Johar!',
+    en: { today: 'Today', welcome: 'Welcome back!', close: 'Close', days: n => n === 1 ? '1 day played' : `${n} days played`, days0: 'Johar!',
       fest: (n, name) => `Day ${n} of Sohrai: ${name}`, festKept: (n, name) => `Day ${n} kept: ${name}`, festNext: (n, name) => `Day ${n} (${name}) opens tomorrow`, festFin: 'Sohrai complete: all five days kept',
       festHome: (n, name, task) => `Day ${n}: ${name} · ${task}`, festWait: (n, m) => `Day ${n} kept · Day ${m} opens tomorrow`, story: (n) => `The story of the day: ${n} of 5`,
       round: 'The village round', roundNext: what => `Village round: ${what}`, roundDone: 'Village round: all four done', each: '+15 XP',
@@ -34,7 +34,7 @@ export function initToday(C) {
       albText: (a, b, link) => `My Sohrai album: ${a} of ${b}. Five festival days to keep and ten things to find in a Santal village. Come and see: ${link}`, free: 'Play free:',
       tried: { ring: 'a round at the khunt', drum: 'the tamak and tumdak at the akhra', arch: 'archery at the banana trunk', fish: 'fishing at the pond', cut: 'cutting paddy with the sickle', hens: 'your hens and their eggs', farm: 'your own field',
         photo: 'photo mode (pause menu)', look: 'the wardrobe', house: 'decorating your house', ride: 'a ride on the bicycle', river: 'the walk to the River village', hill: 'the walk to the Hill village', talk: 'the village talk', friends: 'a round with friends' } },
-    hi: { today: 'आज', close: 'बंद करो', days: n => `${n} दिन खेले`, days0: 'जोहार!',
+    hi: { today: 'आज', welcome: 'फिर से स्वागत है!', close: 'बंद करो', days: n => `${n} दिन खेले`, days0: 'जोहार!',
       fest: (n, name) => `सोहराय का दिन ${n}: ${name}`, festKept: (n, name) => `दिन ${n} मनाया: ${name}`, festNext: (n, name) => `दिन ${n} (${name}) कल खुलेगा`, festFin: 'सोहराय पूरा: पाँचों दिन मनाए',
       festHome: (n, name, task) => `दिन ${n}: ${name} · ${task}`, festWait: (n, m) => `दिन ${n} मनाया · दिन ${m} कल खुलेगा`, story: (n) => `आज की कहानी: 5 में से ${n}`,
       round: 'गाँव का फेरा', roundNext: what => `गाँव का फेरा: ${what}`, roundDone: 'गाँव का फेरा: चारों पूरे', each: '+15 XP',
@@ -58,8 +58,12 @@ export function initToday(C) {
       tried: { ring: 'खूँटे पर एक दौर', drum: 'अखड़ा में तामाक और तुमदाक', arch: 'केले के तने पर तीरंदाज़ी', fish: 'तालाब में मछली पकड़ना', cut: 'हँसिया से धान काटना', hens: 'तुम्हारी मुर्गियाँ और उनके अंडे', farm: 'तुम्हारा अपना खेत',
         photo: 'फ़ोटो मोड (रुकने का मेन्यू)', look: 'पहनावा', house: 'अपना घर सजाना', ride: 'साइकिल की सवारी', river: 'नदी के गाँव तक पैदल', hill: 'पहाड़ी गाँव तक पैदल', talk: 'गाँव की बातचीत', friends: 'दोस्तों के साथ एक दौर' } },
   };
-  const lang = () => { const s = C.story(); let l = ''; try { l = s && s.lang ? s.lang() : localStorage.getItem('khuntau-lang') || ''; } catch (e) {} return l === 'hi' ? 'hi' : 'en'; }; // Santali falls back to English until a speaker gives the words
-  const t = k => STR[lang()][k];
+  const lang = () => {
+    const story = C.story();
+    if (story?.lang) return story.lang();
+    try { return localStorage.getItem('khuntau-lang') === 'hi' ? 'hi' : 'en'; } catch { return 'en'; }
+  };
+  const t = k => lang() === 'sat' ? C.story().cardText(STR.en, k) : STR[lang()][k];
   const who = () => { let n = ''; try { n = (localStorage.getItem('khuntau-name') || '').trim(); } catch (e) {} return n.slice(0, 14); };
   // the ring's daily missions were English only: their Hindi is here (# = the number)
   const MISS_HI = { 'Snatch # pithas': '# पीठा झपटो', 'Dodge # charges': '# टक्करों से बचो', 'Play # runs': '# दौर खेलो', 'Score # in one run': 'एक दौर में # अंक लाओ', 'Reach a ×# combo': '×# कॉम्बो तक पहुँचो',
@@ -131,6 +135,14 @@ export function initToday(C) {
     else if (nott.length) out.push({ h: t('nott'), rows: nott.slice(0, 4).map(q => ({ t: q.text.charAt(0).toUpperCase() + q.text.slice(1), way: q.way, k: 'try' })) });
     return out;
   }
+  // A single greeting once the player is free to move. Prefer changes since the last visit.
+  function welcome() {
+    const S = state(), w = S.w, d = S.d;
+    const task = w.crops ? t('crops')(w.crops) : w.eggs ? t('eggs')(w.eggs)
+      : d?.gated && !d.wait && !d.fin ? S.a.days[d.day - 1]?.task
+      : next(S, true)?.t || (S.clue && t('clue')(S.clue)) || t('roundDone');
+    return t('welcome') + ' ' + task;
+  }
   // the three lines of the home screen: the day, what waits or the next ring mission, something not tried or still to find
   function lines(S = state()) {
     const { d, a } = S, L = [];
@@ -173,6 +185,9 @@ export function initToday(C) {
 .td-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 12px; background: rgba(246, 238, 221, .07); border: 1px solid rgba(246, 238, 221, .14); text-align: left; font: 800 14px/19px var(--font-ui); color: var(--paste); }
 .td-row > span { min-width: 0; flex: 1; overflow-wrap: anywhere; } .td-row small { display: block; font: 600 12px/16px var(--font-ui); opacity: .72; }
 .td-row > b { flex: none; font: 800 13px/19px var(--font-ui); color: #ffc45d; white-space: nowrap; }
+button.td-row { cursor: pointer; min-height: 44px; align-items: center; border-color: rgba(255,179,71,.55); }
+button.td-row::after { content: '→'; color: var(--saffron); }
+button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
 .td-row.done { opacity: .62; } .td-row.done > b { color: #9fd49a; }
 .td-foot { display: grid; gap: 8px; justify-items: center; margin-top: 8px; } .td-foot .fine { margin: 0; }
 @media (orientation: landscape) and (max-height: 520px) { .td-in { width: min(760px, 100%); grid-template-columns: 1fr 1fr; column-gap: 14px; align-items: start; } .td-top, .td-foot { grid-column: 1 / -1; } .td-col { display: grid; gap: 8px; align-content: start; } }
@@ -198,9 +213,40 @@ export function initToday(C) {
 
   function paint() { const secs = sections(); sH.textContent = t('today'); sX.setAttribute('aria-label', t('close')); bClose.textContent = t('close'); bInv.textContent = t('invite'); bCopy.textContent = t('copy'); fNote.textContent = t('inviteNote');
     colA.textContent = ''; colB.textContent = '';
-    secs.forEach((s, i) => { const col = i === 0 ? colA : colB; col.appendChild(el('h3', '', s.h));
-      for (const r of s.rows) { const row = el('div', 'td-row' + (r.done ? ' done' : '')), sp = el('span', '', r.t); if (r.k) row.dataset.k = r.k; if (r.sub) sp.appendChild(el('small', '', r.sub)); row.appendChild(sp); if (r.r) row.appendChild(el('b', '', r.r)); col.appendChild(row); } }); }
-  function open(from) { if (A.open) return; A.open = true; paint(); sheet.hidden = false; sheet.scrollTop = 0; C.track('today.open'); if (from === 'dir') C.track('today.dir'); sX.focus({ preventScroll: true }); }
+    const shared = A.dir && C.objectives();
+    if (shared) paintRows(shared, colA);
+    secs.forEach((s, i) => paintRows(s, i === 0 ? colA : colB));
+  }
+  function targetFor(way) {
+    const b = way && $(way);
+    return b && !b.disabled && !b.hidden && !b.parentElement.hidden ? b : null;
+  }
+  function go(way) {
+    const b = targetFor(way);
+    if (!b || $('dirBox').hidden || $('pauseScreen').hidden) return;
+    close(); C.track('dir.next');
+    if (b.classList.contains('on')) C.closePause(); // resume an active marker without toggling it off
+    else b.click();
+  }
+  function paintRows(section, col) {
+    col.appendChild(el('h3', '', section.h));
+    for (const r of section.rows) {
+      const active = A.dir && !r.done && targetFor(r.way);
+      const row = el(active ? 'button' : 'div', 'td-row' + (r.done ? ' done' : '')), sp = el('span', '', r.t);
+      if (active) { row.type = 'button'; row.onclick = () => go(r.way); }
+      if (r.k) row.dataset.k = r.k;
+      if (r.sub) sp.appendChild(el('small', '', r.sub));
+      row.appendChild(sp);
+      if (r.r) row.appendChild(el('b', '', r.r));
+      col.appendChild(row);
+    }
+  }
+  function refreshGoals() {
+    const shared = C.objectives(), b = $('dirToday');
+    if (b) b.textContent = shared ? t('today') + ' · ' + shared.h : t('todayBtn');
+    if (A.open && A.dir) paint();
+  }
+  function open(from) { if (A.open) return; A.open = true; A.dir = from === 'dir'; paint(); sheet.hidden = false; sheet.scrollTop = 0; C.track('today.open'); if (from === 'dir') C.track('today.dir'); sX.focus({ preventScroll: true }); }
   function close() { if (A.card) return closeCard(); if (!A.open) return; A.open = false; sheet.hidden = true; }
 
   /* ---------- the invitation: a link that says what the first minute is ---------- */
@@ -219,7 +265,7 @@ export function initToday(C) {
     const c = doc.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     try { await Promise.all([doc.fonts.load('96px "Rubik Dirt"'), doc.fonts.load('800 40px "Baloo 2"'), doc.fonts.load('600 40px "Noto Sans Ol Chiki"', 'ᱥᱚᱦᱨᱟᱭ')]); } catch (e) {}
     const fit = (text, font, size, max) => { do { g.font = font.replace('#', size); if (g.measureText(text).width <= max) break; size -= 4; } while (size > 24); };
-    const title = (text, y, size) => { fit(text, hi ? '800 #px "Baloo 2", sans-serif' : '#px "Rubik Dirt", "Baloo 2", sans-serif', size, W - 120); g.fillStyle = '#7a2a14'; g.fillText(text, W / 2, y + 7); g.fillStyle = '#f6eedd'; g.fillText(text, W / 2, y); };
+    const title = (text, y, size) => { fit(text, hi ? '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif' : '#px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif', size, W - 120); g.fillStyle = '#7a2a14'; g.fillText(text, W / 2, y + 7); g.fillStyle = '#f6eedd'; g.fillText(text, W / 2, y); };
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let painted = true;
     if (kind === 'ring') { // the Khuntau painted on a Santal house wall (the score card's painting): title on the plain wall, the stamps under the painted strip
       const r = S.ring.find(q => q.id === arg) || S.cur, art = await load('art/card.webp'); painted = !!art;
@@ -232,15 +278,15 @@ export function initToday(C) {
         if (svgs[i]) { g.save(); g.translate(cx - 56, cy - 56); g.scale(3.5, 3.5); g.lineWidth = 2.3; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = on ? '#592d19' : 'rgba(246,238,221,.5)';
           for (const p of svgs[i].querySelectorAll('path')) g.stroke(new Path2D(p.getAttribute('d')));
           for (const e of svgs[i].querySelectorAll('ellipse')) { g.beginPath(); g.ellipse(+e.getAttribute('cx'), +e.getAttribute('cy'), +e.getAttribute('rx'), +e.getAttribute('ry'), 0, 0, 7); g.stroke(); } g.restore(); }
-        g.font = '800 34px "Baloo 2", sans-serif'; g.fillStyle = on ? '#ffdb88' : 'rgba(246,238,221,.6)'; g.fillText(tr(C.marks[i][0]), cx, cy + R + 46); });
-      const line = t('ringLine')(who(), tr(r.name)); fit(line, '800 #px "Baloo 2", sans-serif', 54, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1206);
-      g.font = '800 38px "Baloo 2", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('ringBest')(r.best), W / 2, 1258);
+        g.font = '800 34px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = on ? '#ffdb88' : 'rgba(246,238,221,.6)'; g.fillText(tr(C.marks[i][0]), cx, cy + R + 46); });
+      const line = t('ringLine')(who(), tr(r.name)); fit(line, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', 54, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1206);
+      g.font = '800 38px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('ringBest')(r.best), W / 2, 1258);
     } else { // the album as it stands: the day paintings kept, the keepsake, the stamps of the things seen, on the wall's charcoal band
       g.fillStyle = '#2c2e30'; g.fillRect(0, 0, W, H);
       g.fillStyle = '#eaa2a6'; for (const y of [22, H - 22]) for (let x = 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 30, y < 100 ? 0 : Math.PI, y < 100 ? Math.PI : 2 * Math.PI); g.fill(); }
       g.fillStyle = '#f6eedd'; for (const y of [30, H - 30]) for (let x = 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
       g.fillStyle = '#ffb347'; g.font = '600 42px "Noto Sans Ol Chiki", sans-serif'; g.fillText('ᱥᱚᱦᱨᱟᱭ', W / 2, 128); title(t('albTitle'), 236, hi ? 100 : 108);
-      const empty = (x, y, w, h, ch) => { rr(g, x, y, w, h, 14); g.setLineDash([12, 10]); g.lineWidth = 3; g.strokeStyle = 'rgba(246,238,221,.3)'; g.stroke(); g.setLineDash([]); g.font = '64px "Rubik Dirt", "Baloo 2", sans-serif'; g.fillStyle = 'rgba(246,238,221,.28)'; g.fillText(ch, x + w / 2, y + h / 2 + 22); };
+      const empty = (x, y, w, h, ch) => { rr(g, x, y, w, h, 14); g.setLineDash([12, 10]); g.lineWidth = 3; g.strokeStyle = 'rgba(246,238,221,.3)'; g.stroke(); g.setLineDash([]); g.font = '64px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = 'rgba(246,238,221,.28)'; g.fillText(ch, x + w / 2, y + h / 2 + 22); };
       const frame = (x, y, w, h) => { rr(g, x, y, w, h, 14); g.lineWidth = 4; g.strokeStyle = '#eaa2a6'; g.stroke(); };
       const dw = 152, dh = 190, dg = 18, dx = (W - 6 * dw - 5 * dg) / 2, dy = 296; let bad = 0;
       const arts = await Promise.all([...S.a.days.map(q => q.done ? load(`art/day${q.n}.webp`) : null), S.a.fin ? load('art/complete.webp') : null]);
@@ -250,10 +296,10 @@ export function initToday(C) {
       S.a.sights.forEach((q, i) => { const x = fx + (i % 5) * (fw + fg), y = fy + Math.floor(i / 5) * (fw + fg);
         if (q.seen && sheetImg) { const cw = sheetImg.width / 5, chh = sheetImg.height / 2; g.save(); rr(g, x, y, fw, fw, 14); g.clip(); g.drawImage(sheetImg, (i % 5) * cw, Math.floor(i / 5) * chh, cw, chh, x, y, fw, fw); g.restore(); frame(x, y, fw, fw); } else empty(x, y, fw, fw, '?'); });
       painted = !bad;
-      const line = t('albLine')(who(), S.have, S.all); fit(line, '800 #px "Baloo 2", sans-serif', 64, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1030);
-      g.font = '800 40px "Baloo 2", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('albKhunt')(S.stamps), W / 2, 1104);
+      const line = t('albLine')(who(), S.have, S.all); fit(line, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', 64, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1030);
+      g.font = '800 40px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('albKhunt')(S.stamps), W / 2, 1104);
     }
-    g.font = '700 32px "Baloo 2", sans-serif'; g.fillStyle = 'rgba(246,238,221,.9)'; g.fillText(t('free') + ' ' + location.host, W / 2, kind === 'ring' ? 1300 : 1222);
+    g.font = '700 32px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = 'rgba(246,238,221,.9)'; g.fillText(t('free') + ' ' + location.host, W / 2, kind === 'ring' ? 1300 : 1222);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); return (A.urls[key] = { blob, url: URL.createObjectURL(blob), painted });
   }
   async function showCard(kind, arg) { A.card = { kind, arg }; cNote.textContent = ''; cShare.textContent = t('share'); cClose.textContent = t('close'); cImg.removeAttribute('src'); card.hidden = false; cShare.focus({ preventScroll: true }); C.track('card.' + kind);
@@ -273,9 +319,9 @@ export function initToday(C) {
     for (const [k, , way] of TRY) if (way && !tried[k] && !by[way]) by[way] = [{ never: true }];
     for (const b of box.querySelectorAll('button:not(.btn)')) { const rows = by[b.id]; b.classList.remove('td-next'); if (!rows) { delete b.dataset.p; continue; }
       b.dataset.p = rows[0].never ? t('never') : rows.every(r => r.done) ? '✓' : rows.length > 1 && rows.every(r => r.k === rows[0].k) ? `${rows.filter(r => r.done).length}/${rows.length}` : ((rows.find(r => !r.done && r.r) || {}).r || '').replace(/ · .*$/, '') || '•'; }
-    const n = next(S, true), target = n && $(n.way), usable = target && !target.hidden && !target.disabled && !$(target.parentNode.id).hidden;
-    if (nb) { nb.hidden = !usable; if (usable) { nb.textContent = t('next')(n.t); nb.dataset.way = n.way; target.classList.add('td-next'); } }
-    if (tb) tb.textContent = t('todayBtn'); }
+    const n = next(S, true), target = n && targetFor(n.way);
+    if (nb) { nb.hidden = !target; if (target) { nb.textContent = t('next')(n.t); nb.dataset.way = n.way; target.classList.add('td-next'); } }
+    if (tb) refreshGoals(); }
 
   for (const e of [sheet, card]) e.addEventListener('pointerdown', ev => ev.stopPropagation()); // or a drag here swings the camera behind
   sX.addEventListener('click', close); bClose.addEventListener('click', close); bInv.addEventListener('click', invite); bCopy.addEventListener('click', copy);
@@ -283,11 +329,11 @@ export function initToday(C) {
   addEventListener('keydown', e => { if (!A.open && !A.card) return; if (e.key === 'Escape') { close(); e.preventDefault(); } e.stopImmediatePropagation(); }, true); // immediate: the album's own listener on window must not see the Escape that closed a card over it (which runs first depends on which file loaded first)
   addEventListener('keyup', e => { if (A.open || A.card) e.stopPropagation(); }, true);
   { const ul = $('missions'); if (ul) { ul.addEventListener('click', () => { if (ul.classList.contains('td-home')) { C.track('today.home'); open('home'); } }); ul.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && ul.classList.contains('td-home')) { e.preventDefault(); e.stopPropagation(); open('home'); } }); } }
-  if ($('dirNext')) $('dirNext').addEventListener('click', () => { const b = $($('dirNext').dataset.way); C.track('dir.next'); if (b) b.click(); });
+  if ($('dirNext')) $('dirNext').addEventListener('click', () => go($('dirNext').dataset.way));
   if ($('dirToday')) $('dirToday').addEventListener('click', () => open('dir'));
   if ($('markShare')) $('markShare').addEventListener('click', () => showCard('ring', $('markShare').dataset.a));
   if (C.onTrack) C.onTrack(saw);
   home();
-  return { home, open, close, dir, invite, card: showCard, compose, lines, sections, next, invText: () => t('invText')(invLink()), invLine: n => t('invLine')(n), shareWord: () => t('shareStamps'), albumWord: () => t('shareAlbum'),
+  return { home, open, close, dir, welcome, refreshGoals, invite, card: showCard, compose, lines, sections, next, invText: () => t('invText')(invLink()), invLine: n => t('invLine')(n), shareWord: () => t('shareStamps'), albumWord: () => t('shareAlbum'),
     daysText: () => t('days')(C.days()), isOpen: () => A.open || !!A.card, state: () => A, tried: () => ({ ...tried }) };
 }

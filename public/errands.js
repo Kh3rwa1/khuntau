@@ -1,5 +1,6 @@
 // Optional home-village jobs. Supplies are free, separate
 // from the player's basket and hen shelter, and can always be picked up again.
+import { villageEvents } from './events.js';
 import { villageFriends } from './friendships.js';
 import { daily, ghostGuard } from './farm.js';
 import { wantedCrop } from './economy.js';
@@ -25,7 +26,7 @@ export function reward(meta, farm, job, now = Date.now()) {
   return -1;
 }
 
-export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
+export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world }) {
   const { game, market, meta, THREE } = C;
   const carrier = market.carrier.a;
   const stall = market.scale.position.clone().setY(0);
@@ -53,7 +54,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   });
 
   const growth = villageGrowth(C, S, farm, tr);
-  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers });
+  const events = villageEvents(C, S, farm, { tr, say, hint, pop, guide, walker: i => friends.people.name({i}) });
+  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers, events, room: world?.room });
   // Reuse the directory beam, including after a reload when supplies have
   // to be picked up again. Only search the fields when asked for directions.
   let personalRoute, destination;
@@ -63,8 +65,14 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     if (action === 'dogs' && !C.life()) return hint('Opening the village…', 2000);
     if (action === 'bini') return farm.way(1);
     if (action === 'grain') return feedRoute.show();
-    if (action === 'water') return waterRoute.show();
-    if (action === 'scale') return stallRoute.show();
+    if (action === 'water') {
+      // A new family promise is made with the carrier in person. A route
+      // chosen from the book after a reload still leads back for the bowl.
+      if (b?.promised) water = true;
+      return waterRoute.show();
+    }
+    if (action === 'scale' || action === 'rupi') return stallRoute.show();
+    if (action === 'kitchen') return world?.visits?.guideKitchen();
     if (action === 'walker' || action === 'meet') {
       if (action === 'meet') friends.people.invite(b);
       destination = { title:friends.people.name(b), pos:b.c.wrap.position, meeting:b.meet, walker:b };
@@ -137,7 +145,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     const q = carrier.wrap.position, p = game.p.pos;
     game.p.yaw = Math.atan2(q.x - p.x, q.z - p.z);
     friends.visit('mala', carrier, task => {
-      if (task === 'pet') { guide(task, meta.bonds.mala); return; }
+      if (task === 'pet' && !friends.needsWater()) { guide(task, meta.bonds.mala); return; }
       water = true;
       waterRoute.show();
     });
@@ -169,7 +177,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     const encounter = friends.people.conversation(r);
     const market = farm.state().market;
     const tip = activity === 'stall' && market && tips[wantedCrop(market, C.weather)];
-    const greeting = lastChat.get(person) !== activity && (tip || encounter.line || greetings[activity]);
+    const greeting = lastChat.get(person) !== activity && (events.line() || tip || encounter.line || greetings[activity]);
     const done = () => { encounter.finish(); lastChat.set(person, activity); };
     if (encounter.meeting) {
       talk(person, encounter.who, encounter.line, done);
@@ -192,7 +200,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     C.player().play('PickUp', { once: true, fade: .1, ts: 1.5 });
   }
   let scale;
-  const close = () => friends.close() || (scale?.close() ?? false);
+  const close = () => events.close() || friends.close() || (scale?.close() ?? false);
   // At an agreed meeting, talk before opening the shop.
   function meeting(p) {
     for(const c of dancers()) {
@@ -204,7 +212,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   function weigh() {
     return { label: 'WEIGH', text: 'Help at the pork stall', go() {
       stallRoute.clear();
-      scale ??= weighingGame(S, tr, C, () => paid(SCALE), () => finish(SCALE, 'Three orders packed!'));
+      scale ??= weighingGame(S, tr, C, () => paid(SCALE), () => finish(SCALE, 'Three orders packed!'), friends.rupi);
       scale.open();
     } };
   }
@@ -237,7 +245,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     }
     if (neighbour) return { label: 'TALK', text: friends.people.name(neighbour.rtRec), go: () => chat(neighbour) };
   }
-  return { action, weigh, meeting, close, friends, growth, stop() {
+  return { action, weigh, meeting, close, friends, growth, events, stop() {
+    events.stop();
     friends.people.stop();
     growth.stop();
     close(); water = grain = false; bird = null;
@@ -246,7 +255,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
 }
 
 // Four reusable weights. Every order has exactly one solution, with no time limit.
-function weighingGame(S, tr, C, paid, complete) {
+function weighingGame(S, tr, C, paid, complete, rupi) {
   const ui = document.createElement('dialog');
   ui.id = 'scalePanel';
   ui.setAttribute('aria-labelledby', 'scaleTitle');
@@ -264,6 +273,7 @@ function weighingGame(S, tr, C, paid, complete) {
     #scalePanel footer button:first-child{background:transparent;border:1px solid #f8ddb4;color:#fff4d9}
     #scalePanel footer button:last-child{background:#ffcc68;flex:1.6}
     #scalePanel button:disabled{opacity:.5;cursor:default}
+    #scalePanel #talkRupi{width:100%;margin-top:9px;background:#235448;color:#fff4d9}
     #scalePanel output{display:block;color:#ffda8a;margin:4px 0 10px}
     @media(max-height:420px){#scalePanel{padding:10px 15px}#scalePanel footer{margin-top:8px}}
     @media(prefers-reduced-motion:no-preference){#scalePanel g,#scaleBeam{transition:transform .2s ease-out}}
@@ -281,7 +291,7 @@ function weighingGame(S, tr, C, paid, complete) {
     </g>`).join('')}
   </svg>
   <output aria-live="polite"></output><nav></nav>
-  <footer><button id="scaleClose"></button><button id="scalePack"></button></footer>`;
+  <footer><button id="scaleClose"></button><button id="scalePack"></button></footer><button id="talkRupi"></button>`;
   document.body.append(ui);
   ghostGuard(ui);
   const el = q => ui.querySelector(q), pack = el('#scalePack');
@@ -312,6 +322,7 @@ function weighingGame(S, tr, C, paid, complete) {
   }
   function next() {
     total = 0;
+    el('#talkRupi').hidden = round !== 0;
     el('header b').textContent = (round + 1) + ' / 3 · ' + (paid() ? tr('Replay') : '+6 ' + tr('coins'));
     buttons.forEach((b, i) => { b.textContent = grams(weights[i]); b.setAttribute('aria-pressed', 'false'); });
     draw();
@@ -328,6 +339,7 @@ function weighingGame(S, tr, C, paid, complete) {
     round = 0;
     el('h2').textContent = tr('Pork stall');
     el('#scaleClose').textContent = tr('Close');
+    el('#talkRupi').textContent = tr('Talk to Rupi');
     pack.textContent = tr('Pack order');
     ui.showModal();
     next();
@@ -344,6 +356,7 @@ function weighingGame(S, tr, C, paid, complete) {
     else el('output').textContent = tr('Could not save. Try again.');
   };
   el('#scaleClose').onclick = close;
+  el('#talkRupi').onclick = () => { if (close()) rupi(); };
   ui.oncancel = e => { e.preventDefault(); close(); };
   addEventListener('keydown', e => {
     if (!ui.open) return;

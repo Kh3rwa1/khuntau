@@ -11,9 +11,9 @@ html.photo-on body > *:not(#stage):not(#photoUi):not(#photoPrev) { visibility: h
 #photoUi .pf { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: var(--pw); pointer-events: none; }
 #photoUi .pf-win { height: var(--ph); box-shadow: 0 0 0 200vmax rgba(8, 5, 4, .7); outline: 3px solid #f6eedd; }
 #photoUi .pf-band { position: relative; height: var(--pb); background: radial-gradient(circle at 50% 0, #e58fa3 46%, transparent 49%) 0 0 / calc(var(--pb) * .3) calc(var(--pb) * .15) repeat-x, #2b2724; border-bottom: calc(var(--pb) * .14) solid #a23a22; outline: 3px solid #f6eedd; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 calc(var(--pb) * .23) calc(var(--pb) * .05); box-sizing: border-box; color: #f6eedd; white-space: nowrap; overflow: hidden; }
-#photoUi .pf-band b { display: block; font: 400 calc(var(--pb) * .4)/1 "Rubik Dirt", "Baloo 2", sans-serif; text-shadow: 0 2px 0 #b5462a; }
+#photoUi .pf-band b { display: block; font: 400 calc(var(--pb) * .4)/1 "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif; text-shadow: 0 2px 0 #b5462a; }
 #photoUi .pf-band i { display: block; font: 600 calc(var(--pb) * .19)/1.1 "Noto Sans Ol Chiki", sans-serif; color: #ffb347; font-style: normal; }
-#photoUi .pf-band u { font: 800 calc(var(--pb) * .15)/1 "Baloo 2", sans-serif; text-decoration: none; opacity: .9; padding-bottom: calc(var(--pb) * .12); }
+#photoUi .pf-band u { font: 800 calc(var(--pb) * .15)/1 "Baloo 2", "Noto Sans Ol Chiki", sans-serif; text-decoration: none; opacity: .9; padding-bottom: calc(var(--pb) * .12); }
 #photoUi .pf-tip { position: absolute; left: 0; right: 0; top: calc(14px + env(safe-area-inset-top, 0px)); text-align: center; font: 700 14px/20px "Baloo 2", system-ui, sans-serif; color: #f6eedd; text-shadow: 0 1px 4px #000; pointer-events: none; transition: opacity .6s; margin: 0; padding: 0 12px; }
 #photoUi .pf-bar { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 18px; pointer-events: none; }
 #photoUi .pf-bar button { pointer-events: auto; cursor: pointer; }
@@ -82,15 +82,15 @@ html.photo-on body > *:not(#stage):not(#photoUi):not(#photoPrev) { visibility: h
     // the name on the left (Ol Chiki above it, as on the home screen), where to play on the right, shrunk to the room that is left
     g.textBaseline = 'alphabetic'; g.textAlign = 'left';
     g.font = `600 ${Math.round(B * 0.19)}px "Noto Sans Ol Chiki", sans-serif`; g.fillStyle = '#ffb347'; g.fillText('ᱥᱚᱦᱨᱟᱭ', 42, y0 + B * 0.42);
-    g.font = `${Math.round(B * 0.4)}px "Rubik Dirt", "Baloo 2", sans-serif`; const baseY = y0 + B * 0.8; g.fillStyle = '#b5462a'; g.fillText('Sohrai', 40, baseY + 4); g.fillStyle = '#f6eedd'; g.fillText('Sohrai', 40, baseY);
+    g.font = `${Math.round(B * 0.4)}px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif`; const baseY = y0 + B * 0.8; g.fillStyle = '#b5462a'; g.fillText('Sohrai', 40, baseY + 4); g.fillStyle = '#f6eedd'; g.fillText('Sohrai', 40, baseY);
     const left = 40 + g.measureText('Sohrai').width + 36, room = s.W - 40 - left, fit = (t, font, size) => { do { g.font = font.replace('#', size); if (g.measureText(t).width <= room) break; size -= 2; } while (size > 14); };
-    g.textAlign = 'right'; fit(location.host, '800 #px "Baloo 2", sans-serif', Math.round(B * 0.2)); g.fillStyle = '#f6eedd'; g.fillText(location.host, s.W - 40, y0 + B * 0.55);
-    const tag = C.lang() === 'hi' ? 'संताल पर्व का मुफ़्त खेल' : 'A free game about the Santal harvest festival'; fit(tag, '700 #px "Baloo 2", sans-serif', Math.round(B * 0.155)); g.fillStyle = 'rgba(246,238,221,.78)'; g.fillText(tag, s.W - 40, y0 + B * 0.77);
+    g.textAlign = 'right'; fit(location.host, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', Math.round(B * 0.2)); g.fillStyle = '#f6eedd'; g.fillText(location.host, s.W - 40, y0 + B * 0.55);
+    const tag = tr('A free game about the Santal harvest festival'); fit(tag, '700 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', Math.round(B * 0.155)); g.fillStyle = 'rgba(246,238,221,.78)'; g.fillText(tag, s.W - 40, y0 + B * 0.77);
     const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9)); return { blob, url: URL.createObjectURL(blob), w: s.W, h: s.H }; }
   async function shoot() { if (!P.on || P.busy) return; P.busy = true; try { if (C.click) C.click(); flash.style.transition = 'none'; flash.style.opacity = 0.85; const shot = await compose(); requestAnimationFrame(() => { flash.style.transition = ''; flash.style.opacity = 0; });
       if (P.shot) URL.revokeObjectURL(P.shot.url); P.shot = shot; $('photoImg').src = shot.url; $('photoNote').textContent = ''; text(); prev.hidden = false; track('photo.shot'); } catch (e) { console.error(e); flash.style.opacity = 0; } P.busy = false; }
-  async function share() { const s = P.shot; if (!s) return; track('photo.share'); const link = location.origin + '/?src=photo', hi = C.lang() === 'hi';
-    const txt = hi ? `मेरे गाँव से एक फ़ोटो। सोहराय: संताल पर्व का मुफ़्त खेल। ${link}` : `A photo from my village. Sohrai, a free game about the Santal harvest festival: ${link}`;
+  async function share() { const s = P.shot; if (!s) return; track('photo.share'); const link = location.origin + '/?src=photo';
+    const txt = tr('A photo from my village. Sohrai, a free game about the Santal harvest festival: {a}').replace('{a}', () => link);
     try { const file = new File([s.blob], 'sohrai-photo.jpg', { type: 'image/jpeg' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: txt, title: 'Sohrai' }); return; }
       if (window.SohraiApp && window.SohraiApp.share) { window.SohraiApp.share(txt); $('photoNote').textContent = tr('To keep the picture, take a screenshot of it'); return; } // the Android app shares text only

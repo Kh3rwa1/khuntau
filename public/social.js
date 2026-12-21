@@ -11,6 +11,9 @@
 // - the friends played with before (khuntau-friends: the last four rooms and who was in them), offered again on the home screen.
 export const CO = { deliver: { coins: 4 }, river: { xp: 5 }, hill: { xp: 5 } };
 const HI = {
+  'On the road': 'रास्ते में', 'Meet in River village': 'नदी वाले गाँव में मिलो', 'Meet in Hill village': 'पहाड़ी गाँव में मिलो',
+  'Deliver a parcel together': 'साथ में सामान पहुँचाओ',
+  'One of you delivers while the other stands by the stall.': 'एक दोस्त सामान पहुँचाए और दूसरा दुकान के पास खड़ा रहे।',
   'Invite a friend': 'दोस्त को बुलाओ', 'Reconnecting…': 'फिर से जुड़ रहे हैं…', 'Reconnected': 'फिर से जुड़ गए', 'Connection lost': 'कनेक्शन टूट गया',
   'Connection lost. You are on your own in the village.': 'कनेक्शन टूट गया। अब तुम गाँव में अकेले हो।', 'The round ended while you were away': 'तुम्हारे लौटने से पहले राउंड ख़त्म हो गया',
   'You are the host now. You start the rounds.': 'अब तुम मेज़बान हो। राउंड तुम शुरू करोगे।',
@@ -48,8 +51,9 @@ export function initSocial(C) {
     const names = net.roster.filter(p => p.id !== net.id).map(p => String(p.name).slice(0, 14)).filter(n => n && !/^Player \d+$/.test(n)).slice(0, 4);
     if (!names.length || !/^[A-Z0-9]{4}$/.test(net.code)) return;
     const list = readFriends(), old = list.find(e => e.c === net.code);
-    const all = [...new Set([...names, ...(old ? old.n : [])])].slice(0, 4);
-    const next = [{ c: net.code, n: all, t: Date.now() }, ...list.filter(e => e.c !== net.code)].slice(0, 4);
+    const same = old && (!old.presence || old.presence === net.presence);
+    const all = [...new Set([...names, ...(same ? old.n : [])])].slice(0, 4);
+    const next = [{ c: net.code, n: all, t: Date.now(), presence: net.presence }, ...list.filter(e => e.c !== net.code)].slice(0, 4);
     try { localStorage.setItem('khuntau-friends', JSON.stringify(next)); } catch (e) {}
   }
   let recentBox = null;
@@ -62,7 +66,10 @@ export function initSocial(C) {
         b.textContent = e.n.join(', ') + ' · ' + (on ? t('here now') + ' (' + on.n + ')' : t('room') + ' ' + e.c); if (on) b.dataset.live = '1';
         b.onclick = () => { track('soc.again'); $('codeIn').value = e.c; C.connect(e.c); }; recentBox.appendChild(b); } };
     draw([]);
-    try { const r = await fetch('/api/rooms?mine=' + list.map(e => e.c).join(',')); if (r.ok) { const j = await r.json(); if (j.mine && j.mine.length) draw(j.mine); } } catch (e) {}
+    // Older saved rooms have only a code. They remain joinable, with no live badge until the next visit.
+    const mine = list.filter(e => typeof e.presence === 'string' && e.presence).map(e => ({ code: e.c, presence: e.presence }));
+    if (!mine.length) return;
+    try { const r = await fetch('/api/rooms', { method: 'POST', body: JSON.stringify({ mine }) }); if (r.ok) { const j = await r.json(); if (j.mine && j.mine.length) draw(j.mine); } } catch (e) {}
   }
 
   /* ---------- the invitation ---------- */
@@ -74,6 +81,7 @@ export function initSocial(C) {
     const text = (name !== 'Player' ? name + ' ' : '') + t('invites you to walk the village together in Sohrai, the game of the Santal harvest festival. Tap to join:') + '\n' + link;
     api.lastInvite = { text, link };
     const note = () => hint(t('Room') + ' ' + net.code + ' ' + t('is open. Your friend arrives here with the link.'), 4200);
+    if (window.SohraiApp?.share) { try { window.SohraiApp.share(text); note(); return; } catch (e) {} }
     if (navigator.share) { navigator.share({ title: 'Sohrai', text }).then(note, note); return; }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(() => toast(t('Link copied'), 1600), () => {});
     try { window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); } catch (e) {}
@@ -101,13 +109,13 @@ export function initSocial(C) {
   function follow(v) { const s = story(); if (!s) return; if (!s.canTravel()) { toast(t('You cannot travel right now.'), 1800); return; } track('soc.follow'); s.travel(v); }
   function frame(smp) {
     if (!smp || !net.village || game.mode !== 'story' || game.menuOpen) { if (!who.hidden) { who.hidden = true; whoKey = ''; } if (!net.village) places.clear(); return; }
-    const s = story(), mine = s.area(), ps = new Map(smp.a.ps.map(p => [p[0], p])), rows = [];
+    const s = story(), mine = s.onRoad() ? 5 : s.area(), ps = new Map(smp.a.ps.map(p => [p[0], p])), rows = [];
     for (const p of net.roster) { if (p.id === net.id) continue;
       const A = ps.get(p.id), v = p.away || !A ? -1 : A[9] | 0, was = places.get(p.id);
       if (was !== undefined && was !== v && AREA[v] && v !== mine && was !== -1) toast(p.name + ' ' + t('went to') + ' ' + t(AREA[v]), 2000);
       places.set(p.id, v);
       if (v === mine && v !== 2) continue; // you can see them
-      rows.push([p.id, p.name, v === -1 ? t('reconnecting…') : v === 2 ? t('in the house') : v === 0 ? t(net.phase === 'play' ? 'in the ring' : 'in the lobby') : t(AREA[v] || ''), AREA[v] && v !== mine ? v : 0]);
+      rows.push([p.id, p.name, v === -1 ? t('reconnecting…') : v === 2 ? t('in the house') : v === 0 ? t(net.phase === 'play' ? 'in the ring' : 'in the lobby') : t(v === 5 ? 'On the road' : AREA[v] || ''), AREA[v] && v !== mine ? v : 0]);
     }
     for (const id of [...places.keys()]) if (!net.roster.some(p => p.id === id)) places.delete(id);
     const low = !$('friendGuide').hidden, key = rows.slice(0, 3).map(r => r.join('|')).join('/') + '#' + low + hi();
@@ -120,6 +128,22 @@ export function initSocial(C) {
   /* ---------- things done together ---------- */
   const today = () => C.istDay();
   const paid = () => { const c = meta.co; return c && c.d === today() && c.k && typeof c.k === 'object' ? c.k : {}; };
+  // Each row comes from the same room events and daily rewards on every phone.
+  // Presence alone never completes a task. Only the Room can send the completion.
+  function objectives() {
+    if (!net.village) return null;
+    const done = paid(), rows = [
+      { k: 'river', t: t('Meet in River village'), way: 'travel3' },
+      { k: 'hill', t: t('Meet in Hill village'), way: 'travel4' },
+      { k: 'deliver', t: t('Deliver a parcel together'), sub: t('One of you delivers while the other stands by the stall.') }
+    ];
+    for (const r of rows) {
+      const reward = CO[r.k];
+      r.done = !!done[r.k];
+      r.r = r.done ? '✓' : reward.xp ? '+' + reward.xp + ' XP' : '+' + reward.coins + ' ' + t('coins');
+    }
+    return { h: t('Together') + ' · ' + rows.filter(r => r.done).length + '/' + rows.length, rows };
+  }
   function together(m) {
     const k = String(m.k), r = CO[k]; if (!r || !net.village) return;
     const done = paid(); if (done[k]) return; // once a day on this phone, whatever any room says
@@ -128,6 +152,7 @@ export function initSocial(C) {
     const names = (Array.isArray(m.with) ? m.with : []).map(nameOf).slice(0, 2).join(', ') || t('a friend');
     if (r.xp) C.addXp(r.xp, t('Together'));
     track('soc.' + k);
+    if (game.menuOpen) C.refreshGoals();
     hint(k === 'deliver' ? t('Carried together with') + ' ' + names + ' · +' + r.coins + ' ' + t('coins') : t(k === 'river' ? 'You reached the River village together with' : 'You reached the Hill village together with') + ' ' + names + ' · +' + r.xp + ' XP', 3600);
   }
   function did(k, n) {
@@ -141,8 +166,8 @@ export function initSocial(C) {
     const it = s.albumData().sights[m.n | 0]; if (!it || it.seen) return;
     hint(nameOf(m.id) + ' ' + t('found something new. Walk over and look.'), 3600);
   }
-  function alone() { who.hidden = true; whoKey = ''; places.clear(); }
+  function alone() { who.hidden = true; whoKey = ''; places.clear(); if (game.menuOpen) C.refreshGoals(); }
 
-  const api = { t, invite, recent, roster, frame, together, did, sight, alone, paid, lastInvite: null };
+  const api = { t, invite, recent, roster, frame, objectives, together, did, sight, alone, paid, lastInvite: null };
   return api;
 }

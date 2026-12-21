@@ -47,6 +47,7 @@
     hold('day', (!/[?&]debug\b/.test(q) || /[?&]fest\b/.test(q)) && !(F && (F.fin || (F.on && F.on === today)))); // the festival day's name (story.dayOl())
     hold('remind', push && !meta.push && !off);                      // the evening reminder row (refreshRemind)
     var st = json('khuntau-story'), room = /^[A-Za-z0-9]{4}$/.test(P.get('room') || '');
+    hold('invite', room && (P.get('go') === 'v' || !!P.get('from'))); // reserve the in-flow Join row above Play
     hold('new', !(st.ch > 0 || st.w || +get('khuntau-best') > 0 || meta.xp > 0) && !(beat > 0 && beat < 1000) && !room); // a phone that has never played: PLAY and little else (the rest is behind "More", see the CSS)
     hold('off', off); hold('notalk', off);                           // offline: no friends, no board, a note instead (netState); no village talk row (talk.js)
   } catch (e) {} // a browser that cannot do one of these: the game's script still shows and hides every row itself, as it always did
@@ -170,6 +171,17 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 @media (max-height: 540px) and (min-width: 600px) { .card.pcard { width: min(720px, 100%); grid-template-columns: 1fr 1.15fr; column-gap: 16px; gap: 8px; padding-bottom: 12px; } .pc-head, #pauseNote { grid-column: 1 / -1; } .pc-a { grid-column: 1; grid-row: 3; } .pc-s { grid-column: 2; grid-row: 3 / span 2; align-self: start; } #quitBtn { grid-column: 1; grid-row: 4; align-self: end; } .pc-head { padding: 6px 18px 15px; } .pc-head h2 { font-size: 26px; line-height: 28px; } .set { min-height: 40px; } .pc-a .btn { padding-block: 10px; } }
 /* The directory ("Things to do"): the pause card turns its page. Every place and game of the village in one block, each a
    button with a line saying what it is. A tap shows the way (the objective beam) or travels. Filled by farm.js, routes.js, gatherings.js. */
+/* Keep adjacent touch targets separate even when the app is sideways. */
+.pcard .linkbtn, .pcard .setchip { min-height: max(44px, calc(45px / var(--ui, 1))); min-width: 44px; box-sizing: border-box; }
+@media (max-height: 700px) {
+  .card.pcard:not(.dir) { row-gap: 4px; padding-bottom: 5px; }
+  .pcard:not(.dir) .pc-head { padding-block: 5px 12px; }
+  .pcard:not(.dir) .pc-head h2 { font-size: 26px; line-height: 28px; }
+  .pc-a { gap: 5px; }
+  .pc-s { padding-block: 1px; }
+  .pc-s .set { min-height: 44px; }
+  #pauseScreen { padding-block: max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom)); }
+}
 .pcard.dir > :not(.pc-head):not(#dirBox) { display: none !important; }
 #dirBox { display: grid; gap: 10px; align-content: start; } #dirBox[hidden] { display: none; }
 .dir-sec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-content: start; } .dir-sec[hidden] { display: none; }
@@ -191,6 +203,36 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #visitList button.on, #visitList button:hover { border-color: #ffce70; background: #ffdf9826; }
 #visitList header button { font-size: 24px; width: 44px; text-align: center; padding: 0; border: 0; background: none; }
 #visitList small { display: block; font-size: 12px; font-weight: 600; color: #ffd688; margin-top: 3px; }
+#dirBox #villageEvents:not(.btn) {grid-column:1/-1;background:#763822;color:#ffefbc;border-color:#e8aa5d;font-weight:800}
+#eventNotice {box-sizing:border-box;width:min(94vw,426px);max-height:94dvh;margin:auto;border:2px solid #ffca78;padding:0;overflow:auto;touch-action:pan-y;background:#fff1d1;color:#352316;border-radius:20px;font:600 16px/1.36 var(--font-ui);pointer-events:auto;box-shadow:0 12px 44px #120c09aa}
+#eventNotice::backdrop {background:#110b09af}
+#eventNotice header {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#183b33;color:#ffe6af;padding:8px 15px}
+#eventNotice canvas {width:100%;height:auto;display:block}
+#eventNotice section {padding:14px 18px 18px}
+#eventNotice h2 {font:400 27px/1.14 var(--font-display);margin:0 0 4px;text-shadow:none;color:#6f261c}
+#eventNotice .by {color:#8c401c;font-size:14px}
+#eventNotice p {margin:8px 0 11px}
+#eventNotice .ledger {border-block:1px dashed #bc8557;padding:8px 0;display:grid;gap:3px;color:#69351f;font-size:14px}
+#eventNotice fieldset {display:flex;flex-wrap:wrap;gap:6px;padding:0;border:0;margin:4px 0;min-width:0}
+#eventNotice legend {margin-bottom:5px}
+#eventNotice label {display:flex;align-items:center;justify-content:center;flex:auto;gap:5px;cursor:pointer;background:#f3deae;border-radius:9px;min-height:44px;padding:0 4px}
+#eventNotice label:has(:checked) {background:#175244;color:#fff1d1}
+#eventNotice input {width:17px;height:17px;accent-color:#b43b20}
+#eventNotice footer {margin-top:12px;display:grid;text-align:center;gap:7px}
+#eventNotice button {cursor:pointer;border:none;font:800 15px/1.24 var(--font-ui);border-radius:12px;padding:10px 14px;min-height:44px;background:#175244;color:#fff9e3}
+#eventNotice button:focus-visible {outline:3px solid #be5d22;outline-offset:1px}
+#eventNotice #eventBack {background:#fff0cc;color:#193d34}
+#eventNotice #eventTask {background:#ffd073;color:#482418;border:1px solid #d89a35}
+#eventNotice button:disabled {background:#dfceb4;color:#64523a;cursor:default}
+#eventNotice small {font-size:14px}
+#eventNotice output {color:#962913}
+@media (min-width:680px) and (max-height:530px){
+  #eventNotice {width:min(720px,94vw);font-size:15px}
+  #eventNotice section {display:grid;grid-template-columns:1fr 1fr;column-gap:17px;align-items:start}
+  #eventNotice canvas {display:none}
+  #eventNotice footer {grid-column:2;grid-row:1/5;margin-top:0}
+  #eventNotice output {grid-column:1/-1}
+}
 #dirNote { margin: 0; text-align: left; } #dirNote[hidden] { display: none; }
 @media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; column-gap: 16px; } #dirBox button:not(.btn) { min-height: 40px; } }
 /* Keep room for the three errands on small phones. Back stays beside the title. */
@@ -199,7 +241,7 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 .pcard.dir #dirBack { position: absolute; top: 8px; right: 16px; padding: 7px 14px; min-height: 38px; }
 .pcard.dir #dirBox, .pcard.dir #dirTop { min-width: 0; }
 .pcard.dir #dirBox { grid-template-columns: minmax(0, 1fr); }
-@media (max-height: 730px) {
+@media (max-height: 800px) {
   .card.pcard.dir { gap: 6px; padding-bottom: 8px; }
   .pcard.dir .pc-head { padding-block: 5px 14px; }
   .pcard.dir .pc-head h2 { font-size: 25px; line-height: 32px; }
@@ -209,6 +251,9 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
   .pcard.dir #dirBox button:not(.btn) { padding: 3px 6px; font-size: 13px; }
 }
 @media (max-height: 540px) and (min-width: 600px) {
+  /* Fit the seventh row (village events) without shrinking any touch targets. */
+  .card.pcard.dir { row-gap: 4px; padding-bottom: 6px; }
+  .pcard.dir .dir-sec { row-gap: 2px; }
   .pcard.dir #dirBox { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pcard.dir #dirTop { flex-wrap: nowrap; position: absolute; top: 3px; left: 36%; right: 100px; justify-content: end; }
   .pcard.dir #dirNote { grid-column: 2; align-self: center; }
@@ -444,6 +489,22 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
   #dlg:not([hidden]) #dlgBox { animation: story-arrival .26s ease-out; }
   @keyframes story-arrival { from { opacity: .2; transform: translateY(8px); } }
 }
+#dlgAward { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:12px; padding:8px 10px; margin:7px 0; border-radius:12px; background:#783622; border:1px solid #ffc465; }
+#dlgAward canvas { grid-row:span 2; width:54px; height:54px; border-radius:8px; transform:rotate(-4deg); }
+#dlgAward b { font:800 18px/1.2 var(--font-ui); color:#ffeab1; }
+#dlgAward span { font:600 15px/1.1 var(--font-ui); }
+#dlgChoices:not(:empty) { display: grid; gap: 7px; margin: 10px 0 4px; }
+#dlgChoices button { border-radius: 12px; border: 1px solid #ffd790; padding: 8px 12px; min-height: 44px; cursor: pointer; text-align: left; background: #ffcf78; color: #3e2717; font: 750 16px/1.25 var(--font-ui); }
+#dlgChoices button::after { content: ' →'; }
+#dlgChoices button + button { background: #185244; color: #fff2d5; border-color: #8fc7aa; }
+#dlgChoices button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+#dlgBox:has(#dlgChoices:not(:empty)) #dlgNext { text-transform: none; letter-spacing: .02em; font-size: 13px; }
+@media (max-height: 480px) {
+  #dlgBox:has(#dlgChoices:not(:empty)) { max-height: 91dvh; overflow-y: auto; touch-action: pan-y; padding: 10px 12px; }
+  #dlgBox:has(#dlgChoices:not(:empty)) #dlgWho { margin: 0; }
+  #dlgBox:has(#dlgChoices:not(:empty)) #dlgFace { display: none; }
+  #dlgChoices:not(:empty) { grid-template-columns: repeat(auto-fit,minmax(min(205px,100%),1fr)); }
+}
 #dlgFace { position: absolute; left: 14px; bottom: calc(100% - 18px); width: 92px; aspect-ratio: .683; border-radius: 46px 46px 10px 10px; border: 2px solid #eaa2a6; box-shadow: 0 6px 18px rgba(0, 0, 0, .55); background: #2c2e30 center / cover no-repeat; pointer-events: none; } /* painted portraits (Gogo, Majhi, Elder) from art/face-*.webp */
 #dlgBox.has-face #dlgWho { margin-left: 108px; min-height: 22px; }
 @media (max-height: 460px) { #dlgFace { width: 64px; bottom: calc(100% - 14px); border-radius: 32px 32px 8px 8px; } #dlgBox.has-face #dlgWho { margin-left: 80px; } } /* landscape phones: keep the view clear */
@@ -526,6 +587,9 @@ html.hs-remind #remindBtn[hidden], html.hs-album #albumBtn[hidden] { display: fl
 @media (min-height: 601px) { html.hs-day #dayOl[hidden] { display: block !important; visibility: hidden; } } /* shorter screens show no Ol Chiki line at all */
 html.hs-chal #quickBtn, html.hs-notalk #talkBtn, html.hs-off #friendsBtn, html.hs-off #boardBtn { display: none; }
 html.hs-off #offlineNote[hidden] { display: block !important; }
+#inviteBar { display: none; width: min(360px, 100%); min-width: 0; box-sizing: border-box; align-items: center; gap: 8px; height: 62px; padding: 6px 10px 10px 14px; background: rgba(30,18,12,.9); border: 1px solid rgba(255,179,71,.6); border-radius: 16px; text-align: left; }
+html.hs-invite:not(.hs-off) #inviteBar { display: flex; }
+#inviteBar span { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 700 15px/20px var(--font-ui); overflow: hidden; overflow-wrap: anywhere; }
 html.hs-room #onlineBox[hidden] { display: grid !important; }
 /* open rooms arrive from the server at any moment: on a phone they come in under "Play with friends" (they used to push
    that link down under a thumb), on a laptop they hang under the today panel without moving the centred columns */
@@ -535,6 +599,8 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
    set before the first paint (hs-new), so nothing moves while the page loads. The card stays at the top, where the long card sits. */
 #moreBtn { display: none; }
 @media (orientation: portrait) and (max-width: 899px) {
+  /* Scroll the long home card below the speaker and full-screen hit areas. */
+  #startScreen { top: calc(56px + env(safe-area-inset-top, 0px)); padding-top: 4px; box-shadow: 0 -100px 0 rgba(14,14,16,.72); }
   html.hs-new .card.home { margin-block: 0 auto; }
   html.hs-new .home:not(.more) :is(#today, #quickBtn, #inviteBtn, #keepBtn, #creditsBtn, #credits) { display: none !important; }
   html.hs-new .home:not(.more) #moreBtn { display: inline-block; }
@@ -734,6 +800,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <h1>Sohrai</h1>
     <p class="tag" id="tagLine">Snatch the pitha. Dodge the bull.</p>
     <p class="challenge" id="challenge" hidden></p>
+    <div id="inviteBar"><span></span><button class="btn small" type="button" id="inviteJoin" disabled></button></div>
     <div class="playwrap"><button class="btn play" id="startBtn" disabled>Loading…</button><div class="bar" id="loadBar"><i></i></div></div>
     <p class="playsub" id="playSub"></p>
     <div class="langrow" id="langRow" aria-label="Language"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="hi" lang="hi">हिन्दी</button></div>
@@ -3113,7 +3180,8 @@ function onCoreLoaded() {
   resetGame();
   const btn = $('startBtn'); btn.disabled = false; btn.textContent = playLabel(); appReady(); if (directRing) $('quickBtn').hidden = true;
   { const t = performance.now() / 1000; track('ready.' + (t < 3 ? 'lt3' : t < 6 ? '3_6' : t < 10 ? '6_10' : t < 20 ? '10_20' : 'gt20')); } // seconds from opening the link to PLAY
-  $('createBtn').disabled = false; $('joinBtn').disabled = false;
+  $('createBtn').disabled = $('joinBtn').disabled = false;
+  $('inviteJoin').disabled = qs.get('go') === 'v' && !story && !storyFailed; // a village invite waits for the village
   $('loadBar').hidden = true;
   // the textured title font (200 KB) comes after the game is playable; until then titles use Baloo 2
   try { const ff = new FontFace('Rubik Dirt', 'url(/fonts/rubik-dirt-latin.woff2) format("woff2")', { display: 'swap', unicodeRange: 'U+0000-00FF, U+2000-206F, U+20B9, U+2212' }); document.fonts.add(ff); ff.load().catch(() => {}); } catch (e) {}
@@ -3181,7 +3249,7 @@ function onCrowdLoaded() {
   // Today can load first. Keep its optional economy imports behind village startup.
   let villageReady;
   const afterVillage = new Promise(resolve => { villageReady = resolve; });
-  import('./today.js').then(m => { todayList = m.initToday({ afterVillage, $, track, meta, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
+  import('./today.js').then(m => { todayList = m.initToday({ afterVillage, $, track, meta, objectives: () => social?.objectives(), closePause, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
     missions: () => { rollDay(); return missionsFor(meta.day).map(m => ({ label: m.label, n: m.n, have: meta.cnt[m.k] || 0, done: !!meta.done[m.id] })); },
     ring: () => ANIMALS.map(a => ({ id: a.id, name: a.name, cur: a === animal, ...recordFor(a.id) })) }); renderToday(); inviteLine(); }).catch(e => { console.error(e); todayFailed = true; renderToday(); }); // today's list, the stamp and album cards, the invitation
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
@@ -3202,6 +3270,7 @@ function onCrowdLoaded() {
         track('play'); track('play.khunt'); game.storyRun = false; game.villageRun = true; game.online = false; game.mod = buildMod(src); startGame(); },
       festDone: async (d) => { try { const r = await fetch('/api/fest', { method: 'POST', body: JSON.stringify({ pid: meta.pid, d }) }); if (!r.ok) return; const j = await r.json();
           if (j.n > 1 && meta.vil) setTimeout(() => toast(L(j.n + ' from your village kept the festival today'), 2800), 5200); loadVillages(); } catch (e) {} }, /* the village's festival count */
+      welcome: () => todayList?.welcome(),
       social: (k, n) => { if (net.village && net.ws) loadSocial().then(s => s.did(k, n), () => {}); }, // routes.js and the story tell social.js what was done (a delivery, a thing found)
       netVev: (k, n) => { if (net.village && net.ws) netSend({ t: 'vev', k, n }); }, shared: () => !!(net.village && net.ws),
       // the small scenes that already live in the village, for the story's journal of things seen
@@ -3212,11 +3281,11 @@ function onCrowdLoaded() {
     });
     document.documentElement.classList.toggle('lang-sat', story.lang() === 'sat'); // the page's own lines in Santali find the Ol Chiki font from the home screen on
     if (story.langs && story.langs().includes('sat') && !document.querySelector('#langRow [data-l=sat]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.l = 'sat'; b.lang = 'sat'; b.textContent = story.langName('sat'); b.classList.toggle('on', story.lang() === 'sat'); $('langRow').append(b); } // only once a Santali speaker has filled the sheet
-    $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; villageReady(); renderStoryBtn(); loadWords();
+    $('inviteJoin').disabled = $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; villageReady(); renderStoryBtn(); loadWords();
     try { if (qs.get('room') || localStorage.getItem('khuntau-friends')) loadSocial().catch(() => {}); } catch (e) {} // friends played with before, or an invitation: have social.js in hand
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
-  }).catch(err => { console.error(err); $('playSub').textContent = ''; $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); renderToday(); musicLoad(); setTimeout(registerSW, 2500);
+  }).catch(err => { console.error(err); $('playSub').textContent = ''; $('inviteJoin').disabled = $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); renderToday(); musicLoad(); setTimeout(registerSW, 2500);
     // the village could not be loaded (asked for twice): PLAY must not wait for ever. It starts a round at the khunt, which needs nothing more
     if (villageWanted && !$('startScreen').hidden) { villageWanted = false; $('startBtn').textContent = playLabel(); enterVillage(); } });
 }
@@ -3281,22 +3350,26 @@ const challenge = (() => { const b = parseInt(qs.get('beat'), 10); if (!(b > 0 &
 if (challenge) { const c = $('challenge'); c.textContent = `${challenge.from || 'Your friend'} scored ${challenge.beat}. Beat it!`; c.hidden = false; }
 // an invitation (?src=inv&from=Name, sent from the Today list in today.js): one line saying who asks and what the first minute is
 const invited = !challenge && qs.get('src') === 'inv' ? { from: (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) } : null;
-function inviteLine() { if (!invited) return; const c = $('challenge'), hi = isHi();
-  c.textContent = hi ? `${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल` : `${invited.from || 'A friend'} invites you: the village, then the bull`; c.hidden = false; }
+function inviteLine() {
+  if (document.documentElement.classList.contains('hs-invite')) {
+    const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14);
+    const row = $('inviteBar').firstElementChild, note = $('netNote'), updateNote = !note.textContent.trim() || note.textContent === row.textContent;
+    row.textContent = isHi() ? `${f || 'एक दोस्त'} ने तुम्हें गाँव बुलाया है।` : (story?.tr('{a} invites you to the village') || '{a} invites you to the village').replace('{a}', () => f || story?.tr('A friend') || 'A friend');
+    if (updateNote) note.textContent = row.textContent;
+    $('inviteJoin').textContent = isHi() ? 'चलो' : 'Join';
+  }
+  if (!invited) return; const c = $('challenge'), hi = isHi();
+  c.textContent = hi ? `${invited.from || 'एक दोस्त'} ने बुलाया है: पहले गाँव, फिर बैल` : (story?.tr('{a} invites you: the village, then the bull') || '{a} invites you: the village, then the bull').replace('{a}', () => invited.from || story?.tr('A friend') || 'A friend'); c.hidden = false; }
 inviteLine();
 // 'Invite a friend' on the home screen: the same message as in the Today list; a plain one until today.js is in
 $('inviteBtn').addEventListener('click', () => { if (todayList) return todayList.invite(); track('inv.share'); const text = 'Johar! Play Sohrai with me, a free game about the Santal harvest festival: ' + location.origin + '/?src=inv';
   if (window.SohraiApp && window.SohraiApp.share) { try { window.SohraiApp.share(text); } catch (e) {} return; } window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); });
 // a room link (?room=ABCD) opens the join box. Its room on the home screen is kept from the first paint (hs-room in the <head>)
 { const q = qs.get('room'); if (q && /^[A-Za-z0-9]{4}$/.test(q)) { $('onlineBox').hidden = false; $('codeIn').value = q.toUpperCase(); $('joinBtn').classList.remove('ghost'); $('createBtn').classList.add('ghost'); $('joinBtn').textContent = 'Join ' + q.toUpperCase();
-  const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14); let hi = false; try { hi = localStorage.getItem('khuntau-lang') === 'hi'; } catch (e) {}
-  if (f) { $('netNote').textContent = hi ? f + ' ने तुम्हें बुलाया है। Join दबाओ।' : f + ' invites you. Tap Join.';
-    // on a phone the join box is below the first screen: the invitation gets a bar of its own, fixed at the bottom (nothing on the home screen moves)
-    const bar = document.createElement('div'), b = document.createElement('button'), t = document.createElement('span'); bar.id = 'inviteBar'; b.type = 'button'; b.className = 'btn small'; b.disabled = true;
-    bar.style.cssText = 'position:fixed;z-index:30;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(30,18,12,.94);color:#f6eedd;font-size:15px;line-height:20px';
-    t.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; t.textContent = hi ? f + ' ने तुम्हें अपने गाँव बुलाया है' : f + ' invites you to the village'; b.textContent = hi ? 'चलो' : 'Join'; b.style.flex = 'none';
-    bar.append(t, b); document.body.appendChild(bar); b.onclick = () => { bar.remove(); $('joinBtn').click(); };
-    const iv = setInterval(() => { b.disabled = $('joinBtn').disabled; if (game.mode !== 'menu' || $('startScreen').hidden || !bar.isConnected) { bar.remove(); clearInterval(iv); } }, 250); } } homeHold('room', false); }
+  if (document.documentElement.classList.contains('hs-invite')) {
+    $('inviteJoin').onclick = () => { $('codeIn').value = q.toUpperCase(); $('joinBtn').click(); };
+  }
+} homeHold('room', false); }
 function renderBestLine() { const el = $('bestLine'); el.hidden = best <= 0; homeHold('best', best > 0); el.textContent = `Best ${best} · ${rankOf(best)}`; }
 renderBestLine();
 /* ---------- reasons to come back: daily board, streak, missions, levels ---------- */
@@ -3345,7 +3418,9 @@ const meta = (() => { let m = {}; try { m = JSON.parse(localStorage.getItem('khu
 // Days played: a count that only grows (19 Dec). It replaces the streak on screen: a streak dropped to nothing after one missed day and the
 // home screen said 'play to keep it', which is a threat, not a reason. Players from before start at the longest streak they ever had.
 if (!(meta.days >= 0)) meta.days = Math.max(meta.bestStreak | 0, meta.streak | 0, meta.lastDay ? 1 : 0);
-const saveMeta = () => { try { localStorage.setItem('khuntau-meta', JSON.stringify(meta)); return true; } catch (e) { return false; } };
+// Ignore old-account writes (including in-flight backups) while a restore reloads.
+let restored = false;
+const saveMeta = () => { if (restored) return false; try { localStorage.setItem('khuntau-meta', JSON.stringify(meta)); return true; } catch (e) { return false; } };
 const LEVEL_NAMES = ['Calf', 'Herder', 'Drum Beater', 'Hide Waver', 'Bull Teaser', 'Bull Tamer', 'Ring Master', 'Khuntau Hero', 'Village Pride', 'Sohrai Legend'];
 const xpFor = (lvl) => 20 * lvl * (lvl - 1);                       // total XP needed to reach a level: 0, 40, 120, 240, 400…
 function levelOf(xp) { let l = 1; while (xpFor(l + 1) <= xp) l++; return l; }
@@ -3510,13 +3585,21 @@ $('boardNameBtn').addEventListener('click', async () => { const n = $('boardName
   try { localStorage.setItem('khuntau-name', n); } catch (e) {} if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; $('nameRow').hidden = true;
   if (game.online) netSend({ t: 'hello', name: n });
   const d = runTicket ? await postScore(Math.max(0, game.score | 0)) : await loadBoard(); if (d && d.me) toast(`Saved. You are #${d.me.rank} today`, 1600); else toast('Saved. Your next run goes on the board', 1600); });
-function sendMe() { const sh = SHIRTS[meta.shirt] || SHIRTS[0], lvl = levelOf(meta.xp); netSend({ t: 'me', village: meta.vil?.v || '', pid: meta.pid, lvl, col: meta.shirt > 0 && lvl >= sh[0] ? '#' + sh[1].toString(16).padStart(6, '0') : null, look: typeof meta.look === 'string' ? meta.look : undefined }); }
+function sendMe() {
+  const sh = SHIRTS[meta.shirt] || SHIRTS[0], lvl = levelOf(meta.xp), hasLook = typeof meta.look === 'string' && meta.look[0] === '1';
+  // Send the same earned choices that appear on this phone. A room link may open before the wardrobe has loaded.
+  netSend({ t: 'me', village: meta.vil?.v || '', pid: meta.pid, lvl, col: meta.shirt > 0 && lvl >= sh[0] ? '#' + sh[1].toString(16).padStart(6, '0') : null, look: hasLook ? wardrobe?.shareLook() : undefined });
+  if (hasLook && !wardrobe) {
+    const ws = net.ws;
+    loadWardrobe().then(() => { if (ws === net.ws) sendMe(); }).catch(e => console.error(e));
+  }
+}
 // progress is also kept on the server under a short code, so a new phone or a cleared browser can get it back
 let backupT = 0;
 async function backupProgress() { clearTimeout(backupT); backupT = setTimeout(async () => {
   let name = ''; try { name = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
   const { pid, code, ...data } = meta; data.best = best; data.name = name;
-  try { const r = await fetch('/api/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: meta.pid, data }) }); if (r.ok) { meta.code = (await r.json()).code; saveMeta(); if (!$('keepScreen').hidden) $('keepCode').textContent = meta.code; }
+  try { const r = await fetch('/api/save', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: meta.pid, data }) }); if (r.ok) { const { code } = await r.json(); if (restored) return; meta.code = code; saveMeta(); if (!$('keepScreen').hidden) $('keepCode').textContent = meta.code; }
     else if (!$('keepScreen').hidden && !meta.code) $('keepNote').textContent = r.status === 429 ? 'Too many requests from your network right now. Try again in a minute.' : 'Could not get a code. Try again later.'; }
   catch (e) { if (!$('keepScreen').hidden && !meta.code) $('keepNote').textContent = 'No connection. The code comes when you are online.'; } }, 400); }
 $('keepBtn').addEventListener('click', () => { $('startScreen').hidden = true; $('keepScreen').hidden = false; $('keepCode').textContent = meta.code || '······'; $('keepNote').innerHTML = '&nbsp;'; backupProgress(); });
@@ -3525,8 +3608,27 @@ $('restoreBtn').addEventListener('click', async () => { const code = $('restoreI
   if (code === meta.code) { $('keepNote').textContent = 'That is this phone\'s own code.'; return; }
   try { const r = await fetch('/api/restore', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
     if (!r.ok) { $('keepNote').textContent = r.status === 404 ? 'No progress found for that code.' : r.status === 429 ? 'Too many requests from your network right now. Try again in a minute.' : 'Could not restore. Try again.'; return; }
-    const { pid, data } = await r.json(); const { best: b, name, ...rest } = data;
-    localStorage.setItem('khuntau-meta', JSON.stringify({ ...rest, pid, code })); if (b > 0) localStorage.setItem('khuntau-best', b); if (name) localStorage.setItem('khuntau-name', name);
+    const { pid, data } = await r.json();
+    if (restored || !/^[a-z0-9]{10,24}$/.test(pid) || !data || typeof data !== 'object' || Array.isArray(data)) {
+      $('keepNote').textContent = 'Could not restore. Try again.'; return;
+    }
+    const { best: b, name, ...rest } = data;
+    // A different tab may have improved the score since this one started.
+    const score = v => Number.isSafeInteger(+v) && +v > 0 ? +v : 0;
+    const high = Math.max(score(best), score(localStorage.getItem('khuntau-best')), score(b));
+    const changes = [['khuntau-meta', JSON.stringify({ ...rest, pid, code })]];
+    if (high > 0) changes.push(['khuntau-best', String(high)]);
+    if (typeof name === 'string' && name) changes.push(['khuntau-name', name]);
+    const old = changes.map(([key]) => [key, localStorage.getItem(key)]);
+    try {
+      for (const [key, value] of changes) localStorage.setItem(key, value);
+    } catch {
+      for (const [key, value] of old.reverse()) {
+        if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, value);
+      }
+      $('keepNote').textContent = 'Could not restore. Try again.'; return;
+    }
+    restored = true; clearTimeout(backupT); $('restoreBtn').disabled = true;
     $('keepNote').textContent = 'Restored. Reloading…'; setTimeout(() => location.reload(), 700);
   } catch (e) { $('keepNote').textContent = 'Could not restore. Check your connection.'; } });
 // daily reminder (web push). Phones only allow it after a tap, and iPhones only once the game is on the home screen.
@@ -3908,6 +4010,9 @@ async function shareScore() {
   }
 }
 async function scoreCard(pts, rank) {
+  const cardLabel = text => words?.say(text) ?? T2(text);
+  const scoreText = cardLabel('points') + ' · ' + cardLabel(rank);
+  const challengeText = cardLabel('Can you beat me?');
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   try { await Promise.all([document.fonts.load('120px "Rubik Dirt"'), document.fonts.load('800 40px "Baloo 2"'), document.fonts.load('600 34px "Noto Sans Ol Chiki"', 'ᱠᱷᱩᱱᱴᱟᱣ')]); } catch (e) {} // the Ol Chiki name too: a canvas draws boxes, without a word, when its font is not in yet
   const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3a1d10'); g.addColorStop(1, '#1a0c06'); x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -3917,11 +4022,11 @@ async function scoreCard(pts, rank) {
   const art = new Image(); art.src = 'art/card.webp'; const painted = await art.decode().then(() => true, () => false);
   if (painted) { const s2 = Math.max(W / art.width, H / art.height); x.drawImage(art, (W - art.width * s2) / 2, (H - art.height * s2) / 2, art.width * s2, art.height * s2);
     x.textAlign = 'center'; x.fillStyle = '#ffb347'; x.font = '600 34px "Noto Sans Ol Chiki", sans-serif'; x.fillText('ᱠᱷᱩᱱᱴᱟᱣ', W / 2, 110);
-    x.font = '120px "Rubik Dirt", "Baloo 2", sans-serif'; x.fillStyle = '#b5462a'; x.fillText('Sohrai', W / 2, 238); x.fillStyle = '#f6eedd'; x.fillText('Sohrai', W / 2, 231);
-    x.font = '200px "Rubik Dirt", "Baloo 2", sans-serif'; x.fillStyle = '#b5462a'; x.fillText(String(pts), W / 2, 1100); x.fillStyle = '#ffb347'; x.fillText(String(pts), W / 2, 1092);
-    x.font = '800 44px "Baloo 2", sans-serif'; x.fillStyle = '#f6eedd'; x.fillText('points · ' + rank, W / 2, 1160);
-    x.font = '800 54px "Baloo 2", sans-serif'; x.fillStyle = '#ffb347'; x.fillText('Can you beat me?', W / 2, 1245);
-    x.font = '600 34px "Baloo 2", sans-serif'; x.fillStyle = 'rgba(246,238,221,.75)'; x.fillText(location.host, W / 2, 1310);
+    x.font = '120px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#b5462a'; x.fillText('Sohrai', W / 2, 238); x.fillStyle = '#f6eedd'; x.fillText('Sohrai', W / 2, 231);
+    x.font = '200px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#b5462a'; x.fillText(String(pts), W / 2, 1100); x.fillStyle = '#ffb347'; x.fillText(String(pts), W / 2, 1092);
+    x.font = '800 44px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#f6eedd'; x.fillText(scoreText, W / 2, 1160);
+    x.font = '800 54px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#ffb347'; x.fillText(challengeText, W / 2, 1245);
+    x.font = '600 34px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = 'rgba(246,238,221,.75)'; x.fillText(location.host, W / 2, 1310);
     return await new Promise(r => c.toBlob(r, 'image/png')); }
   if (lastShot) {
     const img = new Image(); img.src = lastShot; await img.decode().catch(() => {});
@@ -3931,11 +4036,11 @@ async function scoreCard(pts, rank) {
     const fade = x.createLinearGradient(0, 480, 0, 790); fade.addColorStop(0, 'rgba(26,12,6,0)'); fade.addColorStop(1, 'rgba(26,12,6,1)'); x.fillStyle = fade; x.fillRect(0, 480, W, 320);
   }
   x.textAlign = 'center'; x.fillStyle = '#ffb347'; x.font = '600 34px "Noto Sans Ol Chiki", sans-serif'; x.fillText('ᱠᱷᱩᱱᱴᱟᱣ', W / 2, 90);
-  x.font = '120px "Rubik Dirt", "Baloo 2", sans-serif'; x.fillStyle = '#b5462a'; x.fillText('Sohrai', W / 2, 212); x.fillStyle = '#f6eedd'; x.fillText('Sohrai', W / 2, 205);
-  x.font = '240px "Rubik Dirt", "Baloo 2", sans-serif'; x.fillStyle = '#b5462a'; x.fillText(String(pts), W / 2, 1000); x.fillStyle = '#ffb347'; x.fillText(String(pts), W / 2, 990);
-  x.font = '800 44px "Baloo 2", sans-serif'; x.fillStyle = '#f6eedd'; x.fillText('points · ' + rank, W / 2, 1070);
-  x.font = '800 54px "Baloo 2", sans-serif'; x.fillStyle = '#ffb347'; x.fillText('Can you beat me?', W / 2, 1180);
-  x.font = '600 34px "Baloo 2", sans-serif'; x.fillStyle = 'rgba(246,238,221,.75)'; x.fillText(location.host, W / 2, 1260);
+  x.font = '120px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#b5462a'; x.fillText('Sohrai', W / 2, 212); x.fillStyle = '#f6eedd'; x.fillText('Sohrai', W / 2, 205);
+  x.font = '240px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#b5462a'; x.fillText(String(pts), W / 2, 1000); x.fillStyle = '#ffb347'; x.fillText(String(pts), W / 2, 990);
+  x.font = '800 44px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#f6eedd'; x.fillText(scoreText, W / 2, 1070);
+  x.font = '800 54px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = '#ffb347'; x.fillText(challengeText, W / 2, 1180);
+  x.font = '600 34px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; x.fillStyle = 'rgba(246,238,221,.75)'; x.fillText(location.host, W / 2, 1260);
   return await new Promise(r => c.toBlob(r, 'image/png'));
 }
 $('shareScoreBtn').addEventListener('click', () => { track('share.score'); shareScore(); });
@@ -4632,7 +4737,7 @@ function updateDecor(dt) {
 const net = { ws: null, id: 0, code: '', host: 0, roster: [], phase: 'lobby', snaps: [], pr: 1, d: 0, tl: 120, sendT: 0, pingT: 0, bstate: -1, remotes: new Map(), wantClose: false };
 // The Village Cup is fetched on its first tap (18 Dec), or when a room's host starts it.
 let cup = null, cupP = null;
-const loadCup = () => cupP = cupP || import('./games.js').then(m => cup = m.villageGames($,net,netSend,myName,()=>meta.vil?.v||'',()=>leaveOnline(false),track)).catch(e => { cupP = null; throw e; });
+const loadCup = () => cupP = cupP || import('./games.js').then(m => cup = m.villageGames($,net,netSend,myName,()=>meta.vil?.v||'',()=>leaveOnline(false),track,T2)).catch(e => { cupP = null; throw e; });
 for (const id of ['gamesBtn','hostGamesBtn']) $(id).onclick = () => loadCup().then(() => $(id).click(), () => toast('Could not load. Try again.', 2200));
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let savedName = ''; try { savedName = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
@@ -4642,7 +4747,7 @@ function myName() { const n = $('nameIn').value.trim().slice(0, 14); try { local
 function roomLink() { const n = myName(); return location.origin + location.pathname + '?room=' + net.code + (n !== 'Player' ? '&from=' + encodeURIComponent(n) : '') + (net.village ? '&go=v' : ''); }
 // social.js (friends: invitations, who is where, things done together) comes with the first room, or a tap that needs it
 let social = null, socialP = null; const SL = s => social ? social.t(s) : s;
-function loadSocial() { return socialP = socialP || import('./social.js').then(m => social = m.initSocial({ $, net, netSend, game, toast, hint, track, meta, saveMeta, addXp, myName, roomLink, connect, closePause, istDay, isTouch, story: () => story, villageRoom, enterSharedVillage })).catch(e => { socialP = null; throw e; }); }
+function loadSocial() { return socialP = socialP || import('./social.js').then(m => social = m.initSocial({ $, refreshGoals: () => todayList?.refreshGoals(), net, netSend, game, toast, hint, track, meta, saveMeta, addXp, myName, roomLink, connect, closePause, istDay, isTouch, story: () => story, villageRoom, enterSharedVillage })).catch(e => { socialP = null; throw e; }); }
 function villageRoom() { if (net.ws || !story || game.mode !== 'story') return false; let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; track('room.create'); track('village.shared'); net.village = true; connect(c); return true; } // a room opened from inside the village: you stay where you are
 function netSend(m) { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(m)); }
 function nameOf(id) { const r = net.roster.find(p => p.id === id); return r ? r.name : 'Someone'; }
@@ -4794,7 +4899,7 @@ function onNet(m) {
     case 'gamesNote': cup?.close(); toast(m.message, 2500); break;
     case 'full': $('netNote').textContent = 'That room is full (6 players).'; net.wantClose = true; break;
     case 'welcome':
-      { const same = !!m.re && m.id === net.id; net.id = m.id; net.phase = m.phase; net.retries = 0; net.downAt = undefined; loadSocial().catch(() => {});
+      { const same = !!m.re && m.id === net.id; net.id = m.id; net.presence = m.presence; homeHold('invite', false); net.phase = m.phase; net.retries = 0; net.downAt = undefined; loadSocial().catch(() => {});
         if (same) { // the room kept my place: same player, same lamps and score
           if (voice.on) { [...voice.pcs.keys()].forEach(closePeer); netSend({ t: 'voice', on: true }); }
           track('soc.re');
@@ -4840,7 +4945,7 @@ function onNet(m) {
 }
 function onNetEvent(m) {
   switch (m.e) {
-    case 'start': { clearBikes(); if (story && story.active()) story.stop(); net.village = false; playTap(); track('online.play'); game.storyRun = game.villageRun = false; ringLabels();
+    case 'start': { todayList?.close(); closePause(); clearBikes(); if (story && story.active()) story.stop(); net.village = false; playTap(); track('online.play'); game.storyRun = game.villageRun = false; ringLabels();
       for (const r of net.remotes.values()) { r.fx.stop(); r.impact = null; r.lastHit = undefined; }
       resetGame(); game.mode = 'play'; game.online = true; MUSIC_VOL.game = BED.ring; refreshMusicVol(); setMusic('game'); setTimeout(() => sfx.bellow(), 300);
       const sp = m.spawn.find(s => s[0] === net.id);
@@ -5006,10 +5111,9 @@ function guideFriends(sample) {
   const label = r.name+' · '+Math.round(distance)+' m';
   if ($('friendName').textContent !== label) $('friendName').textContent = label;
   const n = sample.a.metres || 0;
-  const hi = story.lang() === 'hi';
-  const goal = !mounted ? '' : n === 25 ? (hi ? 'साथ में 25 मीटर ✓' : '25 m together ✓') :
-    (!r.bike ? (hi ? 'दोस्त भी सवारी करे' : 'Both hop on a ride') :
-    (hi ? 'साथ चलो · 8 मी के अंदर' : 'Ride together · within 8 m')) + ' · '+n+'/25 m';
+  const goal = !mounted ? '' : n === 25 ? T2('25 m together ✓') :
+    (!r.bike ? T2('Both hop on a ride') :
+    T2('Ride together · within 8 m')) + ' · '+n+'/25 m';
   if ($('friendGoal').textContent !== goal) $('friendGoal').textContent = goal;
   $('friendBar').hidden = !mounted;
   $('friendBar').value = n;

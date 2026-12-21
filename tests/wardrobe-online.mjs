@@ -25,12 +25,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const GOOD = '1131100110001110';
   A.send({ t: 'me', look: GOOD }); check(await B.until(r => of(r, A.id).look === GOOD) && !('look' in of(B, B.id)), 'a look sent with "me" reaches the others in the roster; the friend without one is untouched');
   const lookOf = async (v) => { const n = B.n; A.send({ t: 'me', look: v }); const t = Date.now(); while (Date.now() - t < 700 && B.n === n) await sleep(25); await sleep(60); return of(B, A.id).look; };
-  const bad = { 'markup': '<script>alert(1)</script>', 'a number': 12, 'an object': { a: 1 }, 'the wrong version': '2131100110001110', 'a digit over its limit (body 5)': '1531100110001110', 'a capital letter': '1A31100110001110', 'a sign': '1-31100110001110', 'two hundred characters': '1' + '0'.repeat(200), 'only the version': '1', 'a space inside': '11 1100110001110' };
+  const bad = { 'markup': '<script>alert(1)</script>', 'a number': 12, 'an object': { a: 1 }, 'the wrong version': '2131100110001110', 'a digit over its limit (body 5)': '1531100110001110', 'unknown hair': '1131300110001110', 'a capital letter': '1A31100110001110', 'a sign': '1-31100110001110', 'two hundred characters': '1' + '0'.repeat(200), 'only the version': '1', 'a space inside': '11 1100110001110' };
   const kept = []; for (const k in bad) { const got = await lookOf(bad[k]); if (got !== undefined) kept.push(k + ' -> ' + JSON.stringify(got)); A.send({ t: 'me', look: GOOD }); await B.until(r => of(r, A.id).look === GOOD); }
   check(kept.length === 0, `not a look: dropped, and the player is shown plain (${Object.keys(bad).join('; ')}) ${kept.join(' | ')}`);
   check(await lookOf(GOOD + 'zz9<') === GOOD, 'extra characters after the last choice are cut off');
   check(await lookOf('11') === '11' && await lookOf('1') === undefined, 'a shorter code is kept as it is (later choices are the plain ones); taking the look off works');
-  check(await lookOf('1143165341115435') === '1143165341115435', 'every choice at its top value is allowed');
+  check(await lookOf('1143265341115435') === '1143265341115435', 'every choice at its top value is allowed');
   check(JSON.stringify(B.roster).length < 400, `the roster stays small (${JSON.stringify(B.roster).length} characters for two players)`);
   // a page that keeps changing its look cannot make the room chatter for ever
   let last; for (let i = 0; i < 50; i++) { A.send({ t: 'me', look: '1' + (i % 2) + (i % 4) }); } await sleep(500); last = of(B, A.id).look; const n0 = B.n;
@@ -41,7 +41,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // ---------- two phones in a room ----------
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
-const LOOK = '1131100110001110'; // a woman: skin 4, brown hair, a bun with white flowers (all free from the start)
+const LOOK = '1131200110001110'; // a woman: skin 4, brown hair, a braid with white flowers (all free from the start)
 async function phone(tag, name, meta) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = [];
   page.on('pageerror', e => logs.push(e.message));
@@ -56,7 +56,7 @@ async function phone(tag, name, meta) {
 const other = P => P.ev(() => { const r = [...__k.net.remotes.values()][0]; if (!r) return null; const g = r.a.body.geometry, parts = g.userData.parts, c = g.attributes.color; let sk = 0; r.a.wrap.traverse(o => { if (o.isSkinnedMesh) sk++; });
   const col = n => { const q = parts.find(q => q.name === n); return q ? '#' + new __k.THREE.Color(c.getX(q.start), c.getY(q.start), c.getZ(q.start)).getHexString() : null; };
   return { kind: r.kind, look: r.look, skinned: sk, parts: parts.map(q => q.name), skin: col('Skin'), hair: col('Hair'), shirt: col('Shirt'), border: col('SariBorder'), tag: !!r.tag && r.tag.parent === r.a.wrap, inScene: r.a.wrap.parent === __k.scene, vis: r.a.wrap.visible, col: r.col }; });
-const A = await phone('host', 'Asha', { pid: 'wardrobe0online1', xp: 0, cnt: {}, done: {}, shirt: 0, look: LOOK }), B = await phone('guest', 'Biru', null);
+const A = await phone('host', 'Asha', { pid: 'wardrobe0online1', xp: 0, cnt: {}, done: {}, shirt: 0, look: '1131265111101115' }), B = await phone('guest', 'Biru', null);
 check(await A.until(() => __k.wardrobe && __k.player.kind === 'woman' && __k.player.body.geometry.userData.dressed, 30000), 'the host is dressed from her saved look');
 { const w = fs.readFileSync('src/worker.js', 'utf8').match(/const LOOK_MAX = \[([^\]]+)\]/)[1].replace(/\s/g, ''), c = await A.ev(() => __k.wardrobe.debug.FIELDS.map(f => __k.wardrobe.debug.MAX[f]).join());
   check(w === c, `the Worker's limits are the wardrobe's own (${w})`); }
@@ -69,7 +69,7 @@ await B.ev(() => [...document.querySelectorAll('#roomList li')].find(li => /Asha
 await A.until(() => !document.getElementById('knockBar').hidden, 15000); await A.click('knockYes');
 check(await B.until(() => !document.getElementById('lobbyScreen').hidden && __k.net.roster && __k.net.roster.length === 2, 30000), 'two friends are in a room');
 const ids = await A.ev(() => ({ me: __k.net.id, roster: __k.net.roster.map(p => ({ id: p.id, look: p.look })) }));
-check(ids.roster.find(p => p.id === ids.me).look === LOOK && ids.roster.find(p => p.id !== ids.me).look === undefined, `the roster carries the host's look and none for the guest (${JSON.stringify(ids.roster)})`);
+check(ids.roster.find(p => p.id === ids.me).look === LOOK && ids.roster.find(p => p.id !== ids.me).look === undefined, `the roster strips unearned items from the host's saved look, keeps her braid and has none for the guest (${JSON.stringify(ids.roster)})`);
 await A.click('walkBtn'); await B.click('walkBtn');
 check(await A.until(() => __k.game.mode === 'story' && __k.net.village) && await B.until(() => __k.game.mode === 'story' && __k.net.village), 'both walk into the village together');
 for (const P of [A, B]) await P.ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; d.S.inside = false; d.W.room.visible = false; const c = document.getElementById('dayCard'); if (c) c.hidden = true; });
@@ -77,7 +77,7 @@ await A.ev(() => { __k.game.p.pos.set(2, 0, 16); }); await B.ev(() => { __k.game
 // the guest sees the host as she dressed herself
 check(await B.until(() => { const r = [...__k.net.remotes.values()][0]; return r && r.look && r.kind === 'woman' && r.a.body.geometry.userData.dressed && r.a.wrap.visible && Math.hypot(r.a.wrap.position.x - 2, r.a.wrap.position.z - 16) < 0.8; }, 30000), 'the guest sees the host where she stands, as a woman');
 let o = await other(B);
-check(o && o.skinned === 1 && o.parts.includes('XHair') && o.parts.includes('XFlower') && o.skin === '#5e3a22' && o.hair === '#2e1c10' && o.tag && o.inScene, `with her skin, hair, bun and flowers, in one skinned mesh, name tag on her (${o && [o.skin, o.hair, o.skinned].join(' ')})`);
+check(o && o.skinned === 1 && o.parts.includes('XHair') && o.parts.includes('XFlower') && o.skin === '#5e3a22' && o.hair === '#2e1c10' && o.tag && o.inScene, `with her skin, hair, braid and flowers, in one skinned mesh, name tag on her (${o && [o.skin, o.hair, o.skinned].join(' ')})`);
 check(o && o.border && o.col && o.border === o.col.toLowerCase(), `her sari border is her room colour (${o && o.border})`);
 await B.ev(() => { __k.story.debug.snapCam(); }); await sleep(600); await B.shot('sees-host');
 // the host sees the guest as players have always been shown

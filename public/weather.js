@@ -341,7 +341,7 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
     // the ground wets in a few seconds and dries slowly; under a daylight sky (the ring, always) it is dry at once
     if(!active || mode==='Daylight')wet=0;
     else if(!paused)wet+=((rain>.05?1:0)-wet)*Math.min(1,dt*(rain>.05?.45:.06));
-    Object.assign(state,w,{active,inside,mode,elapsed,wet});
+    Object.assign(state,w,{active,inside,mode,elapsed,wet,checking:local && live.status==='Checking weather…'});
     u.skyCycle.value.set(night,dusk,shade,flash);
     const air=U.air||fog0;
     scene.fog.color.copy(air.color).lerp(gold,dusk*.7).lerp(dark,night).lerp(mist,Math.max(shade,fog)*(1-.74*night));
