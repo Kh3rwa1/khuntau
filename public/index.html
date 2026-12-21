@@ -181,6 +181,16 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #dirBox button:not(.btn).on { border-color: var(--saffron); background: rgba(255, 179, 71, .22); }
 #dirBox button:not(.btn):focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; }
 #dirBox button[hidden] { display: none; }
+#dirBox #interiorGuide { padding: 3px 6px; min-height: 40px; font-size: 13px; line-height: 1.2; }
+#visitList { box-sizing: border-box; width: min(410px,94vw); max-height: 88dvh; margin: auto; overflow: auto; touch-action: pan-y; pointer-events: auto; padding: 0 16px 16px; color: #fff4d5; background: #183d32; border: 1px solid #dba660; border-radius: 20px; font: 600 14px/1.32 var(--font-ui); }
+#visitList::backdrop { background: #081914b8; }
+#visitList header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding-top: 8px; color: #ffce70; background: #183d32; font-size: 19px; }
+#visitList p { margin: 2px 0 12px; }
+#visitList section { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+#visitList button { cursor: pointer; border: 1px solid #ffdf983b; background: #fff2ce12; color: inherit; font: 800 15px/1.25 var(--font-ui); text-align: left; border-radius: 12px; padding: 9px; min-height: 44px; }
+#visitList button.on, #visitList button:hover { border-color: #ffce70; background: #ffdf9826; }
+#visitList header button { font-size: 24px; width: 44px; text-align: center; padding: 0; border: 0; background: none; }
+#visitList small { display: block; font-size: 12px; font-weight: 600; color: #ffd688; margin-top: 3px; }
 #dirNote { margin: 0; text-align: left; } #dirNote[hidden] { display: none; }
 @media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; column-gap: 16px; } #dirBox button:not(.btn) { min-height: 40px; } }
 /* Keep room for the three errands on small phones. Back stays beside the title. */
@@ -857,6 +867,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <b class="dir-h" id="travelTitle"></b>
         <button id="travel1" type="button"></button><button id="travel3" type="button"></button><button id="travel4" type="button"></button>
         <div id="gatherings"><b class="dir-h" id="gatherTitle"></b><button id="trailEnd" type="button" hidden></button></div>
+        <button class="btn ghost small" type="button" id="interiorGuide" hidden></button>
       </div>
       <p class="fine" id="dirNote" hidden></p>
       <button class="btn ghost small" id="dirBack" type="button">Back</button>
@@ -5158,7 +5169,7 @@ const DIR = { farmGo3: 'Snatch pitha from the bull', farmGo4: 'Beat tamak and tu
 function dirShow(on) { on = !!on && !$('dirBtn').hidden; $('pauseScreen').querySelector('.pcard').classList.toggle('dir', on); $('dirBox').hidden = !on; $('pauseTitle').textContent = T2(on ? 'Things to do' : 'Paused'); $('pauseScreen').scrollTop = 0; if (on) { track('dir.open'); $('dirBack').focus({ preventScroll: true }); } }
 $('dirBtn').addEventListener('click', () => dirShow(true)); $('dirBack').addEventListener('click', () => { dirShow(false); $('resumeBtn').focus(); });
 function refreshDirectory() {
-  $('travelBar').hidden = $('farmGuide').hidden = true;
+  $('interiorGuide').hidden = $('travelBar').hidden = $('farmGuide').hidden = true;
   if (game.pausedFrom === 'story') story?.farmLabels();
   { const farm = !$('farmGuide').hidden, far = !$('travelBar').hidden; $('dirBtn').hidden = !farm && !far; $('dirBtn').textContent = T2('Things to do'); $('dirBack').textContent = T2('Back'); $('dirWay').textContent = T2('Show me the way');
     $('dirNote').hidden = far; $('dirNote').textContent = T2('Travel and the festival games open when you are outdoors and on foot.');

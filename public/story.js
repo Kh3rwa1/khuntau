@@ -6,7 +6,7 @@ function later() { // one request group; if it fails, once more under another ad
   const q = LATER.tries++ ? '?again' : '', get = f => import('./' + f + q);
   const optional = file => get(file).catch(e => { console.error(e); return null; });
   return LATER.p = Promise.all([get('routes.js'), optional('gatherings.js'), get('house.js'),
-    optional('errands.js'), optional('livestock.js')])
+    optional('errands.js'), optional('livestock.js'), optional('visits.js')])
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
 import { villageFarm } from './farm.js';
@@ -147,6 +147,66 @@ export function initStory(C) {
     'Score from either side. Hold the flags to pack up.': 'दोनों ओर से गोल करें। खेल समेटने के लिए झंडे दबाए रखें।',
     'Score from either side. Hold G to pack up.': 'दोनों ओर से गोल करें। खेल समेटने के लिए G दबाए रखें।',
     'Return pass · #': 'वापसी पास · #', 'Bank shot · #': 'टकराकर गोल · #', 'Goal · #': 'गोल · #',
+    "Explore interiors": "घरों और दुकानों में घूमें",
+    "Choose a door and follow the arrow to its woven mat.": "एक दरवाज़ा चुनो। तीर के पीछे चलकर उसकी चटाई तक पहुँचो।",
+    "Work on the left, talk to your host or leave by the door on the right.": "बाईं ओर काम करो, मेज़बान से बात करो या दाईं ओर के दरवाज़े से बाहर जाओ।",
+    "Collect or deliver": "सामान लो या पहुँचाओ",
+    "Marigold house": "गेंदे वाला घर",
+    "Drum workshop": "ढोल की कार्यशाला",
+    "Pitha kitchen": "पीठे की रसोई",
+    "Red clay workshop": "लाल मिट्टी की कार्यशाला",
+    "Paddy store": "धान का भंडार",
+    "Indigo loom": "नीला करघा",
+    "Market house": "बाज़ार वाला घर",
+    "Sal tree house": "साल वाला घर",
+    "River pottery": "नदी किनारे का कुम्हारघर",
+    "Boatman’s house": "नाविक का घर",
+    "Net workshop": "जाल की कार्यशाला",
+    "Riverside kitchen": "नदी किनारे की रसोई",
+    "Reed house": "सरकंडे का घर",
+    "Hill loom": "पहाड़ी करघा",
+    "Tamak workshop": "टमाक की कार्यशाला",
+    "Weaver’s house": "बुनकर का घर",
+    "Seed house": "बीज घर",
+    "Terracotta workshop": "पकी मिट्टी की कार्यशाला",
+    "Hill kitchen": "पहाड़ी रसोई",
+    "Sunset house": "साँझ का घर",
+    "Shawl workshop": "शाल की कार्यशाला",
+    "Summit house": "चोटी का घर",
+    "West granary": "पश्चिम की कोठी",
+    "Hillside pottery": "पहाड़ी कुम्हारघर",
+    "Produce shop": "उपज की दुकान",
+    "Pork shop": "सूअर के मांस की दुकान",
+    "Clay pot shop": "मिट्टी के बर्तनों की दुकान",
+    "Cloth shop": "कपड़े की दुकान",
+    "FOLD": "तह करो",
+    "Change the quilt": "रज़ाई बदलो",
+    "I stitch these quilts from old saris. Try folding a different one over the bed.": "ये रज़ाइयाँ पुरानी साड़ियों से बनी हैं। खाट पर दूसरी रज़ाई बिछाकर देखो।",
+    "I kept the quilt you picked out.": "तुमने जो रज़ाई चुनी थी, वही रखी है।",
+    "Try the drums": "ढोल बजाकर देखो",
+    "Listen for the deep note of the big drum. Try the smaller one next.": "बड़े ढोल की गहरी आवाज़ सुनो। फिर छोटा ढोल बजाकर देखो।",
+    "I heard your rhythm all the way to the square!": "तुम्हारी थाप चौक तक सुनाई दी!",
+    "Paint a clay pot": "मिट्टी का घड़ा रंगो",
+    "The clay is still damp. Pick a colour for the band around the pot.": "मिट्टी अभी गीली है। घड़े की पट्टी के लिए रंग चुनो।",
+    "See that pot on the wheel? I kept your painted band.": "चाक पर घड़ा दिखा? तुम्हारी रंगी पट्टी वैसे ही रखी है।",
+    "WEAVE": "बुनो",
+    "Weave a stripe": "एक पट्टी बुनो",
+    "There is a little yarn left on each spool. Weave a colour into my cloth.": "हर रील पर थोड़ा धागा है। मेरे कपड़े में एक रंग बुन दो।",
+    "Your stripe is still there on the loom.": "करघे पर तुम्हारी बुनी पट्टी अब भी है।",
+    "MEND": "जोड़ो",
+    "Mend the net": "जाल की मरम्मत करो",
+    "The river caught a corner of my net. Can you tie a new thread across it?": "नदी में जाल का एक कोना फँस गया था। उसमें नया धागा बाँध दोगे?",
+    "Your knots held through the morning catch!": "सुबह मछली पकड़ते समय तुम्हारी गाँठें खूब टिकीं!",
+    "SORT": "छाँटो",
+    "Sort the grain": "अनाज छाँटो",
+    "We keep grain for planting in separate bowls. Can you sort it for me?": "बुआई के बीज अलग कटोरों में रखते हैं। मेरे लिए छाँट दोगे?",
+    "I saved your seed bowls for planting.": "तुम्हारे बीजों के कटोरे बुआई के लिए रखे हैं।",
+    "SERVE": "परोसो",
+    "Plate the pitha": "पीठा परोसो",
+    "The pitha are cool enough to touch now. Set out some plates for our guests.": "पीठे अब ठंडे हो गए हैं। मेहमानों के लिए कुछ थालियाँ सजा दो।",
+    "The plates you chose are still on the table.": "तुम्हारी चुनी थालियाँ अब भी मेज़ पर हैं।",
+    "Bring your harvest to the counter. The prices change with the weather and what we have in stock.": "अपनी फसल यहाँ लाओ। मौसम और हमारे भंडार के हिसाब से दाम बदलते हैं।",
+    "Try the balance on the counter. When the pans line up, the order is ready.": "मेज़ पर तराज़ू आज़माओ। दोनों पलड़े बराबर होते ही सामान तैयार है।",
     "Our village": "हमारा गाँव",
     "Gogo’s garden": "गोगो की बगिया",
     "Clay pots by the door": "दरवाज़े पर मिट्टी के गमले",
@@ -728,13 +788,14 @@ export function initStory(C) {
       if (fx && !fx.outside && !fx.room) C.kit.shade(o.material,{room:true});
     });
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
-    { const put = ([r, f, h, errands, l]) => {
+    { const put = ([r, f, h, errands, l, visits]) => {
         if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers });
         if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
         if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r);
         W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
+        if (visits) W.visits = visits.initVisits(C, S, W, { tr, say, hint, toast, fade, snapCam, drumSound, villager: r.villager });
         if (game.menuOpen && S.on) C.refreshDirectory();
       };
       if (LATER.m) put(LATER.m); else { LATER.on.push(put); later(); } }
@@ -1202,8 +1263,9 @@ export function initStory(C) {
   }
 
   function interactions() {
+    if (W.visits?.active) return W.visits.action();
     if (W.games.active) return W.games.action();
-    if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.rides.action(game.p.pos);
+    if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.visits?.entrance(game.p.pos) || W.rides.action(game.p.pos);
     if (W.rides.current) return W.rides.action(game.p.pos);
     const p = game.p.pos, list = [];
     const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, label, text, go }); };
@@ -1241,6 +1303,8 @@ export function initStory(C) {
     if (!S.inside && !S.dayCard && !(S.jy > 0)) {
       const parked = W.rides.action(p, .78);
       if (parked) return parked;
+      const entry = W.visits?.entrance(p);
+      if (entry && list.every(it => it.d > entry.d)) return entry;
     }
     if (!list.length && !S.inside && !S.dayCard && !(S.jy > 0)) {
       const play = W.rides.action(p) || W.court.action(p) || W.farm.action(p) || W.stock.action(p) || villageAction(p) || W.errands?.action(p);
@@ -1672,7 +1736,7 @@ export function initStory(C) {
     if (S.brace) bracePose(0);
     S.brace = null; S.blocked = false; S.jy = S.jvy = 0;
     W.games?.stop();
-    W.routes?.stop();
+    W.visits?.stop(); W.routes?.stop();
     W.house?.stop();
     W.errands?.stop(); W.farm?.stop(); W.stock?.stop();
     W.rides?.stop();
@@ -1738,6 +1802,7 @@ export function initStory(C) {
     if (d>VILLAGE_R) { p.x*=VILLAGE_R/d; p.z*=VILLAGE_R/d; }
   }
   function collide(p, v = ZERO, step = 0, tyre = false) {
+    if (W.visits?.active) return W.visits.collide(p);
     if (W.routes?.away) return W.routes.collide(p);
     if (S.inside) {
       const { W: RW, D: RD } = ROOM, I = W.inside, lx = p.x - IN.x, lz = p.z - IN.z;
@@ -1906,7 +1971,7 @@ export function initStory(C) {
     }
     const air = S.jy > 0;
     W.farm.update(); W.errands?.growth.update(W.routes.away); W.stock.update(dt, !S.inside && !W.routes.away);
-    W.house.update(S.inside && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
+    W.house.update(S.inside && !W.visits?.active && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
     W.rides.show(!S.inside);
     if (W.rides.current) W.rides.drive(dt,free);
     else if (mag > 0.08) {
@@ -1954,6 +2019,7 @@ export function initStory(C) {
     }
     if (S.act) { S.act = false; if (it) it.go(); }
 
+    if (W.visits?.active) { W.visits.update(dt); objective(camF,camR); return; }
     if (W.routes.away) { W.games.update(dt); objective(camF,camR); return; }
     // wall paint coming up
     for (const s of W.spots) if (s.art.visible && s.k < 1) { s.k = Math.min(1, s.k + dt * 0.9); s.art.material.opacity = s.k; }
@@ -2053,11 +2119,12 @@ export function initStory(C) {
       if (!td.arch) { target = ARCH; text = tr('Today: archery contest'); } else if (!td.fish) { target = FSTAND; text = tr('Today: catch fish at the pond'); }
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
-    const farmTarget = W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
-    if (farmTarget && !S.inside) { target = farmTarget.pos; text = farmTarget.text; }
+    const visitTarget = W.visits?.target();
+    const farmTarget = visitTarget || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
+    if (visitTarget || (farmTarget && !S.inside)) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
-    W.marker.visible = show && !farmTarget?.road && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
+    W.marker.visible = show && !W.visits?.active && !visitTarget?.atDoor && !farmTarget?.road && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
     $('objArrow').style.visibility = target ? 'visible' : 'hidden';
     if (!target) { $('objDist').textContent = ''; return; }
     W.marker.position.set(target.x, target.y, target.z);
@@ -2079,6 +2146,11 @@ export function initStory(C) {
     const p = game.p.pos;
     if (S.focus) { camPos.copy(S.focus.pos); if (portrait) camPos.sub(S.focus.look).multiplyScalar(1.35).add(S.focus.look); t3.copy(S.focus.look); return; }
     if (S.inside) {
+      if (W.visits?.active) {
+        const origin = W.visits.center, x = portrait ? p.x * .65 : p.x * .12;
+        camPos.set(x, origin.y + (portrait ? 5.4 : 4.3), portrait ? 8.8 : 7.7);
+        t3.set(x, origin.y + .84, -.52); return;
+      }
       const lx = p.x - IN.x;
       camPos.set(IN.x + lx * (portrait ? 0.8 : 0.45), IN.y + (portrait ? 5.0 : 4.3), IN.z + ROOM.D / 2 + (portrait ? 5.4 : 4.9));
       t3.set(IN.x + lx * (portrait ? 0.9 : 0.6), IN.y + 0.9, IN.z - 0.9); return;
@@ -2099,13 +2171,13 @@ export function initStory(C) {
     // the nearest clear side, keeping the side it swung to last time so it does not wobble
     const sw = S.camSide || 1; let found = false;
     for (const off of [0, 0.45 * sw, -0.45 * sw, 0.9 * sw, -0.9 * sw, 1.4 * sw, -1.4 * sw, 2 * sw, -2 * sw]) {
-      for (let k = 1; k > 0.29; k -= 0.1) { const yw = S.camYaw + off, cy = up * (0.55 + 0.45 * k) + (k < 0.99 ? 0.6 : 0); camPos.set(p.x + Math.sin(yw) * back * k, cy, p.z + Math.cos(yw) * back * k);
+      for (let k = 1; k > 0.29; k -= 0.1) { const yw = S.camYaw + off, cy = p.y + up * (0.55 + 0.45 * k) + (k < 0.99 ? 0.6 : 0); camPos.set(p.x + Math.sin(yw) * back * k, cy, p.z + Math.cos(yw) * back * k);
         if (sightClear(p, camPos)) { found = true; if (off) { S.camYaw += off; S.camSide = Math.sign(off); } break; } }
       if (found) break; }
-    t3.set(p.x - Math.sin(S.camYaw) * (drumming ? 3 : 1.2), 1.25, p.z - Math.cos(S.camYaw) * (drumming ? 3 : 1.2));
+    t3.set(p.x - Math.sin(S.camYaw) * (drumming ? 3 : 1.2), p.y + 1.25, p.z - Math.cos(S.camYaw) * (drumming ? 3 : 1.2));
   }
   function sightClear(p, c) { // samples along the line from your head to the camera
-    for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, 1.4 + (c.y - 1.4) * t, p.z + (c.z - p.z) * t);
+    for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, p.y + 1.4 + (c.y - p.y - 1.4) * t, p.z + (c.z - p.z) * t);
       if (W.routes?.away) { if (W.routes.blocked(camQ)) return false; continue; }
       if (camQ.y < 4.9 && inHouse(camQ, 0.35 + (camQ.y > 2.5 ? 0.45 : 0))) return false;
       for (const o of C.props || []) { const d = Math.hypot(camQ.x - o.x, camQ.z - o.z); if ((d < o.r + 0.3 && camQ.y < (o.top ?? 2.2)) || (o.cr && camQ.y > o.cy && d < o.cr)) return false; } }
@@ -2191,12 +2263,12 @@ export function initStory(C) {
     dropBike: r => W.rides?.drop(r),
     riderPose: walkPose,
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
-    farmLabels: () => { W.farm?.labels(); W.errands?.friends.labels(); W.routes?.labels(); W.games?.labels(); },
+    farmLabels: () => { W.farm?.labels(); W.errands?.friends.labels(); W.routes?.labels(); W.games?.labels(); W.visits?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
-    roadOffset: () => W.routes?.offset || 0,
+    roadOffset: () => S.inside ? 0 : W.routes?.offset || 0,
     onRoad: () => !!W.routes?.onRoad?.(),
-    panelBack: () => { if (W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (W.visits?.close() || W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on || W.routes?.away) return;

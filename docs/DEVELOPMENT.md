@@ -27,6 +27,7 @@ Use `/?debug&q=low` locally for the browser test hooks and the low graphics tier
 | Animals, village interactions and bikes | [life.js](../public/life.js), [errands.js](../public/errands.js), [friendships.js](../public/friendships.js), [growth.js](../public/growth.js), [courtyard.js](../public/courtyard.js), [rides.js](../public/rides.js) |
 | Sports and weather | [sports.js](../public/sports.js), [games.js](../public/games.js), [weather.js](../public/weather.js), [weather endpoint](../src/weather.js) |
 | Crops, market prices, purchases and travel | [farm.js](../public/farm.js), [economy.js](../public/economy.js), [house.js](../public/house.js), [routes.js](../public/routes.js) |
+| Neighbouring homes, workshops and shop interiors | [visits.js](../public/visits.js), [rooms.js](../public/rooms.js), [interior.js](../public/interior.js) |
 | Festival activities | [gatherings.js](../public/gatherings.js) |
 | Chat, photos and album | [talk.js](../public/talk.js), [photo.js](../public/photo.js), [album.js](../public/album.js) |
 | WebSockets, rooms, scores and recovery codes | [src/worker.js](../src/worker.js), [wrangler.jsonc](../wrangler.jsonc) |

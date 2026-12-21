@@ -302,7 +302,8 @@ export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
     aim = mesh([.85,1.25,1.65].map(z=>box(0,.045,z,.095,.025,.23,ivory)));
   }
   function outside() {
-    return S.on && game.mode==='story' && !S.inside && !W.routes.onRoad?.() &&
+    // The ball and goal posts use the flat playing field below the terrace stairs.
+    return S.on && game.mode==='story' && !S.inside && game.p.pos.y===0 && !W.routes.onRoad?.() &&
       !W.games.active && !W.rides.current && !C.shared();
   }
   function ready() {

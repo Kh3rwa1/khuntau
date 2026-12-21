@@ -171,7 +171,8 @@ const outside = `
 `;
 const room = `
   if (vPlace.y < -20.) {
-    vec3 p = vPlace+vec3(0.,40.,0.);
+    // The player’s home and guest rooms have separate cutaways.
+    vec3 p = vPlace+vec3(0.,vPlace.y < -60. ? 80. : 40.,0.);
     float day = (1.-skyCycle.x)*(1.-.8*skyCycle.z)*(1.-.6*skyCycle.y);
     vec3 lamp = p-vec3(2.9,1.56,-2.64), fire = p-vec3(2.35,.28,-1.66);
     float glow = 1./(.28+dot(lamp,lamp))+.57/(.2+dot(fire,fire));

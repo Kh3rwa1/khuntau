@@ -40,6 +40,16 @@ After the first drink in the story, open **Pause → Things to do → My house**
 
 The Sunrise quilt is free. Sell crops at the market to earn coins for the other designs (5–24 coins). **Buy and use** saves the change immediately. Switch between owned items and the original look for free with **Use**. Closing with ×, Escape or Android Back discards any unconfirmed preview. Your room is personal to your save.
 
+## Explore interiors
+
+After your first drink, go outside on foot. Open **Pause → Things to do → Explore interiors** and choose a destination. The arrow leads to a woven mat. Stand on it and tap **ENTER** or press **E**. Look beside the stall for a striped awning to enter a shop. The outdoor counters still work.
+
+Each village keeps its own checklist of visits. There are 10 doors to discover in the home village, 6 in River village and 12 in Hill village. In the hills, take the stone stairs at the north or west edge of the square. A second northern stair leads up to Summit house.
+
+Walk up to your host to **TALK**. On the left you can try the drums, weave, paint pottery, mend nets, sort grain, serve pitha or change a quilt. Try again to change the design. Your work stays there when you leave. The shops use the same prices, scales and delivery orders as their outdoor counters.
+
+Walk to the bright door on the right and choose **GO OUT** to return to the same doorstep. Your own house still has its usual bed, food, Gogo and decorations.
+
 ## Trading with the village
 
 Check **Market now** at the farm before planting. At the produce market, the top number on each card is what the next item will earn. **Sell one** lets you keep part of a harvest for feed or orders. **Sell all** shows the exact total, including any change in price as you fill the tray. Shoppers and deliveries wait until you close the panel to affect the price.

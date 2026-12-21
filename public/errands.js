@@ -182,12 +182,15 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   }
   let scale;
   const close = () => friends.close() || (scale?.close() ?? false);
-  function action(p) {
-    if (distance(stall) < 2.4) return { label: 'WEIGH', text: 'Help at the pork stall', go() {
+  function weigh() {
+    return { label: 'WEIGH', text: 'Help at the pork stall', go() {
       stallRoute.clear();
       scale ??= weighingGame(S, tr, C, () => paid(SCALE), () => finish(SCALE, 'Three orders packed!'));
       scale.open();
     } };
+  }
+  function action(p) {
+    if (distance(stall) < 2.4) return weigh();
     const life = C.life();
     if (!life) return;
     if (distance(carrier.wrap.position) < 1.95) return { label: 'TALK', text: 'Talk to the water carrier', go: askCarrier };
@@ -210,7 +213,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     const neighbour = dancers().find(c => c.rt && c.rtRec?.st !== 'toLine' && c.wrap.visible && c.root.visible && p.distanceToSquared(c.wrap.position) < 1.85 ** 2);
     if (neighbour) return { label: 'TALK', text: 'Talk to a neighbour', go: () => chat(neighbour) };
   }
-  return { action, close, friends, growth, stop() {
+  return { action, weigh, close, friends, growth, stop() {
     growth.stop();
     close(); water = grain = false; bird = null;
     C.life()?.clearCare();
