@@ -40,6 +40,22 @@ After the first drink in the story, open **Pause → Things to do → My house**
 
 The Sunrise quilt is free. Sell crops at the market to earn coins for the other designs (5–24 coins). **Buy and use** saves the change immediately. Switch between owned items and the original look for free with **Use**. Closing with ×, Escape or Android Back discards any unconfirmed preview. Your room is personal to your save.
 
+## Trading with the village
+
+Check **Market now** at the farm before planting. At the produce market, the top number on each card is what the next item will earn. **Sell one** lets you keep part of a harvest for feed or orders. **Sell all** shows the exact total, including any change in price as you fill the tray. Shoppers and deliveries wait until you close the panel to affect the price.
+
+| Crop | Buyer | Surplus | Normal | High demand | What raises demand |
+| --- | --- | ---: | ---: | ---: | --- |
+| Paddy | Bini’s rice stall | 2 | 3 | 4 | Families buying rice at night |
+| Maize | Hen yard | 4 | 6 | 8 | Hot weather at 30 °C or above |
+| Pumpkin | Village kitchen | 9 | 12 | 16 | Rain or snow |
+
+Prices are in coins per item. Each tray holds 16. Fewer than 3 items means high demand. The favoured crop earns the higher price until there are 8 on its tray. Wet weather takes priority over night, then heat. From 12 onward the surplus rate applies. Buyers take any overflow. Egg prices, seed costs and promised order payments stay fixed.
+
+Neighbours bring rice from the fields and shop from the fullest tray. Watch for the baskets, or chat with a shopper for a tip. Each buyer takes one item every two minutes while supplies last. After time away, at most three rounds of purchases catch up. These purchases come from the trays, never your basket.
+
+Each crop has its own progress. Sell **8** units to gain a regular buyer who takes two at a time. Sell **20** to become partners and earn at least the normal price for that crop. Look for pennants above the trays. Stock and partnerships are personal to your save and work offline.
+
 ## Visit neighbouring villages
 
 After the first drink, take the bicycle or motorcycle and follow the marker to the north road. Ride straight at the fork for **River village**, or take the right branch over the wooden bridge for **Hill village**. To ride between them, head out through the gate and take the other branch at the fork. You can also walk this route. Park by the stall to collect or deliver goods, then get back on the same bike.

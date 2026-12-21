@@ -19,7 +19,7 @@ export function conditions(d) {
   const cloud = Math.max(rain, snow ? .78 : fog ? .58 : k === 3 ? .52 : d.cover * .005);
   const label=storm?'Thunderstorm':snow?'Snow':drizzle?'Drizzle':rain?'Rain':fog?'Fog':k>=2?'Cloudy':'Clear';
   const wind=Math.min(5,d.speed/3.6*.55), angle=d.direction*Math.PI/180;
-  return {label,night:1-d.day,dusk:0,storm,rain,cloud,snow:Number(snow),fog:Number(fog),
+  return {label,temp:d.temp,night:1-d.day,dusk:0,storm,rain,cloud,snow:Number(snow),fog:Number(fog),
     windX:-wind*Math.sin(angle),windZ:wind*Math.cos(angle)};
 }
 
@@ -322,7 +322,7 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
     // Never start a simulated shower while waiting for the first report.
     const fallback=live.status==='Unavailable · Auto'?'Auto':'Daylight';
     const w=forecast(t,!active?'Daylight':local?fallback:mode,reduced);
-    Object.assign(w,{cloud:w.rain,snow:0,fog:0,windX:1.6,windZ:0,hour:null,label:null});
+    Object.assign(w,{cloud:w.rain,snow:0,fog:0,windX:1.6,windZ:0,hour:null,label:null,temp:null});
     if(reading){
       Object.assign(w,reading);
       // Ease changes in the report. Never let a previous storm or a simulated

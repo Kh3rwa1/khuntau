@@ -1,0 +1,83 @@
+import assert from 'node:assert/strict';
+import { readFarm, trade, crops } from '../public/farm.js';
+import { demand, offer, advanceMarket, marketVisit, marketShift, wantedCrop, CYCLE, REGULAR, PARTNER, CAPACITY } from '../public/economy.js';
+import { conditions } from '../public/weather.js';
+
+const now = 1800000000000;
+const farm = (stock = [40,40,40], market) => readFarm({stock, market}, now);
+const reload = (f,t=now) => readFarm(JSON.parse(JSON.stringify(f)),t);
+const old = farm();
+assert.deepEqual(old.market.stock,[4,4,4]);
+assert.deepEqual(old.market.supplied,[0,0,0]);
+assert.deepEqual(farm(undefined,{stock:[-1,40,'2'],supplied:[2.1,'20',Infinity],at:'a'}),old);
+assert.deepEqual(reload(old),old);
+const weather=(code,day,temp)=>demand(conditions({code,day,temp,speed:0,direction:0,cover:0}));
+assert.equal(weather(3,1,25),-1);
+assert.equal(weather(0,1,32),1);
+assert.equal(weather(1,0,12),0);
+assert.equal(weather(51,1,12),2);
+assert.equal(weather(95,0,28),2);
+assert.equal(weather(71,1,-2),2);
+assert.equal(demand({active:false,rain:1}),-1);
+assert.equal(marketShift([1,4,4],true,'watch'),'field');
+assert.equal(marketShift([1,4,4],false,'watch'),null);
+assert.equal(marketShift([5,12,3],false,'pump'),'stall');
+assert.equal(wantedCrop(old.market,{rain:1}),2);
+assert.equal(wantedCrop(old.market,{}),-1);
+assert.equal(offer(old.market,2,4,2).total,64);
+assert.equal(offer(old.market,2,4).total,48);
+assert.equal(offer(old.market,2,5,2).total,76);
+console.log('ok   old and corrupt saves, weather premiums, normal prices and finite demand');
+
+// Test a bulk sale even when it fills a tray and crosses a buyer milestone.
+for(const i of [0,1,2])for(const wanted of [-1,i])for(let stock=0;stock<=CAPACITY;stock++)
+  for(const shipped of [0,7,8,15,19,20]){
+    const f=farm(), m=f.market;
+    m.stock[i]=stock; m.supplied[i]=shipped;
+    const singles=reload(f);
+    const quote=offer(m,i,f.stock[i],wanted);
+    assert(quote.unit>0 && quote.unit<=1.5*crops[i].price);
+    assert(trade(f,'sell',i,null,now,wanted));
+    assert.equal(f.coins,quote.total);
+    assert(!trade(f,'sell',i,null,now,wanted));
+    for(let n=0;n<40;n++)assert(trade(singles,'sellOne',i,null,now,wanted));
+    assert.deepEqual(singles,f);
+    assert.equal(m.stock[i],CAPACITY);
+    assert.equal(m.supplied[i],PARTNER);
+    assert.equal(offer(m,i,1).unit,crops[i].price);
+  }
+const huge=farm([1e9,0,0]);
+const before=reload(huge);
+assert(!trade(huge,'sell',0));
+assert.deepEqual(huge,before);
+assert(!trade(huge,'sellOne',1));
+assert(!trade(huge,'sellOne',10));
+assert.deepEqual(huge,before);
+console.log('ok   single and bulk sales pay the same across price tiers, upgrades, overflow and duplicate taps');
+
+const f=farm([REGULAR,0,0]);
+assert(trade(f,'sell',0));
+assert.equal(offer(f.market,0,1).unit,2);
+const later=reload(f,now+CYCLE);
+assert.deepEqual(later.market.stock,[10,3,3]);
+assert.equal(offer(later.market,0,1).unit,3);
+assert(!advanceMarket(later.market,now-2*CYCLE));
+assert(!advanceMarket(later.market,now+CYCLE));
+assert.deepEqual(later, reload(later,now+CYCLE));
+assert.deepEqual(reload(later,now+CYCLE*150).market.stock,[4,0,0]);
+const m=later.market;
+const coins=later.coins;
+assert.deepEqual(marketVisit(m,true),{item:0,amount:3});
+assert.equal(offer(m,0,1).unit,2);
+assert.deepEqual(marketVisit(m,false),{item:0,amount:-1});
+assert.deepEqual(marketVisit(m,false),{item:0,amount:-1});
+assert.equal(offer(m,0,1).unit,3);
+assert.deepEqual(m.supplied,[REGULAR,0,0]);
+assert.equal(later.coins,coins);
+assert.deepEqual(later.stock,[0,0,0]);
+for(let n=0;n<60;n++)marketVisit(m,false);
+assert.equal(marketVisit(m,false),null);
+assert.equal(offer(m,0,1).unit,4);
+assert.equal(marketVisit(m,true).amount,3);
+assert.equal(offer(m,0,1).unit,3);
+console.log('ok   regular customers, offline cap, clock rollback, deliveries and shopping use only village stock');

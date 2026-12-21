@@ -145,8 +145,7 @@ function build(C, kind, level) {
       const x = i * .9;
       round(x, 1.19, -.72, .42, .31, .3, bamboo);
       for (const y of [1.22, 1.33]) round(x, y, -.72, y > 1.3 ? .44 : .415, y > 1.3 ? .44 : .415, .045, dark);
-      for (let j = 0; j < 7; j++) orb(x + .25 * Math.cos(j), 1.37, -.72 + .25 * Math.sin(j), .136, [gold, 0x94af43, 0xf67522][i + 1]);
-      orb(x, 1.51, -.72, .15, i ? 0xffaa29 : 0xb9d835);
+      // The farm's existing instanced mesh fills these from current stock.
     }
     if (level === 3) {
       for (let j = -6; j <= 6; j++) {
@@ -169,6 +168,7 @@ function build(C, kind, level) {
 export function villageGrowth(C, S, farm, tr) {
   const { THREE: T, meta } = C;
   let places = projects(meta, farm.state()), dirty = true, dogs, pending = [];
+  farm.setBaskets?.(places[2].level >= 2);
   const total = () => places.reduce((n, p) => n + p.level, 0);
   const meshes = new Map();
   function refresh() {
@@ -180,6 +180,7 @@ export function villageGrowth(C, S, farm, tr) {
     }
     const last = total();
     places = next;
+    farm.setBaskets?.(places[2].level >= 2);
     if (last < 9 && total() === 9) pending.push(['Our village', 'Every house now has a garland']);
   }
 

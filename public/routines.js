@@ -6,6 +6,8 @@
 // eave when it rains, step aside for a bicycle or motorcycle, greet you now and then, and go back to the dance line when
 // somebody comes to drum. Loaded with import() after the villagers, like life.js; gets what it needs as one object C.
 // Everyday life only: nothing here is a custom or a ritual.
+import { marketShift } from './economy.js';
+
 export function initRoutines(C) {
   const { game, houses, props, market, QUALITY, reduceMotion, sfx, pose, turnTo, camera, THREE } = C;
   const KEEP = 2;                                   // dancers the story keeps on the line (the two a slow phone still draws)
@@ -272,7 +274,11 @@ export function initRoutines(C) {
     const was = r.spot ? r.spot.kind : r.last; free(r); r.last = was; r.ph = 0; r.wetMode = false;
     if (wet) { const s = pickSpot(r, 'eave'); if (s && go(r, s, BRISK)) { r.wetMode = true; return; } }
     if (!wet && T >= r.shift) {
-      const task = part() === 'evening' || r.i % 2 ? 'pump' : 'field';
+      // Surplus draws shoppers. On a rice shortage a second worker can
+      // take a daytime field shift, never abandoning an existing delivery.
+      const supply = I.W.farm?.state?.().market?.stock;
+      const daytime = part() !== 'evening';
+      const task = (supply && marketShift(supply, daytime, was)) || (daytime && !(r.i % 2) ? 'field' : 'pump');
       r.shift = T + rand(95, 145);
       const place = task !== was && pickSpot(r, task);
       if (place && go(r, place)) return;
@@ -284,11 +290,13 @@ export function initRoutines(C) {
       return; }
     r.st = 'do'; r.tm = rand(2, 4); r.spot = null;                                                                 // nowhere to go just now: stand a moment
   }
-  function arrive(r) { r.st = 'do'; r.ph = 0; r.v = 0; r.ts = 0; const k = r.spot ? r.spot.kind : '';
+  function arrive(r, initial = false) { r.st = 'do'; r.ph = 0; r.v = 0; r.ts = 0; const k = r.spot ? r.spot.kind : '';
+    // Settling the cast on a load is not a completed trip.
+    if (!initial && k === 'stall') I.W.farm?.visitMarket?.(r.load === 'rice');
     r.arrived = T;
     r.tm = r.visit ? 100 : r.load ? 5 : k === 'eave' ? 1e6 : k === 'talk' ? rand(11, 15) : k === 'sit' ? rand(14, 24) : k === 'field' ? rand(7, 12) : rand(7, 14); }
   // put somebody straight at a place (the village fading in, or far out of sight): no walking shown
-  function settle(r) { for (let t = 0; t < 6; t++) { next(r); if (r.st === 'go' && r.spot) { const s = r.spot; r.x = s.leg ? s.leg[0] : s.x; r.z = s.leg ? s.leg[1] : s.z; r.yaw = Math.atan2(s.fx - r.x, s.fz - r.z); arrive(r); r.tm = rand(3, 12); return; } }
+  function settle(r) { for (let t = 0; t < 6; t++) { next(r); if (r.st === 'go' && r.spot) { const s = r.spot; r.x = s.leg ? s.leg[0] : s.x; r.z = s.leg ? s.leg[1] : s.z; r.yaw = Math.atan2(s.fx - r.x, s.fz - r.z); arrive(r, true); r.tm = rand(3, 12); return; } }
     r.st = 'line'; r.c.rt = false; }
 
   /* ---------- one step of one person ---------- */

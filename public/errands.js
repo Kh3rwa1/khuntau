@@ -2,6 +2,7 @@
 // from the player's basket and hen shelter, and can always be picked up again.
 import { villageFriends } from './friendships.js';
 import { daily, ghostGuard } from './farm.js';
+import { wantedCrop } from './economy.js';
 import { WATER, GRAIN, SCALE, pastJobs, villageGrowth } from './growth.js';
 
 const pay = { [WATER]: 3, [GRAIN]: 3, [SCALE]: 6 };
@@ -150,11 +151,18 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     eave: 'There’s room under the eaves. Let’s wait for the rain to pass.'
   };
   const lastChat = new WeakMap();
+  const tips = [
+    'Bini’s paying extra for paddy. Bring yours before the next rice delivery.',
+    'The hen yard is paying extra for maize. Got any in your basket?',
+    'The kitchen needs pumpkin. They’re paying extra while supplies last.'
+  ];
   function chat(person) {
     const r = person.rtRec;
     const activity = r?.visit ? 'visit' : r?.load || r?.spot?.kind;
     const memory = friends.remember(person.rtRec?.i, activity);
-    const greeting = lastChat.get(person) !== activity && (memory || greetings[activity]);
+    const market = farm.state().market;
+    const tip = activity === 'stall' && market && tips[wantedCrop(market, C.weather)];
+    const greeting = lastChat.get(person) !== activity && (tip || memory || greetings[activity]);
     lastChat.set(person, activity);
     if (!grain && !paid(GRAIN)) {
       talk(person, 'Neighbour', 'I saved some grain from the market. Scatter it near the chickens and watch them come running!', takeGrain, greeting);
