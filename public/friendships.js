@@ -93,7 +93,7 @@ function showHearts(heading,n) {
   heading.append(svg);
 }
 
-export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, room, dancers = () => [] }) {
+export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, events, room, dancers = () => [] }) {
   const family = familyStories(C, S, { tr, say, hint, pop, guide, room });
   const read = id => bond(C.meta.bonds?.[id]);
   function write(id, next) {
@@ -128,6 +128,8 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, room, 
       }[id]);
     }
     const topics = family.topics(id, speaker, now);
+    const news = events?.line(id);
+    if (news) lines.push(news);
     lines.push(...topics.lines);
     const hearts = Math.min(5, b.hearts + (today.n ? 0 : 1) + (b.ready ? 2 : 0));
     say(lines.map(line => [tr(npc.name), tr(line)]), () => {
@@ -144,6 +146,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, room, 
 
   function event(action, dog = 0) {
     family.deed(action);
+    events?.deed(action);
     if (!S.inside) people.witness(action);
     for (const [id, npc] of Object.entries(neighbours)) {
       const b = read(id);
@@ -298,6 +301,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, room, 
     ui.scrollTop = 0;
   }
   function labels() {
+    events?.labels();
     const button = C.$('neighbourBook');
     button.hidden = false;
     button.textContent = tr('Neighbours');

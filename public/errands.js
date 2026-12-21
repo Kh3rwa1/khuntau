@@ -1,5 +1,6 @@
 // Optional home-village jobs. Supplies are free, separate
 // from the player's basket and hen shelter, and can always be picked up again.
+import { villageEvents } from './events.js';
 import { villageFriends } from './friendships.js';
 import { daily, ghostGuard } from './farm.js';
 import { wantedCrop } from './economy.js';
@@ -53,7 +54,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
   });
 
   const growth = villageGrowth(C, S, farm, tr);
-  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers, room: world?.room });
+  const events = villageEvents(C, S, farm, { tr, say, hint, pop, guide, walker: i => friends.people.name({i}) });
+  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers, events, room: world?.room });
   // Reuse the directory beam, including after a reload when supplies have
   // to be picked up again. Only search the fields when asked for directions.
   let personalRoute, destination;
@@ -175,7 +177,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
     const encounter = friends.people.conversation(r);
     const market = farm.state().market;
     const tip = activity === 'stall' && market && tips[wantedCrop(market, C.weather)];
-    const greeting = lastChat.get(person) !== activity && (tip || encounter.line || greetings[activity]);
+    const greeting = lastChat.get(person) !== activity && (events.line() || tip || encounter.line || greetings[activity]);
     const done = () => { encounter.finish(); lastChat.set(person, activity); };
     if (encounter.meeting) {
       talk(person, encounter.who, encounter.line, done);
@@ -198,7 +200,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
     C.player().play('PickUp', { once: true, fade: .1, ts: 1.5 });
   }
   let scale;
-  const close = () => friends.close() || (scale?.close() ?? false);
+  const close = () => events.close() || friends.close() || (scale?.close() ?? false);
   // At an agreed meeting, talk before opening the shop.
   function meeting(p) {
     for(const c of dancers()) {
@@ -243,7 +245,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
     }
     if (neighbour) return { label: 'TALK', text: friends.people.name(neighbour.rtRec), go: () => chat(neighbour) };
   }
-  return { action, weigh, meeting, close, friends, growth, stop() {
+  return { action, weigh, meeting, close, friends, growth, events, stop() {
+    events.stop();
     friends.people.stop();
     growth.stop();
     close(); water = grain = false; bird = null;
