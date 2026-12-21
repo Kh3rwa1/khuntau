@@ -191,6 +191,36 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #visitList button.on, #visitList button:hover { border-color: #ffce70; background: #ffdf9826; }
 #visitList header button { font-size: 24px; width: 44px; text-align: center; padding: 0; border: 0; background: none; }
 #visitList small { display: block; font-size: 12px; font-weight: 600; color: #ffd688; margin-top: 3px; }
+#dirBox #villageEvents:not(.btn) {grid-column:1/-1;background:#763822;color:#ffefbc;border-color:#e8aa5d;font-weight:800}
+#eventNotice {box-sizing:border-box;width:min(94vw,426px);max-height:94dvh;margin:auto;border:2px solid #ffca78;padding:0;overflow:auto;touch-action:pan-y;background:#fff1d1;color:#352316;border-radius:20px;font:600 16px/1.36 var(--font-ui);pointer-events:auto;box-shadow:0 12px 44px #120c09aa}
+#eventNotice::backdrop {background:#110b09af}
+#eventNotice header {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#183b33;color:#ffe6af;padding:8px 15px}
+#eventNotice canvas {width:100%;height:auto;display:block}
+#eventNotice section {padding:14px 18px 18px}
+#eventNotice h2 {font:400 27px/1.14 var(--font-display);margin:0 0 4px;text-shadow:none;color:#6f261c}
+#eventNotice .by {color:#8c401c;font-size:14px}
+#eventNotice p {margin:8px 0 11px}
+#eventNotice .ledger {border-block:1px dashed #bc8557;padding:8px 0;display:grid;gap:3px;color:#69351f;font-size:14px}
+#eventNotice fieldset {display:flex;flex-wrap:wrap;gap:6px;padding:0;border:0;margin:4px 0;min-width:0}
+#eventNotice legend {margin-bottom:5px}
+#eventNotice label {display:flex;align-items:center;justify-content:center;flex:auto;gap:5px;cursor:pointer;background:#f3deae;border-radius:9px;min-height:44px;padding:0 4px}
+#eventNotice label:has(:checked) {background:#175244;color:#fff1d1}
+#eventNotice input {width:17px;height:17px;accent-color:#b43b20}
+#eventNotice footer {margin-top:12px;display:grid;text-align:center;gap:7px}
+#eventNotice button {cursor:pointer;border:none;font:800 15px/1.24 var(--font-ui);border-radius:12px;padding:10px 14px;min-height:44px;background:#175244;color:#fff9e3}
+#eventNotice button:focus-visible {outline:3px solid #be5d22;outline-offset:1px}
+#eventNotice #eventBack {background:#fff0cc;color:#193d34}
+#eventNotice #eventTask {background:#ffd073;color:#482418;border:1px solid #d89a35}
+#eventNotice button:disabled {background:#dfceb4;color:#64523a;cursor:default}
+#eventNotice small {font-size:14px}
+#eventNotice output {color:#962913}
+@media (min-width:680px) and (max-height:530px){
+  #eventNotice {width:min(720px,94vw);font-size:15px}
+  #eventNotice section {display:grid;grid-template-columns:1fr 1fr;column-gap:17px;align-items:start}
+  #eventNotice canvas {display:none}
+  #eventNotice footer {grid-column:2;grid-row:1/5;margin-top:0}
+  #eventNotice output {grid-column:1/-1}
+}
 #dirNote { margin: 0; text-align: left; } #dirNote[hidden] { display: none; }
 @media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; column-gap: 16px; } #dirBox button:not(.btn) { min-height: 40px; } }
 /* Keep room for the three errands on small phones. Back stays beside the title. */
@@ -443,6 +473,22 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 @media (prefers-reduced-motion: no-preference) {
   #dlg:not([hidden]) #dlgBox { animation: story-arrival .26s ease-out; }
   @keyframes story-arrival { from { opacity: .2; transform: translateY(8px); } }
+}
+#dlgAward { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:12px; padding:8px 10px; margin:7px 0; border-radius:12px; background:#783622; border:1px solid #ffc465; }
+#dlgAward canvas { grid-row:span 2; width:54px; height:54px; border-radius:8px; transform:rotate(-4deg); }
+#dlgAward b { font:800 18px/1.2 var(--font-ui); color:#ffeab1; }
+#dlgAward span { font:600 15px/1.1 var(--font-ui); }
+#dlgChoices:not(:empty) { display: grid; gap: 7px; margin: 10px 0 4px; }
+#dlgChoices button { border-radius: 12px; border: 1px solid #ffd790; padding: 8px 12px; min-height: 44px; cursor: pointer; text-align: left; background: #ffcf78; color: #3e2717; font: 750 16px/1.25 var(--font-ui); }
+#dlgChoices button::after { content: ' →'; }
+#dlgChoices button + button { background: #185244; color: #fff2d5; border-color: #8fc7aa; }
+#dlgChoices button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+#dlgBox:has(#dlgChoices:not(:empty)) #dlgNext { text-transform: none; letter-spacing: .02em; font-size: 13px; }
+@media (max-height: 480px) {
+  #dlgBox:has(#dlgChoices:not(:empty)) { max-height: 91dvh; overflow-y: auto; touch-action: pan-y; padding: 10px 12px; }
+  #dlgBox:has(#dlgChoices:not(:empty)) #dlgWho { margin: 0; }
+  #dlgBox:has(#dlgChoices:not(:empty)) #dlgFace { display: none; }
+  #dlgChoices:not(:empty) { grid-template-columns: repeat(auto-fit,minmax(min(205px,100%),1fr)); }
 }
 #dlgFace { position: absolute; left: 14px; bottom: calc(100% - 18px); width: 92px; aspect-ratio: .683; border-radius: 46px 46px 10px 10px; border: 2px solid #eaa2a6; box-shadow: 0 6px 18px rgba(0, 0, 0, .55); background: #2c2e30 center / cover no-repeat; pointer-events: none; } /* painted portraits (Gogo, Majhi, Elder) from art/face-*.webp */
 #dlgBox.has-face #dlgWho { margin-left: 108px; min-height: 22px; }

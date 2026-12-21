@@ -2,6 +2,7 @@
 // steps, independent of the festival calendar and the daily coin payments.
 import { villagePeople } from './people.js';
 import { daily, ghostGuard } from './farm.js';
+import { familyStories } from './family.js';
 
 const neighbours = {
   gogo: {
@@ -92,7 +93,8 @@ function showHearts(heading,n) {
   heading.append(svg);
 }
 
-export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers = () => [] }) {
+export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, events, room, dancers = () => [] }) {
+  const family = familyStories(C, S, { tr, say, hint, pop, guide, room });
   const read = id => bond(C.meta.bonds?.[id]);
   function write(id, next) {
     const before = C.meta.bonds;
@@ -125,20 +127,26 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancer
         bini: 'Your harvest helped us put up that canopy. Take a maize seed from my basket each day.'
       }[id]);
     }
+    const topics = family.topics(id, speaker, now);
+    const news = events?.line(id);
+    if (news) lines.push(news);
+    lines.push(...topics.lines);
     const hearts = Math.min(5, b.hearts + (today.n ? 0 : 1) + (b.ready ? 2 : 0));
     say(lines.map(line => [tr(npc.name), tr(line)]), () => {
       if (!today.n || b.ready || today.d !== b.day) {
-        if (!write(id, { ...b, hearts, day: today.d, done, ready: false })) return;
+        if (!write(id, { ...b, hearts, day: today.d, done, ready: false })) return false;
         if (b.ready) growth?.refresh();
         if (hearts > b.hearts || b.ready) pop(meter(hearts), tr(npc.name) + ' · ' + tr(rank(hearts)));
         if (!b.hearts) hint(tr('Things to do') + ' → ' + tr('Neighbours'), 3200);
       }
       after?.(quest?.event);
-    });
+    }, null, { options: topics.options });
     if (speaker) S.dlg.speaker = speaker;
   }
 
   function event(action, dog = 0) {
+    family.deed(action);
+    events?.deed(action);
     if (!S.inside) people.witness(action);
     for (const [id, npc] of Object.entries(neighbours)) {
       const b = read(id);
@@ -176,7 +184,8 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancer
     ui.close();
     return true;
   }
-  function open(village = false) {
+  function open(tab = 'friends') {
+    const village = tab === 'village', stories = tab === 'family';
     if (!ui) {
       ui = document.createElement('dialog');
       ui.id = 'friendBook';
@@ -196,9 +205,13 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancer
         #friendBook footer{margin-top:8px;flex-wrap:wrap}
         #friendBook footer button{flex:auto}
         #friendBook footer button:last-child{background:#24614e;color:white}
-        #friendBook nav{display:flex;background:#0e2e27;border-radius:13px;padding:3px;gap:3px}
-        #friendBook nav button{min-width:0;min-height:46px;overflow-wrap:anywhere;line-height:1.15;flex:1;background:transparent;color:#ffedc4;padding:6px 4px}
+        #friendBook nav{display:grid;grid-template-columns:1fr 1fr;background:#0e2e27;border-radius:13px;padding:3px;gap:3px}
+        #friendBook nav button{font-size:14px;min-width:0;min-height:46px;overflow-wrap:anywhere;line-height:1.15;flex:1;background:transparent;color:#ffedc4;padding:6px 4px}
         #friendBook nav button[aria-pressed=true]{background:#ffd179;color:#173c33}
+        #friendBook section[data-family] h3{font:800 19px/1.2 var(--font-ui);margin-bottom:5px}
+        #friendBook section[data-family] canvas{width:54px;height:54px;float:right;border-radius:10px;margin:0 0 6px 9px;transform:rotate(3deg)}
+        #friendBook section[data-family] strong{color:#94411f;display:block;margin-top:6px;clear:both}
+        #friendBook section[data-family] small{display:block}
         #friendBook section[data-site] h3{font:800 18px var(--font-ui)}
         #friendBook section[data-site] h3 span{font:800 15px var(--font-ui);letter-spacing:0;white-space:nowrap}
         #friendBook section[data-site] p{color:#156052;font-weight:800}
@@ -206,13 +219,14 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancer
         #friendBook .task{display:flex;align-items:center;gap:6px;border-top:1px solid #6e533426;min-height:42px}
         #friendBook .task button{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;background:none;color:#8c361f;padding:6px 0}
         #friendBook .task button::after{content:'→';font-size:19px;margin-left:6px}
-      </style><header><h2 id="friendTitle"></h2><button></button></header><nav><button id="showFriends"></button><button id="showVillage"></button><button id="showPeople"></button></nav><p></p><main></main>`;
+      </style><header><h2 id="friendTitle"></h2><button></button></header><nav><button id="showFriends"></button><button id="showVillage"></button><button id="showPeople"></button><button id="showFamily"></button></nav><p></p><main></main>`;
       document.body.append(ui);
       ghostGuard(ui);
       ui.querySelector('button').onclick = close;
-      ui.querySelector('#showFriends').onclick = () => open(false);
+      ui.querySelector('#showFriends').onclick = () => open();
+      ui.querySelector('#showVillage').onclick = () => open('village');
+      ui.querySelector('#showFamily').onclick = () => open('family');
       ui.querySelector('#showPeople').onclick = () => open('people');
-      ui.querySelector('#showVillage').onclick = () => open(true);
       addEventListener('keydown', e => {
         if (!ui.open) return;
         e.stopImmediatePropagation();
@@ -220,15 +234,17 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancer
       }, true);
     }
     const total = growth.total();
-    const around = village === 'people';
-    ui.querySelector('h2').textContent = tr(around ? 'Around the village' : village ? 'Our village' : 'Neighbours');
+    const around = tab === 'people';
+    ui.querySelector('h2').textContent = tr(stories ? 'Family stories' : around ? 'Around the village' : village ? 'Our village' : 'Neighbours');
     const tabs = ui.querySelectorAll('nav button');
     tabs[0].textContent = tr('Neighbours');
     tabs[1].textContent = tr('Our village') + ' · ' + total + '/9';
-    tabs[0].setAttribute('aria-pressed', !village);
+    tabs[0].setAttribute('aria-pressed', tab === 'friends');
     tabs[1].setAttribute('aria-pressed', village === true);
     tabs[2].textContent = tr('Around the village');
     tabs[2].setAttribute('aria-pressed', around);
+    tabs[3].textContent = tr('Family stories');
+    tabs[3].setAttribute('aria-pressed', stories);
     ui.querySelector('button').textContent = tr('Back');
     ui.querySelector('p').textContent = tr('Visit each day for a heart. Help someone and return for two more.');
     const main = ui.querySelector('main');
@@ -245,6 +261,9 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancer
     if (around) {
       ui.querySelector('p').textContent = tr('Talk for a heart each day. Arrange a meeting and talk there for one more.');
       people.cards(main,add,way,showHearts,()=>open('people'));
+    } else if (stories) {
+      ui.querySelector('p').textContent = tr('Choose the story title while talking. Keep your promise today and visit the next person tomorrow.');
+      family.journal(main, add, way);
     } else if (village) {
       ui.querySelector('p').textContent = tr(total === 9 ? 'Every house now has a garland' :
         'Tap a task for directions. Finish all nine to hang flowers at every door.');
@@ -282,11 +301,12 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancer
     ui.scrollTop = 0;
   }
   function labels() {
+    events?.labels();
     const button = C.$('neighbourBook');
     button.hidden = false;
     button.textContent = tr('Neighbours');
     button.title = tr('Our village') + ' · ' + growth.total() + '/9';
     button.onclick = () => open();
   }
-  return { visit, event, remember:people.remember, people, labels, close };
+  return { visit, event, remember:people.remember, people, labels, close, needsWater: family.needsWater, rupi: family.rupi };
 }

@@ -106,6 +106,35 @@ Open **Pause → Things to do → Neighbours**. Choose **Visit** to find someone
 
 Each person gives one heart for your first visit each day and two when you return after a favour. Three hearts make a friend and five make a close friend. You can help several people at once, and their requests never expire. Your neighbours remember you even if you miss a few days.
 
+### Family stories
+
+Open **Pause → Things to do → Neighbours → Family stories** for directions. Talk to the person shown and select the story title on their last line. On a keyboard, use **1** or **2** for a reply or **E** to leave without choosing. You can still finish everyday favours and earn hearts.
+
+- **Grandmother’s song** starts at home with Gogo. Cut paddy to the old rhythm or try your cousin Dumni’s new dance step.
+- **A shady corner** starts with Dumni. Give a dog water or scatter grain for Maino’s chickens, then hear how the other animals fared.
+- **A third plate** starts with Maino at the produce market. Pack three orders or serve pitha inside the Pitha kitchen. To hear her sister’s side, go to the pork stall and choose **Weigh → Talk to Rupi** before packing an order.
+
+Do the promised activity after agreeing to it. Return on the next local calendar day to hear the other person’s view. Finding common ground earns an invitation for the following day. If you let someone down, you can still finish the work, give them a day and return to make peace. Invitations wait for you, even offline.
+
+Each celebration adds a cloth patch below the window by your bed. The design remembers which promise you made. Each household gives one patch, and all three stories can progress at once.
+
+### Village events
+
+Go outside and open **Pause → Things to do → Village events**. Once you have met Gogo, Dumni or Maino, or read your first notice, an event starts automatically when you visit the home village each day. Look for the matching painted sign above the produce stall. Choose **Trade → Village events** there to join.
+
+| Event | Help without giving produce | Bring from your basket | What changes |
+| --- | --- | --- | --- |
+| Wedding feast | Join the dancers near the drums | 1 paddy | Guests need rice. Neighbours visit the houses to invite everyone. |
+| Market fair | Pack three orders at the pork stall | 1 maize | The fair uses maize and draws shoppers to the market. |
+| Rice crop failure | Cut ripe paddy | 1 paddy | The village loses up to three rice supplies. Helping returns up to three to the tray. Your plots and basket are safe. |
+| Community work day | Serve pitha in the Pitha kitchen | 1 pumpkin | Neighbours fetch water. Choose what to build at the market. |
+
+A **grain bin** behind the stall protects one rice supply from future crop failures. Build up to three. A **water stand** earns two extra coins whenever you help at a fair or wedding. Both stay in the village.
+
+Follow the task arrow, do the work and return to the produce market to finish. Or give the requested crop there. Help once before local midnight to earn five coins and a heart with the host, up to five hearts. Giving produce also pays its normal value. If a neighbour reaches the job first, you earn two extra coins. Rain sends villagers under cover and personal appointments still come first.
+
+The village sees each event once in four active days. Rain, snow, heat from 34 °C or scarce rice favour a crop failure. A work day may follow. Eight or more maize on the tray favours a fair, and friendships or a completed family story can bring a wedding forward. What the village sets aside comes from the public trays, so selling prices can change. The day's event stays the same if the sky changes. Missed days have no extra cost.
+
 ### Meeting people around the village
 
 Open **Pause → Things to do → Neighbours → Around the village**. Choose **Find** to follow someone. Finish a conversation to earn a heart and unlock an invitation. Salge likes the market and Supai watches the ring. On higher graphics settings you can meet more people, including Salkhan at the pump.

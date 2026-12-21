@@ -306,6 +306,13 @@ export function initRoutines(C) {
         if (place && go(r,place)) return;
       }
     }
+    // Only redirect spare time. Paid deliveries, safe shelter, personal
+    // meetings and recent news retain priority over a trip for the village.
+    const errand=!wet && !r.meet && I.W.errands?.events?.shift(part()!=='evening');
+    if (errand && errand!==was) {
+      const place=pickSpot(r,errand);
+      if (place && go(r,place)) return;
+    }
     const favourite=I.W.errands?.friends.people.favourite(r);
     for (let tries = 0; tries < 5; tries++) {
       const kind = chooseActivity(was, Math.random(),favourite);
@@ -317,6 +324,7 @@ export function initRoutines(C) {
   function arrive(r, initial = false) { r.st = 'do'; r.ph = 0; r.v = 0; r.ts = 0; const k = r.spot ? r.spot.kind : '';
     // Settling the cast on a load is not a completed trip.
     if (!initial && k === 'stall') I.W.farm?.visitMarket?.(r.load === 'rice');
+    if (!initial && !wet) I.W.errands?.events?.arrive(r,part()!=='evening');
     r.arrived = T;
     if (!initial && !r.load && !r.visit && r.meet && r.meet.kind===k && !wet) {
       r.meet.waiting=true;
