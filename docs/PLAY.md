@@ -56,7 +56,7 @@ Check **Market now** at the farm before planting. At the produce market, the top
 
 | Crop | Buyer | Surplus | Normal | High demand | What raises demand |
 | --- | --- | ---: | ---: | ---: | --- |
-| Paddy | Bini’s rice stall | 2 | 3 | 4 | Families buying rice at night |
+| Paddy | Maino’s rice stall | 2 | 3 | 4 | Families buying rice at night |
 | Maize | Hen yard | 4 | 6 | 8 | Hot weather at 30 °C or above |
 | Pumpkin | Village kitchen | 9 | 12 | 16 | Rain or snow |
 
@@ -101,10 +101,18 @@ Follow a neighbour from the paddy to the produce stall or from the hand pump to 
 Open **Pause → Things to do → Neighbours**. Choose **Visit** to find someone or **Show task** to follow a favour. Finish a conversation to pick up a request. When you’ve helped, go back to the person to hear what happened.
 
 - **Gogo** is inside your house. Talk to her after the first handi to learn about your grandmother’s harvest and dance.
-- **Mala** carries water near the pump. She remembers which dog you watered. When she asks about the shy dog, follow the marker to the other one.
-- **Bini** is at the produce market. Choose **Trade → Talk to Bini** to help her look after her grain and get her sister home for a meal.
+- **Dumni** carries water near the pump. She remembers which dog you watered. When she asks about the shy dog, follow the marker to the other one.
+- **Maino** is at the produce market. Choose **Trade → Talk to Maino** to help her look after her grain and get her sister home for a meal.
 
 Each person gives one heart for your first visit each day and two when you return after a favour. Three hearts make a friend and five make a close friend. You can help several people at once, and their requests never expire. Your neighbours remember you even if you miss a few days.
+
+### Meeting people around the village
+
+Open **Pause → Things to do → Neighbours → Around the village**. Choose **Find** to follow someone. Finish a conversation to earn a heart and unlock an invitation. Salge likes the market and Supai watches the ring. On higher graphics settings you can meet more people, including Salkhan at the pump.
+
+Choose **Meet** on their card. Follow the marker and use **Talk** when they reach the meeting place. They finish deliveries first and take shelter in rain. A meeting earns one extra heart per person per day. Friends wait longer. You can cancel or miss a meeting without losing hearts.
+
+Someone nearby who sees you feed the chickens or help a dog can tell a friend on a visit. Check their cards for memories. Your bonds survive a reload. Arrange a new meeting if you leave the game.
 
 ## Watching the village grow
 
@@ -113,8 +121,8 @@ Open **Pause → Things to do → Neighbours → Our village**. Tap an unfinishe
 | Place | What helps | What changes with each step |
 | --- | --- | --- |
 | Gogo’s garden | Harvest a crop or collect a sheaf, open a second plot, finish both favours for Gogo | Clay pots appear, marigolds bloom, then flowers frame your doorway. |
-| Rest stops for the dogs | Give a dog water, feed the yard chickens, finish both favours for Mala | Both dogs get water bowls, woven mats, then shade. They wag when you walk up. |
-| Bini’s stall | Sell a crop, pack three pork orders, finish both favours for Bini | A woven cloth covers the counter, baskets fill up, then a canopy goes up. Visit the market to collect a free maize seed each day. |
+| Rest stops for the dogs | Give a dog water, feed the yard chickens, finish both favours for Dumni | Both dogs get water bowls, woven mats, then shade. They wag when you walk up. |
+| Maino’s stall | Sell a crop, pack three pork orders, finish both favours for Maino | A woven cloth covers the counter, baskets fill up, then a canopy goes up. Visit the market to collect a free maize seed each day. |
 
 Finish all nine tasks to hang garlands on every house. These changes stay in your save when the daily jobs reset. Older saves get credit for progress they still record. If an earlier sale or errand is missing, doing it again counts.
 

@@ -58,7 +58,7 @@ try {
   await press('TRADE');
   await wait(() => document.getElementById('yardGrain'));
   await page.tap('#talkBini');
-  await wait(() => __k.story.debug.S.dlg?.lines[0][0] === 'Bini');
+  await wait(() => __k.story.debug.S.dlg?.lines[0][0] === 'Maino');
   await finishTalk();
   await wait(() => __k.story.debug.W.farm.target()?.text === 'Yard chickens');
   await ev(() => {
@@ -108,6 +108,14 @@ try {
   await page.tap('#neighbourBook');
   await wait(() => document.getElementById('friendBook')?.open);
   await shot('neighbours');
+  await page.tap('#showPeople');
+  await wait(()=>document.querySelector('#friendBook [data-walker="2"]'));
+  assert(await ev(()=>{
+    const book=document.getElementById('friendBook');
+    return book.innerText.includes('Salge') && book.innerText.includes('Supai') && book.scrollWidth<=book.clientWidth;
+  }));
+  await shot('people');
+  await page.tap('#showFriends');
   assert(await ev(() => {
     const book = document.getElementById('friendBook');
     return book.scrollWidth <= book.clientWidth && book.querySelectorAll('section').length === 3 &&
@@ -124,7 +132,7 @@ try {
   await shot('village');
   await page.tap('#showFriends');
   await page.tap('#friendBook [data-person=mala] button');
-  await wait(() => !__k.game.menuOpen && __k.story.debug.W.farm.target()?.text === 'Mala');
+  await wait(() => !__k.game.menuOpen && __k.story.debug.W.farm.target()?.text === 'Dumni');
   console.log('ok   two villagers remember help and the journal leads back to the carrier');
   assert.equal(await ev(() => __k.story.debug.save.ch), 3);
   console.log('ok   only balanced orders can be packed, the third pays and story progress stays put');
@@ -134,6 +142,12 @@ try {
   await page.tap('#neighbourBook');
   await wait(() => document.getElementById('friendBook').open);
   assert(await ev(() => !/[a-z]/i.test(document.getElementById('friendBook').innerText)));
+  await page.tap('#showPeople');
+  await wait(()=>document.querySelector('#friendBook [data-walker="2"]'));
+  assert(await ev(()=>{
+    const book=document.getElementById('friendBook');
+    return book.innerText.includes('सालगे') && !/[a-z]/i.test(book.innerText) && book.scrollWidth<=book.clientWidth;
+  }));
   await page.tap('#showVillage');
   await wait(() => document.querySelector('#friendBook [data-site=mala]'));
   await shot('village-hi');

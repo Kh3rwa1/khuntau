@@ -161,11 +161,14 @@ export function initRoutines(C) {
   // conversation with the player, a seated animation or a return to the line.
   function invite(r) {
     if (T < visitDue || r.rx > 0 || r.gr > 0 || I.S.dlg || gatherT || wet) return false;
-    const other = R.find(o => o !== r && o.c.rt && o.c.wrap.visible && o.spot &&
+    const available = o => o !== r && !o.meet && o.c.rt && o.c.wrap.visible && o.spot &&
       (o.st === 'go' || o.st === 'do') && !o.visit && !o.load && !o.want && !o.talk &&
       o.rx <= 0 && o.gr <= 0 && (['watch','door','stall'].includes(o.spot.kind) ||
         (o.st === 'go' && ['field','pump'].includes(o.spot.kind)) ||
-        (o.spot.kind === 'talk' && !o.spot.mate.by)));
+        (o.spot.kind === 'talk' && !o.spot.mate.by));
+    // Keep up a friendship, but sometimes visit a different household.
+    const pal = R.find(o => o.i === r.pal && available(o));
+    const other = pal && Math.random()<.65 ? pal : R.find(o => o!==pal && available(o)) || pal;
     if (!other) return false;
     const host = other.home && (r.lastHost || !r.home) ? other : r;
     const guest = host === r ? other : r, home = host.home;
@@ -188,7 +191,11 @@ export function initRoutines(C) {
     if (wet || gatherT || T > v.deadline) { endVisit(v); return; }
     if (host.st !== 'do' || guest.st !== 'do') return;
     if (!v.start) { v.start = T; v.deadline = T + 15; host.lastHost = true; guest.lastHost = false; }
-    if (T >= v.start + 14) { endVisit(v); return; }
+    if (T >= v.start + 14) {
+      I.W.errands?.friends.people.exchange(host,guest);
+      endVisit(v);
+      return;
+    }
     const turn = Math.floor((T - v.start) / 3.5);
     const speaker = turn % 2 ? guest : host;
     v.speaker = speaker;
@@ -211,7 +218,9 @@ export function initRoutines(C) {
         return;
       }
     }
-    if (k && !r.talk && invite(r)) return;
+    // Finish a job before meeting the player. Missed meetings never cost hearts.
+    if (r.meet?.waiting) r.meet=null;
+    if (k && !r.talk && !r.meet && invite(r)) return;
     next(r);
   }
 
@@ -232,11 +241,12 @@ export function initRoutines(C) {
     R.length = 0; visitDue = T + 6;
     list.forEach((c, i) => { if (i < KEEP) { c.rt = false; return; }
       const r = c.rtRec || (c.rtRec = { c, path: new Float32Array(WP * 2) });
-      Object.assign(r, { i, visit: null, lastHost: false, want: null, load: null, shift: i % 2 ? T + 45 : T, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
+      Object.assign(r, { i, meet:null, pal:I.W.errands?.friends.people.pal(i), interest:null, news:null, visit: null, lastHost: false, want: null, load: null, shift: i % 2 ? T + 45 : T, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
         stride: STRIDE * c.root.scale.x, acc: rand(0, 1.5), steps: 0, coarse: 0, v: 0, ts: 0, seen: false, greet: -99, gr: 0, rx: 0, rxT: 0, hop: 0, vx: 0, vz: 0, talk: false, wetMode: false, shown: false, base: c.sBase, goalX: 0, goalZ: 0 });
       c.rt = false; R.push(r); });
   }
   function free(r) {
+    if (r.meet) r.meet.waiting=false;
     if (r.visit) endVisit(r.visit);
     r.load = null;
     r.want = null;
@@ -258,14 +268,14 @@ export function initRoutines(C) {
     if (r.st !== 'go' && r.st !== 'toLine') markProgress(r);
     r.spot = s; s.by = r; r.st = 'go'; r.sp = sp; r.wait = 0; r.goalX = s.x; r.goalZ = s.z; return true; }
   // Select the activity first. Availability and walking routes are handled in next.
-  function chooseActivity(was, roll) {
+  function chooseActivity(was, roll, favourite) {
     const weights = PART[part()];
     let total = 0;
-    for (const k in weights) if (k !== was && (k !== 'talk' || R.length > 1)) total += weights[k];
+    for (const k in weights) if (k !== was && (k !== 'talk' || R.length > 1)) total += weights[k] * (k === favourite ? 3 : 1);
     let x = roll * total;
     for (const k in weights) {
       if (k === was || (k === 'talk' && R.length < 2)) continue;
-      x -= weights[k];
+      x -= weights[k] * (k === favourite ? 3 : 1);
       if (x <= 0) return k;
     }
     return '';
@@ -273,6 +283,10 @@ export function initRoutines(C) {
   function next(r) {
     const was = r.spot ? r.spot.kind : r.last; free(r); r.last = was; r.ph = 0; r.wetMode = false;
     if (wet) { const s = pickSpot(r, 'eave'); if (s && go(r, s, BRISK)) { r.wetMode = true; return; } }
+    if (!wet && r.meet) {
+      const place = pickSpot(r,r.meet.kind);
+      if (place && go(r,place,BRISK)) return;
+    }
     if (!wet && T >= r.shift) {
       // Surplus draws shoppers. On a rice shortage a second worker can
       // take a daytime field shift, never abandoning an existing delivery.
@@ -283,10 +297,20 @@ export function initRoutines(C) {
       const place = task !== was && pickSpot(r, task);
       if (place && go(r, place)) return;
     }
+    // A recent deed or news from tea can change the next free choice.
+    if (!wet && r.interest) {
+      const kind=r.interest;
+      r.interest=null;
+      if (kind!==was && PART[part()][kind]>0) {
+        const place=pickSpot(r,kind);
+        if (place && go(r,place)) return;
+      }
+    }
+    const favourite=I.W.errands?.friends.people.favourite(r);
     for (let tries = 0; tries < 5; tries++) {
-      const kind = chooseActivity(was, Math.random());
+      const kind = chooseActivity(was, Math.random(),favourite);
       const s = kind && pickSpot(r, kind); if (!s || !go(r, s)) continue;
-      if (kind === 'talk' && !s.mate.by) { let m = null; for (const o of R) if (o !== r && o.st === 'do' && !o.wetMode && !o.talk && !o.visit && !o.load && !o.want && o.spot && !['field','pump','sit'].includes(o.spot.kind) && o.c.wrap.visible && (!m || Math.random() < 0.5)) m = o; if (m) { m.tm = Math.min(m.tm, rand(0.5, 2)); m.want = s.mate; } } // somebody to talk to
+      if (kind === 'talk' && !s.mate.by) { let m = null; for (const o of R) if (o !== r && !o.meet && o.st === 'do' && !o.wetMode && !o.talk && !o.visit && !o.load && !o.want && o.spot && !['field','pump','sit'].includes(o.spot.kind) && o.c.wrap.visible && (!m || Math.random() < 0.5)) m = o; if (m) { m.tm = Math.min(m.tm, rand(0.5, 2)); m.want = s.mate; } } // somebody to talk to
       return; }
     r.st = 'do'; r.tm = rand(2, 4); r.spot = null;                                                                 // nowhere to go just now: stand a moment
   }
@@ -294,6 +318,11 @@ export function initRoutines(C) {
     // Settling the cast on a load is not a completed trip.
     if (!initial && k === 'stall') I.W.farm?.visitMarket?.(r.load === 'rice');
     r.arrived = T;
+    if (!initial && !r.load && !r.visit && r.meet && r.meet.kind===k && !wet) {
+      r.meet.waiting=true;
+      r.tm=r.meet.patience;
+      return;
+    }
     r.tm = r.visit ? 100 : r.load ? 5 : k === 'eave' ? 1e6 : k === 'talk' ? rand(11, 15) : k === 'sit' ? rand(14, 24) : k === 'field' ? rand(7, 12) : rand(7, 14); }
   // put somebody straight at a place (the village fading in, or far out of sight): no walking shown
   function settle(r) { for (let t = 0; t < 6; t++) { next(r); if (r.st === 'go' && r.spot) { const s = r.spot; r.x = s.leg ? s.leg[0] : s.x; r.z = s.leg ? s.leg[1] : s.z; r.yaw = Math.atan2(s.fx - r.x, s.fz - r.z); arrive(r, true); r.tm = rand(3, 12); return; } }
@@ -452,7 +481,7 @@ export function initRoutines(C) {
   function greet(r) {
     if (say || r.visit || T - lastGreet < dbg.cool || T - r.greet < 60 || r.rx > 0 || r.st === 'toLine' || (r.spot && r.spot.kind === 'sit' && r.ph > 0)) return;
     const p = game.p.pos, d = Math.hypot(p.x - r.x, p.z - r.z); if (d > 2.4 || d < 0.7 || !quiet()) return;
-    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = I.W.errands?.friends.remember(r.i) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
+    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = I.W.errands?.friends.people.greet(r) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
     lastGreet = T; r.greet = T; r.gr = 2.3; say = r; sayT = 2.3; bub.textContent = tr ? tr(line) : line; bub.hidden = false; dbg.said = line; dbg.greets = (dbg.greets || 0) + 1;
     const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6);
   }

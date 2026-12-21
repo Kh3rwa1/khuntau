@@ -34,16 +34,16 @@ export function projects(meta, f) {
       tasks: [
         [jobs & WATER || helped('mala', 1), 'Give a dog water', 'water'],
         [jobs & GRAIN || helped('bini', 1), 'Scatter grain for the chickens', 'grain'],
-        [finished('mala'), 'Finish both favours for Mala', 'favour']
+        [finished('mala'), 'Finish both favours for Dumni', 'favour']
       ]
     },
     {
-      id: 'bini', title: 'Bini’s stall', visit: 'bini',
+      id: 'bini', title: 'Maino’s stall', visit: 'bini',
       stages: ['A new woven counter cloth', 'Baskets of fresh produce', 'A new canopy and a daily maize seed'],
       tasks: [
         [f.sold, 'Sell a crop at the market', 'bini'],
         [jobs & SCALE || helped('bini', 2), 'Pack three orders at the pork stall', 'scale'],
-        [finished('bini'), 'Finish both favours for Bini', 'favour']
+        [finished('bini'), 'Finish both favours for Maino', 'favour']
       ]
     }
   ];
@@ -237,7 +237,7 @@ export function villageGrowth(C, S, farm, tr) {
   }
   farm.extend({ saved: refresh, market({ f, section, button, render, say }) {
     if (places[2].level !== 3) return;
-    const row = section(tr('Bini’s seed basket'));
+    const row = section(tr('Maino’s seed basket'));
     const claimed = daily(f.gift).n > 0;
     button(row, tr(claimed ? 'Come back tomorrow' : 'Take a free maize seed'), () => {
       if (takeSeed(meta, farm)) {

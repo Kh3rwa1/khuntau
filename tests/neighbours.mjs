@@ -90,3 +90,41 @@ assert(!D.wet && D.R.every(r=>r.spot?.kind!=='eave'));
 village.update(.05,false);
 assert(D.spots.every(s=>!s.by));
 console.log('ok   sudden rain interrupts a visit, then routines resume and release their places');
+
+// Use the same scheduler and real grid with an invitation pending.
+import { villageFriends } from '../public/friendships.js';
+const meta={bonds:{walker2:{hearts:1}}};
+const friends=villageFriends({meta,game:{p},saveMeta:()=>true,backupProgress(){}},S,{
+  dancers:()=>dancers,tr:s=>s,hint(){},pop(){}
+});
+routine.W.errands={friends};
+weather.hour=8;
+village.update(.05,true);
+const [person,other]=D.R;
+function until(test) {
+  for(let i=0;i<18000;i++){if(test())return;D.step(.05);}
+  assert.fail('person did not reach destination: '+person.spot?.kind);
+}
+until(()=>person.load && person.st==='go');
+const load=person.load, destination=person.spot;
+friends.people.invite(person);
+assert.equal(person.load,load);
+assert.equal(person.spot,destination);
+until(()=>person.st==='do' && person.load===load);
+assert(!person.meet.waiting);
+weather.rain=1;
+until(()=>person.st==='do' && person.spot?.kind==='eave');
+assert(person.meet && !person.meet.waiting);
+weather.rain=0;
+until(()=>person.meet?.waiting);
+assert.equal(person.spot.kind,'stall');
+assert.equal(person.st,'do');
+friends.people.conversation(person).finish();
+assert.equal(meta.bonds.walker2.hearts,3);
+assert.equal(person.meet,null);
+until(()=>person.visit?.start);
+const visit=person.visit;
+until(()=>!person.visit);
+assert(visit.start && person.pal===other.i && other.pal===person.i);
+assert.equal(D.chooseActivity('',.5,'pump'),'pump');
+console.log('ok   delivery before meeting, rain delay, meet at the market and remember a completed visit');

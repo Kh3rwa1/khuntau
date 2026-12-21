@@ -53,7 +53,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   });
 
   const growth = villageGrowth(C, S, farm, tr);
-  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth });
+  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers });
   // Reuse the directory beam, including after a reload when supplies have
   // to be picked up again. Only search the fields when asked for directions.
   let personalRoute, destination;
@@ -65,10 +65,13 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     if (action === 'grain') return feedRoute.show();
     if (action === 'water') return waterRoute.show();
     if (action === 'scale') return stallRoute.show();
-    if (action === 'dogs') {
+    if (action === 'walker' || action === 'meet') {
+      if (action === 'meet') friends.people.invite(b);
+      destination = { title:friends.people.name(b), pos:b.c.wrap.position, meeting:b.meet, walker:b };
+    } else if (action === 'dogs') {
       const d = dog();
       destination = { title: 'Village dogs', pos: new THREE.Vector3(d.x, 0, d.z) };
-    } else if (action === 'mala') destination = { title: 'Mala', pos: carrier.wrap.position };
+    } else if (action === 'mala') destination = { title: 'Dumni', pos: carrier.wrap.position };
     else if (action === 'pet') {
       const d = C.life()?.dogPos[1 - b.dog];
       if (!d) { hint('Opening the village…', 2000); return; }
@@ -84,7 +87,11 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     } else return;
     personalRoute ??= farm.addPlace({
       directory: false, get title() { return destination.title; },
-      pos: () => destination.pos, near: 1.25
+      pos: () => destination.pos,
+      get near() {
+        if (!destination.meeting) return 1.25;
+        return destination.walker.meet === destination.meeting ? 0 : Infinity;
+      }
     });
     personalRoute.show();
   }
@@ -96,7 +103,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   farm.extend({ market({ section, button }) {
     if (!C.life()) return;
     const row = section(tr('Yard chickens'));
-    button(row, tr('Talk to Bini'), () => {
+    button(row, tr('Talk to Maino'), () => {
       farm.close();
       friends.visit('bini', null, task => { if (task === 'grain') takeGrain(); });
     }, 'talkBini');
@@ -139,7 +146,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   // visit they skip it until they have moved on to something else.
   const greetings = {
     visit: 'We take turns visiting. We always have plenty to talk about.',
-    rice: 'I’m taking this basket to Bini before the market gets busy.',
+    rice: 'I’m taking this basket to Maino before the market gets busy.',
     water: 'A full pot for the house. Walk with me if you like!',
     door: 'I’m waiting for a neighbour. Stay for a cup of tea!',
     talk: 'We were just talking about the drums. Can you hear them from here?',
@@ -152,20 +159,24 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   };
   const lastChat = new WeakMap();
   const tips = [
-    'Bini’s paying extra for paddy. Bring yours before the next rice delivery.',
+    'Maino’s paying extra for paddy. Bring yours before the next rice delivery.',
     'The hen yard is paying extra for maize. Got any in your basket?',
     'The kitchen needs pumpkin. They’re paying extra while supplies last.'
   ];
   function chat(person) {
     const r = person.rtRec;
     const activity = r?.visit ? 'visit' : r?.load || r?.spot?.kind;
-    const memory = friends.remember(person.rtRec?.i, activity);
+    const encounter = friends.people.conversation(r);
     const market = farm.state().market;
     const tip = activity === 'stall' && market && tips[wantedCrop(market, C.weather)];
-    const greeting = lastChat.get(person) !== activity && (tip || memory || greetings[activity]);
-    lastChat.set(person, activity);
+    const greeting = lastChat.get(person) !== activity && (tip || encounter.line || greetings[activity]);
+    const done = () => { encounter.finish(); lastChat.set(person, activity); };
+    if (encounter.meeting) {
+      talk(person, encounter.who, encounter.line, done);
+      return;
+    }
     if (!grain && !paid(GRAIN)) {
-      talk(person, 'Neighbour', 'I saved some grain from the market. Scatter it near the chickens and watch them come running!', takeGrain, greeting);
+      talk(person, encounter.who, 'I saved some grain from the market. Scatter it near the chickens and watch them come running!', () => { done(); takeGrain(); }, greeting);
       return;
     }
     const line = grain ? 'Hold out that grain. You can get quite close before they scatter.'
@@ -173,7 +184,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
       : !paid(WATER) ? 'The dogs are thirsty. Look for the woman with the water pot near the pump.'
       : !paid(SCALE) ? 'Hear that chopping? The seller behind the house needs a hand with the scales.'
       : 'Even the dogs have had their fill. Come sit with us for a while!';
-    talk(person, 'Neighbour', line, null, greeting);
+    talk(person, encounter.who, line, done, greeting);
   }
   function bend(q) {
     S.lock = .8;
@@ -182,6 +193,14 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   }
   let scale;
   const close = () => friends.close() || (scale?.close() ?? false);
+  // At an agreed meeting, talk before opening the shop.
+  function meeting(p) {
+    for(const c of dancers()) {
+      if(c.rtRec?.meet?.waiting && c.rt && c.wrap.visible && c.root.visible &&
+         p.distanceToSquared(c.wrap.position)<1.85**2)
+        return {label:'TALK',text:friends.people.name(c.rtRec),go:()=>chat(c)};
+    }
+  }
   function weigh() {
     return { label: 'WEIGH', text: 'Help at the pork stall', go() {
       stallRoute.clear();
@@ -210,10 +229,16 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
         if (finish(GRAIN, 'The chickens are pecking')) { grain = false; bird = null; feedRoute.clear(); }
       } };
     }
-    const neighbour = dancers().find(c => c.rt && c.rtRec?.st !== 'toLine' && c.wrap.visible && c.root.visible && p.distanceToSquared(c.wrap.position) < 1.85 ** 2);
-    if (neighbour) return { label: 'TALK', text: 'Talk to a neighbour', go: () => chat(neighbour) };
+    let neighbour, best = Infinity;
+    for (const c of dancers()) {
+      if (!c.rt || !c.rtRec || c.rtRec.st === 'toLine' || !c.wrap.visible || !c.root.visible) continue;
+      const d = p.distanceToSquared(c.wrap.position);
+      if (d < 1.85 ** 2 && d < best) { neighbour = c; best = d; }
+    }
+    if (neighbour) return { label: 'TALK', text: friends.people.name(neighbour.rtRec), go: () => chat(neighbour) };
   }
-  return { action, weigh, close, friends, growth, stop() {
+  return { action, weigh, meeting, close, friends, growth, stop() {
+    friends.people.stop();
     growth.stop();
     close(); water = grain = false; bird = null;
     C.life()?.clearCare();

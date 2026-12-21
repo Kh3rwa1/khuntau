@@ -5,10 +5,10 @@ export const crops = [
   {name:'Pumpkin',seed:10,price:12,seconds:120,yield:4,colour:0xf57824}
 ];
 
-// Stock on Bini's counter is separate from the player's basket. Extra
+// Stock on Maino's counter is separate from the player's basket. Extra
 // produce goes to wholesale buyers once all sixteen places are taken.
 export const CAPACITY=16, CYCLE=120000, REGULAR=8, PARTNER=20;
-export const buyers=['Bini’s rice stall','Hen yard','Village kitchen'];
+export const buyers=['Maino’s rice stall','Hen yard','Village kitchen'];
 const shortage=3, plentiful=12;
 const premium=[1,2,4], discount=[1,2,3];
 const level=(n,max,fallback)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:fallback;
