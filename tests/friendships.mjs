@@ -29,7 +29,7 @@ const first = disk;
 assert.match(visit('gogo'), /sickle/);
 assert.equal(disk, first);
 assert.equal(backups, 1);
-assert.match(visit('mala'), /I’m Mala/);
+assert.match(visit('mala'), /I’m Dumni/);
 assert.match(visit('bini'), /little beaks/i);
 friends.event('scale');
 friends.event('dance');
@@ -38,7 +38,7 @@ friends.event('water', 1);
 reload();
 assert(C.meta.bonds.mala.ready);
 assert.match(visit('mala'), /Every drop.*other one/);
-assert.equal(rank, 'Mala · Friend');
+assert.equal(rank, 'Dumni · Friend');
 assert.equal(C.meta.bonds.mala.hearts, 3);
 friends.event('pet', 1);
 assert.equal(lastHint, 'Try the other dog');
@@ -53,7 +53,7 @@ assert(C.meta.bonds.mala.ready);
 assert.match(lastHint, /Could not save/);
 fail = false;
 assert.match(visit('mala'), /A wag/);
-assert.equal(rank, 'Mala · Close friend');
+assert.equal(rank, 'Dumni · Close friend');
 friends.event('pet', 0);
 assert.match(visit('mala'), /first little wag/);
 assert.equal(C.meta.bonds.mala.done, 2);
@@ -98,3 +98,63 @@ assert.match(friends.remember(4, 'visit'), /spilling/);
 assert.match(friends.remember(2), /rice/);
 assert.match(friends.remember(4), /tea/);
 console.log('ok   simultaneous favours, daily visits, clock rollback, lasting memories and independent walkers');
+
+// News travels from an eyewitness to a visitor, never to the entire cast.
+const walkers=[2,3,4].map(i=>{
+  const c={rt:true}; c.rtRec={i,c,x:i===2?4:10,z:0,st:'do',tm:10,shown:true,spot:{kind:'watch'}};
+  return c;
+});
+function meetPeople(){
+  reload();
+  C.game={p:{pos:{x:0,z:0}}};
+  friends=villageFriends(C,{},{
+    dancers:()=>walkers,tr:s=>s,pop(){},hint(t){lastHint=t;}
+  });
+  return friends.people;
+}
+let people=meetPeople();
+const [salge,supai,salkhan]=walkers.map(c=>c.rtRec);
+assert.match(people.remember(2),/rice/);
+assert.equal(people.conversation(salge,now).who,'Salge');
+friends.event('grain');
+assert.equal(C.meta.bonds.walker2.saw,'grain');
+assert.equal(salge.interest,'stall');
+assert.equal(C.meta.bonds.walker3,undefined);
+const beforeVisit=disk;
+people.exchange(salge,supai);
+assert.equal(disk,beforeVisit);
+assert.equal(supai.news,'grain');
+assert.equal(salkhan.news,undefined);
+const chat=people.conversation(supai,now);
+assert.match(chat.line,/Someone told me/);
+assert.equal(disk,beforeVisit);
+chat.finish();
+assert.equal(C.meta.bonds.walker3.hearts,1);
+people=meetPeople();
+assert.equal(people.pal(3),2);
+assert.equal(C.meta.bonds.walker3.heard,'grain');
+people.invite(supai);
+assert(supai.meet.waiting);
+fail=true;
+people.conversation(supai,now).finish();
+assert.equal(C.meta.bonds.walker3.hearts,1);
+assert(supai.meet);
+fail=false;
+people.conversation(supai,now).finish();
+assert.equal(supai.meet,null);
+assert.equal(C.meta.bonds.walker3.hearts,2);
+assert.equal(C.meta.bonds.walker3.met,'watch');
+for(const t of [now,now-day,now+day,now+2*day,now+3*day]){
+  people.invite(supai);
+  people.conversation(supai,t).finish();
+  assert.equal(C.meta.bonds.walker3.hearts,t<=now?2:t===now+day?4:5);
+}
+people.invite(supai);
+assert.equal(supai.meet.patience,75);
+people.stop();
+assert.equal(supai.meet,null);
+C.meta.bonds.walker4={saw:'constructor',last:[],met:'__proto__',hearts:Infinity,pal:5555};
+assert.equal(people.remember(4),null);
+assert.equal(people.pal(4),undefined);
+assert.equal(people.conversation(salkhan).who,'Salkhan');
+console.log('ok   local witnesses, shared news, saved visits, daily caps, retry and longer waits for friends');

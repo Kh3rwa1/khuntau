@@ -1,5 +1,6 @@
 // A visit starts a favour. Doing it and coming back are separate, permanent
 // steps, independent of the festival calendar and the daily coin payments.
+import { villagePeople } from './people.js';
 import { daily, ghostGuard } from './farm.js';
 
 const neighbours = {
@@ -23,15 +24,15 @@ const neighbours = {
       'Listen to the pestle. Two quick beats, one slow. That’s how we learnt the dance.']
   },
   mala: {
-    name: 'Mala', place: 'Water carrier',
-    hello: 'Johar! I’m Mala. Two little noses follow my water pot around the square.',
+    name: 'Dumni', place: 'Water carrier',
+    hello: 'Johar! I’m Dumni. Two little noses follow my water pot around the square.',
     welcome: 'I know those footsteps. So do the dogs!',
     quests: [
       { event: 'water', remind: 'Still got the water? Either dog will be glad of it.',
         task: 'Give a dog water',
         ask: 'Will you take a bowl to one of the dogs? Come back and tell me which one drank.',
         thanks: 'Every drop gone? That one always gets to the bowl first.',
-        memory: 'You shared Mala’s water with a thirsty dog.' },
+        memory: 'You shared Dumni’s water with a thirsty dog.' },
       { event: 'pet', remind: 'Try a scratch behind the ears. The shy one is by the other side of the square.',
         task: 'Pet the other dog',
         ask: 'The other one hangs back. Could you give that one a scratch and tell me if the tail wags?',
@@ -42,15 +43,15 @@ const neighbours = {
       'Remember that first little wag? Now I have to hold my pot with both hands when they see you.']
   },
   bini: {
-    name: 'Bini', place: 'Produce market',
-    hello: 'I’m Bini. See the holes in my grain sack? Little beaks!',
+    name: 'Maino', place: 'Produce market',
+    hello: 'I’m Maino. See the holes in my grain sack? Little beaks!',
     welcome: 'I was hoping you’d stop by my stall again.',
     quests: [
       { event: 'grain', remind: 'Here’s a handful of grain. Scatter it where the chickens can see you.',
         task: 'Scatter grain for the chickens',
         ask: 'Can you lead the chickens away from my sacks? Scatter some grain in the yard, then come back to my stall.',
         thanks: 'A whole morning without a single beak in the rice. Now I can finish my work!',
-        memory: 'You drew the chickens away from Bini’s sacks.' },
+        memory: 'You drew the chickens away from Maino’s sacks.' },
       { event: 'scale', remind: 'Look for the hanging scales behind the house. My sister needs three orders packed.',
         task: 'Pack three orders at the pork stall',
         ask: 'My sister is alone at the pork stall. Will you weigh three orders for her and let me know when you’re done?',
@@ -71,7 +72,27 @@ function bond(raw) {
 const rank = n => n >= 5 ? 'Close friend' : n >= 3 ? 'Friend' : n ? 'Familiar' : 'Say hello';
 const meter = n => '♥'.repeat(n) + '♡'.repeat(5 - n);
 
-export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
+// Some phone fonts have no heart glyphs.
+function showHearts(heading,n) {
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 110 21');
+  svg.setAttribute('width','100');
+  svg.setAttribute('height','21');
+  svg.setAttribute('role','img');
+  svg.setAttribute('aria-label',n+'/5');
+  for(let i=0;i<5;i++) {
+    const heart=document.createElementNS(svg.namespaceURI,'path');
+    heart.setAttribute('transform','translate('+(i*22)+' 0)');
+    heart.setAttribute('d','M10 18 C8 16 1 11 1 6.8 A4.9 4.9 0 0 1 10 4 A4.9 4.9 0 0 1 19 6.8 C19 11 12 16 10 18Z');
+    heart.setAttribute('fill',i<n?'#bc3c24':'none');
+    heart.setAttribute('stroke','#a43925');
+    heart.setAttribute('stroke-width','1.6');
+    svg.append(heart);
+  }
+  heading.append(svg);
+}
+
+export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers = () => [] }) {
   const read = id => bond(C.meta.bonds?.[id]);
   function write(id, next) {
     const before = C.meta.bonds;
@@ -118,6 +139,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
   }
 
   function event(action, dog = 0) {
+    if (!S.inside) people.witness(action);
     for (const [id, npc] of Object.entries(neighbours)) {
       const b = read(id);
       if (!b.hearts || b.ready || npc.quests[b.done]?.event !== action) continue;
@@ -135,7 +157,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
   // their last conversation by the line slot, even when their route changes.
   const recollections = {
     visit: 'Remember when you came by while we were having tea?',
-    rice: 'Bini sold the last of that rice before I even got home.',
+    rice: 'Maino sold the last of that rice before I even got home.',
     water: 'I made it home without spilling a drop!',
     door: 'The neighbour I was waiting for came by at last.',
     talk: 'We never did settle who plays the drums best!',
@@ -146,13 +168,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
     sit: 'I saved you a seat by the ring.',
     watch: 'Have you tried that trick with the bull’s feet yet?'
   };
-  function remember(i, activity) {
-    if (!Number.isInteger(i) || i < 0) return;
-    const key = 'walker' + i;
-    const last = C.meta.bonds?.[key];
-    if (activity && last !== activity && Object.hasOwn(recollections, activity)) write(key, activity);
-    return Object.hasOwn(recollections, last) ? recollections[last] : null;
-  }
+  const people = villagePeople(C, { dancers, write, tr, hint, pop, rank, meter, recollections });
 
   let ui;
   function close() {
@@ -181,7 +197,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
         #friendBook footer button{flex:auto}
         #friendBook footer button:last-child{background:#24614e;color:white}
         #friendBook nav{display:flex;background:#0e2e27;border-radius:13px;padding:3px;gap:3px}
-        #friendBook nav button{flex:1;background:transparent;color:#ffedc4;padding:6px 4px}
+        #friendBook nav button{min-width:0;min-height:46px;overflow-wrap:anywhere;line-height:1.15;flex:1;background:transparent;color:#ffedc4;padding:6px 4px}
         #friendBook nav button[aria-pressed=true]{background:#ffd179;color:#173c33}
         #friendBook section[data-site] h3{font:800 18px var(--font-ui)}
         #friendBook section[data-site] h3 span{font:800 15px var(--font-ui);letter-spacing:0;white-space:nowrap}
@@ -190,11 +206,12 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
         #friendBook .task{display:flex;align-items:center;gap:6px;border-top:1px solid #6e533426;min-height:42px}
         #friendBook .task button{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;background:none;color:#8c361f;padding:6px 0}
         #friendBook .task button::after{content:'→';font-size:19px;margin-left:6px}
-      </style><header><h2 id="friendTitle"></h2><button></button></header><nav><button id="showFriends"></button><button id="showVillage"></button></nav><p></p><main></main>`;
+      </style><header><h2 id="friendTitle"></h2><button></button></header><nav><button id="showFriends"></button><button id="showVillage"></button><button id="showPeople"></button></nav><p></p><main></main>`;
       document.body.append(ui);
       ghostGuard(ui);
       ui.querySelector('button').onclick = close;
       ui.querySelector('#showFriends').onclick = () => open(false);
+      ui.querySelector('#showPeople').onclick = () => open('people');
       ui.querySelector('#showVillage').onclick = () => open(true);
       addEventListener('keydown', e => {
         if (!ui.open) return;
@@ -203,12 +220,15 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
       }, true);
     }
     const total = growth.total();
-    ui.querySelector('h2').textContent = tr(village ? 'Our village' : 'Neighbours');
+    const around = village === 'people';
+    ui.querySelector('h2').textContent = tr(around ? 'Around the village' : village ? 'Our village' : 'Neighbours');
     const tabs = ui.querySelectorAll('nav button');
     tabs[0].textContent = tr('Neighbours');
     tabs[1].textContent = tr('Our village') + ' · ' + total + '/9';
     tabs[0].setAttribute('aria-pressed', !village);
-    tabs[1].setAttribute('aria-pressed', village);
+    tabs[1].setAttribute('aria-pressed', village === true);
+    tabs[2].textContent = tr('Around the village');
+    tabs[2].setAttribute('aria-pressed', around);
     ui.querySelector('button').textContent = tr('Back');
     ui.querySelector('p').textContent = tr('Visit each day for a heart. Help someone and return for two more.');
     const main = ui.querySelector('main');
@@ -222,7 +242,10 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
     function way(button, action, b) {
       button.onclick = () => { close(); guide(action, b); C.closePause(); };
     }
-    if (village) {
+    if (around) {
+      ui.querySelector('p').textContent = tr('Talk for a heart each day. Arrange a meeting and talk there for one more.');
+      people.cards(main,add,way,showHearts,()=>open('people'));
+    } else if (village) {
       ui.querySelector('p').textContent = tr(total === 9 ? 'Every house now has a garland' :
         'Tap a task for directions. Finish all nine to hang flowers at every door.');
       for (const p of growth.places()) {
@@ -244,8 +267,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
       const b = read(id), quest = b.hearts && npc.quests[b.done];
       const row = add(main, 'section', '');
       row.dataset.person = id;
-      const hearts = add(add(row, 'h3', tr(npc.name)), 'span', meter(b.hearts));
-      hearts.setAttribute('aria-label', b.hearts + '/5');
+      showHearts(add(row,'h3',tr(npc.name)),b.hearts);
       add(row, 'small', tr(npc.place) + ' · ' + tr(rank(b.hearts)));
       for (const q of npc.quests.slice(0, b.done)) add(row, 'p', '✓ ' + tr(q.memory));
       if (quest) add(row, 'p', b.ready ? '✓ ' + tr(quest.memory) : tr(quest.task));
@@ -266,5 +288,5 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth }) {
     button.title = tr('Our village') + ' · ' + growth.total() + '/9';
     button.onclick = () => open();
   }
-  return { visit, event, remember, labels, close };
+  return { visit, event, remember:people.remember, people, labels, close };
 }
