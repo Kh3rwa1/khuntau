@@ -298,7 +298,9 @@ export function initLife(C) {
       E.set(0, f.a, 0); Q.setFromEuler(E); M.compose(P3.set(x, y, z), Q, S3.set(0.2 + 0.8 * Math.abs(Math.sin(t * 16 + f.f)), 1, 1)); flies.setMatrixAt(i, M); }); flies.instanceMatrix.needsUpdate = true; } }
     // smoke
     smoke.visible = !thin; if (!thin) { for (const s of puffs) { s.life += dt * 0.09; if (s.life > 1) s.life -= 1; const l = s.life, i = s.k * 3;
-      sPos[i] = s.base.x + Math.sin(l * 5 + s.k) * 0.25 + l * 1.4; sPos[i + 1] = s.base.y + l * 4.5; sPos[i + 2] = s.base.z + l * 0.6; }
+      const wind=C.wind.value, drift=l*l*wind.z*3.4;
+      sPos[i] = s.base.x + Math.sin(l * 5 + s.k) * .25 + drift*wind.x;
+      sPos[i+1] = s.base.y + l*4.5; sPos[i+2] = s.base.z + drift*wind.y; }
       sGeo.attributes.position.needsUpdate = true; smoke.material.opacity = 0.75; }
   }
   const active = () => ({ prints: prints.visible, breath: breath.visible, petals: petals.visible });

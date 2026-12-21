@@ -9,6 +9,7 @@ function later() { // one request group; if it fails, once more under another ad
     optional('errands.js'), optional('livestock.js')])
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
+import { villageMotion } from './motion.js';
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
 import { finishHome } from './interior.js';
@@ -587,6 +588,7 @@ export function initStory(C) {
   const S = { on: false, built: false, tap: false, mode: 'walk', inside: false, camYaw: 0, lookT: -9, lock: 0, dlg: null, near: null, act: false, tipsy: 0, boost: 0, focus: null, label: '', objKey: '', bullReact: 0, sat: 0 };
   const dance = { energy: 0, phase: 0, target: 0, hop: 0 };
   const W = {}; // world objects built on first start
+  const motion = villageMotion(C,S,W);
   let mother = null, majhi = null, dancers = [];
 
   /* ---------- small builders ---------- */
@@ -701,6 +703,14 @@ export function initStory(C) {
     mesh(new THREE.CircleGeometry(0.3, 14).rotateX(-Math.PI / 2), dark, cx, 0.345, cz, g);
     const cook = mesh(potGeo, Mat({ color: 0x3a2a22, roughness: 0.9 }), cx, 0.33, cz, g); cook.scale.setScalar(1.25);
     W.ember = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xff7a2a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); W.ember.position.set(cx, 0.3, cz + 0.42); g.add(W.ember);
+    // One small plume for the cooking pot. All points share the glow texture.
+    if (!C.reduceMotion) {
+      const steam = new THREE.BufferGeometry();
+      steam.setAttribute('position',new THREE.BufferAttribute(new Float32Array(24),3));
+      W.steam=new THREE.Points(steam,new THREE.PointsMaterial({map:C.glowTex,size:.32,color:0xffe9d5,
+        transparent:true,opacity:.22,depthWrite:false}));
+      W.steam.position.set(cx,.87,cz); g.add(W.steam);
+    }
     // the handi, on its straw ring
     const hx = -0.25, hz = -2.2;
     W.hpot = mesh(potGeo, clay, hx, 0.06, hz, g); W.hpot.scale.setScalar(1.7);
@@ -715,6 +725,9 @@ export function initStory(C) {
     for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(0.06, 0.2, 0.42), wood, px + sx * 0.25, 0.1, pz, g);
     mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.015, 12), leaf, px, 0.262, pz, g);
     W.cakes = [[-0.08, 0], [0.1, 0.05], [0, -0.1]].map(([ox, oz], i) => { const m = mesh(cakeGeo, cakeMat, px + ox, 0.3 + i * 0.012, pz + oz, g); m.scale.setScalar(0.62); return m; });
+    W.cup=mesh(new THREE.CylinderGeometry(.113,.074,.14,12),clay,0,0,0,g);
+    W.bite=mesh(cakeGeo,cakeMat,0,0,0,g);
+    W.cup.visible=W.bite.visible=false;
     // bandi (grain store wound from straw rope)
     const bx = -2.85, bz = 0.75;
     const binding = Mat({ color: 0xa88a44, roughness: 1 });
@@ -854,7 +867,7 @@ export function initStory(C) {
     const paste = Mat({ color: 0xf6eedd, roughness: 0.9 }), red = Mat({ color: 0xc0281e, roughness: 0.6 });
     const aDir = t1.copy(TARGET).sub(ARCH).setY(0).normalize().clone(); W.aDir = aDir; W.aSide = V(aDir.z, 0, -aDir.x);
     const line = mesh(new THREE.BoxGeometry(2.6, 0.02, 0.1), paste, ARCH.x + aDir.x * 0.6, 0.02, ARCH.z + aDir.z * 0.6, scene); line.rotation.y = Math.atan2(aDir.x, aDir.z);
-    const flag = (pos, col) => { const g2 = new THREE.Group(); g2.position.copy(pos); mesh(new THREE.CylinderGeometry(0.03, 0.04, 3.2, 6), wood, 0, 1.6, 0, g2); const f = mesh(new THREE.PlaneGeometry(0.9, 0.5), Mat({ color: col, roughness: 0.8, side: THREE.DoubleSide }), 0.48, 2.9, 0, g2); f.name = 'cloth'; scene.add(g2); return g2; };
+    const flag = (pos, col) => { const g2 = new THREE.Group(); g2.position.copy(pos); mesh(new THREE.CylinderGeometry(0.03, 0.04, 3.2, 6), wood, 0, 1.6, 0, g2); const f = mesh(new THREE.PlaneGeometry(0.9, 0.5, 9, 3).translate(.45,0,0), Mat({ color: col, roughness: 0.8, side: THREE.DoubleSide }), 0.03, 2.9, 0, g2); f.name = 'cloth'; scene.add(g2); return g2; };
     W.flags = [flag(ARCH.clone().addScaledVector(W.aSide, -2.4).addScaledVector(W.aDir, -0.6), 0xffb347), flag(FSTAND.clone().addScaledVector(V(-FSTAND.z, 0, FSTAND.x).normalize(), 1.6), 0x3f8fb8)];
     { // the lane is worn into the grass: a trodden patch at the line, a path to the target, scuffs where arrows were fetched
       const L = ARCH.distanceTo(TARGET) + 1.6, laneTex = C.canvasTex(128, 512, (c, w, h) => {
@@ -976,7 +989,7 @@ export function initStory(C) {
         put(new THREE.CylinderGeometry(0.3, 0.22, 0.3, 12, 1, true), 0xb89454, bx, 0.15, bz); put(new THREE.CylinderGeometry(0.29, 0.21, 0.3, 12, 1, true).scale(-1, 1, 1), 0x7a5c30, bx, 0.15, bz);
         put(new THREE.CylinderGeometry(0.215, 0.215, 0.03, 12), 0x5a4426, bx, 0.03, bz); put(new THREE.TorusGeometry(0.3, 0.025, 5, 14).rotateX(Math.PI / 2), 0x8a6a3a, bx, 0.3, bz);
         for (let k = 0; k < 3; k++) put(new THREE.TorusGeometry(0.235 + k * 0.025, 0.008, 4, 14).rotateX(Math.PI / 2), 0x8a6a3a, bx, 0.07 + k * 0.08, bz); }
-      scene.updateMatrixWorld(true); C.bakeStatic(parts, Mat({ vertexColors: true, flatShading: true, roughness: 0.9 }));
+      scene.updateMatrixWorld(true); C.bakeStatic(parts, C.kit.shade(Mat({ vertexColors: true, flatShading: true, roughness: 0.9 }),{plant:'bank'}));
       { const fg = new THREE.SphereGeometry(0.2, 10, 8).scale(0.42, 0.6, 1.3), pa = fg.attributes.position; // one fish shape, tail pinched flat and fanned
         for (let i = 0; i < pa.count; i++) { const k = Math.min(1, Math.max(0, (-pa.getZ(i) - 0.1) / 0.14)); pa.setX(i, pa.getX(i) * (1 - 0.85 * k)); pa.setY(i, pa.getY(i) * (1 + 1.2 * k * k)); } fg.computeVertexNormals();
         W.catchIM = new THREE.InstancedMesh(fg, Mat({ color: 0xc9d3d8, roughness: 0.35 }), 6); W.catchIM.count = 0; W.catchIM.visible = false; W.catchIM.frustumCulled = false; scene.add(W.catchIM); }
@@ -1104,7 +1117,6 @@ export function initStory(C) {
   function cutGo() { if (S.cut) return; const pl = C.player(); S.cut = { t: 0, done: false }; S.lock = 0.46; game.p.vel.set(0, 0, 0);
     pl.play('PickUp', { once: true, fade: 0.06, ts: 2.1 }); sickle().visible = true; }
   function cutUpdate(dt) { const c = S.cut; if (!c) return; c.t += dt; const p = game.p, pl = C.player(), g = sickle();
-    const hand = pl.root.getObjectByName('FistR') || pl.root.getObjectByName('Fist.R'); if (hand) hand.getWorldPosition(g.position); else g.position.copy(p.pos).setY(0.6);
     g.rotation.set(0, p.yaw + 1.2 - c.t * 5, -0.9); // the blade sweeps across in front of you
     if (!c.done && c.t > 0.17) { c.done = true; const x = p.pos.x + Math.sin(p.yaw) * CUT_FWD, z = p.pos.z + Math.cos(p.yaw) * CUT_FWD, r = C.cut.cut(x, z, CUT_R), n = r.grass + r.paddy;
       if (C.sfx.sickle) C.sfx.sickle(); if (n) { C.buzz(18); for (let k = 0; k < Math.min(7, 2 + n); k++) C.emit(C.dustPool, V(x + rand(-0.5, 0.5), 0.25, z + rand(-0.5, 0.5)), { life: 0.4, vel: V(rand(-0.6, 0.6), rand(0.5, 1.3), rand(-0.6, 0.6)), size: 0.16, grow: 0.5 }); }
@@ -1126,7 +1138,7 @@ export function initStory(C) {
     if (!remote) {
       C.netVev('pump',empty ? 1 : 0);
       S.lock = .45; C.buzz(18);
-      C.player().play('PickUp',{once:true,fade:.12,ts:1.8});
+      motion.begin(empty?'splash':'pump',S.lock,pos);
     }
     if (pos.distanceTo(game.p.pos) < 10) {
       C.sfx.splash();
@@ -1191,7 +1203,7 @@ export function initStory(C) {
     if (!goat) return null;
     return { label: S.grass ? 'FEED' : 'PET', text: S.grass ? 'Give grass to the goat' : 'Pet the goat', go() {
       S.lock = .6; if (C.track) C.track('yard.goat');
-      C.player().play('PickUp',{once:true,fade:.1,ts:1.5});
+      motion.begin(S.grass?'feed':'pet',S.lock,goat.p);
       goat.yaw = Math.atan2(p.x - goat.p.x,p.z - goat.p.z);
       if (!S.grass) { goat.w = 2; C.sfx.bleat(.7); hint('Cut some grass to feed the goat',2100); return; }
       S.grass = false; life.feed(goat); C.sfx.munch(3);
@@ -1204,7 +1216,7 @@ export function initStory(C) {
     if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.rides.action(game.p.pos);
     if (W.rides.current) return W.rides.action(game.p.pos);
     const p = game.p.pos, list = [];
-    const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, label, text, go }); };
+    const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, pos, label, text, go }); };
     if (S.inside) {
       const I = W.inside;
       add(I.handi, 1.25, 'DRINK', 'Drink the handi', drinkHandi);
@@ -1260,8 +1272,7 @@ export function initStory(C) {
   }
   function gulp() { if (!C.audio.ctx) return; const t = C.audio.ctx.currentTime; [0, 0.16, 0.32, 0.5].forEach((d, i) => C.tone(t + d, 'sine', 300 - i * 30, 150 - i * 15, 0.13, 0.4, C.audio.sfxBus)); C.play('bells', { vol: 0.4, rate: 1.4, when: 0.7 }); }
   function drinkHandi() {
-    const pl = C.player(); game.p.yaw = Math.atan2(W.inside.handi.x - game.p.pos.x, W.inside.handi.z - game.p.pos.z);
-    pl.play('PickUp', { once: true, fade: 0.1, ts: 1.1 }); S.lock = 1.3; gulp(); C.buzz(30);
+    S.lock = 1.3; motion.begin('drink',S.lock,W.inside.handi); gulp(); C.buzz(30);
     setTimeout(() => {
       S.tipsy = 7; S.boost = 25; pop('Handi!', 'You feel strong');
       const wp = inW(-0.25, -2.2).setY(IN.y + 1); for (let i = 0; i < 10; i++) C.emit(C.sparkPool, wp, { life: 0.8, vel: V(rand(-1.2, 1.2), rand(0.8, 2.4), rand(-1.2, 1.2)), size: 0.26, grow: -0.2, grav: 4, color: i % 2 ? 0x9dff9a : 0xfff1c9 });
@@ -1270,7 +1281,7 @@ export function initStory(C) {
   }
   function eatPitha() {
     const left = W.cakes.filter(c => c.visible); if (!left.length) { hint('The plate is empty. Gogo will make more tomorrow.', 2000); return; }
-    C.player().play('PickUp', { once: true, fade: 0.1, ts: 1.3 }); S.lock = 0.9;
+    S.lock = 0.9; motion.begin('eat',S.lock,W.inside.pitha);
     setTimeout(() => { left[left.length - 1].visible = false; C.sfx.munch(); C.play('bells', { vol: 0.5, rate: 1.2 }); pop('Pitha!', 'Sweet rice cake'); C.buzz(20); }, 450);
   }
   // resting: sit on the khatia, lie back with your head on the pillow, breathe slowly, then get up
@@ -1285,9 +1296,8 @@ export function initStory(C) {
     fade(() => { S.rest = null; pl.wrap.rotation.set(0, 0, 0); game.p.pos.copy(W.inside.bedSide); game.p.yaw = 0; pl.play('StandUp', { once: true, fade: 0.1 }); S.lock = 0.9; }, 350);
   }
   function paint(i) {
-    const s = W.spots[i], pl = C.player();
-    game.p.yaw = Math.atan2(s.look.x - game.p.pos.x, s.look.z - game.p.pos.z);
-    pl.play('SwordSlash', { once: true, fade: 0.08, ts: 1.2 }); S.lock = 1.2; C.sfx.brush();
+    const s = W.spots[i];
+    S.lock = 1.2; motion.begin('paint',S.lock,s.look); C.sfx.brush();
     save.painted[i] = 1; persist(); s.art.visible = true; s.art.material.opacity = 0; s.k = 0; s.outline.visible = false;
     setTimeout(() => { C.play('bells', { vol: 0.5, rate: 1.1 }); C.buzz(20); }, 500);
     const left = save.painted.filter(v => !v).length;
@@ -1326,8 +1336,8 @@ export function initStory(C) {
     save.chosen = 1; save.oiled = 0; save.garland = 0; persist(); C.buzz(20); say(T.majhi2);
   });
   function oilHorns() {
-    const pl = C.player(), bull = C.bull(); game.p.yaw = Math.atan2(game.b.pos.x - game.p.pos.x, game.b.pos.z - game.p.pos.z);
-    pl.play('PickUp', { once: true, fade: 0.1, ts: 1.1 }); S.lock = 1.1;
+    const bull = C.bull();
+    S.lock = 1.1; motion.begin('oil',S.lock,game.b.pos);
     setTimeout(() => {
       save.oiled = 1; persist(); festCheck(); /* day 1's part ends here: say so now, before the button offers the garland (it used to say so only after the garland and a scolding) */ C.tint(bull, { Horns: 0xc8301c }); C.play('bells', { vol: 0.5, rate: 1.3 }); pop('Oiled', 'The horns shine');
       const hp = bull.head ? bull.head.getWorldPosition(V()) : game.b.pos.clone().setY(1.5);
@@ -1347,7 +1357,7 @@ export function initStory(C) {
     const m = alpanaMesh(); m.visible = true; W.alpanaT = 0; /* painted in over two seconds (see the frame update) */
     setTimeout(() => { save.alpana = 1; persist(); pop('Alpana drawn', 'White rice paste before the door'); festCheck(); }, 2100); }
   function putGarland() {
-    const pl = C.player(); pl.play('PickUp', { once: true, fade: 0.1, ts: 1.1 }); S.lock = 1.1;
+    S.lock = 1.1; motion.begin('garland',S.lock,game.b.pos);
     setTimeout(() => {
       save.garland = 1; persist(); C.garland.visible = true; C.sfx.grab(); pop('Garlanded', 'Marigolds and paddy sheaves');
       cinema({ dur: 2.2, at(t, P, L) { const n = C.garland.position, k = Math.min(1, t / 2.0), e = k * k * (3 - 2 * k);
@@ -1414,7 +1424,9 @@ export function initStory(C) {
       else { drum.lo = !drum.lo; drum.lo ? C.sfx.madalLo(t) : C.sfx.madalHi(t); C.sfx.madalHi(t + 0.001); } }
     const pad = $(lane === 'T' ? 'padT' : 'padU'); pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), quiet ? 260 : 90);
     if (quiet) return;
-    pl.play(lane === 'T' ? 'SwordSlash' : 'Punch', { once: true, fade: 0.04, ts: lane === 'T' ? 2.6 : 2.4 }); C.buzz(lane === 'T' ? 18 : 8);
+    if (S.mode==='drum' && !C.reduceMotion) motion.hit(lane);
+    else pl.play(lane === 'T' ? 'SwordSlash' : 'Punch', { once: true, fade: 0.04, ts: lane === 'T' ? 2.6 : 2.4 });
+    C.buzz(lane === 'T' ? 18 : 8);
   }
   function strike(lane, at) {
     if (S.mode === 'echo') { echoStrike(lane); return; }
@@ -1573,15 +1585,15 @@ export function initStory(C) {
   function ripple(x, z, s = 1) { const r = W.ripples && W.ripples.find(q => q.t > 1.6); if (!r) return; r.t = 0; r.x = x; r.z = z; r.s = s; W.rip.visible = true; }
   function fishStart() {
     const p = game.p; p.pos.copy(FSTAND); p.yaw = Math.atan2(-W.fIn.x, -W.fIn.z);
-    if (fishingRod()) W.rod.visible = true;
+    W.rodPitch = 1; if (fishingRod()) W.rod.visible = true;
     Object.assign(fish, { st: 'idle', n: 0, got: 0, t: 0, jump: 0 });
     S.focus = { pos: FSTAND.clone().addScaledVector(W.fIn, 4.2).addScaledVector(V(W.fIn.z, 0, -W.fIn.x), 1.2).setY(3.1), look: POND.clone().addScaledVector(W.fIn, 1.6).setY(0.4) };
     tapOpen('fish', 'Tap to cast'); $('tapScore').textContent = '0';
   }
   function fishUpdate(dt, tn) {
-    const pl = C.player(), tap = S.tap; S.tap = false; fish.t += dt;
+    const tap = S.tap; S.tap = false; fish.t += dt;
     const next = (msg) => { fish.n++; fish.st = 'rest'; fish.t = 0; W.float.visible = false; tapHint(''); if (msg) toast(msg, 900); };
-    if (fish.st === 'idle') { if (tap) { fish.st = 'wait'; fish.t = 0; fish.bite = rand(1.3, 3.6); pl.play('SwordSlash', { once: true, fade: 0.06, ts: 1.3 }); C.sfx.whoosh(); W.float.visible = true; W.float.position.copy(W.floatHome); ripple(W.floatHome.x, W.floatHome.z, 0.7); setTimeout(() => C.sfx.plop(), 280); tapHint('Wait for the bite…'); } }
+    if (fish.st === 'idle') { if (tap) { fish.st = 'wait'; fish.t = 0; fish.bite = rand(1.3, 3.6); C.sfx.whoosh(); W.float.visible = true; W.float.position.copy(W.floatHome); ripple(W.floatHome.x, W.floatHome.z, 0.7); setTimeout(() => C.sfx.plop(), 280); tapHint('Wait for the bite…'); } }
     else if (fish.st === 'wait') {
       W.float.position.y = 0.03 + Math.sin(tn * 3) * 0.015;
       if (tap) next('Too early'); else if (fish.t > fish.bite) { fish.st = 'bite'; fish.t = 0; C.buzz(70); ripple(W.floatHome.x, W.floatHome.z, 0.5); ripple(W.floatHome.x, W.floatHome.z, 0.9); tapHint('PULL!'); if (C.audio.ctx) C.tone(C.audio.ctx.currentTime, 'sine', 500, 180, 0.18, 0.5, C.audio.sfxBus);
@@ -1590,7 +1602,7 @@ export function initStory(C) {
       W.float.position.y = -0.06 + Math.sin(tn * 30) * 0.02;
       if (tap) { fish.got++; fish.jump = 0.001; C.sfx.splash();
         { const side = V(W.fIn.z, 0, -W.fIn.x), mid = W.floatHome.clone().lerp(game.p.pos, 0.45);
-          if (cinema({ dur: 1.0, at(t, P, L) { P.copy(mid).addScaledVector(side, 3.4).addScaledVector(W.fIn, -0.9).setY(0.5); L.copy(W.floatHome).lerp(game.p.pos, 0.3).setY(0.75); return { snap: 0.0008, zoom: 0.85 }; /* held still on the splash: the fish arcs through the frame */ } })) game.slow = 0.7; } /* low over the water; stops before the fish reaches you */ ripple(W.floatHome.x, W.floatHome.z, 1.2); for (let i = 0; i < 8; i++) C.emit(C.sparkPool, W.floatHome, { life: 0.6, vel: V(rand(-1.2, 1.2), rand(1.2, 2.6), rand(-1.2, 1.2)), size: 0.14, grow: -0.08, grav: 6, color: 0xdff2ff }); pl.play('PickUp', { once: true, fade: 0.06, ts: 1.4 }); C.sfx.grab(); C.buzz([20, 30, 40]); $('tapScore').textContent = String(fish.got); next(''); pop('Got one!', ''); }
+          if (cinema({ dur: 1.0, at(t, P, L) { P.copy(mid).addScaledVector(side, 3.4).addScaledVector(W.fIn, -0.9).setY(0.5); L.copy(W.floatHome).lerp(game.p.pos, 0.3).setY(0.75); return { snap: 0.0008, zoom: 0.85 }; /* held still on the splash: the fish arcs through the frame */ } })) game.slow = 0.7; } /* low over the water; stops before the fish reaches you */ ripple(W.floatHome.x, W.floatHome.z, 1.2); for (let i = 0; i < 8; i++) C.emit(C.sparkPool, W.floatHome, { life: 0.6, vel: V(rand(-1.2, 1.2), rand(1.2, 2.6), rand(-1.2, 1.2)), size: 0.14, grow: -0.08, grav: 6, color: 0xdff2ff }); C.sfx.grab(); C.buzz([20, 30, 40]); $('tapScore').textContent = String(fish.got); next(''); pop('Got one!', ''); }
       else if (fish.t > 0.85) next('It got away');
     } else if (fish.st === 'rest' && fish.t > 1.1) {
       if (fish.n >= 3) { fish.st = 'over'; const ok = fish.got >= 2; pop(fish.got + ' fish', ok ? 'A good catch' : 'Need 2. Try again'); if (ok) daily('fish', 'Fishing'); setTimeout(() => { if (S.mode === 'fish') tapStop(); }, 1600); }
@@ -1666,6 +1678,7 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    motion.reset();
     W.kickabout?.reset();
     if (S.brace) bracePose(0);
     S.brace = null; S.blocked = false; S.jy = S.jvy = 0;
@@ -1811,20 +1824,48 @@ export function initStory(C) {
     sightsCheck(dt);
     { const n = save.td && save.td.fishN || 0; if (fish.flop > 0) { fish.flop = Math.max(0, fish.flop - dt); basketFish(n, fish.flop); W.catchN = n; if (fish.flop > 0.3 && C.sfx.flop && C.sfx.gate('flop', 0.3)) C.sfx.flop(0.8); } else if (n !== W.catchN) { W.catchN = n; basketFish(n); } }
 
-    if (W.ducks) for (let i = 0; i < 3; i++) { const [r, w, a0] = W.duckS[i], a = a0 + tn * w, x = POND.x + Math.cos(a) * r, z = POND.z + Math.sin(a) * r;
-      pondE.set(Math.sin(tn * 2 + i) * 0.05, -a + (w > 0 ? 0 : Math.PI), 0); pondQ.setFromEuler(pondE); W.ducks.setMatrixAt(i, pondM.compose(pondP.set(x, 0.05 + Math.sin(tn * 2.3 + i) * 0.012, z), pondQ, pondS.set(1, 1, 1)));
-      if (Math.random() < dt * 1.2) ripple(x - Math.cos(a + Math.sign(w) * 1.57) * 0.25, z - Math.sin(a + Math.sign(w) * 1.57) * 0.25, 0.35); }
+    // Each duck keeps its own heading. Paddle back toward its usual circuit
+    // after a splash, with a short wake on the way out.
+    if (W.ducks) for (let i=0;i<W.duckS.length;i++) {
+      const d=W.duckS[i], [r,w,start]=d;
+      d.angle??=start; d.alarm??=0; d.wake??=0;
+      let x=POND.x+Math.cos(d.angle)*r, z=POND.z+Math.sin(d.angle)*r;
+      const near=Math.hypot(game.p.pos.x-x,game.p.pos.z-z)<2.45 && game.p.vel.lengthSq()>3;
+      const cast=fish.st==='wait' && fish.t<.35 || fish.jump>0 && fish.jump<.36;
+      if (!C.reduceMotion && (near || (S.mode==='fish' && cast && Math.hypot(x-W.floatHome.x,z-W.floatHome.z)<2.5)))
+        d.alarm=1;
+      d.alarm=Math.max(0,d.alarm-dt*.78);
+      d.retreat??=0;
+      d.retreat+=(d.alarm-d.retreat)*(1-Math.exp(-6*dt));
+      d.angle+=dt*w*(1+4*d.retreat);
+      const a=d.angle, radius=r-.38*d.retreat;
+      x=POND.x+Math.cos(a)*radius; z=POND.z+Math.sin(a)*radius;
+      const t=C.kit.flow.value, dip=Math.max(0,Math.sin(.91*t+start)*8-7)*(1-d.alarm);
+      pondE.set(.05*Math.sin(t*2+i)+dip*.72-d.alarm*.18,-a+(w>0?0:Math.PI),.08*Math.sin(a*19),'YXZ');
+      pondQ.setFromEuler(pondE);
+      W.ducks.setMatrixAt(i,pondM.compose(pondP.set(x,.05+Math.sin(t*2.3+i)*.012-dip*.035,z),pondQ,pondS.set(1,1,1)));
+      d.wake-=dt;
+      if (d.wake<=0) {
+        d.wake=.93-.64*d.alarm;
+        ripple(x+Math.sin(a)*Math.sign(w)*.24,z-Math.cos(a)*Math.sign(w)*.24,.29+.18*d.alarm);
+      }
+    }
     if (W.ducks) W.ducks.instanceMatrix.needsUpdate = true;
     if (Math.random() < dt * 0.25) { const a = rand(0, 6.28), r = rand(0.4, 2.6); ripple(POND.x + Math.cos(a) * r, POND.z + Math.sin(a) * r, rand(0.4, 0.8)); } // a fish rises
     if (W.rip && W.rip.visible) { let any = false;
       W.ripples.forEach((q, i) => { if (q.t > 1.6) return; q.t += dt; const k = q.t / 1.6; any = true; const s = q.s * (0.15 + k * 0.85);
         W.rip.setMatrixAt(i, pondM.compose(pondP.set(q.x, 0.04, q.z), pondQ.identity(), pondS.set(s, 1, s))); W.rip.setColorAt(i, pondC.setScalar(Math.max(0, 1 - k) * 0.5)); if (q.t > 1.6) W.rip.setMatrixAt(i, pondM.makeScale(0, 0, 0)); });
       W.rip.instanceMatrix.needsUpdate = true; W.rip.instanceColor.needsUpdate = true; W.rip.visible = any; }
+  }
+  // Sample props after the final hand pose, including on the first frame of a cast.
+  function heldTools() {
+    if (S.cut) {
+      const a=C.player(), hand=a.root.getObjectByName('FistR') || a.root.getObjectByName('Fist.R');
+      if (hand) hand.getWorldPosition(W.sickle.position); else W.sickle.position.copy(game.p.pos).setY(.6);
+    }
     if (W.rod && W.rod.visible) { // butt in the hand, tip out over the water: raised to cast, lowered to the float, a jerk on the catch
       const pl = C.player(), hand = pl.root.getObjectByName('FistR') || pl.root.getObjectByName('Fist.R'), fw = V(Math.sin(game.p.yaw), 0, Math.cos(game.p.yaw));
       if (hand) hand.getWorldPosition(W.rod.position); else W.rod.position.copy(game.p.pos).setY(1);
-      const st = fish.st, pitch = st === 'idle' ? 1.0 : st === 'wait' ? 0.42 : st === 'bite' ? 0.3 + Math.sin(tn * 40) * 0.06 : fish.jump > 0 ? 1.15 : 0.6;
-      W.rodPitch = W.rodPitch === undefined ? pitch : W.rodPitch + (pitch - W.rodPitch) * Math.min(1, dt * (st === 'bite' ? 20 : 7));
       W.rod.quaternion.setFromUnitVectors(UP, fw.multiplyScalar(Math.cos(W.rodPitch)).add(V(0, Math.sin(W.rodPitch), 0)).normalize()); }
     if (W.line && W.rod && W.rod.visible && W.float.visible) { // the line hangs from the rod tip to the float with a little sag
       const a = W.rodTip.getWorldPosition(t1), b = W.float.position, pos = W.line.geometry.attributes.position;
@@ -1867,7 +1908,7 @@ export function initStory(C) {
   }
   function update(dt) {
     if (W.waves && !C.reduceMotion) {
-      const t = C.kit.flow.value += dt;
+      const t = C.kit.flow.value;
       W.waves.material.map.offset.set(t * .012, t * .007);
     }
     if (S.brace) S.brace.t += dt;
@@ -1910,8 +1951,11 @@ export function initStory(C) {
     else if (mag > 0.08) {
       const sp = (S.inside ? 3.4 : 5.4) * mag * (S.boost > 0 ? 1.15 : 1);
       p.vel.copy(mv).setLength(sp); p.yaw = C.turnTo(p.yaw, Math.atan2(mv.x, mv.z), 11, dt);
-      S.stepD = (S.stepD || 0) + sp * dt; if (!air && S.stepD > (mag > 0.55 ? 0.95 : 0.7)) { S.stepD = 0; C.sfx.step(S.inside ? 0.6 : 0.9, S.inside); }
-      if (!air) pl.play(mag > 0.55 ? 'Run' : 'Walk', { ts: (mag > 0.55 ? 1 : 1.2) * (S.inside ? 0.8 : 1) });
+      // Keep cadence in proportion to speed without changing stick response.
+      if (!air) {
+        const run=mag>.55, stride=(run?7.3:2.18)*pl.root.scale.x;
+        pl.play(run?'Run':'Walk',{ts:clamp(sp/stride,.38,run?1.55:1.85)});
+      }
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
     if (!W.rides.current) {
@@ -1959,7 +2003,17 @@ export function initStory(C) {
     // drums, and everyone who hears them
     if (S.mode === 'drum') drumUpdate(tn);
     else if (S.mode === 'aim') archUpdate(dt); else if (S.mode === 'fish') fishUpdate(dt, tn); else if (S.mode === 'echo') echoUpdate(dt);
-    if (W.flags) for (const f of W.flags) f.children[1].rotation.y = Math.sin(tn * 2.4 + f.position.x) * 0.35;
+    if (!C.reduceMotion && W.flags) for (const f of W.flags) {
+      const cloth=f.children[1], wind=C.kit.wind.value, t=C.kit.flow.value;
+      cloth.rotation.y=-Math.atan2(wind.y,wind.x);
+      const {position,uv}=cloth.geometry.attributes;
+      for (let i=0;i<uv.count;i++) {
+        const u=uv.getX(i), v=uv.getY(i), phase=t*5.4+f.position.x-u*6.4+v*.7;
+        position.setXYZ(i,u*.86,(v-.5)*.5+u*(.045*Math.sin(phase)-.08/(.5+wind.z)),
+          u*(.09+.07*wind.z)*Math.sin(phase+.5*Math.cos(t*2.3)));
+      }
+      position.needsUpdate=true; cloth.geometry.computeVertexNormals();
+    }
     if (!S.inside) pondUpdate(dt, tn);
     if (save.alpana || W.alpanaT != null) { const m = alpanaMesh(); if (W.alpanaT != null) { W.alpanaT += dt; if (W.alpanaT >= 2) W.alpanaT = null; } m.material.opacity = W.alpanaT != null ? Math.min(1, W.alpanaT / 2) : 1; m.visible = !S.inside; }
     if (W.sarpa) { const td = today(), k = save.ch >= 1 ? td.jv.indexOf(0) : -1, j = k >= 0 ? JALE[k] : null; /* the Sarpa enej line at the next stop */
@@ -1986,7 +2040,6 @@ export function initStory(C) {
       { const v = sf.near(POND, 11); if (v > 0 && Math.random() < dt * 0.18) sf.quack(v); }
       { const v = sf.near(AKHRA, 13); if (v > 0 && Math.random() < dt * 0.5 && sf.gate('chatter', 0.8)) { sf.chatter(v * 0.8); if (Math.random() < 0.1) sf.laugh(v * 0.7); } } /* the dancers and elders at the akhra talk among themselves */
       for (const o of C.props || []) if (o.top === 0.6) { const v = sf.near(o, 4); if (v > 0 && sf.gate('crackle', 0.45)) { sf.crackle(v); break; } } }
-    if (W.arrowIM) archDecor(dt);
     { const td = today(); W.jale.forEach((sp, i) => { sp.visible = !S.inside && save.ch >= 1 && !td.jv[i]; if (sp.visible) sp.scale.setScalar(1 + Math.sin(tn * 3 + i) * 0.15); }); }
     dance.energy = Math.max(0, dance.energy - dt * (S.mode === 'drum' ? 0.42 : 0.7));
     if (dance.energy < 0.2) dance.said = false;
@@ -2026,7 +2079,15 @@ export function initStory(C) {
       const sky = C.skyMesh.material.uniforms.skyCycle.value;
       W.dglow.material.opacity = .33*(1-sky.x)*(1-.73*sky.z);
       const f = C.reduceMotion ? 1 : 1 + Math.sin(tn*9)*.06 + Math.sin(tn*23)*.04;
-      W.lamp.scale.setScalar(.78*f); W.ember.scale.setScalar(.89*f); W.hlid.rotation.y += dt*.2;
+      W.lamp.scale.setScalar(.78*f); W.ember.scale.setScalar(.89*f);
+      if (W.steam) {
+        const pos=W.steam.geometry.attributes.position, t=C.kit.flow.value;
+        for (let i=0;i<pos.count;i++) {
+          const u=(t*.54+i/pos.count)%1;
+          pos.setXYZ(i,.09*Math.sin(6*u+t*2.3)+.12*u*u,u*.86,.055*Math.cos(u*8-t*2));
+        }
+        pos.needsUpdate=true;
+      }
     }
 
     objective(camF, camR);
@@ -2188,6 +2249,12 @@ export function initStory(C) {
     peerBike: (r,...args) => W.rides?.sync(r,...args),
     dropBike: r => W.rides?.drop(r),
     riderPose: walkPose,
+    restorePose: motion.restore,
+    finishPose(dt) {
+      motion.frame(dt,fish,dance,dancers,mother,majhi);
+      heldTools();
+      if (W.arrowIM && !W.routes.away) archDecor(dt);
+    },
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
     farmLabels: () => { W.farm?.labels(); W.errands?.friends.labels(); W.routes?.labels(); W.games?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
