@@ -2037,6 +2037,19 @@ function emit(P, pos, o) {
   P.al.array[i] = 1; P.al.needsUpdate = true; P.im.setMatrixAt(i, bbM.compose(u.pos, camera.quaternion, bbS.set(u.size, u.size, 1))); P.im.instanceMatrix.needsUpdate = true;
   P.live++; P.im.visible = true;
 }
+// The hind hooves dig in together at take-off, throwing two fans of
+// earth backwards before the individual galloping footfalls start.
+function pushOff(b) {
+  if (reduceMotion) return;
+  const {x,z}=b.dir;
+  for (const side of [-1,1]) for (const fine of [false,true]) {
+    const lateral=side*(fine ? 1.15 : .55), back=fine ? 1.1 : 1.65;
+    const at=tmpV2.copy(b.pos).addScaledVector(b.dir,-.64);
+    at.x+=side*.23*z; at.z-=side*.23*x; at.y=.09;
+    emit(dustPool,at,{life:fine ? .65 : .48, size:fine ? .21 : .34, grow:fine ? .4 : .87,
+      vel:new THREE.Vector3(z*lateral-x*back,fine ? 1.25 : .73,-x*lateral-z*back),grav:1.9});
+  }
+}
 function updateParticles(dt) {
   for (const P of [dustPool, sparkPool]) {
     if (!P.live) continue;
@@ -4046,7 +4059,7 @@ function updateBull(dt) {
         b.yaw = Math.atan2(b.dir.x, b.dir.z);
         b.speed = lerp(8.5, 13.5, d) * (game.charges < mod().calm ? 0.82 : 1) * temper().speed * (game.coach ? 0.65 : 1); /* being taught: he comes slower, so 'ROLL now!' can be read and obeyed */ b.dist = Math.max(distP + 2.5, 5); b.hitDone = false; b.hoof = 0;
         b.minD = 99; game.charges++;
-        setBull('charge', 3);
+        setBull('charge', 3); pushOff(b);
       }
       break;
     }
@@ -4918,6 +4931,7 @@ function netBull(dt) {
   fwdOf(g.yaw, g.dir);
   if (st !== net.bstate) {
     if (st === 3) bull.play(Math.random() < 0.5 ? 'Idle_HitReact1' : 'Idle_HitReact2', { once: true, fade: 0.08 });
+    if (st === 2) pushOff(g);
     net.bstate = st; g.hitDone = false; g.hoof = 0;
   }
   if (st === 0) bull.play('Idle'); else if (st === 5) bull.play('Walk', { ts: 1.1 });
@@ -5158,6 +5172,8 @@ function quitToMenu() {
   tipTimers.forEach(clearTimeout); tipTimers = []; $('hint').classList.remove('show');
   if (game.villageRun && story && game.mode !== 'story') { gallop(false); story.back(); return; }
   game.storyRun = game.villageRun = false; if (story && story.active()) { story.stop(); story.toMenu(); return; }
+  // Do not carry the last charge's particle batches into a fresh game.
+  updateParticles(Infinity); life?.clearRing();
   game.mode = 'menu'; resetGame(); gallop(false); renderStoryBtn();
   ['overScreen', 'hudScore'].forEach(id => $(id).hidden = true);
   $('startScreen').hidden = false; homeBack(); renderBestLine(); setMusic('intro');

@@ -155,6 +155,14 @@ export function initLife(C) {
       for (let i = 0; i < PET; i++) { const q = pe[i]; q.age = -rand(0, 0.5); q.p.set(pos.x + rand(-1.6, 1.6), rand(2.6, 4.2), pos.z + rand(-1.6, 1.6)); q.v.set(rand(-0.4, 0.4), rand(-0.6, -0.2), rand(-0.4, 0.4)); q.r.set(rand(0, 6), rand(0, 6), rand(0, 6)); q.w.set(rand(-6, 6), rand(-6, 6), rand(-6, 6)); }
     }
   }
+  function clearRing() {
+    for (const pool of [pr,br,pe]) for (const q of pool) q.age=99;
+    for (const im of [prints,petals]) {
+      for (let i=0;i<im.count;i++) im.setMatrixAt(i,M.makeScale(0,0,0));
+      im.instanceMatrix.needsUpdate=true;
+    }
+    prints.visible=breath.visible=petals.visible=false;
+  }
   function fxUpdate(dt) {
     let any = false;
     for (let i = 0; i < PRINTS; i++) { const q = pr[i]; if (q.age > 12) continue; q.age += dt; any = true; const k = q.age < 7 ? 1 : Math.max(0, 1 - (q.age - 7) / 5);
@@ -304,7 +312,7 @@ export function initLife(C) {
       sGeo.attributes.position.needsUpdate = true; smoke.material.opacity = 0.75; }
   }
   const active = () => ({ prints: prints.visible, breath: breath.visible, petals: petals.visible });
-  const api = { looseBall:null, update, fx, active, dogs, dogPos, greetDog, flock, scatter, clearCare, goats: herdG, feed, forget, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
+  const api = { looseBall:null, update, fx, active, clearRing, dogs, dogPos, greetDog, flock, scatter, clearCare, goats: herdG, feed, forget, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
   update(0);
   return api;
 }
