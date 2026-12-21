@@ -444,6 +444,22 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
   #dlg:not([hidden]) #dlgBox { animation: story-arrival .26s ease-out; }
   @keyframes story-arrival { from { opacity: .2; transform: translateY(8px); } }
 }
+#dlgAward { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:12px; padding:8px 10px; margin:7px 0; border-radius:12px; background:#783622; border:1px solid #ffc465; }
+#dlgAward canvas { grid-row:span 2; width:54px; height:54px; border-radius:8px; transform:rotate(-4deg); }
+#dlgAward b { font:800 18px/1.2 var(--font-ui); color:#ffeab1; }
+#dlgAward span { font:600 15px/1.1 var(--font-ui); }
+#dlgChoices:not(:empty) { display: grid; gap: 7px; margin: 10px 0 4px; }
+#dlgChoices button { border-radius: 12px; border: 1px solid #ffd790; padding: 8px 12px; min-height: 44px; cursor: pointer; text-align: left; background: #ffcf78; color: #3e2717; font: 750 16px/1.25 var(--font-ui); }
+#dlgChoices button::after { content: ' →'; }
+#dlgChoices button + button { background: #185244; color: #fff2d5; border-color: #8fc7aa; }
+#dlgChoices button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+#dlgBox:has(#dlgChoices:not(:empty)) #dlgNext { text-transform: none; letter-spacing: .02em; font-size: 13px; }
+@media (max-height: 480px) {
+  #dlgBox:has(#dlgChoices:not(:empty)) { max-height: 91dvh; overflow-y: auto; touch-action: pan-y; padding: 10px 12px; }
+  #dlgBox:has(#dlgChoices:not(:empty)) #dlgWho { margin: 0; }
+  #dlgBox:has(#dlgChoices:not(:empty)) #dlgFace { display: none; }
+  #dlgChoices:not(:empty) { grid-template-columns: repeat(auto-fit,minmax(min(205px,100%),1fr)); }
+}
 #dlgFace { position: absolute; left: 14px; bottom: calc(100% - 18px); width: 92px; aspect-ratio: .683; border-radius: 46px 46px 10px 10px; border: 2px solid #eaa2a6; box-shadow: 0 6px 18px rgba(0, 0, 0, .55); background: #2c2e30 center / cover no-repeat; pointer-events: none; } /* painted portraits (Gogo, Majhi, Elder) from art/face-*.webp */
 #dlgBox.has-face #dlgWho { margin-left: 108px; min-height: 22px; }
 @media (max-height: 460px) { #dlgFace { width: 64px; bottom: calc(100% - 14px); border-radius: 32px 32px 8px 8px; } #dlgBox.has-face #dlgWho { margin-left: 80px; } } /* landscape phones: keep the view clear */

@@ -25,7 +25,7 @@ export function reward(meta, farm, job, now = Date.now()) {
   return -1;
 }
 
-export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
+export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world }) {
   const { game, market, meta, THREE } = C;
   const carrier = market.carrier.a;
   const stall = market.scale.position.clone().setY(0);
@@ -53,7 +53,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   });
 
   const growth = villageGrowth(C, S, farm, tr);
-  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers });
+  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers, room: world.room });
   // Reuse the directory beam, including after a reload when supplies have
   // to be picked up again. Only search the fields when asked for directions.
   let personalRoute, destination;
@@ -64,7 +64,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
     if (action === 'bini') return farm.way(1);
     if (action === 'grain') return feedRoute.show();
     if (action === 'water') return waterRoute.show();
-    if (action === 'scale') return stallRoute.show();
+    if (action === 'scale' || action === 'rupi') return stallRoute.show();
+    if (action === 'kitchen') return world.visits?.guideKitchen();
     if (action === 'walker' || action === 'meet') {
       if (action === 'meet') friends.people.invite(b);
       destination = { title:friends.people.name(b), pos:b.c.wrap.position, meeting:b.meet, walker:b };
@@ -204,7 +205,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
   function weigh() {
     return { label: 'WEIGH', text: 'Help at the pork stall', go() {
       stallRoute.clear();
-      scale ??= weighingGame(S, tr, C, () => paid(SCALE), () => finish(SCALE, 'Three orders packed!'));
+      scale ??= weighingGame(S, tr, C, () => paid(SCALE), () => finish(SCALE, 'Three orders packed!'), friends.rupi);
       scale.open();
     } };
   }
@@ -246,7 +247,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers }) {
 }
 
 // Four reusable weights. Every order has exactly one solution, with no time limit.
-function weighingGame(S, tr, C, paid, complete) {
+function weighingGame(S, tr, C, paid, complete, rupi) {
   const ui = document.createElement('dialog');
   ui.id = 'scalePanel';
   ui.setAttribute('aria-labelledby', 'scaleTitle');
@@ -264,6 +265,7 @@ function weighingGame(S, tr, C, paid, complete) {
     #scalePanel footer button:first-child{background:transparent;border:1px solid #f8ddb4;color:#fff4d9}
     #scalePanel footer button:last-child{background:#ffcc68;flex:1.6}
     #scalePanel button:disabled{opacity:.5;cursor:default}
+    #scalePanel #talkRupi{width:100%;margin-top:9px;background:#235448;color:#fff4d9}
     #scalePanel output{display:block;color:#ffda8a;margin:4px 0 10px}
     @media(max-height:420px){#scalePanel{padding:10px 15px}#scalePanel footer{margin-top:8px}}
     @media(prefers-reduced-motion:no-preference){#scalePanel g,#scaleBeam{transition:transform .2s ease-out}}
@@ -281,7 +283,7 @@ function weighingGame(S, tr, C, paid, complete) {
     </g>`).join('')}
   </svg>
   <output aria-live="polite"></output><nav></nav>
-  <footer><button id="scaleClose"></button><button id="scalePack"></button></footer>`;
+  <footer><button id="scaleClose"></button><button id="scalePack"></button></footer><button id="talkRupi"></button>`;
   document.body.append(ui);
   ghostGuard(ui);
   const el = q => ui.querySelector(q), pack = el('#scalePack');
@@ -312,6 +314,7 @@ function weighingGame(S, tr, C, paid, complete) {
   }
   function next() {
     total = 0;
+    el('#talkRupi').hidden = round !== 0;
     el('header b').textContent = (round + 1) + ' / 3 · ' + (paid() ? tr('Replay') : '+6 ' + tr('coins'));
     buttons.forEach((b, i) => { b.textContent = grams(weights[i]); b.setAttribute('aria-pressed', 'false'); });
     draw();
@@ -328,6 +331,7 @@ function weighingGame(S, tr, C, paid, complete) {
     round = 0;
     el('h2').textContent = tr('Pork stall');
     el('#scaleClose').textContent = tr('Close');
+    el('#talkRupi').textContent = tr('Talk to Rupi');
     pack.textContent = tr('Pack order');
     ui.showModal();
     next();
@@ -344,6 +348,7 @@ function weighingGame(S, tr, C, paid, complete) {
     else el('output').textContent = tr('Could not save. Try again.');
   };
   el('#scaleClose').onclick = close;
+  el('#talkRupi').onclick = () => { if (close()) rupi(); };
   ui.oncancel = e => { e.preventDefault(); close(); };
   addEventListener('keydown', e => {
     if (!ui.open) return;

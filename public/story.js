@@ -198,6 +198,112 @@ export function initStory(C) {
     "I’ll finish here and meet you.": "ये काम पूरा करके मिलते हैं।",
     "Around the village": "गाँव में",
     "Talk for a heart each day. Arrange a meeting and talk there for one more.": "हर दिन बात करके एक दिल पाओ। मिलने की जगह तय करो और वहाँ बात करके एक और दिल पाओ।",
+    "Listen for the swish between strokes. That’s where we used to breathe.": "दो वारों के बीच सरसराहट सुनना। वहीं हम साँस लेते थे।",
+    "Take the place beside the last dancer. I’ll listen from here.": "आख़िरी नर्तक के बगल में जगह लेना। मैं यहीं से सुनूँगी।",
+    "Auntie taught me the verses even my mother forgot. Now we sing them on the way to the pump.": "मौसी ने मुझे वे अंतरे भी सिखाए जो माँ भूल गई थीं। अब नल तक जाते हुए हम उन्हें गाते हैं।",
+    "Dumni left her little drum here and went home without a word.": "दुमनी छोटा ढोल यहीं छोड़कर बिना कुछ बोले घर चली गई।",
+    "Take the bowl with you. Even the shy one will come out for a drink.": "कटोरा साथ ले जाओ। शर्मीला कुत्ता भी पानी पीने बाहर आएगा।",
+    "Pick up a handful of grain at the market. The hens know the sound of that basket.": "बाज़ार से मुट्ठी भर दाना ले लो। मुर्गियाँ उस टोकरी की आवाज़ पहचानती हैं।",
+    "Dumni keeps fresh water in the shade for the hens now, too.": "अब दुमनी मुर्गियों के लिए भी छाँव में ताज़ा पानी रखती है।",
+    "Maino took the hens back to her side of the yard. She needs some time.": "मायनो मुर्गियाँ आँगन के अपने हिस्से में ले गई। उसे थोड़ा समय चाहिए।",
+    "Rupi’s at the pork stall. Look for the hanging scales behind the house.": "रूपी मांस की दुकान पर है। घर के पीछे लटकता तराज़ू देखो।",
+    "Look for the woven mat at the Pitha kitchen. The plates are on the left.": "पीठा रसोई के दरवाज़े पर बुनी चटाई देखना। थालियाँ बाईं ओर हैं।",
+    "Didi waits for me before she lifts the lid. I can smell the rice from the scales.": "दीदी ढक्कन उठाने से पहले मेरा इंतज़ार करती है। तराज़ू तक चावल की ख़ुशबू आती है।",
+    "Rupi wants to eat by herself tonight. We can try again tomorrow.": "रूपी आज अकेले खाना चाहती है। कल फिर कोशिश करेंगे।",
+    "Grandmother’s song": "नानी का गीत",
+    "Dumni is Gogo’s niece and your cousin.": "दुमनी गोगो की भांजी है और तुम्हारी मौसेरी बहन।",
+    "Your grandmother sang while she threshed rice. Dumni wants a faster ending. What shall we practise today?": "धान झाड़ते वक्त तुम्हारी नानी गाती थीं। दुमनी गीत का अंत तेज़ करना चाहती है। आज क्या आज़माएँ?",
+    "I’ll cut paddy to her old beat.": "मैं उनकी पुरानी ताल पर धान काटूँगा।",
+    "I heard your sickle keeping time. Auntie says that beat is enough. Where does my verse go?": "तुम्हारी हँसिया की ताल सुनी। मौसी कहती हैं इतनी ताल काफ़ी है। फिर मेरा अंतरा कहाँ आएगा?",
+    "Sing your verse over the old beat.": "पुरानी ताल पर अपना अंतरा गाओ।",
+    "Leave her song as she sang it.": "उनका गीत वैसा ही रहने दो।",
+    "Golden sheaf": "सुनहरी बाली",
+    "One swish of the sickle and Dumni came in singing. Your grandmother would have sung along.": "हँसिया की एक सरसराहट पर दुमनी गाने लगी। नानी भी साथ गातीं।",
+    "I’ll try Dumni’s step with the dancers.": "मैं दुमनी का क़दम नाच में आज़माऊँगा।",
+    "You picked up my step! But Auntie went quiet. Did we rush past the part she loved?": "तुमने मेरा क़दम सीख लिया! पर मौसी चुप हो गईं। क्या हमने उनका पसंदीदा हिस्सा जल्दी में छोड़ दिया?",
+    "Let her sing first. Then we dance.": "पहले उन्हें गाने दो। फिर हम नाचेंगे।",
+    "We only need the new step.": "हमें बस नया क़दम चाहिए।",
+    "Dancing drum": "नाचता ढोल",
+    "I sang the first line alone. Then you and Dumni shook the whole floor! Even the rice jars danced.": "पहली पंक्ति मैंने अकेले गाई। फिर तुमने और दुमनी ने पूरा फ़र्श हिला दिया! चावल के मटके तक नाचने लगे।",
+    "I waited by the door humming the first line. I had to stop when my voice gave out.": "दरवाज़े पर पहली पंक्ति गुनगुनाते हुए इंतज़ार किया। गला बैठा तो रुकना पड़ा।",
+    "That song belongs to both of us. I won’t sing it alone.": "वह गीत हम दोनों का है। मैं उसे अकेले नहीं गाऊँगी।",
+    "I cut you off. Will you teach us both parts?": "मैंने तुम्हारी बात काटी। दोनों हिस्से सिखाओगी?",
+    "I’ll bring the little drum to Gogo’s tomorrow. You start us off.": "कल गोगो के घर छोटा ढोल लाऊँगी। शुरुआत तुम करना।",
+    "The first verse": "पहला अंतरा",
+    "Dumni is here with the little drum. Shall we sing for your grandmother?": "दुमनी छोटा ढोल लाई है। तुम्हारी नानी के लिए गाएँ?",
+    "Start the song": "गीत शुरू करो",
+    "One more round, Auntie! This time I know where to come in.": "एक बार और, मौसी! इस बार मुझे पता है कहाँ से गाना है।",
+    "Now when I sing the first line, Dumni always sings the next.": "अब मैं पहली पंक्ति गाती हूँ तो दूसरी दुमनी गाती है।",
+    "A shady corner": "छाँव का कोना",
+    "Your cousin Dumni shares a yard with Maino’s family.": "तुम्हारी मौसेरी बहन दुमनी और मायनो के परिवार का आँगन एक है।",
+    "Maino and I have only one patch of shade. My dogs nap there and her hens want to scratch. Who goes first today?": "आँगन में बस एक जगह छाँव है। मेरे कुत्ते वहाँ सोते हैं और मायनो की मुर्गियाँ मिट्टी कुरेदती हैं। आज पहले किसकी बारी है?",
+    "I’ll take water to the dogs.": "मैं कुत्तों को पानी दूँगा।",
+    "The dogs drank well. My hens won’t go near those bowls. Where can they eat without a chase?": "कुत्तों ने खूब पानी पिया। मेरी मुर्गियाँ कटोरों के पास नहीं जातीं। वे कहाँ चैन से खाएँगी?",
+    "Give the hens the shade at dawn.": "सुबह की छाँव मुर्गियों को दो।",
+    "Keep the hens out of the yard.": "मुर्गियों को आँगन से बाहर रखो।",
+    "Paw print": "पंजे का निशान",
+    "The dogs waited until the last hen left. Then both tried to fit in the same bowl!": "कुत्तों ने आख़िरी मुर्गी के जाने तक इंतज़ार किया। फिर दोनों एक ही कटोरे में बैठने लगे!",
+    "I’ll scatter grain for the hens.": "मैं मुर्गियों के लिए दाना बिखेरूँगा।",
+    "I counted every hen at your feet. Dumni’s dogs sat in the sun. She won’t tell me, but I saw her face.": "तुम्हारे पास सारी मुर्गियाँ गिन लीं। दुमनी के कुत्ते धूप में बैठे थे। उसने कुछ नहीं कहा, पर मैंने उसका चेहरा देखा।",
+    "Save the shade for dogs at noon.": "दोपहर की छाँव कुत्तों के लिए रखो।",
+    "The hens should have it all day.": "सारा दिन मुर्गियों को ही मिलना चाहिए।",
+    "Little hen": "नन्ही मुर्गी",
+    "After the hens ate, the dogs rolled in the cool earth. Maino laughed so hard she dropped the grain scoop.": "मुर्गियों के खाने के बाद कुत्ते ठंडी मिट्टी में लोटे। मायनो इतना हँसी कि दाने की कटोरी गिर गई।",
+    "I carried the pot and the grain myself. My shoulders still ache.": "घड़ा और दाना दोनों मुझे ही ढोने पड़े। कंधे अब तक दुख रहे हैं।",
+    "We share that yard. I can’t agree to shut anyone out.": "आँगन हमारा साझा है। किसी को बाहर रखना मुझे मंज़ूर नहीं।",
+    "I was unfair. Can we take turns?": "मैंने ठीक नहीं किया। बारी बाँट लें?",
+    "Tomorrow I’ll bring a basket of flowers to Dumni. Come tie the first one to the water pot.": "कल दुमनी के पास फूलों की टोकरी लाऊँगी। पहला फूल घड़े पर तुम बाँधना।",
+    "Flowers by the pump": "नल पर फूल",
+    "Maino brought marigolds. Will you tie the first flower while I hold the pot?": "मायनो गेंदे के फूल लाई है। मैं घड़ा पकड़ती हूँ, पहला फूल तुम बाँधोगे?",
+    "Tie the first flower": "पहला फूल बाँधो",
+    "Look! A chick has fallen asleep between those two muddy paws.": "देखो! उन दो कीचड़ भरे पंजों के बीच एक चूज़ा सो गया।",
+    "We still take turns in the yard. The dogs know the time better than I do.": "आँगन में अब भी बारी बाँटते हैं। कुत्तों को मुझसे बेहतर समय पता है।",
+    "A third plate": "तीसरी थाली",
+    "Rupi is Maino’s younger sister. She works at the scales.": "रूपी मायनो की छोटी बहन है। वह तराज़ू संभालती है।",
+    "My sister Rupi and I eat on opposite sides of the market. I’d like one supper together. Can you help today?": "मेरी बहन रूपी और मैं बाज़ार के दो अलग कोनों में खाती हैं। एक शाम साथ खाना चाहती हूँ। आज मदद करोगे?",
+    "I’ll pack three orders for Rupi.": "मैं रूपी के तीन ऑर्डर बाँध दूँगा।",
+    "You freed my evening. But Maino promised I’d cook for everyone without asking me!": "तुमने मेरी शाम ख़ाली कर दी। पर मायनो ने बिना पूछे सबको कह दिया कि मैं खाना बनाऊँगी!",
+    "Let Maino cook. You get the first plate.": "मायनो को बनाने दो। पहली थाली तुम्हारी।",
+    "Maino promised. You should cook.": "मायनो ने वादा किया है। तुम्हीं बनाओ।",
+    "Brass scales": "पीतल का तराज़ू",
+    "I cooked. Rupi sat down first for once, and we finished our rice while it was still hot.": "मैंने खाना बनाया। आज रूपी पहले बैठी और हमने गर्मागर्म चावल खाए।",
+    "I’ll plate pitha in the village kitchen.": "मैं रसोई में पीठा सजाऊँगा।",
+    "Serve pitha in the Pitha kitchen": "पीठा रसोई में पीठा परोसो",
+    "The pitha looks lovely. Maino wants a feast, but after a day at the scales I’d like one quiet meal.": "पीठा सुंदर लग रहा है। मायनो दावत चाहती है, पर दिन भर तौलने के बाद मुझे बस सुकून से खाना है।",
+    "Just the three of us, then.": "तो बस हम तीनों।",
+    "Everyone should come anyway.": "फिर भी सबको आना चाहिए।",
+    "Pitha plate": "पीठे की थाली",
+    "Three plates, three stools. Rupi told us a joke with her mouth full and nobody understood a word!": "तीन थालियाँ, तीन पीढ़े। रूपी ने मुँह भरे हुए चुटकुला सुनाया और किसी को एक शब्द समझ नहीं आया!",
+    "I saved a place for you. By the time we closed the stalls the rice was cold.": "तुम्हारे लिए जगह रखी थी। दुकानें बंद होते-होते चावल ठंडा हो गया।",
+    "I’m her sister, but I get a say in my own evening. Let’s talk another day.": "मैं उसकी बहन हूँ, पर अपनी शाम का फ़ैसला मैं करूँगी। किसी और दिन बात करें।",
+    "I should have asked. What would you like?": "मुझे पूछना चाहिए था। तुम्हें क्या पसंद है?",
+    "I’ll put out a third plate tomorrow at Maino’s stall. Come hungry!": "कल मायनो की दुकान पर तीसरी थाली लगाऊँगी। भूखे आना!",
+    "Supper for three": "तीन लोगों की दावत",
+    "Rupi’s here and the food is ready. Shall we sit down together?": "रूपी आ गई है, खाना तैयार है। साथ बैठें?",
+    "Share the meal": "साथ खाना खाओ",
+    "Keep that third plate, Didi. I want another evening like this.": "दीदी, तीसरी थाली रहने देना। मुझे ऐसी और शामें चाहिए।",
+    "We close together now. There’s a third stool waiting for you.": "अब हम साथ दुकान बंद करती हैं। तीसरा पीढ़ा तुम्हारा इंतज़ार कर रहा है।",
+    "Rupi": "रूपी",
+    "Talk to Rupi": "रूपी से बात करो",
+    "Ask about this story": "इस बारे में पूछो",
+    "Still waiting for you": "अब भी इंतज़ार है",
+    "Your promise for today": "आज का वादा",
+    "Hear the other side": "दूसरा पक्ष सुनो",
+    "Promise kept · talk tomorrow": "वादा निभाया · कल बात करो",
+    "Make amends": "मनाओ",
+    "Give it a day": "एक दिन रुक जाओ",
+    "Celebration tomorrow": "कल जश्न है",
+    "Made peace": "सुलह हो गई",
+    "Celebrated together": "साथ जश्न मनाया",
+    "Hung by your bed": "तुम्हारी खाट के पास टाँगा है",
+    "I waited for you. I’m glad you came through, but I need a little time.": "मैंने इंतज़ार किया। अच्छा लगा कि तुमने काम कर दिया, पर मुझे थोड़ा समय दो।",
+    "I kept you waiting. I’m sorry.": "मैंने तुम्हें इंतज़ार कराया। माफ़ करना।",
+    "I know you finished the work. Can I count on you next time?": "मुझे पता है तुमने काम पूरा किया। अगली बार तुम पर भरोसा कर सकती हूँ?",
+    "I’m Rupi. My sister Maino sells the rice. I weigh the orders here.": "मैं रूपी हूँ। मेरी बहन मायनो चावल बेचती है। मैं यहाँ सामान तौलती हूँ।",
+    "Family stories": "परिवार की कहानियाँ",
+    "Choose the story title while talking. Keep your promise today and visit the next person tomorrow.": "बात करते समय कहानी का नाम चुनो। आज वादा निभाओ और कल अगले व्यक्ति से मिलो।",
+    "Tap outside to leave": "जाने के लिए बाहर छुओ",
+    "Choose a number or press E to leave": "नंबर चुनो या जाने के लिए ई दबाओ",
     'Stick to ride · Brake in a turn to drift':'स्टिक से चलाओ · मोड़ पर ब्रेक लगाकर ड्रिफ्ट करो',
     'WASD to ride · Space in a turn to drift · E to park':'WASD से चलाओ · मोड़ पर Space से ड्रिफ्ट करो · E से उतरो',
     'BALL': 'गेंद', 'KICK': 'किक', 'RESET': 'वापस', 'GOAL': 'गोल',
@@ -864,7 +970,7 @@ export function initStory(C) {
     });
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
     { const put = ([r, f, h, errands, l, visits]) => {
-        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers });
+        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W });
         if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
@@ -1213,8 +1319,19 @@ export function initStory(C) {
     S.lock = Math.max(S.lock, (hold + 350) / 1000); $('fade').classList.add('on');
     setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 140); }, hold);
   }
-  function say(lines, then, subject) {
-    S.dlg = { lines, i: 0, then, subject, t: now() }; $('dlg').hidden = false; showLine();
+  // Keep new dialogue elements with the module, including when an older
+  // installed page picks up the current story script on reconnect.
+  $('dlgText').insertAdjacentHTML('beforebegin', '<div id="dlgAward" hidden><canvas width="128" height="128" aria-hidden="true"></canvas><b></b><span></span></div>');
+  $('dlgText').insertAdjacentHTML('afterend', '<div id="dlgChoices"></div>');
+  function say(lines, then, subject, { options = [], keepsake } = {}) {
+    const award = $('dlgAward');
+    award.hidden = !keepsake;
+    if (keepsake) {
+      award.querySelector('b').textContent = keepsake.title;
+      award.querySelector('span').textContent = keepsake.name;
+      keepsake.draw(award.querySelector('canvas').getContext('2d'));
+    }
+    S.dlg = { lines, i: 0, then, subject, options, t: now() }; $('dlg').hidden = false; showLine();
   }
   // a painted portrait over the dialogue box for the three who speak: Gogo, the Majhi and the Elder (art/face-*.webp,
   // made from Dulor's photos of a Santal wall); anyone else speaks without one
@@ -1229,14 +1346,32 @@ export function initStory(C) {
     if (face==='Gogo' && S.inside && !W.visits?.active) d.speaker=mother;
     else if (face==='Majhi' && majhi && majhi.wrap.position.distanceTo(game.p.pos)<4) d.speaker=majhi;
     else if (d.speaker===mother || d.speaker===majhi) d.speaker=null;
-    $('dlgWho').textContent = l[0]; showFace(l[0]); if (OLWHO[l[0]]) { const o = document.createElement('span'); o.className = 'olname'; o.lang = 'sat'; o.textContent = OLWHO[l[0]]; $('dlgWho').appendChild(o); } $('dlgText').textContent = l[1]; $('dlgNext').textContent = tr(d.i < d.lines.length - 1 ? (C.isTouch ? 'Tap to go on' : 'Enter to go on') : (C.isTouch ? 'Tap to close' : 'Enter to close')); d.t = now(); }
+    $('dlgWho').textContent = l[0]; showFace(l[0]); if (OLWHO[l[0]]) { const o = document.createElement('span'); o.className = 'olname'; o.lang = 'sat'; o.textContent = OLWHO[l[0]]; $('dlgWho').appendChild(o); } $('dlgText').textContent = l[1]; $('dlgNext').textContent = tr(d.i < d.lines.length - 1 ? (C.isTouch ? 'Tap to go on' : 'Enter to go on') : (C.isTouch ? 'Tap to close' : 'Enter to close')); d.t = now();
+    const replies = $('dlgChoices');
+    replies.replaceChildren();
+    if (d.i !== d.lines.length - 1 || !d.options?.length) return;
+    $('dlgNext').textContent = tr(C.isTouch ? 'Tap outside to leave' : 'Choose a number or press E to leave');
+    d.options.forEach(({ label, choose }, index) => {
+      const button = document.createElement('button');
+      button.textContent = (C.isTouch ? '' : (index + 1) + ' · ') + label;
+      button.onclick = () => {
+        if (S.dlg !== d) return;
+        S.dlg = null; $('dlg').hidden = true;
+        if (d.then?.() !== false) choose();
+      };
+      replies.append(button);
+    });
+  }
   function nextLine() {
     const d = S.dlg; if (!d || now() - d.t < 0.25) return;
     if (++d.i < d.lines.length) { showLine(); return; }
     S.dlg = null; $('dlg').hidden = true;
     if (d.then) d.then();
   }
-  $('dlg').addEventListener('pointerdown', (e) => { e.preventDefault(); nextLine(); });
+  $('dlg').addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#dlgChoices')) return;
+    e.preventDefault(); nextLine();
+  });
 
   function setChapter(n) { if (n > save.ch && C.track) C.track('ch.' + n); save.ch = n; persist(); S.objKey = ''; applyPaint(false); festCheck(); }
 
@@ -2473,7 +2608,14 @@ export function initStory(C) {
   function key(e) {
     if(S.mode==='gathering')return;
     const k = e.code;
-    if (S.dlg) { if (k === 'Enter' || k === 'Space' || k === 'KeyE') { e.preventDefault(); nextLine(); } return; }
+    if (S.dlg) {
+      if (e.repeat) return;
+      const choices = $('dlgChoices');
+      if (k === 'Digit1' || k === 'Digit2') choices.children[Number(e.key) - 1]?.click();
+      else if ((k === 'Enter' || k === 'Space') && choices.contains(e.target)) return;
+      else if (k === 'Enter' || k === 'Space' || k === 'KeyE') { e.preventDefault(); nextLine(); }
+      return;
+    }
     if (pick.on) { if (k === 'ArrowLeft' || k === 'KeyA') stepPick(-1); else if (k === 'ArrowRight' || k === 'KeyD') stepPick(1); else if (k === 'Enter' || k === 'KeyE') $('pickOk').click(); return; }
     if (S.mode === 'aim') { const st = 0.06, mv = { ArrowLeft: [-st, 0], KeyA: [-st, 0], ArrowRight: [st, 0], KeyD: [st, 0], ArrowUp: [0, st], KeyW: [0, st], ArrowDown: [0, -st], KeyS: [0, -st] }[k];
       if (mv) { e.preventDefault(); arch.u = clamp(arch.u + mv[0], -1.8, 1.8); arch.v = clamp(arch.v + mv[1], -1.4, 1.4); return; } }

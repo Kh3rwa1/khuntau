@@ -106,6 +106,18 @@ Open **Pause → Things to do → Neighbours**. Choose **Visit** to find someone
 
 Each person gives one heart for your first visit each day and two when you return after a favour. Three hearts make a friend and five make a close friend. You can help several people at once, and their requests never expire. Your neighbours remember you even if you miss a few days.
 
+### Family stories
+
+Open **Pause → Things to do → Neighbours → Family stories** for directions. Talk to the person shown and select the story title on their last line. On a keyboard, use **1** or **2** for a reply or **E** to leave without choosing. You can still finish everyday favours and earn hearts.
+
+- **Grandmother’s song** starts at home with Gogo. Cut paddy to the old rhythm or try your cousin Dumni’s new dance step.
+- **A shady corner** starts with Dumni. Give a dog water or scatter grain for Maino’s chickens, then hear how the other animals fared.
+- **A third plate** starts with Maino at the produce market. Pack three orders or serve pitha inside the Pitha kitchen. To hear her sister’s side, go to the pork stall and choose **Weigh → Talk to Rupi** before packing an order.
+
+Do the promised activity after agreeing to it. Return on the next local calendar day to hear the other person’s view. Finding common ground earns an invitation for the following day. If you let someone down, you can still finish the work, give them a day and return to make peace. Invitations wait for you, even offline.
+
+Each celebration adds a cloth patch below the window by your bed. The design remembers which promise you made. Each household gives one patch, and all three stories can progress at once.
+
 ### Meeting people around the village
 
 Open **Pause → Things to do → Neighbours → Around the village**. Choose **Find** to follow someone. Finish a conversation to earn a heart and unlock an invitation. Salge likes the market and Supai watches the ring. On higher graphics settings you can meet more people, including Salkhan at the pump.
