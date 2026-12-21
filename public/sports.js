@@ -23,7 +23,7 @@ function begin(s){
   s.phase='ready';s.t=60;s.remaining=s.event==='football'?1200:900;
   s.score=[0,0];s.flash=0;s.finished=0;
   kickoff(s);
-  s.players.forEach((p,i)=>Object.assign(p,{lane:(i%3)-1,dist:0,speed:0,boost:0,energy:1,place:0,gain:0}));
+  s.players.forEach((p,i)=>Object.assign(p,{lane:(i%3)-1,lateral:0,slide:false,dist:0,speed:0,boost:0,energy:1,place:0,gain:0}));
 }
 export function inputFor(s,id,raw){
   if(!s.players.some(p=>p.id===id && !p.bot))return;
@@ -88,13 +88,31 @@ function race(s,inputs){
   for(const [i,p] of s.players.entries()){
     if(p.place)continue;
     const u=inputs.get(p.id)||{}, motor=s.event==='moto';
-    const lane=p.bot?Math.sin(p.dist*17+i):p.lane+(u.x||0)*.16;
+    // Track-space velocity in lanes per 20 Hz tick. Pulling back while
+    // turning trades speed for a longer slide. Countersteer to catch it.
+    const steer=p.bot?clamp((Math.sin(p.dist*17+i)-p.lane)*3,-1,1):clamp(u.x||0,-1,1);
+    const brake=!p.bot && u.y>.5;
+    const fast=p.speed>(motor?.078:.055);
+    p.slide=brake && fast && (Math.abs(steer)>.35 || Math.abs(p.lateral)>.05);
+    const catchSlide=steer*p.lateral<0;
+    const grip=catchSlide?.62:p.slide?.24:motor?.41:.52;
+    const travel=steer*(p.slide?.23:.16)*Math.min(1,.25+p.speed*14);
+    p.lateral+=(travel-p.lateral)*grip;
+    const lane=p.lane+p.lateral;
     p.lane=clamp(lane,-1,1);
-    const push=p.bot?p.energy>.55:u.fire;
+    if(lane!==p.lane) {
+      if(fast && Math.abs(p.lateral)>.14) {
+        p.speed*=1-Math.abs(p.lateral)*.54;
+        p.jolt=lane>0?-9:9;
+      }
+      p.lateral=0;
+    }
+    const push=p.bot?p.energy>.55:!brake && u.fire;
     if(push && p.energy>.015){p.energy-=.015;p.boost=2;}
     else if(!push)p.energy=Math.min(1,p.energy+.007);
     const top=(motor?.151:.113)*(p.bot?.91:1)*(p.boost>0?1.38:1);
-    p.speed+=(top-p.speed)*(motor?.083:.064);
+    if(brake) p.speed=Math.max(0,p.speed-(p.slide?.006:.014));
+    else p.speed+=(top-p.speed)*(motor?.083:.064);
     if(p.boost>0)p.boost--;
     const old=p.dist;
     p.dist+=p.speed*.05;
@@ -102,7 +120,12 @@ function race(s,inputs){
       const line=Math.floor(old)+at;
       if(old<line && p.dist>=line){
         if(Math.abs(p.lane-clear)<.48){p.energy=Math.min(1,p.energy+.24);p.boost=10;}
-        else {p.speed*=.47;p.jolt=p.lane<clear?-9:9;}
+        else {
+          // Clip the lip of a rut or hit it square on.
+          const side=p.lane<clear?-1:1;
+          p.speed*=.47+.28*clamp((.9-Math.abs(p.lane-clear))/.42,0,1);
+          p.lateral*=.28; p.jolt=side*9;
+        }
       }
     }
     if(p.dist>=2)finishers.push([p,(2-old)/(p.dist-old)]);

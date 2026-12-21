@@ -57,3 +57,22 @@ for(const mode of ['cycle','moto']){
   assert.equal(race.players[1].jolt,0);
 }
 console.log('ok   glancing tackles, separating bodies, deterministic replay and recovery after a rut');
+for(const event of ['cycle','moto']){
+  const race=startSports(event,pair);
+  for(let t=0;t<60;t++)sportsTick(race,none);
+  const [p,q]=race.players;
+  for(const r of [p,q]) Object.assign(r,{speed:.11,lane:0});
+  sportsTick(race,new Map([[1,{x:1,y:1}],[2,{y:1}]]));
+  assert(p.slide && p.lateral>0 && p.lateral<.16 && p.speed<.11);
+  assert(!q.slide && q.speed<p.speed);
+  const side=p.lateral;
+  sportsTick(race,none);
+  assert(!p.slide && p.lateral>0 && p.lateral<side);
+  sportsTick(race,new Map([[1,{x:-1}]]));
+  assert(p.lateral<0);
+  Object.assign(p,{lane:.99,lateral:.16,speed:.11});
+  sportsTick(race,new Map([[1,{x:1}]]));
+  assert.equal(p.lane,1);
+  assert(p.jolt && p.lateral===0 && p.speed<.11);
+}
+console.log('ok   both races brake, slide, countersteer and scrub speed on the edge');
