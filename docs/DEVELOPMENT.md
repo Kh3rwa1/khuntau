@@ -28,6 +28,7 @@ Use `/?debug&q=low` locally for the browser test hooks and the low graphics tier
 | Sports and weather | [sports.js](../public/sports.js), [games.js](../public/games.js), [weather.js](../public/weather.js), [weather endpoint](../src/weather.js) |
 | Crops, market prices, purchases and travel | [farm.js](../public/farm.js), [economy.js](../public/economy.js), [house.js](../public/house.js), [routes.js](../public/routes.js) |
 | Neighbouring homes, workshops and shop interiors | [visits.js](../public/visits.js), [rooms.js](../public/rooms.js), [interior.js](../public/interior.js) |
+| Village events and market decorations | [events.js](../public/events.js), [event-art.js](../public/event-art.js) |
 | Festival activities | [gatherings.js](../public/gatherings.js) |
 | Chat, photos and album | [talk.js](../public/talk.js), [photo.js](../public/photo.js), [album.js](../public/album.js) |
 | WebSockets, rooms, scores and recovery codes | [src/worker.js](../src/worker.js), [wrangler.jsonc](../wrangler.jsonc) |
@@ -71,6 +72,7 @@ Browser tests write screenshots under `tests/out/`. The test servers listen on p
 | House and purchases | `node tests/house.mjs && node tests/house-ui.mjs` | Static |
 | Delivery routes | `node tests/routes.mjs && node tests/routes-ui.mjs` | Static |
 | Village errands, friendships and growth | `node tests/errands.mjs && node tests/friendships.mjs && node tests/family.mjs && node tests/family-ui.mjs && node tests/growth.mjs && node tests/errands-ui.mjs && node tests/growth-ui.mjs` | Static |
+| Village event calendar, contributions and phone walkthrough | `node tests/events.mjs && node tests/events-ui.mjs` | Static |
 | Farm and market | `node tests/farm.mjs && node tests/farm-ui.mjs` | Static |
 | Home and activity directory | `node tests/menu.mjs` | Static |
 | Loading and retry | `node tests/loadorder.mjs` | Static |
