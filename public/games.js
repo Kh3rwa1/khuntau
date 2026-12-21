@@ -122,7 +122,7 @@ export function villageGames($,net,send,name,village,leave,track=()=>{}){
       $('sportAgain').hidden=online||!final;
     }else{
       set('Fire',foot?'Shoot':'Boost');
-      set('Help',(foot?(i%2?'Teal · Attack ↓':'Orange · Attack ↑')+' · Drag to move. Hold shoot near the ball.':'← Lane → · ↓ Brake · Gold strips · Boost '+Math.round((me?.energy||0)*100)+'%')+(matchMedia('(pointer:fine)').matches?' WASD + Space':''));
+      set('Help',(foot?(i%2?'Teal · Attack ↓':'Orange · Attack ↑')+' · Drag to move. Hold shoot near the ball.':'← Lane → · ↓ Brake · Gold strips · Boost '+Math.round((me?.energy||0)*100)+'%')+(matchMedia('(pointer:fine)').matches?' · WASD + Space':''));
       
       draw(ctx,s,i,reduced.matches);
     }
