@@ -2,7 +2,9 @@
 // Galaxy A34 feels, but it proves the safety net works: the game turns its quality down by itself when frames are
 // slow, remembers it for the next launch, and the story still loads, walks and plays. Also checks the ?fps meter.
 import puppeteer from 'puppeteer';
+import { mkdirSync } from 'node:fs';
 import { check, finish, realErrors, SW } from './check.mjs';
+mkdirSync('tests/out', { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 const page = await browser.newPage(), logs = []; page.on('pageerror', e => logs.push(e.message));

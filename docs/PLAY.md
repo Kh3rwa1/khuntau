@@ -28,6 +28,14 @@ Each of the five animals has three stamps to earn in regular solo rounds. Grab a
 - Open **Pause → Things to do → Today** in the village. Tap a row with an arrow for directions or travel. If the marker is already on, the game resumes with that marker in place.
 - Open **Wardrobe** from the home screen or pause menu. Try a braid or swept hair, turn the model and check the outfit in a different pose. Choices stay on this device and friends see your look in a room.
 
+## Weather in the village
+
+Open **Pause → Weather** for two live skies. **Live · nearby** uses a rough area estimated from your internet connection. Mobile networks and VPNs can put you in a different area. **Live · Dumka** follows Dumka, Jharkhand, wherever you play. Neither needs GPS. The pause card shows the conditions, temperature in Celsius and source.
+
+The game checks [Open-Meteo](https://open-meteo.com/) every 15 minutes while the village is open. Rain waters your plots. Wind slants the drops. Cloud, fog, snow and night change the view. A storm can happen at night. Reduced motion turns off lightning flashes.
+
+If a check fails, **Last report** means the game is using a recent reading. After an hour without fresh data, or if no report is available, **Auto** runs the six-minute sky cycle until the service recovers. Choosing any fixed sky or Auto stops live checks. The game starts in daylight and every bull round stays in daylight.
+
 ## Home and farm
 
 Open **Pause → Things to do** to see activities and destinations. Choose a local activity for directions. Tap it again in the list to clear the marker.
@@ -38,9 +46,41 @@ After the first drink in the story, open **Pause → Things to do → My house**
 
 The Sunrise quilt is free. Sell crops at the market to earn coins for the other designs (5–24 coins). **Buy and use** saves the change immediately. Switch between owned items and the original look for free with **Use**. Closing with ×, Escape or Android Back discards any unconfirmed preview. Your room is personal to your save.
 
+## Explore interiors
+
+After your first drink, go outside on foot. Open **Pause → Things to do → Explore interiors** and choose a destination. The arrow leads to a woven mat. Stand on it and tap **ENTER** or press **E**. Look beside the stall for a striped awning to enter a shop. The outdoor counters still work.
+
+Each village keeps its own checklist of visits. There are 10 doors to discover in the home village, 6 in River village and 12 in Hill village. In the hills, take the stone stairs at the north or west edge of the square. A second northern stair leads up to Summit house.
+
+Walk up to your host to **TALK**. On the left you can try the drums, weave, paint pottery, mend nets, sort grain, serve pitha or change a quilt. Try again to change the design. Your work stays there when you leave. The shops use the same prices, scales and delivery orders as their outdoor counters.
+
+Walk to the bright door on the right and choose **GO OUT** to return to the same doorstep. Your own house still has its usual bed, food, Gogo and decorations.
+
+## Trading with the village
+
+Check **Market now** at the farm before planting. At the produce market, the top number on each card is what the next item will earn. **Sell one** lets you keep part of a harvest for feed or orders. **Sell all** shows the exact total, including any change in price as you fill the tray. Shoppers and deliveries wait until you close the panel to affect the price.
+
+| Crop | Buyer | Surplus | Normal | High demand | What raises demand |
+| --- | --- | ---: | ---: | ---: | --- |
+| Paddy | Maino’s rice stall | 2 | 3 | 4 | Families buying rice at night |
+| Maize | Hen yard | 4 | 6 | 8 | Hot weather at 30 °C or above |
+| Pumpkin | Village kitchen | 9 | 12 | 16 | Rain or snow |
+
+Prices are in coins per item. Each tray holds 16. Fewer than 3 items means high demand. The favoured crop earns the higher price until there are 8 on its tray. Wet weather takes priority over night, then heat. From 12 onward the surplus rate applies. Buyers take any overflow. Egg prices, seed costs and promised order payments stay fixed.
+
+Neighbours bring rice from the fields and shop from the fullest tray. Watch for the baskets, or chat with a shopper for a tip. Each buyer takes one item every two minutes while supplies last. After time away, at most three rounds of purchases catch up. These purchases come from the trays, never your basket.
+
+Each crop has its own progress. Sell **8** units to gain a regular buyer who takes two at a time. Sell **20** to become partners and earn at least the normal price for that crop. Look for pennants above the trays. Stock and partnerships are personal to your save and work offline.
+
 ## Visit neighbouring villages
 
 After the first drink, take the bicycle or motorcycle and follow the marker to the north road. Ride straight at the fork for **River village**, or take the right branch over the wooden bridge for **Hill village**. To ride between them, head out through the gate and take the other branch at the fork. You can also walk this route. Park by the stall to collect or deliver goods, then get back on the same bike.
+
+**Riding tips**
+
+- Push the stick forward or hold **W** to build speed. Let go to coast. Hold **BRAKE** or **Space** with the bars straight to stop. Pull back or hold **S** to reverse.
+- To drift, get above half speed and steer into the bend. Briefly hold **BRAKE** or **Space**, release it, then steer back towards the road. The brake button lights up during a slide.
+- Brake earlier on grass and in rain. The front dips under braking and each wheel follows the bridge planks. Glancing blows steer you along a wall. A head-on hit bounces you back.
 
 For quick travel, park first. Open **Pause → Things to do** and tap **River village** or **Hill village**. Both villages work offline. Friends in the same room can meet by choosing the same destination.
 
@@ -59,6 +99,67 @@ After the first drink, go outdoors on foot and choose **Pause → Things to do �
 - **Tusu** lets you decorate a three-tier paper tower in River village. Pick colours by tapping or pressing **1**, **2** or **3**. Use **Undo** to change a tier, then **Finish** to save. **Last design** restores your previous colours.
 
 These are original games inspired by regional festivals. The routes, challenges, rhythm patterns and rewards are fictional. Cultural references include [Jharkhand Tourism on Baha](https://tourism.jharkhand.gov.in/festivals), [Karam](https://cm.jharkhand.gov.in/karam) and [Tusu Parab](https://cm.jharkhand.gov.in/tusu-parab-or-makar). No dates or ritual instructions are assigned to the games.
+
+## Getting to know your neighbours
+
+Follow a neighbour from the paddy to the produce stall or from the hand pump to their home. Watch for baskets and water pots. Villagers also meet at each other’s doors. Stand nearby to hear them trade news or walk up and choose **Talk**. These trips happen on their own and use the villagers’ supplies. People shelter during showers and return to the line when the drums call. Live weather uses the selected area’s clock for their routines.
+
+Open **Pause → Things to do → Neighbours**. Choose **Visit** to find someone or **Show task** to follow a favour. Finish a conversation to pick up a request. When you’ve helped, go back to the person to hear what happened.
+
+- **Gogo** is inside your house. Talk to her after the first handi to learn about your grandmother’s harvest and dance.
+- **Dumni** carries water near the pump. She remembers which dog you watered. When she asks about the shy dog, follow the marker to the other one.
+- **Maino** is at the produce market. Choose **Trade → Talk to Maino** to help her look after her grain and get her sister home for a meal.
+
+Each person gives one heart for your first visit each day and two when you return after a favour. Three hearts make a friend and five make a close friend. You can help several people at once, and their requests never expire. Your neighbours remember you even if you miss a few days.
+
+### Family stories
+
+Open **Pause → Things to do → Neighbours → Family stories** for directions. Talk to the person shown and select the story title on their last line. On a keyboard, use **1** or **2** for a reply or **E** to leave without choosing. You can still finish everyday favours and earn hearts.
+
+- **Grandmother’s song** starts at home with Gogo. Cut paddy to the old rhythm or try your cousin Dumni’s new dance step.
+- **A shady corner** starts with Dumni. Give a dog water or scatter grain for Maino’s chickens, then hear how the other animals fared.
+- **A third plate** starts with Maino at the produce market. Pack three orders or serve pitha inside the Pitha kitchen. To hear her sister’s side, go to the pork stall and choose **Weigh → Talk to Rupi** before packing an order.
+
+Do the promised activity after agreeing to it. Return on the next local calendar day to hear the other person’s view. Finding common ground earns an invitation for the following day. If you let someone down, you can still finish the work, give them a day and return to make peace. Invitations wait for you, even offline.
+
+Each celebration adds a cloth patch below the window by your bed. The design remembers which promise you made. Each household gives one patch, and all three stories can progress at once.
+
+### Village events
+
+Go outside and open **Pause → Things to do → Village events**. Once you have met Gogo, Dumni or Maino, or read your first notice, an event starts automatically when you visit the home village each day. Look for the matching painted sign above the produce stall. Choose **Trade → Village events** there to join.
+
+| Event | Help without giving produce | Bring from your basket | What changes |
+| --- | --- | --- | --- |
+| Wedding feast | Join the dancers near the drums | 1 paddy | Guests need rice. Neighbours visit the houses to invite everyone. |
+| Market fair | Pack three orders at the pork stall | 1 maize | The fair uses maize and draws shoppers to the market. |
+| Rice crop failure | Cut ripe paddy | 1 paddy | The village loses up to three rice supplies. Helping returns up to three to the tray. Your plots and basket are safe. |
+| Community work day | Serve pitha in the Pitha kitchen | 1 pumpkin | Neighbours fetch water. Choose what to build at the market. |
+
+A **grain bin** behind the stall protects one rice supply from future crop failures. Build up to three. A **water stand** earns two extra coins whenever you help at a fair or wedding. Both stay in the village.
+
+Follow the task arrow, do the work and return to the produce market to finish. Or give the requested crop there. Help once before local midnight to earn five coins and a heart with the host, up to five hearts. Giving produce also pays its normal value. If a neighbour reaches the job first, you earn two extra coins. Rain sends villagers under cover and personal appointments still come first.
+
+The village sees each event once in four active days. Rain, snow, heat from 34 °C or scarce rice favour a crop failure. A work day may follow. Eight or more maize on the tray favours a fair, and friendships or a completed family story can bring a wedding forward. What the village sets aside comes from the public trays, so selling prices can change. The day's event stays the same if the sky changes. Missed days have no extra cost.
+
+### Meeting people around the village
+
+Open **Pause → Things to do → Neighbours → Around the village**. Choose **Find** to follow someone. Finish a conversation to earn a heart and unlock an invitation. Salge likes the market and Supai watches the ring. On higher graphics settings you can meet more people, including Salkhan at the pump.
+
+Choose **Meet** on their card. Follow the marker and use **Talk** when they reach the meeting place. They finish deliveries first and take shelter in rain. A meeting earns one extra heart per person per day. Friends wait longer. You can cancel or miss a meeting without losing hearts.
+
+Someone nearby who sees you feed the chickens or help a dog can tell a friend on a visit. Check their cards for memories. Your bonds survive a reload. Arrange a new meeting if you leave the game.
+
+## Watching the village grow
+
+Open **Pause → Things to do → Neighbours → Our village**. Tap an unfinished task for directions or **Visit** to see what changed. Each task improves a place once. Work in any order and take as many days as you like.
+
+| Place | What helps | What changes with each step |
+| --- | --- | --- |
+| Gogo’s garden | Harvest a crop or collect a sheaf, open a second plot, finish both favours for Gogo | Clay pots appear, marigolds bloom, then flowers frame your doorway. |
+| Rest stops for the dogs | Give a dog water, feed the yard chickens, finish both favours for Dumni | Both dogs get water bowls, woven mats, then shade. They wag when you walk up. |
+| Maino’s stall | Sell a crop, pack three pork orders, finish both favours for Maino | A woven cloth covers the counter, baskets fill up, then a canopy goes up. Visit the market to collect a free maize seed each day. |
+
+Finish all nine tasks to hang garlands on every house. These changes stay in your save when the daily jobs reset. Older saves get credit for progress they still record. If an earlier sale or errand is missing, doing it again counts.
 
 ## Helping around the village
 
@@ -81,6 +182,15 @@ Walk up to an activity and tap its action button or press **E**.
 
 Festival actions take priority. Free play resets when you leave the village and does not change your festival day. Friends already in the village can see throws, lifted pots, the pump and the dancers' response. Animals wander independently on each device.
 
+### Make your own football pitch
+
+While walking outdoors solo in Home, River or Hill village, tap **BALL** or press **B**. Your usual action button still works.
+
+- Walk into the ball to dribble. Face your target and follow the dotted line. Tap **KICK** or press **B** for a low pass. Hold and release for a lob over a garden fence.
+- Try a pass to a villager in the home square. Move while the ball travels and they’ll aim ahead of you. Try a bank shot off a wall, or see what happens near the chickens.
+- Tap **GOAL** or press **G** in an open space. The flags mark a goal across your feet. Walk a few metres away and tap **RESET** or press **B** to bring the ball to you. Score from either side below flag height. You can move the goal at any time.
+- Hold **GOAL** or **G** and release to pack up. Riding, entering a house, leaving the village or joining friends also ends the kickabout. Scores last for this kickabout only. For a match with friends, play football in the Village Cup.
+
 ## Phone orientation
 
 The Android app opens in landscape and supports either side up. Installed web apps request landscape. A phone browser asks for fullscreen and landscape on the first play or room tap. If the browser blocks the request, turn the phone sideways or keep playing in portrait.
@@ -89,7 +199,7 @@ The Android app opens in landscape and supports either side up. Installed web ap
 
 - Open **Play with friends → Create a room**. Share the code privately. Each friend can choose **Walk in the village together**. Visit the same destination to see each other.
 - In a shared village, open **Pause → Things to do → Today**. Under **Together**, meet at River and Hill for 5 XP each. Complete a delivery with a friend by the stall for 4 bonus coins. Each bonus pays once per day.
-- Choose **Village Cup** for football, bicycle racing or motorcycle racing. You can also play solo.
+- Choose **Village Cup** for football, bicycle racing or motorcycle racing. You can also play solo. In a Cup race, the bike accelerates automatically. Steer left or right to line up with the gold strips. Pull down or hold **S** to brake, and steer while braking to slide across lanes. Tap **Boost** or press **Space** to accelerate.
 - Pause and select **Photo** to frame a shot. Open **Album** on the home screen to see your collection.
 - Use **Keep my progress** while online to get a recovery code. Keep the code private. Save it before clearing site data or changing devices. Restoring a code keeps the higher of the two best scores. The restored profile replaces the current profile, so keep its code first.
 - Village talk is public. Voice chat is optional and limited to your room. See [Privacy](https://khuntau.dulalkisku0.workers.dev/privacy).

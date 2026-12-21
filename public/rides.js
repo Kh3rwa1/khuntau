@@ -6,18 +6,87 @@ export function wheelContact(speed, yaw, nx, nz) {
   const dx = Math.sin(yaw)*way, dz = Math.cos(yaw)*way;
   const side = (dz*nx - dx*nz)/length;
   const inward = Math.max(0, -(dx*nx + dz*nz)/length);
-  const scrape = inward < .48 && Math.abs(side) > .85;
+  const scrape = inward < .76;
+  // A glancing strike sheds normal speed. Keep more speed on a light brush.
+  const retained = .96-.62*inward;
   return { side, force: Math.abs(speed)*inward,
     turn: scrape ? Math.sign(side)*Math.asin(inward) : 0,
-    speed: scrape ? speed*Math.abs(side)*.76 : -way*Math.min(1,Math.abs(speed)*inward*.12) };
+    speed: scrape ? speed*Math.abs(side)*retained : -way*Math.min(1,Math.abs(speed)*inward*.12) };
 }
 
-export function rides(C, S, {collide, homeW, hint, tr}) {
+// Signed speed is along the travel direction (yaw + slip). Grip rotates that
+// direction back towards the bars without injecting energy into the slide.
+const limit = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
+const follow = (from,to,rate,dt) => from+(to-from)*(-Math.expm1(-rate*dt));
+
+export function resetHandling(v) {
+  Object.assign(v,{steering:0,slip:0,drifting:false,pull:0,accel:0,load:0,
+    front:0,rear:0,frontRate:0,rearRate:0,frontGround:0,rearGround:0,
+    yawRate:0,skidTime:0,lean:0,contact:0,bumpDelay:0});
+}
+
+// A bounded substep, shared by the ride and the frame-rate regression tests.
+export function handleRide(v,dt,throttle,steer,brake,wet) {
+  const old=v.speed, s=Math.abs(old), ratio=s/v.top;
+  const power=Math.abs(throttle)<.045 ? 0 : limit(throttle,-1,1);
+  v.pull=brake || !power || power*v.pull<0 ? 0 :
+    follow(v.pull,power,v.motor?14:9,dt);
+  v.steering=follow(v.steering,steer,steer*v.steering<0 || !steer?22:15,dt);
+  const corner=Math.abs(v.steering);
+  const slide=brake && old>(v.drifting?2.5:v.top*.54) && corner>(v.drifting ? .18:.32);
+  const target=brake ? 0 : power*(power<0?2.6:v.top);
+  // Strong launch, softer pull near top speed. Coasting loses more
+  // speed at the top of a gear and while scrubbing sideways.
+  const coast=(v.motor?2.3:1.32)+ratio*ratio*(v.motor?2.6:1.6);
+  let rate;
+  if(brake) rate=(slide?(v.motor?9.5:8):(v.motor?24:17))*(1-.26*wet);
+  else if(old*target<0) rate=15*(1-.2*wet);
+  else if(Math.abs(target)<=s) rate=power?8:coast;
+  else rate=(v.motor?12.8:7.5)*(1-.61*ratio*ratio)*(.28+.72*Math.abs(v.pull))*(1-.14*wet);
+  const delta=target-old;
+  v.speed=Math.abs(delta)<=rate*dt ? target : old+Math.sign(delta)*rate*dt;
+  v.accel=(v.speed-old)/dt;
+  // Keep the low-speed pivot for tight yards and turning a parked bike.
+  v.yawRate=-v.steering*(v.speed<-.2?-1:1)*(2.5-.065*s)*(slide?1.55:1);
+  const turn=v.yawRate*dt;
+  const grip=(slide?(v.motor?2.1:3.7):v.slip*v.yawRate>0?18:11)*(1-.36*wet);
+  const lag=slide?1:ratio*ratio*.48;
+  v.slip=limit(v.slip*Math.exp(-grip*dt)-v.yawRate*lag*(-Math.expm1(-grip*dt))/grip,-.73,.73);
+  if (v.speed<1) v.slip=0;
+  v.drifting=slide;
+  return turn;
+}
+
+// Damped sprung mass at each axle. Integrate in closed form under the
+// current load, so a missed frame cannot launch the suspension.
+function spring(v,side,rate,target,dt) {
+  const k=v.motor?17:22, x=v[side]-target, u=v[rate]+k*x;
+  const e=Math.exp(-k*dt);
+  v[side]=target+(x+u*dt)*e;
+  v[rate]=(v[rate]-k*u*dt)*e;
+}
+export function suspension(v,dt,front,rear) {
+  const transfer=limit(v.accel/18,-1,1)*(v.motor ? .071:.045);
+  v.frontGround=front; v.rearGround=rear;
+  spring(v,'front','frontRate',front+transfer,dt);
+  spring(v,'rear','rearRate',rear-transfer*.65,dt);
+  v.load=(v.rear-v.front)/1.38;
+}
+
+// Surface displacement in metres relative to the flat riding plane. The
+// repeating joints on the bridge are spaced like the half-metre planks.
+export function groundAt(x,z,surface) {
+  if(surface==='bridge')return .04-.006*Math.cos(z*4*Math.PI);
+  const rough=surface==='grass' ? .039:surface==='road' ? .012:.019;
+  return rough*(.65*Math.sin(x*1.46+z*1.8)+.35*Math.sin(z*4.1-x*2.7));
+}
+
+export function rides(C, S, {collide, homeW, hint, tr, road}) {
   const { THREE:T, game, input, scene, $ } = C, V = (x,y,z) => new T.Vector3(x,y,z);
   const H=C.houses[0], up=V(0,1,0), probe=V(), zero=V();
   const dark=0x27232b, chrome=0xdad5bc;
   function build(motor) {
-    const parts=[], paint=motor?0xc43722:0x108c80, radius=motor?.355:.33;
+    const parts=[], paint=motor?0xc43722:0x108c80, radius=motor ? .355:.33;
     function add(g,color,x,y,z) {
       if(g.index) g=g.toNonIndexed();
       g.translate(x,y,z);
@@ -31,17 +100,18 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
       g.applyQuaternion(new T.Quaternion().setFromUnitVectors(up,d.normalize()));
       add(g,col,m.x,m.y,m.z);
     }
-    const spokeParts=[];
+    const wheelParts=new Map();
     for(const sign of [-1,1]){
-      const z=sign*.69;
-      add(new T.TorusGeometry(radius-.04,motor?.077:.04,7,24).rotateY(Math.PI/2),dark,0,radius,z);
+      const z=sign*.69, first=parts.length;
+      add(new T.TorusGeometry(radius-.04,motor ? .077:.04,7,24).rotateY(Math.PI/2),dark,0,radius,z);
       add(new T.TorusGeometry(radius-.095,.018,5,24).rotateY(Math.PI/2),chrome,0,radius,z);
-      tube([-.1,radius,z],[.1,radius,z],motor?.11:.045,dark);
+      tube([-.1,radius,z],[.1,radius,z],motor ? .11:.045,dark);
       for(let n=0;n<5;n++){
         const y=Math.cos(n*Math.PI/5)*(radius-.09), f=Math.sin(n*Math.PI/5)*(radius-.09);
-        tube([0,radius-y,z-f],[0,radius+y,z+f],motor?.02:.009,chrome);
-        spokeParts.push([parts.at(-1),z]);
+        tube([0,radius-y,z-f],[0,radius+y,z+f],motor ? .02:.009,chrome);
+
       }
+      for(let i=first;i<parts.length;i++) wheelParts.set(parts[i],{z,spoke:i>=first+3});
     }
     for(const side of [-1,1]){
       const x=side*.095;
@@ -55,7 +125,7 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     tube([0,.8,-.18],[0,.87,.46],.037,paint);
     tube([0,.87,.46],[0,1.16,.34],.032,chrome);
     tube([-.39,1.16,.34],[.39,1.16,.34],.032,dark);
-    add(new T.BoxGeometry(motor?.37:.25,.11,motor?.75:.34),dark,0,.86,motor?-.32:-.17);
+    add(new T.BoxGeometry(motor ? .37:.25,.11,motor ? .75:.34),dark,0,.86,motor?-.32:-.17);
     if(motor){
       add(new T.SphereGeometry(1,12,8).scale(.235,.195,.325),paint,0,.89,.18);
       add(new T.BoxGeometry(.35,.38,.52),0x42424a,0,.54,.02);
@@ -69,21 +139,47 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
       add(new T.BoxGeometry(.37,.04,.29),0xf6c966,0,1.13,.61);
     }
     const geometry=C.mergeGeometries(parts,false), pos=geometry.attributes.position;
-    let offset=0;
+    let offset=0, wheelEnd=0;
     const spans=[];
     for(const part of parts){
-      const wheel=spokeParts.find(([g])=>g===part), count=part.attributes.position.count;
-      if(wheel)spans.push([offset,offset+count,wheel[1]]);
+      const wheel=wheelParts.get(part), count=part.attributes.position.count;
+      if(wheel){wheelEnd=offset+count;spans.push([offset,wheelEnd,wheel.z,wheel.spoke]);}
       offset+=count; part.dispose();
     }
-    const rest=pos.array.slice();
-    function spin(angle){
+    // Keep the merged bike. The hubs stay on the road while the frame
+    // moves on the springs. Fork dropouts stay attached to the wheels.
+    const rest=pos.array.slice(), normals=geometry.attributes.normal;
+    const baseNormals=normals.array.slice(), chassisStart=wheelEnd;
+    const weights=new Float32Array(pos.count);
+    for(let i=chassisStart;i<pos.count;i++){
+      const atAxle=Math.abs(Math.abs(rest[i*3+2])-.69)<.09;
+      weights[i]=atAxle && rest[i*3+1]<radius+.09 ? 0 : 1;
+    }
+    function spin(angle,v) {
       const c=Math.cos(angle),s=Math.sin(angle);
-      for(const [start,end,z] of spans)for(let i=start;i<end;i++){
-        const y=rest[i*3+1]-radius,d=rest[i*3+2]-z;
-        pos.setXYZ(i,rest[i*3],radius+y*c-d*s,z+y*s+d*c);
+      const steer=v ? -v.steering*.34/(1+Math.abs(v.speed)*.14) : 0;
+      const ca=Math.cos(steer),sa=Math.sin(steer);
+      const front=v?.frontGround||0, rear=v?.rearGround||0;
+      for(const [start,end,z,spoke] of spans) {
+        const high=z>0?front:rear;
+        for(let i=start;i<end;i++) {
+          const j=i*3, x=rest[j], y=rest[j+1]-radius, d=rest[j+2]-z;
+          const dz=spoke?y*s+d*c:d;
+          const nx=baseNormals[j],ny=baseNormals[j+1],nz=baseNormals[j+2];
+          const rz=spoke?ny*s+nz*c:nz;
+          pos.setXYZ(i,z>0?x*ca+dz*sa:x,radius+high+(spoke?y*c-d*s:y),z+(z>0?dz*ca-x*sa:dz));
+          normals.setXYZ(i,z>0?nx*ca+rz*sa:nx,spoke?ny*c-nz*s:ny,z>0?rz*ca-nx*sa:rz);
+        }
       }
-      pos.needsUpdate=true;
+      if(v) {
+        const lift=(v.front+v.rear)*.5;
+        for(let i=chassisStart;i<pos.count;i++){
+          const j=i*3,y=rest[j+1],z=rest[j+2];
+          if(weights[i]) pos.setXYZ(i,rest[j],y+lift-z*v.load,z+(y-.65)*v.load);
+          else pos.setY(i,y+(z>0?front:rear));
+        }
+      }
+      pos.needsUpdate=normals.needsUpdate=true;
     }
     const mesh=new T.Mesh(geometry,C.Mat({vertexColors:true,roughness:.7}));
     mesh.rotation.order='YXZ'; mesh.visible=false; scene.add(mesh);
@@ -91,7 +187,8 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     mesh.position.copy(homeW(side*2.65,H.d/2+4.6));
     mesh.rotation.y=H.rot;
     mesh.castShadow=true;
-    return {mesh,spin,motor,radius,top:motor?13:8,angle:0,speed:0};
+    const bike={mesh,spin,motor,radius,top:motor?13:8,angle:0,speed:0};
+    resetHandling(bike); return bike;
   }
   const fleet=[build(false),build(true)];
   // Only the two persistent bikes park. Mounted friends already have a shadow
@@ -108,12 +205,29 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   let kick=0;
   let snd=null, sndP=null;
   const sound=()=>{if(!snd && !sndP)sndP=import('./soundscape.js').then(m=>{snd=m.rideSound(C);}).catch(()=>{sndP=null;});};
+  // A probe is a constraint, not a player step. Let a wheel already close
+  // to a wall roll along it or away from it instead of bouncing repeatedly.
+  function contact(v,x,z,vx,vz,centre){
+    probe.set(x,0,z); collide(probe,zero,0,true);
+    const nx=probe.x-x,nz=probe.z-z,len=Math.hypot(nx,nz);
+    if(len<=.001)return false;
+    if((nx*vx+nz*vz)*Math.sign(v.speed)>=-len*.001){
+      if(centre && len>.15){v.speed=0;v.slip=0;return true;}
+      return false;
+    }
+    bump(v,v.speed,nx,nz);
+    return true;
+  }
   function bump(v,speed,nx,nz){
     const p=game.p, way=Math.sign(speed)||1;
-    const hit=wheelContact(speed,p.yaw,nx,nz), s=hit.force;
+    const hit=wheelContact(speed,p.yaw+v.slip,nx,nz), s=hit.force;
+    if(hit.speed*speed>0)hit.turn+=v.slip;
+    v.slip=0;v.drifting=false;v.contact=.16;
+    if(hit.speed*speed<=0)v.pull=0;
     v.speed=hit.speed;
     p.yaw+=hit.turn; S.camYaw+=hit.turn;
-    if(s<2.2)return;
+    if(s<2.2 || v.bumpDelay || v.fall)return;
+    v.bumpDelay=.24;
     const k=Math.min(1,s/11), x=p.pos.x+Math.sin(p.yaw)*.68*way, z=p.pos.z+Math.cos(p.yaw)*.68*way, info={x,z,speed:Math.abs(speed),motor:v.motor};
     v.lastBump=info;
     for(const f of listeners)try{f(info);}catch(e){}
@@ -145,7 +259,7 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
   }
   function mount(v){
     const p=game.p;
-    ride=v; braking=false; v.speed=0; S.join=0; S.jumpAsk=false; C.track?.(v.motor?'ride.moto':'ride.cycle');
+    resetHandling(v); ride=v; braking=false; v.speed=0; S.join=0; S.jumpAsk=false; C.track?.(v.motor?'ride.moto':'ride.cycle');
     sound(); snd?.mount(v);
     p.vel.set(0,0,0); p.pos.copy(v.mesh.position); p.yaw=v.mesh.rotation.y;
     collide(p.pos,zero,0);
@@ -155,12 +269,14 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
       for(const delay of [0,.13]) C.tone(C.audio.ctx.currentTime+delay,'sine',1480,1410,.38,.075,C.audio.sfxBus);
     }
     C.player().play('Idle',{fade:.08}); brakeLabel(true);
-    hint(C.isTouch?'Stick to ride · BRAKE to stop':'WASD to ride · Space to brake · E to park',3400);
+    hint(C.isTouch?'Stick to ride · Brake in a turn to drift':'WASD to ride · Space in a turn to drift · E to park',4000);
   }
   function park(exit=true){
     if(!ride)return;
     const p=game.p,v=ride;
     snd?.park();
+    resetHandling(v); v.spin(v.angle,v);
+    button.classList.remove('skidding'); braking=false;
     ride=null; v.speed=0; v.mesh.rotation.z=v.mesh.rotation.x=0; v.bump=v.fall=null; v.lean=0; kick=0; p.vel.set(0,0,0);
     const pl=C.player(); pl.wrap.rotation.z=pl.wrap.rotation.x=0; pl.wrap.rotation.order="XYZ";
     brakeLabel(false); S.jumpAsk=false;
@@ -197,34 +313,61 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     S.jumpAsk=false;
     if(v.fall){v.fall.t+=dt; if(v.fall.t>=.75)v.fall=null;}
     const throttle=free && !(v.fall && v.fall.t<.45)?-input.y:0, steer=free?input.x:0; /* off the saddle: no throttle for a moment */
-    const aim=brake?0:throttle*(throttle<0?2.6:v.top);
-    snd?.drive(v,throttle,brake && Math.abs(v.speed)>.3,dt);
-    const rate=brake?32:aim*v.speed<0?16:Math.abs(throttle)<.05?(v.motor?4:2.4):v.motor?9:5;
-    v.speed+=C.clamp(aim-v.speed,-rate*dt,rate*dt);
-    const turn=-steer*(v.speed<-.2?-1:1)*(2.5-.065*Math.abs(v.speed))*dt;
-    p.yaw+=turn; S.camYaw+=turn;
-    const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
-    // Sweep the leading tyre and the centre at short intervals. Reverse
-    // checks the opposite wheel so a wall never traps the rider.
-    const steps=Math.max(1,Math.ceil(Math.abs(v.speed)*dt/.14));
+    if (!(dt>0)) return;
+    const wet=limit(C.weather?.wet||0,0,1);
+    const surface=road(p.pos);
+    const grip=limit(wet+(surface==='grass' ? .24:0),0,1);
+    const skidBefore=v.drifting, steeringBefore=v.steering;
+    v.contact=Math.max(0,v.contact-dt);
+    v.bumpDelay=Math.max(0,v.bumpDelay-dt);
+    // No step travels more than a tyre's width, even across a dropped frame.
+    // The axles follow the frame. Motion follows momentum during a slide.
+    const steps=Math.ceil(dt*Math.max(60,(Math.abs(v.speed)+13*dt)/.13));
+    const h=dt/steps;
     let travelled=0;
     for(let i=0;i<steps;i++){
-      const ds=v.speed*dt/steps;
-      if (!ds) break;
-      const edge=ds+Math.sign(ds)*.68;
-      const fx=p.pos.x+dx*edge, fz=p.pos.z+dz*edge;
-      probe.set(fx,0,fz); collide(probe,zero,0);
-      if(Math.hypot(probe.x-fx,probe.z-fz)>.001){bump(v,v.speed,probe.x-fx,probe.z-fz);break;}
-      probe.copy(p.pos); probe.x+=dx*ds; probe.z+=dz*ds;
-      const x=probe.x,z=probe.z;
-      collide(probe,zero,0);
-      if(Math.hypot(probe.x-x,probe.z-z)>.001){bump(v,v.speed,probe.x-x,probe.z-z);break;}
+      const turn=handleRide(v,h,throttle,steer,brake,grip);
+      p.yaw+=turn; S.camYaw+=turn;
+      const ds=v.speed*h;
+      if(!ds)continue;
+      const vx=Math.sin(p.yaw+v.slip),vz=Math.cos(p.yaw+v.slip);
+      const x=p.pos.x+vx*ds,z=p.pos.z+vz*ds;
+      const ax=Math.sin(p.yaw)*.68*Math.sign(ds),az=Math.cos(p.yaw)*.68*Math.sign(ds);
+      if(contact(v,x+ax,z+az,vx,vz,false) ||
+         (Math.abs(v.slip)>.08 && contact(v,x-ax,z-az,vx,vz,false)) ||
+         contact(v,x,z,vx,vz,true)) break;
       p.pos.copy(probe); travelled+=ds;
     }
-    p.vel.set(Math.sin(p.yaw)*v.speed,0,Math.cos(p.yaw)*v.speed);
+    const dx=Math.sin(p.yaw),dz=Math.cos(p.yaw);
+    p.vel.set(Math.sin(p.yaw+v.slip)*v.speed,0,Math.cos(p.yaw+v.slip)*v.speed);
     v.mesh.position.copy(p.pos); v.mesh.rotation.y=p.yaw;
-    const lean=C.reduceMotion?0:-steer*v.speed*.022;
-    v.lean=(v.lean||0)+(lean-(v.lean||0))*Math.min(1,dt*8);
+    snd?.drive(v,brake?0:throttle,brake && Math.abs(v.speed)>.3,dt);
+    if(skidBefore!==v.drifting){
+      button.classList.toggle('skidding',v.drifting);
+      if(v.drifting && C.sfx.gate('driftPulse',.65))C.buzz?.(16);
+    }
+    if(v.drifting && !C.reduceMotion && (v.skidTime-=dt)<=0) {
+      v.skidTime=.08;
+      if(wet<.6 && surface!=='bridge')C.emit(C.dustPool,probe.set(p.pos.x-dx*.68,.08,p.pos.z-dz*.68),
+        {life:.38,size:.26,grow:.85,vel:dustV.set(-dx+dz*v.slip*2,.45,-dz-dx*v.slip*2)});
+    }
+    const lean=C.reduceMotion?0:limit(-v.yawRate*v.speed*.017,-.43,.43);
+    v.lean=follow(v.lean,lean,9,dt);
+    // Follow the two tyre contact patches, sampling the same ground at
+    // different times. Impact animation takes over while against a wall.
+    const sprung=!C.reduceMotion && !v.contact && !v.fall;
+    const wasMoving=v.front!==0 || v.rear!==0 || v.frontGround!==0 || v.rearGround!==0;
+    if(sprung && Math.abs(v.speed)>.45) {
+      const amount=Math.min(1,Math.abs(v.speed)/4);
+      const front=groundAt(p.pos.x+dx*.69,p.pos.z+dz*.69,surface)*amount;
+      const rear=groundAt(p.pos.x-dx*.69,p.pos.z-dz*.69,surface)*amount;
+      suspension(v,dt,front,rear);
+    } else if(sprung && Math.max(Math.abs(v.front),Math.abs(v.rear))>.0001) {
+      v.accel=0;
+      suspension(v,dt,0,0);
+    } else {
+      v.front=v.rear=v.frontRate=v.rearRate=v.frontGround=v.rearGround=v.load=0;
+    }
     let wob=0,nose=0; kick=0;
     if(v.bump){ // a shudder through the frame that dies away in under a second; the nose dips into what it hit
       const b=v.bump; b.t+=dt; const e=Math.exp(-5*b.t);
@@ -232,7 +375,8 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
       if(b.t>.9)v.bump=null;
     }
     v.mesh.rotation.z=v.lean+wob; v.mesh.rotation.x=nose;
-    if(travelled){v.angle+=travelled/v.radius;v.spin(v.angle);}
+    v.angle+=travelled/v.radius;
+    if(travelled || wasMoving || Math.abs(steeringBefore-v.steering)>.0001)v.spin(v.angle,v);
   }
   const resetPose=['Abdomen','UpperArmR','UpperArmL','LowerArmR','LowerArmL','UpperLegL','UpperLegR','LowerLegL','LowerLegR'].map(b=>[b,'x',0]);
   // Keep one geometry per mounted friend. Position and heading come from
@@ -272,7 +416,7 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
     const k=v.motor?0:.38*Math.sin(v.angle*.55);
     pl.wrap.rotation.order='YXZ';pl.wrap.rotation.z=v.mesh.rotation.z;
     pl.wrap.position.copy(position);
-    pl.wrap.position.y+=.345;
+    pl.wrap.position.y+=.345+(v.front+v.rear)*.5+.2*v.load;
     pl.wrap.position.x-=Math.sin(yaw)*.2;
     pl.wrap.position.z-=Math.cos(yaw)*.2;
     // bucked off the saddle: up, a little back, arms flung out, and down onto it again. Only the drawn rider moves;
@@ -289,7 +433,7 @@ export function rides(C, S, {collide, homeW, hint, tr}) {
       pl.wrap.position.z-=arc*(Math.sin(yaw)*.31*side+Math.cos(yaw)*.32);
       pl.wrap.rotation.z-=.58*side*arc;
       pl.wrap.rotation.x=-.62*up;
-    } else pl.wrap.rotation.x=0;
+    } else pl.wrap.rotation.x=v.load;
     C.pose(pl,[['Abdomen','x',.23-.3*up],['UpperArmR','z',1.27-1.9*up+scramble],['UpperArmL','z',-1.27+1.9*up+scramble],
       ['LowerArmR','z',.24],['LowerArmL','z',-.24],['UpperLegL','x',-1.14+k+.7*up+scramble],['UpperLegR','x',-1.14-k+.5*up-scramble],
       ['LowerLegL','x',1.05-k],['LowerLegR','x',1.05+k]]);

@@ -85,8 +85,8 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
   await page.screenshot({ path: 'tests/out/menu-pause.jpg', type: 'jpeg', quality: 80 });
   await tap('#dirBtn'); await until(() => !document.getElementById('dirBox').hidden); c = await card(); let r = await rows();
   check(fits(c), `390x780: the directory fits the screen (${c.top} to ${c.bottom} of ${c.h})`);
-  const want = ['farmGo3', 'farmGo4', 'farmGo5', 'farmGo6', 'farmGo0', 'farmGo7', 'farmGo1', 'farmGo2', 'farmGo8', 'farmGo9', 'farmGo10', 'travel3', 'travel4', 'play-baha', 'play-karam', 'play-tusu'];
-  check(want.every(id => r.some(x => x.id === id)) && r.length === want.length, 'it lists the khunt, drums, archery, fishing, farm, hens, market, house, three errands, two villages and three festival games: ' + r.map(x => x.name).join(', '));
+  const want = ['farmGo3', 'farmGo4', 'farmGo5', 'farmGo6', 'farmGo0', 'farmGo7', 'farmGo1', 'farmGo2', 'farmGo8', 'farmGo9', 'farmGo10', 'neighbourBook', 'travel3', 'travel4', 'play-baha', 'play-karam', 'play-tusu'];
+  check(want.every(id => r.some(x => x.id === id)) && r.length === want.length, 'it lists the khunt, drums, archery, fishing, farm, hens, market, house, three errands, neighbours, two villages and three festival games: ' + r.map(x => x.name).join(', '));
   check(r.every(x => x.name && x.d && !x.cut && x.h >= 40), 'every one has a name and a line saying what it is, none cut off, each at least 40 px tall' + r.filter(x => !x.d || x.cut || x.h < 40).map(x => ' ' + x.id + (x.cut ? ' cut' : !x.d ? ' no line' : ' ' + x.h + ' px')).join(','));
   check(await ev(() => document.getElementById('pauseTitle').textContent === 'Things to do' && document.getElementById('resumeBtn').getBoundingClientRect().height === 0), 'the card has turned its page: the title says so, Resume and the settings are away');
   await page.screenshot({ path: 'tests/out/menu-dir.jpg', type: 'jpeg', quality: 80 });
@@ -138,7 +138,7 @@ for (const lang of ['', 'hi']) { // ---- home: a player who has been in the vill
   for (const [w, h] of [[780, 390], [360, 640]]) { await page.setViewport({ width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }); await ev(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     await tap('#pauseBtn'); const c0 = await card(); await targets(); await tap('#dirBtn'); await until(() => !document.getElementById('dirBox').hidden); c = await card(); r = await rows();
     check(fits(c0) && fits(c), `${w}x${h}: the pause card (${c0.top} to ${c0.bottom}) and the directory (${c.top} to ${c.bottom}) fit the screen (${c.h})`);
-    check(r.length === want.length && r.every(x => !x.cut && x.h >= 38), `${w}x${h}: all sixteen rows, none cut off` + r.filter(x => x.cut).map(x => ' ' + x.id).join(','));
+    check(r.length === want.length && r.every(x => !x.cut && x.h >= 38), `${w}x${h}: all seventeen rows, none cut off` + r.filter(x => x.cut).map(x => ' ' + x.id).join(','));
     await page.screenshot({ path: `tests/out/menu-dir-${w}x${h}.jpg`, type: 'jpeg', quality: 80 });
     await ev(() => { window.__appBack(); window.__appBack(); }); await free(); }
   check(!realErrors(P.logs).length, 'no page errors ' + realErrors(P.logs).join(' | ')); await P.ctx.close(); }

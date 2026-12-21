@@ -86,7 +86,8 @@ export function initToday(C) {
   let laterT = 0; const later = () => { clearTimeout(laterT); laterT = setTimeout(home, 400); };
 
   /* ---------- the farm and the hens: read with their own rules (the modules the village already loaded) ---------- */
-  let econ = null; Promise.all([import('./farm.js'), import('./livestock.js')]).then(([f, l]) => { econ = { f, l }; home(); }).catch(() => {});
+  let econ = null;
+  C.afterVillage.then(() => Promise.all([import('./farm.js'), import('./livestock.js')])).then(([f, l]) => { econ = { f, l }; home(); }).catch(() => {});
   function waiting() { const out = { crops: 0, eggs: 0, orders: -1, hens: 0 }; if (!econ) return out;
     try { const now = Date.now(), f = econ.f.readFarm(C.meta.farm, now), y = econ.l.readLive(C.meta.live, now);
       out.crops = f.plots.filter(p => p && p.end <= now).length; out.hens = y.hens;

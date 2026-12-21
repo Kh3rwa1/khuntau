@@ -16,6 +16,7 @@ try {
   const ev = (fn, ...args) => page.evaluate(fn, ...args);
   const wait = (fn, ...args) => page.waitForFunction(fn, { timeout: 90000 }, ...args);
   const shot = name => page.screenshot({ path: 'tests/out/errand-' + name + '.jpg', quality: 84 });
+  const finishTalk = () => wait(() => { const s = __k.story.debug.S; if (s.dlg) document.getElementById('dlg').dispatchEvent(new PointerEvent('pointerdown')); return !s.dlg; });
   const saved = () => ev(() => JSON.parse(localStorage.getItem('khuntau-meta')));
   const press = async label => {
     await wait(l => __k.story.debug.S.near?.label === l, label);
@@ -42,7 +43,7 @@ try {
   await press('TALK');
   await wait(() => __k.story.debug.S.dlg?.speaker === __k.market.carrier.a);
   await shot('carrier');
-  await wait(() => { const s = __k.story.debug.S; if (s.dlg) document.getElementById('dlg').dispatchEvent(new PointerEvent('pointerdown')); return !s.dlg; });
+  await finishTalk();
   assert.equal(await ev(() => __k.story.debug.W.farm.target().text), 'Village dogs');
   await ev(() => stand(__k.life.dogPos[0], 1, .5));
   await press('GIVE');
@@ -56,7 +57,9 @@ try {
   await ev(() => stand(__k.story.debug.W.farm.sites[1], 0, 0));
   await press('TRADE');
   await wait(() => document.getElementById('yardGrain'));
-  await page.tap('#yardGrain');
+  await page.tap('#talkBini');
+  await wait(() => __k.story.debug.S.dlg?.lines[0][0] === 'Maino');
+  await finishTalk();
   await wait(() => __k.story.debug.W.farm.target()?.text === 'Yard chickens');
   await ev(() => {
     const c = __k.life.flock[0];
@@ -67,6 +70,14 @@ try {
   await wait(() => __k.life.flock.some(c => c.eating && c.st === 'peck'));
   assert.equal((await saved()).farm.coins, 6);
   await shot('chickens');
+  assert((await saved()).bonds.bini.ready);
+  await ev(() => stand(__k.story.debug.W.farm.sites[1], 0, 0));
+  await press('TRADE');
+  await wait(() => document.getElementById('farmPanel').open);
+  await page.tap('#talkBini');
+  await wait(() => __k.story.debug.S.dlg?.lines[1]?.[1].includes('sister'));
+  await finishTalk();
+  assert.equal((await saved()).bonds.bini.hearts, 3);
   console.log('ok   market grain leads to the flock, chickens stay and peck');
 
   await ev(() => {
@@ -91,9 +102,60 @@ try {
   const result = await saved();
   assert.equal(result.farm.coins, 12);
   assert.equal(result.errands.n, 7);
+  assert(result.bonds.bini.ready && result.bonds.mala.ready);
+  await page.tap('#pauseBtn');
+  await page.tap('#dirBtn');
+  await page.tap('#neighbourBook');
+  await wait(() => document.getElementById('friendBook')?.open);
+  await shot('neighbours');
+  await page.tap('#showPeople');
+  await wait(()=>document.querySelector('#friendBook [data-walker="2"]'));
+  assert(await ev(()=>{
+    const book=document.getElementById('friendBook');
+    return book.innerText.includes('Salge') && book.innerText.includes('Supai') && book.scrollWidth<=book.clientWidth;
+  }));
+  await shot('people');
+  await page.tap('#showFriends');
+  assert(await ev(() => {
+    const book = document.getElementById('friendBook');
+    return book.scrollWidth <= book.clientWidth && book.querySelectorAll('section').length === 3 &&
+      book.querySelector('[data-person=bini]').innerText.includes('Go back and talk');
+  }));
+  await page.tap('#showVillage');
+  await wait(() => document.querySelector('#friendBook [data-site=mala]'));
+  assert.deepEqual(await ev(() => __k.story.debug.W.errands.growth.places().map(p => p.level)), [0, 2, 1]);
+  assert(await ev(() => {
+    const book = document.getElementById('friendBook');
+    return book.querySelector('#showVillage').innerText.includes('3/9') && book.querySelectorAll('.task button').length === 6 &&
+      book.innerText.includes('Woven sleeping mats') && book.scrollWidth <= book.clientWidth;
+  }));
+  await shot('village');
+  await page.tap('#showFriends');
+  await page.tap('#friendBook [data-person=mala] button');
+  await wait(() => !__k.game.menuOpen && __k.story.debug.W.farm.target()?.text === 'Dumni');
+  console.log('ok   two villagers remember help and the journal leads back to the carrier');
   assert.equal(await ev(() => __k.story.debug.save.ch), 3);
   console.log('ok   only balanced orders can be packed, the third pays and story progress stays put');
   await ev(() => __k.story.setLang('hi'));
+  await page.tap('#pauseBtn');
+  await page.tap('#dirBtn');
+  await page.tap('#neighbourBook');
+  await wait(() => document.getElementById('friendBook').open);
+  assert(await ev(() => !/[a-z]/i.test(document.getElementById('friendBook').innerText)));
+  await page.tap('#showPeople');
+  await wait(()=>document.querySelector('#friendBook [data-walker="2"]'));
+  assert(await ev(()=>{
+    const book=document.getElementById('friendBook');
+    return book.innerText.includes('सालगे') && !/[a-z]/i.test(book.innerText) && book.scrollWidth<=book.clientWidth;
+  }));
+  await page.tap('#showVillage');
+  await wait(() => document.querySelector('#friendBook [data-site=mala]'));
+  await shot('village-hi');
+  assert(await ev(() => {
+    const book = document.getElementById('friendBook');
+    return !/[a-z]/i.test(book.innerText) && book.scrollWidth <= book.clientWidth && window.__appBack() && !book.open && __k.game.menuOpen;
+  }));
+  await ev(() => { window.__appBack(); window.__appBack(); });
   await press('WEIGH');
   await wait(() => document.getElementById('scalePanel').open);
   await shot('scale-hi');

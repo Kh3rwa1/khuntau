@@ -103,6 +103,39 @@ export function exchange(raw,area,action,day=today()){
 // village is the same on every visit.
 const rng=seed=>()=>(seed=seed*1664525+1013904223>>>0)/4294967296;
 const STEP=1.1, HX=-16.5, HZ=-19;   // hill: height of a step, where the first one rises (to the west, to the north)
+// The landing of each stair, in village coordinates. Foot traffic can go up
+// and down here. Outside the stair, keep walkers on their current terrace.
+const northStairs=[[-1.2,HZ,1],[-.5,HZ-5,2]], westStairs=[[HX,0,1]];
+const stairs=[...northStairs,...westStairs];
+export function hillWalk(p,offset){
+  let x=Math.max(-20,Math.min(15.8,p.x)),z=Math.max(-27,Math.min(15.8,p.z-offset));
+  const west=x<HX+2 && z>HZ+3;
+  let along=west?z:x, depth=west?x:z, y=0;
+  for(const [sx,sz,level] of west?westStairs:northStairs){
+    const edge=west?sx:sz, middle=west?sz:sx;
+    if(Math.abs(along-middle)<.72){
+      if(depth>edge && depth<edge+1.5){
+        y=STEP*(level-1+(edge+1.5-depth)/1.5);
+        along=Math.min(middle+.42,Math.max(middle-.42,along));
+        break;
+      }
+    }else if(p.y>=level*STEP)depth=Math.min(depth,edge-.15);
+    else depth=Math.max(depth,edge+.15);
+    if(depth<=edge)y=STEP*level;
+  }
+  // The two terraces end before their corners meet.
+  if(west){x=depth;z=Math.max(-15.5,along);}
+  else {x=Math.max(HX+2,along);z=depth;}
+  p.set(x,y,offset+z);
+}
+function waypoint(p,goal){
+  const west=q=>q.x<HX+2 && q.y>0;
+  if(west(p) && !west(goal))return [...westStairs[0],true];
+  if(west(goal) && (p.y===0 || west(p)))return p.y<STEP?westStairs[0]:null;
+  const height=west(goal)?0:goal.y;
+  if(height>p.y)return northStairs[p.y>=STEP?1:0];
+  if(height<p.y)return [...northStairs[p.y>STEP?1:0],true];
+}
 const BEND={x:-5.6,z:-.4,r:9,half:5.5}; // river: the land lies inside this bend, the water runs round its north and west
 const terrace=(x,z)=>Math.min(6,Math.max(0,Math.ceil(Math.max(HX-x,HZ-z)/5)));
 const onStep=(x,z)=>{const k=terrace(x,z),e=Math.max(HX-x,HZ-z)-5*(k-1);return !k || k===6 || (e>1 && e<4.3);};   // not on a step's edge
@@ -148,9 +181,9 @@ function plan(id){
     P.roads.push([-1.2,-6.2,-1.2,-18.4]);                      // the path to the stone stair up the first step
     house(-6.2,-13,0,[-1.5,-2]);house(3.6,-12.4,0,[1.5,-6]);
     house(12.3,-7.4,-E,[2.5,-1]);house(12.6,1.4,-E,[3,2.5]);house(11.2,9.8,-E,[1,8.5]);house(-10.2,9.6,E,[-1,9]);
-    // houses up on the steps: seen from below, not reached
-    house(-7.5,-21.8,0,null,STEP);house(6.5,-21.6,0,null,STEP);house(-.5,-26.8,0,null,2*STEP);
-    house(-19.2,-5.5,E,null,STEP);house(-19.3,5.2,E,null,STEP);
+    // Leave a walkable landing between each doorway and the terrace edge.
+    house(-7.5,-23.3,0,null,STEP);house(6.5,-23.3,0,null,STEP);house(-.5,-28.3,0,null,2*STEP);
+    house(-20.8,-5.5,E,null,STEP);house(-20.8,5.2,E,null,STEP);
     // tall sal with narrow crowns, thick on the steps, a few down in the village and on the open side
     tree(6.6,5.2,7.2,4,1.2,1.7,.8,.3);tree(-4.6,13.2,7.6,4,1.2,1.7,.8,.3);tree(15.3,-13.9,6.8,4,1.2,1.7,.8,.3);
     for(let i=0;i<24;i++){
@@ -172,8 +205,8 @@ function plan(id){
   }
   for(const h of P.houses){
     const side=Math.abs(Math.sin(h.rot))>.5, hw=(side?h.d:h.w)/2+.25, hd=(side?h.w:h.d)/2+.25;
-    if(!h.y)P.walls.push([h.x,h.z,hw,hd,2.7]);
-    P.roofs.push([h.x,h.z,hw+.6,hd+.6,h.y+(h.y?-.2:2.4),h.y+5]);
+    P.walls.push([h.x,h.z,hw,hd,h.y+2.7]);
+    P.roofs.push([h.x,h.z,hw+.6,hd+.6,h.y+2.4,h.y+5]);
     h.door=[h.x+Math.sin(h.rot)*(h.d/2+.8),h.z+Math.cos(h.rot)*(h.d/2+.8)];
     if(h.to)P.roads.push([...h.door,...h.to]);
   }
@@ -448,8 +481,11 @@ function* scenery(C,W,id,P,root){
       stone(x+sc*.8,y+sc*.25,z+sc*.5,sc*.55,sc*.6,sc*.5,GREY[(R()*5)|0]);
       stone(x-sc*.7,y+sc*.16,z-sc*.4,sc*.4,sc*.34,sc*.45,STONE[(R()*6)|0]);
     }
-    // a stone stair up the first step, where the path from the square ends
-    for(let c=0;c<5;c++)box(STONE[c%6],-1.2+rnd(-.04,.04),.11+c*.22,-17.75-c*.33,1.7-.05*c,.22,.36);
+    for(const [x,z,level] of stairs)for(let c=0;c<5;c++){
+      const rise=STEP*(level-1)+.11+c*.22, run=1.35-c*.3;
+      if(x===HX)box(STONE[c],x+run,rise,z,.34,.22,1.7);
+      else box(STONE[c],x,rise,z+run,1.7,.22,.34);
+    }
     for(const sd of [-1,1])for(let c=0;c<3;c++)stone(-1.2+sd*1.05,.12+c*.3,-18+c*-.45,.26,.2,.24,GREY[(c+sd+2)%5]);
     // low scrub along the foot of the steps and at the village's edge
     for(let i=0;i<(Q?34:20);i++){
@@ -514,7 +550,6 @@ function* scenery(C,W,id,P,root){
     const M=K.MURAL, full=M.y1-M.y0, cells=art.all.filter(c=>c.use!=='face'), geos=[], turn=new T.Matrix4();
     let n=id;
     for(const h of P.houses){
-      if(h.y)continue;
       for(const side of [-1,1]){
         const avail=h.w/2-M.edge-M.door;
         let c=cells[n%cells.length];
@@ -522,7 +557,7 @@ function* scenery(C,W,id,P,root){
         let pw=full*c.aspect, ph=full;
         if(pw>avail){pw=avail;ph=pw/c.aspect;}
         const g=art.plane(c,pw,ph,n++%2===1);
-        g.translate(side*(M.door+avail/2),(M.y0+M.y1)/2,h.d/2+M.off).applyMatrix4(turn.makeRotationY(h.rot).setPosition(h.x,0,h.z));
+        g.translate(side*(M.door+avail/2),(M.y0+M.y1)/2,h.d/2+M.off).applyMatrix4(turn.makeRotationY(h.rot).setPosition(h.x,h.y,h.z));
         geos.push(g);
       }
     }
@@ -552,6 +587,12 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   const outdoorFar=C.camera.far;
   const outside=()=>!S.inside && save.ch>=1 && !W.games?.active;
   const onRoad=()=>outside() && area===1 && game.p.pos.z<-32 && Math.hypot(game.p.pos.x,game.p.pos.z)>46.001;
+  function surface(p){
+    if (area!==1) return Math.abs(p.x)<7.6 && Math.abs(p.z-centre(area))<7 ? 'earth' : 'grass';
+    if (p.x>68 && p.x<76 && p.z<=ROAD_Z-5.75 && p.z>=ROAD_Z-23.75) return 'bridge';
+    if (p.z<-32 && nearest(p).d<=3) return 'road';
+    return Math.hypot(p.x,p.z)>19.5 ? 'grass' : 'earth';
+  }
   function roadBound(p){
     if(!outside() || p.z>-32)return false;
     const {s,t,d}=nearest(p);
@@ -722,10 +763,16 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     C.toast(result.reward?'+'+result.reward+' '+tr('coins'):tr(goods[area])+' → '+tr(names[7-area]),2000);
     C.sfx.thud?.(.4);
   }
+  function doorGuide(goal){
+    const stair=area===4 && waypoint(game.p.pos,goal);
+    if(!stair)return goal;
+    const [x,z,level,down=false]=stair;
+    return new T.Vector3(x+(down && x===HX?1.5:0),STEP*(level-Number(down)),centre(4)+z+(down && x!==HX?1.5:0));
+  }
   function target(){
     const task=nextStop(meta.routes,area);
-    if(task.type==='TRAVEL')return {pos:gate,text:tr('TRAVEL')+' → '+tr(names[task.to])};
-    return {pos:counter,text:tr(task.type)+' · '+tr(goods[task.from])};
+    if(task.type==='TRAVEL')return {pos:doorGuide(gate),text:tr('TRAVEL')+' → '+tr(names[task.to])};
+    return {pos:doorGuide(counter),text:tr(task.type)+' · '+tr(goods[task.from])};
   }
   function action(){
     if(S.jy>0)return null;
@@ -734,13 +781,16 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       const dest=task.to||1;
       return {label:'TRAVEL',text:names[dest],go:()=>travel(dest)};
     }
-    if(task.from && p.distanceTo(counter)<2.15)
-      return {label:task.type,text:goods[task.from],go:()=>trade(task.type)};
+    if(p.distanceTo(counter)<2.15)return counterAction(task);
     return null;
+  }
+  function counterAction(task=nextStop(meta.routes,area)){
+    return task.from?{label:task.type,text:goods[task.from],go:()=>trade(task.type)}:null;
   }
   function collide(p){
     if(p.z>centre(area)+15.8 && Math.abs(p.x)<6 && outside())return;
-    p.x=C.clamp(p.x,-13.6,15.8);p.z=C.clamp(p.z,centre(area)-16.6,centre(area)+15.8);
+    if(area===4 && p===game.p.pos && !W.rides.current)hillWalk(p,centre(area));
+    else {p.x=C.clamp(p.x,-13.6,15.8);p.z=C.clamp(p.z,centre(area)-16.6,centre(area)+15.8);}
     if(area===3){
       // the river: its bank is the edge of the land, straight to the north and west and round the bend between them
       const dx=p.x-BEND.x, dz=p.z-centre(area)-BEND.z, lim=BEND.r-.6;
@@ -756,7 +806,9 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       }
     }
   }
-  return {labels,action,target,collide,travel,gate,counter,canTravel,roadBound,follow,guide,onRoad,
+  return {labels,action,target,collide,travel,gate,counter,counterAction,canTravel,roadBound,follow,guide,onRoad,surface,
+    get houses(){return area===1?C.houses:scenes.get(area).plan.houses;},
+    doorGuide,
     get offset(){return centre(area);},
     get away(){return area!==1;},get area(){return area;},
     get built(){return area===1 || scenes.get(area).done;},

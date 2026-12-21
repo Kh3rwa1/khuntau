@@ -28,7 +28,31 @@ export function surfaceKit(T) {
   tile.generateMipmaps = true;
   tile.minFilter = T.LinearMipmapLinearFilter; tile.magFilter = T.LinearFilter;
   tile.needsUpdate = true;
-  return { grain: {value:tile}, cover: {value:null}, flow: {value:0} };
+  const flow={value:0}, wind={value:new T.Vector4(1,0,.7,0)};
+  const track={value:new T.Vector4(9999,9999,9999,9999)}, steps={value:Array.from({length:6},()=>new T.Vector4(0,0,0,0))};
+  let next=0;
+  function landStep(foot,yaw) {
+    steps.value[next].set(foot.x,foot.z,yaw,1);
+    next=(next+1)%steps.value.length;
+  }
+  // xy is the point of contact, zw lags behind it. Reset across teleports.
+  function tick(dt,weather,p) {
+    flow.value+=dt;
+    const w=wind.value, x=weather.windX??1.6, z=weather.windZ??.45;
+    const speed=Math.hypot(x,z), wet=weather.rain||0, k=1-Math.exp(-3*dt);
+    const heading=Math.atan2(z,x)-Math.atan2(w.y,w.x);
+    const a=Math.atan2(w.y,w.x)+k*Math.atan2(Math.sin(heading),Math.cos(heading));
+    w.set(Math.cos(a),Math.sin(a),w.z+k*(Math.min(1.8,.38+speed*.19+wet*.62)-w.z),wet);
+    const t=track.value;
+    if (p) {
+      if (Math.hypot(p.x-t.x,p.z-t.y)>1.1 || t.x>5000) t.set(p.x,p.z,p.x,p.z);
+      t.x=p.x; t.y=p.z;
+      const follow=1-Math.exp(-5*dt);
+      t.z+=follow*(p.x-t.z); t.w+=follow*(p.z-t.w);
+    } else t.set(9999,9999,9999,9999);
+    for (const mark of steps.value) mark.w=p?Math.max(0,mark.w-dt/(1.9+wet*1.8)):0;
+  }
+  return { grain: {value:tile}, cover: {value:null}, flow, wind, track, steps, tick, landStep };
 }
 
 // One static contact map instead of another shadow pass. The outer white margin
@@ -82,9 +106,24 @@ const land = `
   float seed = texture2D(grain, vPlace.zx*.19).g;
   float dry = smoothstep(.28,.73,terrain.r*.7 + terrain.g*.15 + seed*.15);
   float shade = texture2D(cover, .5+vPlace.xz/128.).r;
+  // Light shifts through the leaves only where the baked canopy casts shade.
+  shade += (1.-shade)*.43*smoothstep(.38,.76,texture2D(grain,vPlace.xz*.33-breeze.xy*flow*.074).g);
   shade = mix(1.,shade,1.-.62*skyCycle.z);
   outgoingLight *= mix(vec3(.19,.33,.51),vec3(1.),shade);
   outgoingLight *= .78 + terrain.b*.32 + seed*.18;
+  vec2 nearWalker=vPlace.xz-track.xy;
+  if (dot(nearWalker,nearWalker)<100.) {
+    for (int i=0;i<6;i++) {
+      vec4 stepAt=steps[i];
+      vec2 d=vPlace.xz-stepAt.xy;
+      if (stepAt.w>0. && dot(d,d)<.08) {
+        vec2 dir=vec2(sin(stepAt.z),cos(stepAt.z));
+        vec2 sole=vec2(dot(d,vec2(dir.y,-dir.x)),dot(d,dir)-.047)*vec2(11.,6.2);
+        float printMask=1.-smoothstep(.48,1.15,dot(sole,sole)+.29*seed);
+        outgoingLight*=1.-printMask*stepAt.w*(.32+.3*breeze.w);
+      }
+    }
+  }
 `;
 const grass = `
   outgoingLight *= mix(vec3(.43,1.03,1.36),vec3(1.55,1.23,.87),dry);
@@ -103,7 +142,61 @@ const hills = `
   outgoingLight = mix(outgoingLight*vec3(.58,.98,1.4), vec3(.115,.23,.30)*(1.-.84*skyCycle.x),.23+.35*valley);
 `;
 
+// Displace in world axes, even on blades and leaf cards with random yaw.
+// Trunks, cut stubble and the roots of each blade stay put. Keep this in
+// shade() so the phone's Standard -> Lambert switch retains the motion.
+function foliage(sh,fx,u) {
+  const blades=fx.plant==='grass'||fx.plant==='paddy';
+  Object.assign(sh.uniforms,{gWind:u.flow,breeze:u.wind,track:u.track});
+  if (fx.plant==='grass') sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',
+    '#include <normal_fragment_begin>\n normal *= faceDirection;');
+  const setup=blades ? `
+    float up=clamp((length(instanceMatrix[1].xyz) / length(instanceMatrix[0].xyz)-.35)*4.,0.,1.);
+    float tip=clamp(position.y*position.y*${fx.plant==='grass'?'5.':'1.5'},0.,1.)*up;
+    vec2 at=instanceMatrix[3].xz;
+  ` : fx.plant==='bank' ? `
+    vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;
+    float tip=step(.38,wp.y)*smoothstep(.2,1.4,wp.y);
+    vec2 at=wp.xz;
+  ` : fx.crown ? `
+    vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;
+    float tip=step(color.r,color.g)*smoothstep(1.8,5.5,wp.y);
+    vec2 at=wp.xz;
+  ` : `
+    vec3 wp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+    float tip=smoothstep(1.8,5.5,wp.y);
+    vec2 at=wp.xz;
+  `;
+  const brush=blades ? `
+    vec2 tail=track.zw-track.xy, d=at-track.xy;
+    if (dot(d,d)<16.) {
+      float lag=clamp(dot(d,tail)/max(.01,dot(tail,tail)),0.,1.);
+      d-=lag*tail;
+      float press=(1.-smoothstep(.1,.92,length(d)))*(1.-.52*lag);
+      offset+=press*(d*.58-tail*.11);
+      transformed.y*=1.-press*.5*up;
+    }
+  ` : '';
+  sh.vertexShader='uniform float gWind; uniform vec4 breeze, track;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  {
+    ${setup}
+    float ph=dot(at,breeze.xy);
+    float gust=.48+.38*sin(gWind*1.52-ph*.46)+.14*sin(gWind*3.17-ph*.83+at.y*.37);
+    vec2 offset=breeze.z*(breeze.xy*gust*${blades?'.135':'.21'}+
+      vec2(-breeze.y,breeze.x)*.046*sin(gWind*2.3-at.x*.9));
+    ${brush}
+    vec3 delta=vec3(offset.x,0.,offset.y)*tip;
+    #ifdef USE_INSTANCING
+      transformed+=vec3(dot(delta,instanceMatrix[0].xyz),dot(delta,instanceMatrix[1].xyz),dot(delta,instanceMatrix[2].xyz))
+        /max(.001,dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz));
+    #else
+      transformed+=delta;
+    #endif
+  }`);
+}
+
 export function paintSurface(sh, fx, u, sky) {
+  if (fx.plant || fx.crown) foliage(sh,fx,u);
   if (!(fx.land || fx.crown || fx.hills || fx.water || fx.room || fx.rim || fx.outside)) return;
   sh.uniforms.skyCycle = sky.skyCycle;
   let declarations = 'uniform vec4 skyCycle;\n', body = '';
@@ -112,7 +205,8 @@ export function paintSurface(sh, fx, u, sky) {
     declarations += 'uniform sampler2D grain;\n';
   }
   if (fx.land) {
-    sh.uniforms.cover = u.cover;
+    Object.assign(sh.uniforms,{cover:u.cover,flow:u.flow,breeze:u.wind,track:u.track,steps:u.steps});
+    declarations += 'uniform float flow; uniform vec4 breeze,track,steps[6];\n';
     declarations += 'uniform sampler2D cover;\n';
     body = land + (fx.land==='grass' ? grass : '');
   }
@@ -122,8 +216,8 @@ export function paintSurface(sh, fx, u, sky) {
   if (fx.room || fx.rim) body = room;
   if (fx.water) {
     const {sun,pano,panoK,trees,treesK} = sky;
-    Object.assign(sh.uniforms,{sun,pano,panoK,trees,treesK,flow:u.flow});
-    declarations += 'uniform vec3 sun; uniform sampler2D pano, trees; uniform float flow, panoK, treesK;\n';
+    Object.assign(sh.uniforms,{sun,pano,panoK,trees,treesK,flow:u.flow,breeze:u.wind});
+    declarations += 'uniform vec3 sun; uniform sampler2D pano, trees; uniform float flow, panoK, treesK; uniform vec4 breeze;\n';
     body = water;
   }
   sh.fragmentShader = declarations + sh.fragmentShader.replace('#include <opaque_fragment>', '{'+body+'}\n#include <opaque_fragment>');
@@ -136,6 +230,16 @@ const water = `
   vec3 a = texture2D(grain,p*vec2(.105,.23)+flow*vec2(.013,-.029)).rgb-.5;
   vec3 b = texture2D(grain,p.yx*vec2(.13,.08)+flow*vec2(.021,.011)).rgb-.5;
   vec2 slope = (a.rg+b.gr*.65+a.bb*.23)*(.205+.21*skyCycle.z);
+  // A travelling gust roughens the surface. Only real precipitation makes rings.
+  slope += breeze.xy*.049*breeze.z*sin(dot(p,breeze.xy)*8.-flow*3.7+a.r*2.);
+  if (breeze.w>.01) {
+    vec2 cell=p*2.4, id=floor(cell);
+    float seed=fract(sin(dot(id,vec2(17.3,63.1)))*1483.7);
+    float age=fract(flow*1.7+seed);
+    vec2 d=fract(cell)-.5-.34*(vec2(seed,fract(seed*31.))-.5);
+    float wave=(length(d)-age*.33)*32.;
+    slope+=d*(1.-smoothstep(0.,3.,abs(wave)))*sin(wave)*breeze.w*(1.-age)*3.;
+  }
   vec3 N = normalize(vec3(slope.x,1.,slope.y));
   vec3 V = normalize(cameraPosition-vPlace);
   vec3 R = reflect(-V,N);
@@ -171,7 +275,8 @@ const outside = `
 `;
 const room = `
   if (vPlace.y < -20.) {
-    vec3 p = vPlace+vec3(0.,40.,0.);
+    // The player’s home and guest rooms have separate cutaways.
+    vec3 p = vPlace+vec3(0.,vPlace.y < -60. ? 80. : 40.,0.);
     float day = (1.-skyCycle.x)*(1.-.8*skyCycle.z)*(1.-.6*skyCycle.y);
     vec3 lamp = p-vec3(2.9,1.56,-2.64), fire = p-vec3(2.35,.28,-1.66);
     float glow = 1./(.28+dot(lamp,lamp))+.57/(.2+dot(fire,fire));

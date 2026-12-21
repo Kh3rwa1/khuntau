@@ -6,13 +6,15 @@ function later() { // one request group; if it fails, once more under another ad
   const q = LATER.tries++ ? '?again' : '', get = f => import('./' + f + q);
   const optional = file => get(file).catch(e => { console.error(e); return null; });
   return LATER.p = Promise.all([get('routes.js'), optional('gatherings.js'), get('house.js'),
-    optional('errands.js'), optional('livestock.js')])
+    optional('errands.js'), optional('livestock.js'), optional('visits.js')])
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
+import { follow, ease, lens, conversationShot } from './director.js';
+import { villageMotion } from './motion.js';
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
 import { finishHome } from './interior.js';
-import { courtyard } from './courtyard.js';
+import { courtyard, kickabout } from './courtyard.js';
 // Khuntau · Sohrai Day: a small village story wrapped around the ring game.
 // Walk the village, go into the mud house, drink handi, paint the wall, dress the animal,
 // beat the tamak so the village dances, then face the animal at the khunt.
@@ -148,35 +150,37 @@ export function initStory(C) {
 
   /* ---------- words (one table, ready to translate) ---------- */
   const T_EN = {
-    wake: [['Gogo', 'Johar! Wake up, the sun is already over the sal trees. Today is Khuntau, the big day of Sohrai.'], ['Gogo', 'First a sip of handi for strength. The pot is by the back wall.']],
-    wakeFest: [['Gogo', 'Johar! Wake up, the sun is already over the sal trees. Today is Um Hilok, the first day of Sohrai.'], ['Gogo', 'First a sip of handi for strength. The pot is by the back wall.']],
-    drank: [['Gogo', 'Good. Now go out and finish the wall. We painted it on the first day of Sohrai, but three motifs are still waiting for you.']],
+    wake: [['Gogo', 'Johar! Wake up, the sun is already over the sal trees. Today is Khuntau, the big day of Sohrai.'], ['Gogo', 'I kept the little pitha for you. First, a sip of handi. The pot is by the back wall.']],
+    wakeFest: [['Gogo', 'Johar! Wake up, the sun is already over the sal trees. Today is Um Hilok, the first day of Sohrai.'], ['Gogo', 'I kept the little pitha for you. First, a sip of handi. The pot is by the back wall.']],
+    drank: [['Gogo', 'See those three empty spaces on our wall outside? I left them for you to paint.']],
     gogoIdle: [['Gogo', 'Eat a pitha if you are hungry. And do not let that animal horn you today.']],
-    painted: [['Gogo', 'Now that is a Sohrai wall. Go to the goda, the Majhi is waiting for you.']],
+    painted: [['Gogo', 'I used to lift you up to paint that high. Look at our wall now! The Majhi is waiting at the goda.']],
     majhi1: [['Majhi', 'Johar! The cattle ploughed for us all year. Today we thank them.'], ['Majhi', 'Choose which one we tie to the khunt.']],
     majhi2: [['Majhi', 'Now oil the horns, then put on the garland and the paddy sheaves. Gently.']],
     majhi3: [['Majhi', 'A fine animal. The godet and I will lead it to the khunt.'], ['Majhi', 'You wake the village. The tamak is waiting at the akhra.']],
     majhiIdle: [['Majhi', 'When the tamak speaks, nobody in this village can stand still.']],
     drumHow: [['Majhi', 'Hit when the ball reaches the ring. Tamak on the left, tumdak on the right.']],
-    drumWin: [['Majhi', 'Listen to that! The whole village is dancing.'], ['Majhi', 'Now the khunt. Snatch three pitha, and mind the horns.']],
-    ringLose: [['Majhi', 'It got you this time. Dust yourself off and go again.']],
-    ringWin: [['Gogo', 'Three pitha! And you can still walk. I am proud of you.'], ['Majhi', 'Sohrai is blessed this year. Johar!']],
+    drumWin: [['Majhi', 'Hear those feet? You started with one beat. Now the whole village is dancing.'], ['Majhi', 'Now the khunt. Snatch three pitha, and mind the horns.']],
+    ringLose: [['Majhi', 'I fell my first time too. Take a breath. The khunt will be here when you’re ready.']],
+    ringWin: [['Gogo', 'Three pitha! I was holding my breath. I’m so proud of you. Bring one home?'], ['Majhi', 'Sohrai is blessed this year. Johar!']],
+    homecoming: [['Gogo', 'You brought me the little one.'], ['Gogo', 'Here, half for you. Even as a child, you’d never eat one without sharing it with me.']],
     obj: ['Drink the handi', 'Paint the house wall', 'Go to the goda (cattle shed)', 'Beat the tamak', 'Go to the khunt', 'Sohrai Day done. Roam freely'],
   };
   const T_HI = {
-    wake: [['गोगो', 'जोहार! उठो, सूरज साल के पेड़ों के ऊपर आ गया है। आज खुंटाउ है, सोहराय का बड़ा दिन।'], ['गोगो', 'पहले ताक़त के लिए हँड़िया का एक घूँट। घड़ा पीछे की दीवार के पास है।']],
-    wakeFest: [['गोगो', 'जोहार! उठो, सूरज साल के पेड़ों के ऊपर आ गया है। आज उम हिलोक है, सोहराय का पहला दिन।'], ['गोगो', 'पहले ताक़त के लिए हँड़िया का एक घूँट। घड़ा पीछे की दीवार के पास है।']],
-    drank: [['गोगो', 'शाबाश। अब बाहर जाकर दीवार पूरी करो। सोहराय के पहले दिन हमने इसे रंगा था, पर तीन चित्र अभी तुम्हारा इंतज़ार कर रहे हैं।']],
+    wake: [['गोगो', 'जोहार! उठो, सूरज साल के पेड़ों के ऊपर आ गया है। आज खुंटाउ है, सोहराय का बड़ा दिन।'], ['गोगो', 'छोटा वाला पीठा तुम्हारे लिए रखा है। पहले एक घूँट हँड़िया पी लो। घड़ा पीछे की दीवार के पास है।']],
+    wakeFest: [['गोगो', 'जोहार! उठो, सूरज साल के पेड़ों के ऊपर आ गया है। आज उम हिलोक है, सोहराय का पहला दिन।'], ['गोगो', 'छोटा वाला पीठा तुम्हारे लिए रखा है। पहले एक घूँट हँड़िया पी लो। घड़ा पीछे की दीवार के पास है।']],
+    drank: [['गोगो', 'बाहर हमारी दीवार पर तीन जगह खाली देखीं? वहाँ तुम चित्र बनाओ, इसलिए खाली छोड़ी थीं।']],
     gogoIdle: [['गोगो', 'भूख लगे तो पीठा खा लेना। और आज उस जानवर के सींग से बचकर रहना।']],
-    painted: [['गोगो', 'अब हुई न सोहराय की दीवार। गोड़ा जाओ, माझी तुम्हारा इंतज़ार कर रहे हैं।']],
+    painted: [['गोगो', 'इतनी ऊँचाई पर रंग लगाने के लिए तुम्हें गोद में उठाना पड़ता था। अब हमारी दीवार देखो! गोड़ा जाओ, माझी राह देख रहे हैं।']],
     majhi1: [['माझी', 'जोहार! मवेशियों ने साल भर हमारे लिए हल जोता। आज हम उनका धन्यवाद करते हैं।'], ['माझी', 'चुनो, खूँटे से किसे बाँधें।']],
     majhi2: [['माझी', 'अब सींगों पर तेल लगाओ, फिर माला और धान की बालियाँ पहनाओ। आराम से।']],
     majhi3: [['माझी', 'बढ़िया जानवर है। गोडेत और मैं इसे खूँटे तक ले चलेंगे।'], ['माझी', 'तुम गाँव को जगाओ। अखड़ा में तामाक तुम्हारा इंतज़ार कर रहा है।']],
     majhiIdle: [['माझी', 'जब तामाक बोलता है, तो इस गाँव में कोई चुप नहीं बैठ सकता।']],
     drumHow: [['माझी', 'जब गोला घेरे में पहुँचे, तभी मारो। बाएँ तामाक, दाएँ तुमदाक।']],
-    drumWin: [['माझी', 'सुनो! पूरा गाँव नाच रहा है।'], ['माझी', 'अब खूँटा। तीन पीठा छीनो, और सींगों से बचना।']],
-    ringLose: [['माझी', 'इस बार उसने तुम्हें पकड़ लिया। धूल झाड़ो और फिर जाओ।']],
-    ringWin: [['गोगो', 'तीन पीठा! और तुम अब भी चल पा रहे हो। मुझे तुम पर गर्व है।'], ['माझी', 'इस साल सोहराय शुभ है। जोहार!']],
+    drumWin: [['माझी', 'सुनो, कितने कदमों की आहट है! तुम्हारी एक थाप पर पूरा गाँव नाच उठा।'], ['माझी', 'अब खूँटा। तीन पीठा छीनो, और सींगों से बचना।']],
+    ringLose: [['माझी', 'पहली बार मैं भी गिरा था। ज़रा साँस ले लो। जब मन हो, फिर खूँटे पर आना।']],
+    ringWin: [['गोगो', 'तीन पीठा! मेरी तो साँस ही अटक गई थी। मुझे तुम पर गर्व है। एक घर ले आओगे?'], ['माझी', 'इस साल सोहराय शुभ है। जोहार!']],
+    homecoming: [['गोगो', 'अरे, मेरे लिए छोटा वाला पीठा लाए हो!'], ['गोगो', 'लो, आधा तुम्हारा। बचपन से एक भी पीठा मुझे खिलाए बिना नहीं खाया तुमने।']],
     obj: ['हँड़िया पियो', 'घर की दीवार रंगो', 'गोड़ा जाओ', 'तामाक बजाओ', 'खूँटे पर जाओ', 'सोहराय का दिन पूरा। घूमो'],
   };
   // every other on-screen line, English → Hindi. # stands for a number.
@@ -191,6 +195,390 @@ export function initStory(C) {
     'Hoy! Today is {a}. {b} belongs to {c}, day {d}.': 'होय! आज {a} है। {b} का दिन {c} है, दिन {d}।',
     'Go on then. But remember it.': 'जा, कर ले। पर याद रखना।',
 
+    "Wedding feast": "शादी का भोज",
+    "The wedding party is coming from across the river. Shall we welcome them with a dance or a pot of rice?": "नदी पार से बारात आ रही है। नाचकर स्वागत करें या हाँडी भर भात पकाएँ?",
+    "Welcome the couple": "जोड़े का स्वागत करो",
+    "I’m visiting the houses to call everyone to the wedding.": "घर-घर जाकर सबको शादी में बुला रही हूँ।",
+    "The couple danced all the way to the last house. We had to carry their supper after them!": "दोनों नाचते हुए आखिरी घर तक पहुँच गए। उनका खाना लेकर हमें पीछे जाना पड़ा!",
+    "I still hear the wedding drums when I put the rice on.": "भात चढ़ाते ही अब भी शादी के ढोल सुनाई देते हैं।",
+    "Market fair": "हाट का मेला",
+    "The stalls are three people deep. Rupi needs a hand at the scales and I need maize to roast.": "हाट में बहुत भीड़ है। रूपी को तौलने में मदद चाहिए और मुझे भूनने के लिए मक्का।",
+    "Open the fair": "मेला शुरू करो",
+    "I’m going to the fair before the roasted maize sells out.": "भुट्टे बिकने से पहले मुझे मेले पहुँचना है।",
+    "Rupi sold the last cob before I could put down the scales. Here’s your share of the takings!": "मेरे तराज़ू रखने से पहले ही रूपी ने आखिरी भुट्टा बेच दिया। ये लो अपनी कमाई!",
+    "The children still ask when you’ll help at the fair again.": "बच्चे आज भी पूछते हैं कि तुम फिर मेले में कब हाथ बँटाओगे।",
+    "Rice crop failure": "धान की फसल ख़राब",
+    "The lower fields have failed. Help us cut the standing paddy or bring rice to refill the village tray.": "नीचे वाले खेतों की फसल ख़राब हो गई। खड़ा धान काटने में मदद करो या हाट के लिए चावल लाओ।",
+    "Share the rescue harvest": "बची हुई फसल बाँटो",
+    "We’re saving what we can from the fields before dark.": "अँधेरा होने से पहले बची हुई फसल समेट रहे हैं।",
+    "We divided the good sheaves between the houses and put the rest on the market tray.": "अच्छे गट्ठर घरों में बाँट दिए और बाकी हाट में रख दिए।",
+    "When the lower fields failed, you made sure we all had rice.": "नीचे वाले खेतों की फसल ख़राब हुई तो तुमने सबके लिए चावल जुटाए।",
+    "Community work day": "मिलकर काम करने का दिन",
+    "The whole village is building at the market. Can you feed the crew?": "पूरा गाँव हाट बनाने में जुटा है। काम करने वालों को खाना खिला दोगे?",
+    "Join the work crew": "काम में हाथ बँटाओ",
+    "The builders need water. I’m going to fill a pot at the pump.": "कारीगरों को पानी चाहिए। पंप से घड़ा भर लाऊँ।",
+    "Bamboo, mud and a lot of hands. Look at the new grain store behind my stall!": "बाँस, मिट्टी और इतने सारे हाथ। मेरी दुकान के पीछे नया अनाज घर देखो!",
+    "Every time I open my stall, I see what we built together.": "रोज़ दुकान खोलते ही हमारी मेहनत का फल दिखता है।",
+    "Village events": "गाँव की हलचल",
+    "Return to the produce market": "उपज के हाट में लौटो",
+    "Check your basket and coin balance.": "अपनी टोकरी और सिक्के देखो।",
+    "The roof is tight and all three bins are dry. Even a failed harvest won’t empty them.": "छत मज़बूत है, तीनों कोठियाँ सूखी हैं। फसल बिगड़ने पर भी खाली नहीं होंगी।",
+    "Today": "आज",
+    "The lower fields flooded.": "नीचे वाले खेत डूब गए।",
+    "The rice dried up in the heat.": "गर्मी से धान सूख गया।",
+    "Pests took the first crop.": "कीड़ों ने पहली फसल खा ली।",
+    "Under the market awning": "हाट के छप्पर के नीचे",
+    "In the shade of the stalls": "दुकानों की छाँव में",
+    "At the produce market": "उपज के हाट में",
+    "Crop lost": "फसल का नुकसान",
+    "Set aside at the market": "हाट में अलग रखा",
+    "Granary protection": "अनाज की सुरक्षा",
+    "Help maintain the roof and keep all three bins safe.": "छत की मरम्मत करके तीनों कोठियाँ सुरक्षित रखो।",
+    "Choose what to build": "क्या बनाएँ?",
+    "Grain bin": "अनाज की कोठी",
+    "Water stand": "प्याऊ",
+    "Grain bin · Protect one more rice supply.": "कोठी · एक और हिस्सा धान बचाओ।",
+    "Water stand · Earn 2 more coins at weddings and fairs.": "प्याऊ · शादी और मेले में 2 सिक्के और कमाओ।",
+    "The new water stand is open! With cool water for the guests, they’ll stay for a second round at the stalls.": "नई प्याऊ खुल गई! ठंडा पानी पीकर मेहमान अब हाट का एक चक्कर और लगाएँगे।",
+    "Rice returned to the market": "हाट में लौटा धान",
+    "Neighbour helped": "पड़ोसी ने मदद की",
+    "Completed": "पूरा हुआ",
+    "Come back tomorrow for another event.": "कल फिर आना, कुछ नया होगा।",
+    "Help once before midnight.": "आधी रात से पहले एक बार मदद करो।",
+    "Visit the produce market": "उपज के हाट में जाओ",
+    "Bring one from your basket": "टोकरी से एक लाओ",
+    "Give": "दे दो",
+    "Work complete": "काम पूरा हुआ",
+    "Work instead of giving a crop": "फसल की जगह हाथ बँटाओ",
+    "Salge": "सालगे",
+    "Supai": "सुपाई",
+    "Salkhan": "सालखान",
+    "Hisi": "हिसी",
+    "Rimil": "रिमिल",
+    "Surai": "सुराई",
+    "Marsal": "मारसाल",
+    "Salho": "सालहो",
+    "Which seeds would you plant first?": "तुम पहले कौन से बीज लगाओगे?",
+    "I can guess which way the bull will turn. Want to see how?": "मैं बता सकता हूँ कि बैल किस ओर मुड़ेगा। देखोगे कैसे?",
+    "I race the sun to the pump. The sun usually wins.": "पंप तक मेरी और सूरज की दौड़ होती है। अक्सर सूरज जीतता है।",
+    "I count the steps between the post and the edge of the ring.": "मैं खूँटे से घेरे के किनारे तक कदम गिनती हूँ।",
+    "I like the sound the pot makes when it’s almost full.": "घड़ा भरने को होता है तो उसकी आवाज़ मुझे अच्छी लगती है।",
+    "I can spot a ripe pumpkin from the far end of the market.": "मैं बाज़ार के दूसरे छोर से भी पका कद्दू पहचान लेता हूँ।",
+    "I come for the drums. I stay to watch the footwork.": "ढोल सुनने आता हूँ। फिर लोगों के कदम देखने के लिए रुक जाता हूँ।",
+    "I always stop to see what the farmers brought in.": "किसान क्या लाए हैं, ये देखने मैं हमेशा रुकती हूँ।",
+    "Watching the ring": "घेरे के पास",
+    "At the pump": "पंप पर",
+    "In the paddy": "धान के खेत में",
+    "Talking together": "गपशप",
+    "Taking a rest": "आराम",
+    "Sheltering from rain": "बारिश से बचने के लिए छत के नीचे",
+    "Visiting a friend": "दोस्त के घर",
+    "Carrying rice": "चावल ले जाते हुए",
+    "Carrying water": "पानी ले जाते हुए",
+    "I saw you give that dog water!": "मैंने तुम्हें कुत्ते को पानी पिलाते देखा!",
+    "I heard about the thirsty dog you helped.": "सुना तुमने एक प्यासे कुत्ते की मदद की।",
+    "I saw that dog lean into your hand!": "मैंने देखा वो कुत्ता तुम्हारे हाथ से कैसे सट गया था!",
+    "I hear the dogs know you now.": "सुना है अब कुत्ते तुम्हें पहचानते हैं।",
+    "I saw the chickens run to you for grain!": "मैंने मुर्गियों को दाने के लिए तुम्हारी तरफ़ भागते देखा!",
+    "Someone told me you fed the chickens.": "किसी ने बताया तुमने मुर्गियों को दाना दिया।",
+    "I saw you balance those scales three times!": "मैंने तुम्हें तीन बार तराज़ू बराबर करते देखा!",
+    "Word is you have a steady hand at the scales.": "सुना है तुम बिल्कुल सही तौलते हो।",
+    "I saw you cutting rice. Those stalks were heavy!": "मैंने तुम्हें धान काटते देखा। कितनी भारी बालियाँ थीं!",
+    "I heard you helped with the rice harvest.": "सुना तुमने धान की कटाई में हाथ बँटाया।",
+    "I saw you join the dancers. You kept up!": "मैंने तुम्हें सबके साथ नाचते देखा। खूब ताल मिलाई!",
+    "I heard about your steps at the drums.": "ढोल पर तुम्हारे नाच की बात सुनी।",
+    "Meet by the ring": "घेरे के पास मिलें",
+    "See the bull’s ears turn? That’s the moment to watch.": "बैल के कान मुड़ते देखे? उसी पल पर नज़र रखना।",
+    "We watched the bull turn.": "हमने साथ में बैल को मुड़ते देखा।",
+    "Meet at the pump": "पंप पर मिलें",
+    "Listen. Each pot makes a different note. Try tapping out a beat!": "सुनो। हर घड़े का अलग सुर है। ताल बजाकर देखो!",
+    "We made a tune with the water pots.": "हमने पानी के घड़ों से धुन बनाई।",
+    "Meet at the market": "बाज़ार में मिलें",
+    "Look at this tiny seed. Imagine carrying the pumpkin home!": "ये नन्हा सा बीज देखो। सोचो, इतना बड़ा कद्दू घर कैसे ले जाओगे!",
+    "We picked out pumpkin seeds together.": "हमने साथ में कद्दू के बीज चुने।",
+    "Over here! I saved you a place.": "इधर! तुम्हारे लिए जगह रखी है।",
+    "Johar! I was hoping you’d come by.": "जोहार! तुम्हारा ही इंतज़ार था।",
+    "Johar, my friend!": "जोहार, मेरे दोस्त!",
+    "At the drums": "ढोल के पास",
+    "Waiting for you": "तुम्हारा इंतज़ार",
+    "On the way": "रास्ते में",
+    "Last visit": "पिछली मुलाक़ात",
+    "Find": "ढूँढो",
+    "Cancel meeting": "मुलाक़ात रद्द करो",
+    "I’ll come after the rain.": "बारिश रुकते ही मिलते हैं।",
+    "I’ll finish here and meet you.": "ये काम पूरा करके मिलते हैं।",
+    "Around the village": "गाँव में",
+    "Talk for a heart each day. Arrange a meeting and talk there for one more.": "हर दिन बात करके एक दिल पाओ। मिलने की जगह तय करो और वहाँ बात करके एक और दिल पाओ।",
+    "Listen for the swish between strokes. That’s where we used to breathe.": "दो वारों के बीच सरसराहट सुनना। वहीं हम साँस लेते थे।",
+    "Take the place beside the last dancer. I’ll listen from here.": "आख़िरी नर्तक के बगल में जगह लेना। मैं यहीं से सुनूँगी।",
+    "Auntie taught me the verses even my mother forgot. Now we sing them on the way to the pump.": "मौसी ने मुझे वे अंतरे भी सिखाए जो माँ भूल गई थीं। अब नल तक जाते हुए हम उन्हें गाते हैं।",
+    "Dumni left her little drum here and went home without a word.": "दुमनी छोटा ढोल यहीं छोड़कर बिना कुछ बोले घर चली गई।",
+    "Take the bowl with you. Even the shy one will come out for a drink.": "कटोरा साथ ले जाओ। शर्मीला कुत्ता भी पानी पीने बाहर आएगा।",
+    "Pick up a handful of grain at the market. The hens know the sound of that basket.": "बाज़ार से मुट्ठी भर दाना ले लो। मुर्गियाँ उस टोकरी की आवाज़ पहचानती हैं।",
+    "Dumni keeps fresh water in the shade for the hens now, too.": "अब दुमनी मुर्गियों के लिए भी छाँव में ताज़ा पानी रखती है।",
+    "Maino took the hens back to her side of the yard. She needs some time.": "मायनो मुर्गियाँ आँगन के अपने हिस्से में ले गई। उसे थोड़ा समय चाहिए।",
+    "Rupi’s at the pork stall. Look for the hanging scales behind the house.": "रूपी मांस की दुकान पर है। घर के पीछे लटकता तराज़ू देखो।",
+    "Look for the woven mat at the Pitha kitchen. The plates are on the left.": "पीठा रसोई के दरवाज़े पर बुनी चटाई देखना। थालियाँ बाईं ओर हैं।",
+    "Didi waits for me before she lifts the lid. I can smell the rice from the scales.": "दीदी ढक्कन उठाने से पहले मेरा इंतज़ार करती है। तराज़ू तक चावल की ख़ुशबू आती है।",
+    "Rupi wants to eat by herself tonight. We can try again tomorrow.": "रूपी आज अकेले खाना चाहती है। कल फिर कोशिश करेंगे।",
+    "Grandmother’s song": "नानी का गीत",
+    "Dumni is Gogo’s niece and your cousin.": "दुमनी गोगो की भांजी है और तुम्हारी मौसेरी बहन।",
+    "Your grandmother sang while she threshed rice. Dumni wants a faster ending. What shall we practise today?": "धान झाड़ते वक्त तुम्हारी नानी गाती थीं। दुमनी गीत का अंत तेज़ करना चाहती है। आज क्या आज़माएँ?",
+    "I’ll cut paddy to her old beat.": "मैं उनकी पुरानी ताल पर धान काटूँगा।",
+    "I heard your sickle keeping time. Auntie says that beat is enough. Where does my verse go?": "तुम्हारी हँसिया की ताल सुनी। मौसी कहती हैं इतनी ताल काफ़ी है। फिर मेरा अंतरा कहाँ आएगा?",
+    "Sing your verse over the old beat.": "पुरानी ताल पर अपना अंतरा गाओ।",
+    "Leave her song as she sang it.": "उनका गीत वैसा ही रहने दो।",
+    "Golden sheaf": "सुनहरी बाली",
+    "One swish of the sickle and Dumni came in singing. Your grandmother would have sung along.": "हँसिया की एक सरसराहट पर दुमनी गाने लगी। नानी भी साथ गातीं।",
+    "I’ll try Dumni’s step with the dancers.": "मैं दुमनी का क़दम नाच में आज़माऊँगा।",
+    "You picked up my step! But Auntie went quiet. Did we rush past the part she loved?": "तुमने मेरा क़दम सीख लिया! पर मौसी चुप हो गईं। क्या हमने उनका पसंदीदा हिस्सा जल्दी में छोड़ दिया?",
+    "Let her sing first. Then we dance.": "पहले उन्हें गाने दो। फिर हम नाचेंगे।",
+    "We only need the new step.": "हमें बस नया क़दम चाहिए।",
+    "Dancing drum": "नाचता ढोल",
+    "I sang the first line alone. Then you and Dumni shook the whole floor! Even the rice jars danced.": "पहली पंक्ति मैंने अकेले गाई। फिर तुमने और दुमनी ने पूरा फ़र्श हिला दिया! चावल के मटके तक नाचने लगे।",
+    "I waited by the door humming the first line. I had to stop when my voice gave out.": "दरवाज़े पर पहली पंक्ति गुनगुनाते हुए इंतज़ार किया। गला बैठा तो रुकना पड़ा।",
+    "That song belongs to both of us. I won’t sing it alone.": "वह गीत हम दोनों का है। मैं उसे अकेले नहीं गाऊँगी।",
+    "I cut you off. Will you teach us both parts?": "मैंने तुम्हारी बात काटी। दोनों हिस्से सिखाओगी?",
+    "I’ll bring the little drum to Gogo’s tomorrow. You start us off.": "कल गोगो के घर छोटा ढोल लाऊँगी। शुरुआत तुम करना।",
+    "The first verse": "पहला अंतरा",
+    "Dumni is here with the little drum. Shall we sing for your grandmother?": "दुमनी छोटा ढोल लाई है। तुम्हारी नानी के लिए गाएँ?",
+    "Start the song": "गीत शुरू करो",
+    "One more round, Auntie! This time I know where to come in.": "एक बार और, मौसी! इस बार मुझे पता है कहाँ से गाना है।",
+    "Now when I sing the first line, Dumni always sings the next.": "अब मैं पहली पंक्ति गाती हूँ तो दूसरी दुमनी गाती है।",
+    "A shady corner": "छाँव का कोना",
+    "Your cousin Dumni shares a yard with Maino’s family.": "तुम्हारी मौसेरी बहन दुमनी और मायनो के परिवार का आँगन एक है।",
+    "Maino and I have only one patch of shade. My dogs nap there and her hens want to scratch. Who goes first today?": "आँगन में बस एक जगह छाँव है। मेरे कुत्ते वहाँ सोते हैं और मायनो की मुर्गियाँ मिट्टी कुरेदती हैं। आज पहले किसकी बारी है?",
+    "I’ll take water to the dogs.": "मैं कुत्तों को पानी दूँगा।",
+    "The dogs drank well. My hens won’t go near those bowls. Where can they eat without a chase?": "कुत्तों ने खूब पानी पिया। मेरी मुर्गियाँ कटोरों के पास नहीं जातीं। वे कहाँ चैन से खाएँगी?",
+    "Give the hens the shade at dawn.": "सुबह की छाँव मुर्गियों को दो।",
+    "Keep the hens out of the yard.": "मुर्गियों को आँगन से बाहर रखो।",
+    "Paw print": "पंजे का निशान",
+    "The dogs waited until the last hen left. Then both tried to fit in the same bowl!": "कुत्तों ने आख़िरी मुर्गी के जाने तक इंतज़ार किया। फिर दोनों एक ही कटोरे में बैठने लगे!",
+    "I’ll scatter grain for the hens.": "मैं मुर्गियों के लिए दाना बिखेरूँगा।",
+    "I counted every hen at your feet. Dumni’s dogs sat in the sun. She won’t tell me, but I saw her face.": "तुम्हारे पास सारी मुर्गियाँ गिन लीं। दुमनी के कुत्ते धूप में बैठे थे। उसने कुछ नहीं कहा, पर मैंने उसका चेहरा देखा।",
+    "Save the shade for dogs at noon.": "दोपहर की छाँव कुत्तों के लिए रखो।",
+    "The hens should have it all day.": "सारा दिन मुर्गियों को ही मिलना चाहिए।",
+    "Little hen": "नन्ही मुर्गी",
+    "After the hens ate, the dogs rolled in the cool earth. Maino laughed so hard she dropped the grain scoop.": "मुर्गियों के खाने के बाद कुत्ते ठंडी मिट्टी में लोटे। मायनो इतना हँसी कि दाने की कटोरी गिर गई।",
+    "I carried the pot and the grain myself. My shoulders still ache.": "घड़ा और दाना दोनों मुझे ही ढोने पड़े। कंधे अब तक दुख रहे हैं।",
+    "We share that yard. I can’t agree to shut anyone out.": "आँगन हमारा साझा है। किसी को बाहर रखना मुझे मंज़ूर नहीं।",
+    "I was unfair. Can we take turns?": "मैंने ठीक नहीं किया। बारी बाँट लें?",
+    "Tomorrow I’ll bring a basket of flowers to Dumni. Come tie the first one to the water pot.": "कल दुमनी के पास फूलों की टोकरी लाऊँगी। पहला फूल घड़े पर तुम बाँधना।",
+    "Flowers by the pump": "नल पर फूल",
+    "Maino brought marigolds. Will you tie the first flower while I hold the pot?": "मायनो गेंदे के फूल लाई है। मैं घड़ा पकड़ती हूँ, पहला फूल तुम बाँधोगे?",
+    "Tie the first flower": "पहला फूल बाँधो",
+    "Look! A chick has fallen asleep between those two muddy paws.": "देखो! उन दो कीचड़ भरे पंजों के बीच एक चूज़ा सो गया।",
+    "We still take turns in the yard. The dogs know the time better than I do.": "आँगन में अब भी बारी बाँटते हैं। कुत्तों को मुझसे बेहतर समय पता है।",
+    "A third plate": "तीसरी थाली",
+    "Rupi is Maino’s younger sister. She works at the scales.": "रूपी मायनो की छोटी बहन है। वह तराज़ू संभालती है।",
+    "My sister Rupi and I eat on opposite sides of the market. I’d like one supper together. Can you help today?": "मेरी बहन रूपी और मैं बाज़ार के दो अलग कोनों में खाती हैं। एक शाम साथ खाना चाहती हूँ। आज मदद करोगे?",
+    "I’ll pack three orders for Rupi.": "मैं रूपी के तीन ऑर्डर बाँध दूँगा।",
+    "You freed my evening. But Maino promised I’d cook for everyone without asking me!": "तुमने मेरी शाम ख़ाली कर दी। पर मायनो ने बिना पूछे सबको कह दिया कि मैं खाना बनाऊँगी!",
+    "Let Maino cook. You get the first plate.": "मायनो को बनाने दो। पहली थाली तुम्हारी।",
+    "Maino promised. You should cook.": "मायनो ने वादा किया है। तुम्हीं बनाओ।",
+    "Brass scales": "पीतल का तराज़ू",
+    "I cooked. Rupi sat down first for once, and we finished our rice while it was still hot.": "मैंने खाना बनाया। आज रूपी पहले बैठी और हमने गर्मागर्म चावल खाए।",
+    "I’ll plate pitha in the village kitchen.": "मैं रसोई में पीठा सजाऊँगा।",
+    "Serve pitha in the Pitha kitchen": "पीठा रसोई में पीठा परोसो",
+    "The pitha looks lovely. Maino wants a feast, but after a day at the scales I’d like one quiet meal.": "पीठा सुंदर लग रहा है। मायनो दावत चाहती है, पर दिन भर तौलने के बाद मुझे बस सुकून से खाना है।",
+    "Just the three of us, then.": "तो बस हम तीनों।",
+    "Everyone should come anyway.": "फिर भी सबको आना चाहिए।",
+    "Pitha plate": "पीठे की थाली",
+    "Three plates, three stools. Rupi told us a joke with her mouth full and nobody understood a word!": "तीन थालियाँ, तीन पीढ़े। रूपी ने मुँह भरे हुए चुटकुला सुनाया और किसी को एक शब्द समझ नहीं आया!",
+    "I saved a place for you. By the time we closed the stalls the rice was cold.": "तुम्हारे लिए जगह रखी थी। दुकानें बंद होते-होते चावल ठंडा हो गया।",
+    "I’m her sister, but I get a say in my own evening. Let’s talk another day.": "मैं उसकी बहन हूँ, पर अपनी शाम का फ़ैसला मैं करूँगी। किसी और दिन बात करें।",
+    "I should have asked. What would you like?": "मुझे पूछना चाहिए था। तुम्हें क्या पसंद है?",
+    "I’ll put out a third plate tomorrow at Maino’s stall. Come hungry!": "कल मायनो की दुकान पर तीसरी थाली लगाऊँगी। भूखे आना!",
+    "Supper for three": "तीन लोगों की दावत",
+    "Rupi’s here and the food is ready. Shall we sit down together?": "रूपी आ गई है, खाना तैयार है। साथ बैठें?",
+    "Share the meal": "साथ खाना खाओ",
+    "Keep that third plate, Didi. I want another evening like this.": "दीदी, तीसरी थाली रहने देना। मुझे ऐसी और शामें चाहिए।",
+    "We close together now. There’s a third stool waiting for you.": "अब हम साथ दुकान बंद करती हैं। तीसरा पीढ़ा तुम्हारा इंतज़ार कर रहा है।",
+    "Rupi": "रूपी",
+    "Talk to Rupi": "रूपी से बात करो",
+    "Ask about this story": "इस बारे में पूछो",
+    "Still waiting for you": "अब भी इंतज़ार है",
+    "Your promise for today": "आज का वादा",
+    "Hear the other side": "दूसरा पक्ष सुनो",
+    "Promise kept · talk tomorrow": "वादा निभाया · कल बात करो",
+    "Make amends": "मनाओ",
+    "Give it a day": "एक दिन रुक जाओ",
+    "Celebration tomorrow": "कल जश्न है",
+    "Made peace": "सुलह हो गई",
+    "Celebrated together": "साथ जश्न मनाया",
+    "Hung by your bed": "तुम्हारी खाट के पास टाँगा है",
+    "I waited for you. I’m glad you came through, but I need a little time.": "मैंने इंतज़ार किया। अच्छा लगा कि तुमने काम कर दिया, पर मुझे थोड़ा समय दो।",
+    "I kept you waiting. I’m sorry.": "मैंने तुम्हें इंतज़ार कराया। माफ़ करना।",
+    "I know you finished the work. Can I count on you next time?": "मुझे पता है तुमने काम पूरा किया। अगली बार तुम पर भरोसा कर सकती हूँ?",
+    "I’m Rupi. My sister Maino sells the rice. I weigh the orders here.": "मैं रूपी हूँ। मेरी बहन मायनो चावल बेचती है। मैं यहाँ सामान तौलती हूँ।",
+    "Family stories": "परिवार की कहानियाँ",
+    "Choose the story title while talking. Keep your promise today and visit the next person tomorrow.": "बात करते समय कहानी का नाम चुनो। आज वादा निभाओ और कल अगले व्यक्ति से मिलो।",
+    "Tap outside to leave": "जाने के लिए बाहर छुओ",
+    "Choose a number or press E to leave": "नंबर चुनो या जाने के लिए ई दबाओ",
+    'Stick to ride · Brake in a turn to drift':'स्टिक से चलाओ · मोड़ पर ब्रेक लगाकर ड्रिफ्ट करो',
+    'WASD to ride · Space in a turn to drift · E to park':'WASD से चलाओ · मोड़ पर Space से ड्रिफ्ट करो · E से उतरो',
+    'BALL': 'गेंद', 'KICK': 'किक', 'RESET': 'वापस', 'GOAL': 'गोल',
+    'Tap to kick, hold to lob': 'किक के लिए दबाएँ, ऊँचा मारने के लिए दबाए रखें',
+    'Set a goal, hold to pack up': 'गोल लगाएँ, खेल समेटने के लिए दबाए रखें',
+    'Ball packed away': 'गेंद रख दी',
+    'Walk to dribble. Tap to kick, hold to lob. Tap the flags to set a goal.': 'चलकर गेंद बढ़ाएँ। किक के लिए दबाएँ, ऊँचा मारने के लिए दबाए रखें। झंडों से गोल लगाएँ।',
+    'Walk to dribble. B kicks, hold B to lob. G sets a goal.': 'चलकर गेंद बढ़ाएँ। B से किक मारें, ऊँचा मारने के लिए B दबाए रखें। G से गोल लगाएँ।',
+    'Find a wider space for the goal': 'गोल के लिए खुली जगह ढूँढें',
+    'Score from either side. Hold the flags to pack up.': 'दोनों ओर से गोल करें। खेल समेटने के लिए झंडे दबाए रखें।',
+    'Score from either side. Hold G to pack up.': 'दोनों ओर से गोल करें। खेल समेटने के लिए G दबाए रखें।',
+    'Return pass · #': 'वापसी पास · #', 'Bank shot · #': 'टकराकर गोल · #', 'Goal · #': 'गोल · #',
+    "Explore interiors": "घरों और दुकानों में घूमें",
+    "Choose a door and follow the arrow to its woven mat.": "एक दरवाज़ा चुनो। तीर के पीछे चलकर उसकी चटाई तक पहुँचो।",
+    "Work on the left, talk to your host or leave by the door on the right.": "बाईं ओर काम करो, मेज़बान से बात करो या दाईं ओर के दरवाज़े से बाहर जाओ।",
+    "Collect or deliver": "सामान लो या पहुँचाओ",
+    "Marigold house": "गेंदे वाला घर",
+    "Drum workshop": "ढोल की कार्यशाला",
+    "Pitha kitchen": "पीठे की रसोई",
+    "Red clay workshop": "लाल मिट्टी की कार्यशाला",
+    "Paddy store": "धान का भंडार",
+    "Indigo loom": "नीला करघा",
+    "Market house": "बाज़ार वाला घर",
+    "Sal tree house": "साल वाला घर",
+    "River pottery": "नदी किनारे का कुम्हारघर",
+    "Boatman’s house": "नाविक का घर",
+    "Net workshop": "जाल की कार्यशाला",
+    "Riverside kitchen": "नदी किनारे की रसोई",
+    "Reed house": "सरकंडे का घर",
+    "Hill loom": "पहाड़ी करघा",
+    "Tamak workshop": "टमाक की कार्यशाला",
+    "Weaver’s house": "बुनकर का घर",
+    "Seed house": "बीज घर",
+    "Terracotta workshop": "पकी मिट्टी की कार्यशाला",
+    "Hill kitchen": "पहाड़ी रसोई",
+    "Sunset house": "साँझ का घर",
+    "Shawl workshop": "शाल की कार्यशाला",
+    "Summit house": "चोटी का घर",
+    "West granary": "पश्चिम की कोठी",
+    "Hillside pottery": "पहाड़ी कुम्हारघर",
+    "Produce shop": "उपज की दुकान",
+    "Pork shop": "सूअर के मांस की दुकान",
+    "Clay pot shop": "मिट्टी के बर्तनों की दुकान",
+    "Cloth shop": "कपड़े की दुकान",
+    "FOLD": "तह करो",
+    "Change the quilt": "रज़ाई बदलो",
+    "I stitch these quilts from old saris. Try folding a different one over the bed.": "ये रज़ाइयाँ पुरानी साड़ियों से बनी हैं। खाट पर दूसरी रज़ाई बिछाकर देखो।",
+    "I kept the quilt you picked out.": "तुमने जो रज़ाई चुनी थी, वही रखी है।",
+    "Try the drums": "ढोल बजाकर देखो",
+    "Listen for the deep note of the big drum. Try the smaller one next.": "बड़े ढोल की गहरी आवाज़ सुनो। फिर छोटा ढोल बजाकर देखो।",
+    "I heard your rhythm all the way to the square!": "तुम्हारी थाप चौक तक सुनाई दी!",
+    "Paint a clay pot": "मिट्टी का घड़ा रंगो",
+    "The clay is still damp. Pick a colour for the band around the pot.": "मिट्टी अभी गीली है। घड़े की पट्टी के लिए रंग चुनो।",
+    "See that pot on the wheel? I kept your painted band.": "चाक पर घड़ा दिखा? तुम्हारी रंगी पट्टी वैसे ही रखी है।",
+    "WEAVE": "बुनो",
+    "Weave a stripe": "एक पट्टी बुनो",
+    "There is a little yarn left on each spool. Weave a colour into my cloth.": "हर रील पर थोड़ा धागा है। मेरे कपड़े में एक रंग बुन दो।",
+    "Your stripe is still there on the loom.": "करघे पर तुम्हारी बुनी पट्टी अब भी है।",
+    "MEND": "जोड़ो",
+    "Mend the net": "जाल की मरम्मत करो",
+    "The river caught a corner of my net. Can you tie a new thread across it?": "नदी में जाल का एक कोना फँस गया था। उसमें नया धागा बाँध दोगे?",
+    "Your knots held through the morning catch!": "सुबह मछली पकड़ते समय तुम्हारी गाँठें खूब टिकीं!",
+    "SORT": "छाँटो",
+    "Sort the grain": "अनाज छाँटो",
+    "We keep grain for planting in separate bowls. Can you sort it for me?": "बुआई के बीज अलग कटोरों में रखते हैं। मेरे लिए छाँट दोगे?",
+    "I saved your seed bowls for planting.": "तुम्हारे बीजों के कटोरे बुआई के लिए रखे हैं।",
+    "SERVE": "परोसो",
+    "Plate the pitha": "पीठा परोसो",
+    "The pitha are cool enough to touch now. Set out some plates for our guests.": "पीठे अब ठंडे हो गए हैं। मेहमानों के लिए कुछ थालियाँ सजा दो।",
+    "The plates you chose are still on the table.": "तुम्हारी चुनी थालियाँ अब भी मेज़ पर हैं।",
+    "Bring your harvest to the counter. The prices change with the weather and what we have in stock.": "अपनी फसल यहाँ लाओ। मौसम और हमारे भंडार के हिसाब से दाम बदलते हैं।",
+    "Try the balance on the counter. When the pans line up, the order is ready.": "मेज़ पर तराज़ू आज़माओ। दोनों पलड़े बराबर होते ही सामान तैयार है।",
+    "Our village": "हमारा गाँव",
+    "Gogo’s garden": "गोगो की बगिया",
+    "Clay pots by the door": "दरवाज़े पर मिट्टी के गमले",
+    "Marigolds in bloom": "गेंदे के फूल खिल गए",
+    "A flowering doorway": "फूलों से सजा दरवाज़ा",
+    "Harvest a crop or gather a sheaf": "फ़सल काटो या धान का एक पूला बाँधो",
+    "Unlock a second plot": "दूसरी क्यारी खोलो",
+    "Finish both favours for Gogo": "गोगो के दोनों काम पूरे करो",
+    "Rest stops for the dogs": "कुत्तों के आराम की जगह",
+    "Water bowls for both dogs": "दोनों कुत्तों के लिए पानी के कटोरे",
+    "Woven sleeping mats": "सोने के लिए बुनी चटाइयाँ",
+    "Shady roofs and a wagging welcome": "छाँव वाली छतें और पूँछ हिलाकर स्वागत",
+    "Finish both favours for Dumni": "दुमनी के दोनों काम पूरे करो",
+    "Maino’s stall": "मायनो की दुकान",
+    "A new woven counter cloth": "दुकान की मेज़ पर नया बुना कपड़ा",
+    "Baskets of fresh produce": "ताज़ी उपज से भरी टोकरियाँ",
+    "A new canopy and a daily maize seed": "नई छत और रोज़ मक्के का एक बीज",
+    "Sell a crop at the market": "बाज़ार में फ़सल बेचो",
+    "Finish both favours for Maino": "मायनो के दोनों काम पूरे करो",
+    "Maino’s seed basket": "मायनो की बीजों की टोकरी",
+    "Come back tomorrow": "कल फिर आना",
+    "Take a free maize seed": "मक्के का एक बीज मुफ़्त लो",
+    "Maize seed": "मक्के का बीज",
+    "Next change": "अगला बदलाव",
+    "Every house now has a garland": "अब हर घर में फूलों की माला है",
+    "Tap a task for directions. Finish all nine to hang flowers at every door.": "रास्ता देखने के लिए किसी काम पर टैप करो। सभी नौ काम पूरे करने पर हर दरवाज़े पर फूल सजेंगे।",
+    "Did you see the flowers over our door? I saved seed from the brightest ones.": "हमारे दरवाज़े पर फूल देखे? सबसे चटकीले फूलों के बीज मैंने रख लिए हैं।",
+    "They used to hide from the sun. Now they lie under their roofs and wag when you pass!": "पहले वे धूप से छिपते थे। अब अपनी छत के नीचे लेटे रहते हैं और तुम्हें देखकर पूँछ हिलाते हैं!",
+    "Your harvest helped us put up that canopy. Take a maize seed from my basket each day.": "तुम्हारी फ़सल की मदद से हमने यह छत लगाई। मेरी टोकरी से रोज़ मक्के का एक बीज ले जाना।",
+    "Gogo": "गोगो",
+    "At home": "घर में",
+    "Come sit by me. Can you smell the rice toasting?": "मेरे पास आकर बैठो। भुनते चावल की खुशबू आ रही है?",
+    "There you are! I kept your place by the fire.": "आ गए! चूल्हे के पास तुम्हारी जगह रखी है।",
+    "The golden stalks past the houses are ready for your sickle.": "घरों के पार धान की सुनहरी बालियाँ कटने को तैयार हैं।",
+    "Cut ripe paddy in the fields": "खेत में पका धान काटो",
+    "Your grandmother used to smell the first rice before she ground it. Will you cut some golden paddy and come tell me how it smells?": "तुम्हारी नानी नए चावल को पीसने से पहले सूँघती थीं। थोड़ा सुनहरा धान काटकर आओगे? मुझे बताना कैसी खुशबू है।",
+    "Sweet as the first rain, isn’t it? Your grandmother said just the same.": "पहली बारिश जैसी मीठी, है न? तुम्हारी नानी भी यही कहती थीं।",
+    "We remembered the smell of the first rice.": "हमने नए चावल की खुशबू याद की।",
+    "Listen for the drums. Step into the line and dance with them!": "ढोल सुनो। कतार में लगकर सबके साथ नाचो!",
+    "Join the dancers by the drums": "ढोल के पास सबके साथ नाचो",
+    "She taught me a step before I was tall enough to see over the drum. Join the dancers for me, then come home.": "जब मैं ढोल से भी छोटी थी, तभी उन्होंने मुझे एक चाल सिखाई थी। मेरी ख़ातिर थोड़ा नाचकर घर आओगे?",
+    "I knew that step was yours. I could hear you keeping time all the way from here!": "मैंने तुम्हारी चाल पहचान ली। यहाँ तक तुम्हारे पैरों की ताल सुनाई दे रही थी!",
+    "You danced your grandmother’s step.": "तुमने नानी की चाल पर नृत्य किया।",
+    "You still tap that step with your heel when you sit down. Just like her.": "बैठे हुए भी तुम एड़ी से वही ताल देते हो। बिल्कुल उनकी तरह।",
+    "Listen to the pestle. Two quick beats, one slow. That’s how we learnt the dance.": "मूसल की आवाज़ सुनो। दो तेज़ चोटें, एक धीमी। हमने ऐसे ही नाचना सीखा था।",
+    "Dumni": "दुमनी",
+    "Johar! I’m Dumni. Two little noses follow my water pot around the square.": "जोहार! मैं दुमनी हूँ। चौक में दो नन्ही नाकें मेरे घड़े के पीछे लगी रहती हैं।",
+    "I know those footsteps. So do the dogs!": "मैंने तुम्हारी आहट पहचान ली। कुत्तों ने भी!",
+    "Give a dog water": "किसी कुत्ते को पानी पिलाओ",
+    "Will you take a bowl to one of the dogs? Come back and tell me which one drank.": "एक कटोरा पानी किसी कुत्ते को पिला आओगे? लौटकर बताना किसने पिया।",
+    "Every drop gone? That one always gets to the bowl first.": "एक बूँद भी नहीं बची? वह हमेशा कटोरे तक पहले पहुँचता है।",
+    "You shared Dumni’s water with a thirsty dog.": "तुमने दुमनी के घड़े से एक प्यासे कुत्ते को पानी पिलाया।",
+    "Try a scratch behind the ears. The shy one is by the other side of the square.": "कान के पीछे सहलाकर देखो। शर्मीला वाला चौक के उस पार है।",
+    "Pet the other dog": "दूसरे कुत्ते को दुलारो",
+    "The other one hangs back. Could you give that one a scratch and tell me if the tail wags?": "दूसरा थोड़ा पीछे रहता है। उसे सहलाकर आओगे? बताना उसने पूँछ हिलाई या नहीं।",
+    "A wag! It took me a whole season to earn one. You’ve made a friend.": "पूँछ हिलाई! मुझे तो एक पूरा मौसम लगा था। तुम्हारा एक दोस्त बन गया।",
+    "The shy dog wagged its tail for you.": "शर्मीले कुत्ते ने तुम्हें देखकर पूँछ हिलाई।",
+    "Both dogs waited for you at the pump this morning. Even the shy one!": "आज सुबह दोनों कुत्ते नल पर तुम्हारा इंतज़ार कर रहे थे। शर्मीला वाला भी!",
+    "Remember that first little wag? Now I have to hold my pot with both hands when they see you.": "याद है पहली बार उसने ज़रा सी पूँछ हिलाई थी? अब तो तुम्हें देखते ही वे ऐसे उछलते हैं कि घड़ा दोनों हाथों से पकड़ना पड़ता है।",
+    "Maino": "मायनो",
+    "I’m Maino. See the holes in my grain sack? Little beaks!": "मैं मायनो हूँ। मेरी अनाज की बोरी में छेद देखे? नन्ही चोंचों का काम है!",
+    "I was hoping you’d stop by my stall again.": "मुझे आस थी कि तुम फिर मेरी दुकान पर आओगे।",
+    "Here’s a handful of grain. Scatter it where the chickens can see you.": "लो, मुट्ठी भर दाना। जहाँ मुर्गियों को दिखे वहाँ बिखेर दो।",
+    "Can you lead the chickens away from my sacks? Scatter some grain in the yard, then come back to my stall.": "मुर्गियों को मेरी बोरियों से दूर ले जाओगे? आँगन में दाना बिखेरकर मेरी दुकान पर लौट आना।",
+    "A whole morning without a single beak in the rice. Now I can finish my work!": "पूरी सुबह चावल में एक भी चोंच नहीं पड़ी। अब मैं अपना काम पूरा कर सकती हूँ!",
+    "You drew the chickens away from Maino’s sacks.": "तुम मुर्गियों को मायनो की बोरियों से दूर ले गए।",
+    "Look for the hanging scales behind the house. My sister needs three orders packed.": "घर के पीछे लटकता तराज़ू ढूँढो। मेरी बहन को तीन ऑर्डर बाँधने हैं।",
+    "Pack three orders at the pork stall": "मांस की दुकान पर तीन ऑर्डर बाँधो",
+    "My sister is alone at the pork stall. Will you weigh three orders for her and let me know when you’re done?": "सूअर के मांस की दुकान पर मेरी बहन अकेली है। उसके लिए तीन ऑर्डर तौलकर मुझे बताओगे?",
+    "She made it home in time to eat with me. We haven’t sat down together in days.": "वह वक़्त पर घर आ गई। कितने दिनों बाद हमने साथ बैठकर खाना खाया!",
+    "You gave the sisters time to share a meal.": "तुम्हारी मदद से बहनें साथ बैठकर खा सकीं।",
+    "We set out a third plate today. There’s always room for you at our table.": "आज हमने तीसरी थाली भी रख दी। हमारे साथ खाने के लिए तुम्हारी जगह हमेशा है।",
+    "My sister says nobody balances those scales as quickly as you. I think she misses you.": "मेरी बहन कहती है तुमसे तेज़ कोई नहीं तौलता। लगता है उसे तुम्हारी याद आती है।",
+    "Close friend": "पक्का दोस्त",
+    "Friend": "दोस्त",
+    "Familiar": "जान-पहचान",
+    "Say hello": "जोहार कहो",
+    "Try the other dog": "दूसरे कुत्ते के पास जाओ",
+    "Go back and talk": "लौटकर बात करो",
+    "Neighbours": "पड़ोसी",
+    "Friendships and favours": "दोस्ती और मदद",
+    "Visit each day for a heart. Help someone and return for two more.": "रोज़ मिलने पर एक दिल। मदद करके लौटने पर दो और मिलेंगे।",
+    "Visit": "मिलने जाओ",
+    "Show task": "काम का रास्ता",
+    "Talk to Maino": "मायनो से बात करो",
+    "No ripe paddy left here today": "आज यहाँ पका धान नहीं बचा",
+    "Did you cut any of that paddy we saw?": "वह धान काटा जो हमने देखा था?",
+    "Back for another soaking at the pump?": "फिर नल पर भीगने आए हो?",
+    "Remember those pumpkin seeds? Still looking for a plot!": "कद्दू के बीज याद हैं? अभी भी क्यारी की तलाश है!",
+    "Remember when we sheltered under the eaves together?": "याद है हम साथ में छप्पर के नीचे बारिश से बचे थे?",
+    "I saved you a seat by the ring.": "अखाड़े के पास तुम्हारे बैठने की जगह रखी है।",
+    "Have you tried that trick with the bull’s feet yet?": "बैल के पैरों वाली तरकीब आज़माई क्या?",
     "Can you see those ripe stalks? Cut a few sheaves and check your basket.": "वे पकी बालियाँ दिख रही हैं? कुछ पूले काटो और अपनी टोकरी देखो।",
     "I watch the bull’s feet. When they stop, I run for the pitha!": "मेरी नज़र बैल के पैरों पर रहती है। पैर रुकते ही पीठे के लिए दौड़ पड़ता हूँ!",
     "I came for water and got a soaking. Who splashed that bucket?": "पानी लेने आया था, खुद ही भीग गया। बाल्टी से पानी किसने उछाला?",
@@ -367,7 +755,60 @@ export function initStory(C) {
     'Listen…': 'सुनो…', 'Your turn': 'अब तुम', 'The women sing it back': 'औरतें गीत दोहराती हैं', 'The road dances with you': 'पूरी सड़क तुम्हारे साथ नाचती है', 'The song goes down the road': 'गीत सड़क पर आगे बढ़ता है', 'Sarpa enej sung': 'सरपा एनेज गा लिया', 'Tamak played': 'तामाक बजा लिया',
     'Today: archery contest': 'आज: तीरंदाज़ी', 'Today: catch fish at the pond': 'आज: तालाब में मछली पकड़ो', 'Today: Sarpa enej on the village road (#/#)': 'आज: गाँव की सड़क पर सरपा एनेज (#/#)', 'Today: beat the tamak': 'आज: तामाक बजाओ', 'All done today. Come back tomorrow': 'आज का सब पूरा। कल फिर आना',
     'Tie this one to the khunt': 'इसे खूँटे से बाँधो', 'Paused': 'रुका हुआ', 'Resume': 'खेल जारी रखो', 'Online rounds keep going while this menu is open.': 'यह मेन्यू खुला रहने पर भी ऑनलाइन खेल चलता रहता है।', 'Look speed': 'देखने की गति', 'Sound': 'आवाज़', 'Music': 'संगीत', 'Language': 'भाषा', 'Full screen': 'पूरी स्क्रीन', 'On': 'चालू', 'Off': 'बंद',
+    "Come in! The rice is ready.": "आओ! भात तैयार है।",
+    "I brought greens from the field.": "मैं खेत से साग लाई हूँ।",
+    "Stay and eat with us.": "रुक जाओ, हमारे साथ खाओ।",
+    "Let me wash my hands first.": "पहले हाथ धो लूँ।",
+    "Did you hear the drums?": "ढोल की आवाज़ सुनी?",
+    "Even from the far field!": "दूर वाले खेत से भी!",
+    "Shall we go together?": "साथ चलें?",
+    "Save me a place in the line.": "कतार में मेरे लिए जगह रखना।",
+    "You’re just in time for tea.": "बिल्कुल चाय के वक़्त आए हो।",
+    "I found your basket by the pump.": "तुम्हारी टोकरी हैंडपंप के पास मिली।",
+    "I was looking everywhere!": "कहाँ-कहाँ नहीं ढूँढा!",
+    "Come to mine next time.": "अगली बार मेरे घर आना।",
+    "We take turns visiting. We always have plenty to talk about.": "हम बारी-बारी से एक-दूसरे के घर जाते हैं। हमारी बातें कभी खत्म नहीं होतीं।",
+    "I’m taking this basket to Maino before the market gets busy.": "बाज़ार में भीड़ होने से पहले ये टोकरी मायनो को देनी है।",
+    "A full pot for the house. Walk with me if you like!": "घर के लिए घड़ा भर लिया। चाहो तो साथ चलो!",
+    "I’m waiting for a neighbour. Stay for a cup of tea!": "पड़ोसी का इंतज़ार है। चाय पीकर जाना!",
+    "We were just talking about the drums. Can you hear them from here?": "हम ढोल की ही बात कर रहे थे। यहाँ से आवाज़ सुनाई देती है?",
+    "Remember when you came by while we were having tea?": "याद है जब तुम आए थे और हम चाय पी रहे थे?",
+    "Maino sold the last of that rice before I even got home.": "मेरे घर पहुँचने से पहले मायनो ने सारा चावल बेच दिया।",
+    "I made it home without spilling a drop!": "एक बूँद भी गिराए बिना घर पहुँच गए!",
+    "The neighbour I was waiting for came by at last.": "जिन पड़ोसी का इंतज़ार था, वे आखिर आ गए।",
+    "We never did settle who plays the drums best!": "तय ही नहीं हुआ कि सबसे अच्छा ढोल कौन बजाता है!",
+    'Live · nearby': 'अभी · आसपास', 'Live · Dumka': 'अभी · दुमका', 'IP area': 'आईपी के अनुसार',
+    'Checking weather…': 'मौसम देख रहे हैं…', 'Unavailable · Auto': 'जानकारी नहीं · अपने आप',
+    'Live weather in village only': 'असली मौसम सिर्फ़ गाँव में', 'Last report': 'पिछली ख़बर',
+    'Open-Meteo': 'ओपन-मेटियो', 'Cloudy': 'बादल', 'Drizzle': 'बूँदाबाँदी', 'Fog': 'कोहरा', 'Clear': 'साफ़', 'Snow': 'बर्फ़बारी',
     'Weather': 'मौसम', 'Auto': 'अपने आप', 'Daylight': 'दिन', 'Rain': 'बारिश', 'Thunderstorm': 'गरज और बारिश', 'Night': 'रात',
+    "Maino’s rice stall": "मायनो की चावल की दुकान",
+    "Hen yard": "मुर्गियों का बाड़ा",
+    "Village kitchen": "गाँव की रसोई",
+    "Families are buying rice for supper.": "रात के खाने के लिए लोग चावल खरीद रहे हैं।",
+    "Hot days bring more buyers for maize.": "गर्मी में मुर्गियों के दाने के लिए मक्के की माँग बढ़ गई है।",
+    "The kitchen needs pumpkin for soup.": "बारिश या बर्फ़ में रसोई को सूप के लिए कद्दू चाहिए।",
+    "Rice delivery": "चावल आ गया",
+    "A neighbour bought": "पड़ोसी ने खरीदा",
+    "Prices fall as the trays fill. Sell one or see the total for the whole basket.": "माल बढ़ने पर भाव गिरता है। एक बेचो या पूरी टोकरी का दाम देखो।",
+    "High demand": "ज़्यादा माँग",
+    "Surplus": "ज़्यादा माल",
+    "Normal price": "आम भाव",
+    "Market stock": "बाज़ार में माल",
+    "Next item": "अगला नग",
+    "Maino’s paying extra for paddy. Bring yours before the next rice delivery.": "मायनो धान का ज़्यादा दाम दे रही है। अगली खेप आने से पहले अपना धान ले आओ।",
+    "The hen yard is paying extra for maize. Got any in your basket?": "मुर्गियों के बाड़े में मक्के का ज़्यादा दाम मिल रहा है। तुम्हारी टोकरी में है क्या?",
+    "The kitchen needs pumpkin. They’re paying extra while supplies last.": "रसोई में कद्दू चाहिए। अभी कमी है तो ज़्यादा दाम मिल रहा है।",
+    "Partner": "साझेदार",
+    "Regular buyer": "पक्का ग्राहक",
+    "Supplied": "बेचे",
+    "Sell one": "एक बेचो",
+    "How prices and buyers change": "भाव और ग्राहक कैसे बदलते हैं",
+    "The bars show market stock. Villagers shop here and bring in rice. Each sale fills a tray. Later units can earn less.": "पट्टियाँ बाज़ार में बचा माल दिखाती हैं। गाँव वाले यहाँ खरीदते हैं और चावल लाते हैं। तुम्हारे बेचने से माल बढ़ता है और भाव घट सकता है।",
+    "Buyers take one item every two minutes. Supply 8 to double their demand. At 20 they pay at least the normal price, even in a surplus.": "खरीदार हर दो मिनट में एक लेते हैं। 8 बेचने पर माँग दोगुनी हो जाती है। 20 के बाद माल ज़्यादा होने पर भी कम से कम आम भाव मिलेगा।",
+    "Normal prices": "आम भाव",
+    "Wet weather favours pumpkin, heat favours maize and nights favour paddy. Orders keep their promised price.": "बारिश में कद्दू, गर्मी में मक्का और रात में धान की माँग बढ़ती है। ऑर्डर का दाम तय रहता है।",
+    "Market now": "अभी का भाव",
     'My farm': 'मेरा खेत', 'Produce market': 'फ़सल बाज़ार', 'FARM': 'खेती', 'TRADE': 'बाज़ार', 'Paddy': 'धान', 'Maize': 'मक्का', 'Pumpkin': 'कद्दू', 'Water': 'पानी दें', 'Watered': 'पानी दिया', 'Planted': 'बो दिया', 'Harvest': 'काटें', 'Basket': 'टोकरी', 'Seeds': 'बीज', 'Buy seed': 'बीज खरीदें', 'Sell all': 'सब बेचें', 'Unlock plot': 'नई क्यारी', 'Plot': 'क्यारी', 'Plant seed': 'बीज बोएँ', 'Stored in your basket': 'टोकरी में रखा', 'Free': 'मुफ़्त', 'coins': 'सिक्के', 'sec': 'सेकंड', 'Close': 'बंद करें', 'Water once to grow faster. Rain waters your plots too.': 'जल्दी उगाने के लिए एक बार पानी दें। बारिश से भी सिंचाई होती है।', 'Sell your harvest or buy seed for one plot.': 'फ़सल बेचें या एक क्यारी के लिए बीज खरीदें।',
     // the home screen's main button and the lines round it (index.html homeText/homeSub)
     'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'More': 'और देखो', 'Opening the village…': 'गाँव खुल रहा है…', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो',
@@ -454,6 +895,7 @@ export function initStory(C) {
   const toast = (a, ms) => C.toast(tr(a), ms), pop = (a, b) => C.pop(tr(a), tr(b)), hint = (a, ms) => C.hint(tr(a), ms);
   const walkTip = () => tr(C.isTouch ? (LANG === 'hi' ? 'बाएँ खींचकर चलो, दाएँ खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो उसे दबाओ।' : 'Drag the left side to walk, the right side to look around. Tap the button when it turns orange.') : (LANG === 'hi' ? 'WASD से चलो, माउस खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो E दबाओ या उस पर क्लिक करो।' : 'Walk with WASD or the arrow keys, drag the mouse to look around. When the button turns orange, press E or click it.'));
   function applyLang() {
+    W.kickabout?.labels();
     $('pickOk').textContent = tr('Tie this one to the khunt'); $('padDone').textContent = tr('Done'); $('tapQuit').textContent = tr('Leave');
     $('padT').firstElementChild.firstChild.nodeValue = tr('TAMAK'); $('padU').firstElementChild.firstChild.nodeValue = tr('TUMDAK');
     if (W.rides) W.rides.brakeLabel(!!W.rides.current);
@@ -487,6 +929,7 @@ export function initStory(C) {
   const S = { on: false, built: false, tap: false, mode: 'walk', inside: false, camYaw: 0, lookT: -9, lock: 0, dlg: null, near: null, act: false, tipsy: 0, boost: 0, focus: null, label: '', objKey: '', bullReact: 0, sat: 0 };
   const dance = { energy: 0, phase: 0, target: 0, hop: 0 };
   const W = {}; // world objects built on first start
+  const motion = villageMotion(C,S,W);
   let mother = null, majhi = null, dancers = [];
 
   /* ---------- small builders ---------- */
@@ -528,7 +971,7 @@ export function initStory(C) {
 
   function build() {
     if (S.built) return; S.built = true;
-    W.rides = rides(C, S, {collide,homeW,hint,tr});
+    W.rides = rides(C, S, {collide,homeW,hint,tr,road:p=>W.routes?.surface?.(p) || 'earth'});
     W.farm = villageFarm(C,S,tr,DOOR_OUT,[ // the directory in the pause menu shows the way to these too
       { title: 'The khunt', pos: () => KHUNT0, near: 10.4 }, { title: 'The drums', pos: () => W.drumStand, near: 1.9, ok: () => save.ch >= 3 },
       { title: 'Archery contest', pos: () => ARCH, near: 1.7, ok: () => save.ch >= 1 }, { title: 'Fishing', pos: () => FSTAND, near: 1.7, ok: () => save.ch >= 1 },
@@ -537,6 +980,7 @@ export function initStory(C) {
     W.routes = { stub: 1, away: false, area: 1, canTravel: () => false, labels() { later(); }, action: () => null, target: () => null, collide() {}, travel() {}, blocked: () => false, stop() {} };
     W.games = { stub: 1, active: '', labels() {}, stop: () => false, back: () => false, target: () => null, action: () => null, update() {} };
     W.court = courtyard(C, AA, { hint, toast, pop });
+    W.kickabout = kickabout(C,S,W,{ tr, toast, hint, people: () => dancers, constrain: ballBounds });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
     const potGeo = C.handi.children[0].geometry, cakeGeo = C.pitha.userData.disc.geometry, cakeMat = C.pitha.userData.disc.material;
@@ -600,6 +1044,14 @@ export function initStory(C) {
     mesh(new THREE.CircleGeometry(0.3, 14).rotateX(-Math.PI / 2), dark, cx, 0.345, cz, g);
     const cook = mesh(potGeo, Mat({ color: 0x3a2a22, roughness: 0.9 }), cx, 0.33, cz, g); cook.scale.setScalar(1.25);
     W.ember = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xff7a2a, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); W.ember.position.set(cx, 0.3, cz + 0.42); g.add(W.ember);
+    // One small plume for the cooking pot. All points share the glow texture.
+    if (!C.reduceMotion) {
+      const steam = new THREE.BufferGeometry();
+      steam.setAttribute('position',new THREE.BufferAttribute(new Float32Array(24),3));
+      W.steam=new THREE.Points(steam,new THREE.PointsMaterial({map:C.glowTex,size:.32,color:0xffe9d5,
+        transparent:true,opacity:.22,depthWrite:false}));
+      W.steam.position.set(cx,.87,cz); g.add(W.steam);
+    }
     // the handi, on its straw ring
     const hx = -0.25, hz = -2.2;
     W.hpot = mesh(potGeo, clay, hx, 0.06, hz, g); W.hpot.scale.setScalar(1.7);
@@ -614,6 +1066,9 @@ export function initStory(C) {
     for (const sx of [-1, 1]) mesh(new THREE.BoxGeometry(0.06, 0.2, 0.42), wood, px + sx * 0.25, 0.1, pz, g);
     mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.015, 12), leaf, px, 0.262, pz, g);
     W.cakes = [[-0.08, 0], [0.1, 0.05], [0, -0.1]].map(([ox, oz], i) => { const m = mesh(cakeGeo, cakeMat, px + ox, 0.3 + i * 0.012, pz + oz, g); m.scale.setScalar(0.62); return m; });
+    W.cup=mesh(new THREE.CylinderGeometry(.113,.074,.14,12),clay,0,0,0,g);
+    W.bite=mesh(cakeGeo,cakeMat,0,0,0,g);
+    W.cup.visible=W.bite.visible=false;
     // bandi (grain store wound from straw rope)
     const bx = -2.85, bz = 0.75;
     const binding = Mat({ color: 0xa88a44, roughness: 1 });
@@ -625,13 +1080,14 @@ export function initStory(C) {
       if (fx && !fx.outside && !fx.room) C.kit.shade(o.material,{room:true});
     });
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
-    { const put = ([r, f, h, errands, l]) => {
-        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers });
+    { const put = ([r, f, h, errands, l, visits]) => {
+        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W });
         if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
         if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r);
         W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
+        if (visits) W.visits = visits.initVisits(C, S, W, { tr, say, hint, toast, fade, snapCam, drumSound, villager: r.villager });
         if (game.menuOpen && S.on) C.refreshDirectory();
       };
       if (LATER.m) put(LATER.m); else { LATER.on.push(put); later(); } }
@@ -753,7 +1209,7 @@ export function initStory(C) {
     const paste = Mat({ color: 0xf6eedd, roughness: 0.9 }), red = Mat({ color: 0xc0281e, roughness: 0.6 });
     const aDir = t1.copy(TARGET).sub(ARCH).setY(0).normalize().clone(); W.aDir = aDir; W.aSide = V(aDir.z, 0, -aDir.x);
     const line = mesh(new THREE.BoxGeometry(2.6, 0.02, 0.1), paste, ARCH.x + aDir.x * 0.6, 0.02, ARCH.z + aDir.z * 0.6, scene); line.rotation.y = Math.atan2(aDir.x, aDir.z);
-    const flag = (pos, col) => { const g2 = new THREE.Group(); g2.position.copy(pos); mesh(new THREE.CylinderGeometry(0.03, 0.04, 3.2, 6), wood, 0, 1.6, 0, g2); const f = mesh(new THREE.PlaneGeometry(0.9, 0.5), Mat({ color: col, roughness: 0.8, side: THREE.DoubleSide }), 0.48, 2.9, 0, g2); f.name = 'cloth'; scene.add(g2); return g2; };
+    const flag = (pos, col) => { const g2 = new THREE.Group(); g2.position.copy(pos); mesh(new THREE.CylinderGeometry(0.03, 0.04, 3.2, 6), wood, 0, 1.6, 0, g2); const f = mesh(new THREE.PlaneGeometry(0.9, 0.5, 9, 3).translate(.45,0,0), Mat({ color: col, roughness: 0.8, side: THREE.DoubleSide }), 0.03, 2.9, 0, g2); f.name = 'cloth'; scene.add(g2); return g2; };
     W.flags = [flag(ARCH.clone().addScaledVector(W.aSide, -2.4).addScaledVector(W.aDir, -0.6), 0xffb347), flag(FSTAND.clone().addScaledVector(V(-FSTAND.z, 0, FSTAND.x).normalize(), 1.6), 0x3f8fb8)];
     { // the lane is worn into the grass: a trodden patch at the line, a path to the target, scuffs where arrows were fetched
       const L = ARCH.distanceTo(TARGET) + 1.6, laneTex = C.canvasTex(128, 512, (c, w, h) => {
@@ -836,14 +1292,16 @@ export function initStory(C) {
       W.waves = mesh(shoreline(PR * 0.97), new THREE.MeshBasicMaterial({ map: waveTex, transparent: true, opacity: 0.085, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3 }), POND.x, 0.034, POND.z, scene);
       // ripple rings (one draw, hidden when still): faded by dimming their colour, as they add light
       const RN = 14; W.rip = new THREE.InstancedMesh(new THREE.RingGeometry(0.86, 1, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), RN);
-      W.rip.frustumCulled = false; W.rip.visible = false; W.rip.renderOrder = 2; W.ripples = []; for (let i = 0; i < RN; i++) { W.ripples.push({ t: 9, x: 0, z: 0, s: 1 }); W.rip.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); W.rip.setColorAt(i, new THREE.Color(0)); } scene.add(W.rip);
+      // Fixed world bounds include the furthest possible wake. Avoid drawing
+      // all three instance pools behind the yard camera on every frame.
+      W.rip.boundingSphere = new THREE.Sphere(POND.clone(),4); W.rip.visible = false; W.rip.renderOrder = 2; W.ripples = []; for (let i = 0; i < RN; i++) { W.ripples.push({ t: 9, x: 0, z: 0, s: 1 }); W.rip.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); W.rip.setColorAt(i, new THREE.Color(0)); } scene.add(W.rip);
       // ducks paddling round the pond (one instanced draw; the second is a brown one)
       { const parts = [], add2 = (g, hex) => parts.push(vcol(g, hex));
         add2(new THREE.SphereGeometry(0.17, 8, 6).scale(0.85, 0.6, 1.25), 0xf2efe6); add2(new THREE.SphereGeometry(0.085, 8, 6).translate(0, 0.17, 0.17), 0xf2efe6);
         add2(new THREE.ConeGeometry(0.035, 0.09, 5).rotateX(Math.PI / 2).translate(0, 0.16, 0.28), 0xe08a2a); add2(new THREE.ConeGeometry(0.07, 0.14, 4).rotateX(-Math.PI / 2 - 0.5).translate(0, 0.07, -0.22), 0xe6e2d6);
         for (const sx of [-1, 1]) add2(new THREE.SphereGeometry(0.018, 5, 4).translate(sx * 0.06, 0.2, 0.22), 0x15120e);
         const dg = C.mergeGeometries ? C.mergeGeometries(parts) : null;
-        if (dg) { W.ducks = new THREE.InstancedMesh(dg, Mat({ vertexColors: true, roughness: 0.7 }), 3); W.ducks.frustumCulled = false; W.duckS = [[2.15, 0.16, 0], [1.75, -0.12, 2.1], [2.45, 0.1, 4.2]];
+        if (dg) { W.ducks = new THREE.InstancedMesh(dg, Mat({ vertexColors: true, roughness: 0.7 }), 3); W.ducks.boundingSphere = new THREE.Sphere(POND.clone(),3.1); W.duckS = [[2.15, 0.16, 0], [1.75, -0.12, 2.1], [2.45, 0.1, 4.2]];
           [0xffffff, 0xa98a62, 0xffffff].forEach((c, i) => W.ducks.setColorAt(i, new THREE.Color(c))); scene.add(W.ducks); } }
       // the rest is one vertex-coloured draw: reeds and cattails, lily pads with lotus, stones, a washing stone and a pot
       const parts = [], put = (g, hex, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(vcol(g, hex)); o.position.set(POND.x + x, y, POND.z + z); o.rotation.set(rx, ry, rz); parts.push(o); scene.add(o); return o; };
@@ -875,10 +1333,10 @@ export function initStory(C) {
         put(new THREE.CylinderGeometry(0.3, 0.22, 0.3, 12, 1, true), 0xb89454, bx, 0.15, bz); put(new THREE.CylinderGeometry(0.29, 0.21, 0.3, 12, 1, true).scale(-1, 1, 1), 0x7a5c30, bx, 0.15, bz);
         put(new THREE.CylinderGeometry(0.215, 0.215, 0.03, 12), 0x5a4426, bx, 0.03, bz); put(new THREE.TorusGeometry(0.3, 0.025, 5, 14).rotateX(Math.PI / 2), 0x8a6a3a, bx, 0.3, bz);
         for (let k = 0; k < 3; k++) put(new THREE.TorusGeometry(0.235 + k * 0.025, 0.008, 4, 14).rotateX(Math.PI / 2), 0x8a6a3a, bx, 0.07 + k * 0.08, bz); }
-      scene.updateMatrixWorld(true); C.bakeStatic(parts, Mat({ vertexColors: true, flatShading: true, roughness: 0.9 }));
+      scene.updateMatrixWorld(true); C.bakeStatic(parts, C.kit.shade(Mat({ vertexColors: true, flatShading: true, roughness: 0.9 }),{plant:'bank'}));
       { const fg = new THREE.SphereGeometry(0.2, 10, 8).scale(0.42, 0.6, 1.3), pa = fg.attributes.position; // one fish shape, tail pinched flat and fanned
         for (let i = 0; i < pa.count; i++) { const k = Math.min(1, Math.max(0, (-pa.getZ(i) - 0.1) / 0.14)); pa.setX(i, pa.getX(i) * (1 - 0.85 * k)); pa.setY(i, pa.getY(i) * (1 + 1.2 * k * k)); } fg.computeVertexNormals();
-        W.catchIM = new THREE.InstancedMesh(fg, Mat({ color: 0xc9d3d8, roughness: 0.35 }), 6); W.catchIM.count = 0; W.catchIM.visible = false; W.catchIM.frustumCulled = false; scene.add(W.catchIM); }
+        W.catchIM = new THREE.InstancedMesh(fg, Mat({ color: 0xc9d3d8, roughness: 0.35 }), 6); W.catchIM.count = 0; W.catchIM.visible = false; W.catchIM.boundingSphere = new THREE.Sphere(W.basket.clone(),.94); scene.add(W.catchIM); }
       // ---- small things to find around the village (the journal in the pause menu lists them). Everyday things only.
       // Six are new and static, baked into one mesh (one draw); the rest are scenes that already live here.
       { const fp = [], at = (g, hex, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(vcol(g, hex)); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); fp.push(o); scene.add(o); return o; };
@@ -972,8 +1430,19 @@ export function initStory(C) {
     S.lock = Math.max(S.lock, (hold + 350) / 1000); $('fade').classList.add('on');
     setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 140); }, hold);
   }
-  function say(lines, then) {
-    S.dlg = { lines, i: 0, then, t: now() }; $('dlg').hidden = false; showLine();
+  // Keep new dialogue elements with the module, including when an older
+  // installed page picks up the current story script on reconnect.
+  $('dlgText').insertAdjacentHTML('beforebegin', '<div id="dlgAward" hidden><canvas width="128" height="128" aria-hidden="true"></canvas><b></b><span></span></div>');
+  $('dlgText').insertAdjacentHTML('afterend', '<div id="dlgChoices"></div>');
+  function say(lines, then, subject, { options = [], keepsake } = {}) {
+    const award = $('dlgAward');
+    award.hidden = !keepsake;
+    if (keepsake) {
+      award.querySelector('b').textContent = keepsake.title;
+      award.querySelector('span').textContent = keepsake.name;
+      keepsake.draw(award.querySelector('canvas').getContext('2d'));
+    }
+    S.dlg = { lines, i: 0, then, subject, options, t: now() }; $('dlg').hidden = false; showLine();
   }
   // a painted portrait over the dialogue box for the three who speak: Gogo, the Majhi and the Elder (art/face-*.webp,
   // made from Dulor's photos of a Santal wall); anyone else speaks without one
@@ -981,14 +1450,39 @@ export function initStory(C) {
   let faces = {}; if (C.murals) Promise.resolve(C.murals()).then(m => { if (m && m.faces) faces = m.faces; });
   function showFace(who) { const f = faces[FACE[who]], el = $('dlgFace'); $('dlgBox').classList.toggle('has-face', !!f); el.hidden = !f;
     if (f) { el.style.backgroundImage = `url(art/${f.file})`; el.dataset.who = FACE[who]; } }
-  function showLine() { const d = S.dlg, l = d.lines[d.i]; $('dlgWho').textContent = l[0]; showFace(l[0]); if (OLWHO[l[0]]) { const o = document.createElement('span'); o.className = 'olname'; o.lang = 'sat'; o.textContent = OLWHO[l[0]]; $('dlgWho').appendChild(o); } $('dlgText').textContent = l[1]; $('dlgNext').textContent = tr(d.i < d.lines.length - 1 ? (C.isTouch ? 'Tap to go on' : 'Enter to go on') : (C.isTouch ? 'Tap to close' : 'Enter to close')); d.t = now(); }
+  function showLine() { const d = S.dlg, l = d.lines[d.i];
+    // Only cast a local speaker. Gogo can also be heard from the yard,
+    // and the Majhi speaks over the dancing and the end of the round.
+    const face=FACE[l[0]];
+    if (face==='Gogo' && S.inside && !W.visits?.active) d.speaker=mother;
+    else if (face==='Majhi' && majhi && majhi.wrap.position.distanceTo(game.p.pos)<4) d.speaker=majhi;
+    else if (d.speaker===mother || d.speaker===majhi) d.speaker=null;
+    $('dlgWho').textContent = l[0]; showFace(l[0]); if (OLWHO[l[0]]) { const o = document.createElement('span'); o.className = 'olname'; o.lang = 'sat'; o.textContent = OLWHO[l[0]]; $('dlgWho').appendChild(o); } $('dlgText').textContent = l[1]; $('dlgNext').textContent = tr(d.i < d.lines.length - 1 ? (C.isTouch ? 'Tap to go on' : 'Enter to go on') : (C.isTouch ? 'Tap to close' : 'Enter to close')); d.t = now();
+    const replies = $('dlgChoices');
+    replies.replaceChildren();
+    if (d.i !== d.lines.length - 1 || !d.options?.length) return;
+    $('dlgNext').textContent = tr(C.isTouch ? 'Tap outside to leave' : 'Choose a number or press E to leave');
+    d.options.forEach(({ label, choose }, index) => {
+      const button = document.createElement('button');
+      button.textContent = (C.isTouch ? '' : (index + 1) + ' · ') + label;
+      button.onclick = () => {
+        if (S.dlg !== d) return;
+        S.dlg = null; $('dlg').hidden = true;
+        if (d.then?.() !== false) choose();
+      };
+      replies.append(button);
+    });
+  }
   function nextLine() {
     const d = S.dlg; if (!d || now() - d.t < 0.25) return;
     if (++d.i < d.lines.length) { showLine(); return; }
     S.dlg = null; $('dlg').hidden = true;
     if (d.then) d.then();
   }
-  $('dlg').addEventListener('pointerdown', (e) => { e.preventDefault(); nextLine(); });
+  $('dlg').addEventListener('pointerdown', (e) => {
+    if (e.target.closest('#dlgChoices')) return;
+    e.preventDefault(); nextLine();
+  });
 
   function setChapter(n) { if (n > save.ch && C.track) C.track('ch.' + n); save.ch = n; persist(); S.objKey = ''; applyPaint(false); festCheck(); }
 
@@ -1003,14 +1497,13 @@ export function initStory(C) {
   function cutGo() { if (S.cut) return; const pl = C.player(); S.cut = { t: 0, done: false }; S.lock = 0.46; game.p.vel.set(0, 0, 0);
     pl.play('PickUp', { once: true, fade: 0.06, ts: 2.1 }); sickle().visible = true; }
   function cutUpdate(dt) { const c = S.cut; if (!c) return; c.t += dt; const p = game.p, pl = C.player(), g = sickle();
-    const hand = pl.root.getObjectByName('FistR') || pl.root.getObjectByName('Fist.R'); if (hand) hand.getWorldPosition(g.position); else g.position.copy(p.pos).setY(0.6);
     g.rotation.set(0, p.yaw + 1.2 - c.t * 5, -0.9); // the blade sweeps across in front of you
     if (!c.done && c.t > 0.17) { c.done = true; const x = p.pos.x + Math.sin(p.yaw) * CUT_FWD, z = p.pos.z + Math.cos(p.yaw) * CUT_FWD, r = C.cut.cut(x, z, CUT_R), n = r.grass + r.paddy;
       if (C.sfx.sickle) C.sfx.sickle(); if (n) { C.buzz(18); for (let k = 0; k < Math.min(7, 2 + n); k++) C.emit(C.dustPool, V(x + rand(-0.5, 0.5), 0.25, z + rand(-0.5, 0.5)), { life: 0.4, vel: V(rand(-0.6, 0.6), rand(0.5, 1.3), rand(-0.6, 0.6)), size: 0.16, grow: 0.5 }); }
       if (r.grass && !S.grass) { S.grass = true; if (!r.paddy) toast('Grass for a goat',1200); }
-      if (r.paddy) { const td = today(); td.reap = (td.reap || 0) + r.paddy; const before = Math.floor((td.reap - r.paddy) / SHEAF), now2 = Math.floor(td.reap / SHEAF);
+      if (r.paddy) { W.errands?.friends.event('paddy'); const td = today(); td.reap = (td.reap || 0) + r.paddy; const before = Math.floor((td.reap - r.paddy) / SHEAF), now2 = Math.floor(td.reap / SHEAF);
         for (let k = before; k < now2; k++) { C.cut.sheaf(p.pos.x - Math.sin(p.yaw) * 0.5 + rand(-0.4, 0.4), p.pos.z - Math.cos(p.yaw) * 0.5 + rand(-0.4, 0.4), rand(0, 3.1)); if (k < 25) C.addXp(1, 'Paddy cut'); }
-        if (now2 > before) { const got = W.farm.sheaves(now2-before); hint(got < now2-before ? 'Your basket has paddy enough for today' : 'Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
+        if (now2 > before) { const got = W.farm.sheaves(now2-before); hint(got < 0 ? 'Could not save. Try again.' : got < now2-before ? 'Your basket has paddy enough for today' : 'Sheaves cut today: ' + now2, 2200); if (C.sfx.thud) C.sfx.thud(0.5); if (before < 5 && now2 >= 5) setTimeout(() => { pop('+10 XP', 'Five sheaves: a good load'); C.addXp(10, 'A good load of paddy'); if (C.track) C.track('cut.load'); }, 900); }
         if (r.plots.length) setTimeout(() => hint('This plot is reaped', 2600), 1400); persist(); }
       if (n && C.track) C.track(r.paddy ? 'cut.paddy' : 'cut.grass'); }
     if (c.t > 0.46) { S.cut = null; g.visible = false; if (pl.curName === 'PickUp') pl.play('Idle', { fade: 0.12 }); } }
@@ -1025,7 +1518,7 @@ export function initStory(C) {
     if (!remote) {
       C.netVev('pump',empty ? 1 : 0);
       S.lock = .45; C.buzz(18);
-      C.player().play('PickUp',{once:true,fade:.12,ts:1.8});
+      motion.begin(empty?'splash':'pump',S.lock,pos);
     }
     if (pos.distanceTo(game.p.pos) < 10) {
       C.sfx.splash();
@@ -1050,7 +1543,7 @@ export function initStory(C) {
   function joinDance(remote) {
     if (S.dlg || S.mode !== 'walk' || S.inside) return;
     if (!remote) {
-      S.join = 2.4; C.netVev('dance',0);
+      S.join = 2.4; C.netVev('dance',0); W.errands?.friends.event('dance');
       C.player().play('Walk',{ts:1.2,fade:.15});
     }
     S.steps = 4; S.beat = 0;
@@ -1090,7 +1583,7 @@ export function initStory(C) {
     if (!goat) return null;
     return { label: S.grass ? 'FEED' : 'PET', text: S.grass ? 'Give grass to the goat' : 'Pet the goat', go() {
       S.lock = .6; if (C.track) C.track('yard.goat');
-      C.player().play('PickUp',{once:true,fade:.1,ts:1.5});
+      motion.begin(S.grass?'feed':'pet',S.lock,goat.p);
       goat.yaw = Math.atan2(p.x - goat.p.x,p.z - goat.p.z);
       if (!S.grass) { goat.w = 2; C.sfx.bleat(.7); hint('Cut some grass to feed the goat',2100); return; }
       S.grass = false; life.feed(goat); C.sfx.munch(3);
@@ -1099,16 +1592,21 @@ export function initStory(C) {
   }
 
   function interactions() {
+    if (W.visits?.active) return W.visits.action();
     if (W.games.active) return W.games.action();
-    if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.rides.action(game.p.pos);
+    if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.visits?.entrance(game.p.pos) || W.rides.action(game.p.pos);
     if (W.rides.current) return W.rides.action(game.p.pos);
     const p = game.p.pos, list = [];
-    const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, label, text, go }); };
+    const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, pos, label, text, go }); };
     if (S.inside) {
       const I = W.inside;
       add(I.handi, 1.25, 'DRINK', 'Drink the handi', drinkHandi);
       if (save.ch >= 1) { add(I.pitha, 1.1, 'EAT', 'Eat a pitha', eatPitha); add(I.bed, 1.5, 'REST', 'Rest on the khatia', rest); } /* first the handi: a new player's first orange button was REST (the bed is where they wake) */
-      add(mother.wrap.position, 1.3, 'TALK', 'Talk to Gogo', () => say(save.ch === 0 ? T.wake.slice(1) : T.gogoIdle));
+      add(mother.wrap.position, 1.3, 'TALK', 'Talk to Gogo', () => {
+        if (save.ch === 0) say(T.wake.slice(1));
+        else if (W.errands) W.errands.friends.visit('gogo', mother);
+        else say(T.gogoIdle);
+      });
       add(I.door, 1.1, 'GO OUT', 'Go outside', () => leaveHouse());
     } else {
       add(DOOR_OUT, 1.5, 'ENTER', 'Go into the house', enterHouse);
@@ -1134,6 +1632,10 @@ export function initStory(C) {
     if (!S.inside && !S.dayCard && !(S.jy > 0)) {
       const parked = W.rides.action(p, .78);
       if (parked) return parked;
+      const meeting = W.errands?.meeting(p);
+      if (meeting) return meeting;
+      const entry = W.visits?.entrance(p);
+      if (entry && list.every(it => it.d > entry.d)) return entry;
     }
     if (!list.length && !S.inside && !S.dayCard && !(S.jy > 0)) {
       const play = W.rides.action(p) || W.court.action(p) || W.farm.action(p) || W.stock.action(p) || villageAction(p) || W.errands?.action(p);
@@ -1146,7 +1648,12 @@ export function initStory(C) {
   }
 
   function enterHouse() {
-    C.sfx.door(); fade(() => { S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.spawn); game.p.yaw = -Math.PI / 2; snapCam(); });
+    C.sfx.door(); fade(() => { S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.spawn); game.p.yaw = -Math.PI / 2; snapCam();
+      // Keep the first win across sessions, even if the player quits here.
+      if (save.bringHome === 1 && save.done && !S.dlg) {
+        say(T.homecoming, () => { delete save.bringHome; persist(); }, 'homecoming');
+      }
+    });
   }
   function leaveHouse() {
     C.sfx.door(); fade(() => { S.inside = false; W.room.visible = false; game.p.pos.copy(STEP_OUT); game.p.yaw = H.rot; S.camYaw = H.rot; snapCam(); });
@@ -1155,8 +1662,7 @@ export function initStory(C) {
   }
   function gulp() { if (!C.audio.ctx) return; const t = C.audio.ctx.currentTime; [0, 0.16, 0.32, 0.5].forEach((d, i) => C.tone(t + d, 'sine', 300 - i * 30, 150 - i * 15, 0.13, 0.4, C.audio.sfxBus)); C.play('bells', { vol: 0.4, rate: 1.4, when: 0.7 }); }
   function drinkHandi() {
-    const pl = C.player(); game.p.yaw = Math.atan2(W.inside.handi.x - game.p.pos.x, W.inside.handi.z - game.p.pos.z);
-    pl.play('PickUp', { once: true, fade: 0.1, ts: 1.1 }); S.lock = 1.3; gulp(); C.buzz(30);
+    S.lock = 1.3; motion.begin('drink',S.lock,W.inside.handi); gulp(); C.buzz(30);
     setTimeout(() => {
       S.tipsy = 7; S.boost = 25; pop('Handi!', 'You feel strong');
       const wp = inW(-0.25, -2.2).setY(IN.y + 1); for (let i = 0; i < 10; i++) C.emit(C.sparkPool, wp, { life: 0.8, vel: V(rand(-1.2, 1.2), rand(0.8, 2.4), rand(-1.2, 1.2)), size: 0.26, grow: -0.2, grav: 4, color: i % 2 ? 0x9dff9a : 0xfff1c9 });
@@ -1165,7 +1671,7 @@ export function initStory(C) {
   }
   function eatPitha() {
     const left = W.cakes.filter(c => c.visible); if (!left.length) { hint('The plate is empty. Gogo will make more tomorrow.', 2000); return; }
-    C.player().play('PickUp', { once: true, fade: 0.1, ts: 1.3 }); S.lock = 0.9;
+    S.lock = 0.9; motion.begin('eat',S.lock,W.inside.pitha);
     setTimeout(() => { left[left.length - 1].visible = false; C.sfx.munch(); C.play('bells', { vol: 0.5, rate: 1.2 }); pop('Pitha!', 'Sweet rice cake'); C.buzz(20); }, 450);
   }
   // resting: sit on the khatia, lie back with your head on the pillow, breathe slowly, then get up
@@ -1180,14 +1686,13 @@ export function initStory(C) {
     fade(() => { S.rest = null; pl.wrap.rotation.set(0, 0, 0); game.p.pos.copy(W.inside.bedSide); game.p.yaw = 0; pl.play('StandUp', { once: true, fade: 0.1 }); S.lock = 0.9; }, 350);
   }
   function paint(i) {
-    const s = W.spots[i], pl = C.player();
-    game.p.yaw = Math.atan2(s.look.x - game.p.pos.x, s.look.z - game.p.pos.z);
-    pl.play('SwordSlash', { once: true, fade: 0.08, ts: 1.2 }); S.lock = 1.2; C.sfx.brush();
+    const s = W.spots[i];
+    S.lock = 1.2; motion.begin('paint',S.lock,s.look); C.sfx.brush();
     save.painted[i] = 1; persist(); s.art.visible = true; s.art.material.opacity = 0; s.k = 0; s.outline.visible = false;
     setTimeout(() => { C.play('bells', { vol: 0.5, rate: 1.1 }); C.buzz(20); }, 500);
     const left = save.painted.filter(v => !v).length;
     if (left) setTimeout(() => toast(left === 1 ? 'One more to paint' : left + ' more to paint', 1300), 900);
-    else setTimeout(() => { C.crowdCheer(0.5); if (save.ch === 1) { setChapter(2); say(T.painted); } }, 1300);
+    else setTimeout(() => { C.crowdCheer(0.5); if (save.ch === 1) { setChapter(2); say(T.painted, null, s); } }, 1300);
   }
   function talkMajhi() {
     if (save.ch === 2 && !save.chosen) say(T.majhi1, openPicker);
@@ -1221,8 +1726,8 @@ export function initStory(C) {
     save.chosen = 1; save.oiled = 0; save.garland = 0; persist(); C.buzz(20); say(T.majhi2);
   });
   function oilHorns() {
-    const pl = C.player(), bull = C.bull(); game.p.yaw = Math.atan2(game.b.pos.x - game.p.pos.x, game.b.pos.z - game.p.pos.z);
-    pl.play('PickUp', { once: true, fade: 0.1, ts: 1.1 }); S.lock = 1.1;
+    const bull = C.bull();
+    S.lock = 1.1; motion.begin('oil',S.lock,game.b.pos);
     setTimeout(() => {
       save.oiled = 1; persist(); festCheck(); /* day 1's part ends here: say so now, before the button offers the garland (it used to say so only after the garland and a scolding) */ C.tint(bull, { Horns: 0xc8301c }); C.play('bells', { vol: 0.5, rate: 1.3 }); pop('Oiled', 'The horns shine');
       const hp = bull.head ? bull.head.getWorldPosition(V()) : game.b.pos.clone().setY(1.5);
@@ -1242,7 +1747,7 @@ export function initStory(C) {
     const m = alpanaMesh(); m.visible = true; W.alpanaT = 0; /* painted in over two seconds (see the frame update) */
     setTimeout(() => { save.alpana = 1; persist(); pop('Alpana drawn', 'White rice paste before the door'); festCheck(); }, 2100); }
   function putGarland() {
-    const pl = C.player(); pl.play('PickUp', { once: true, fade: 0.1, ts: 1.1 }); S.lock = 1.1;
+    S.lock = 1.1; motion.begin('garland',S.lock,game.b.pos);
     setTimeout(() => {
       save.garland = 1; persist(); C.garland.visible = true; C.sfx.grab(); pop('Garlanded', 'Marigolds and paddy sheaves');
       cinema({ dur: 2.2, at(t, P, L) { const n = C.garland.position, k = Math.min(1, t / 2.0), e = k * k * (3 - 2 * k);
@@ -1309,7 +1814,9 @@ export function initStory(C) {
       else { drum.lo = !drum.lo; drum.lo ? C.sfx.madalLo(t) : C.sfx.madalHi(t); C.sfx.madalHi(t + 0.001); } }
     const pad = $(lane === 'T' ? 'padT' : 'padU'); pad.classList.add('hit'); setTimeout(() => pad.classList.remove('hit'), quiet ? 260 : 90);
     if (quiet) return;
-    pl.play(lane === 'T' ? 'SwordSlash' : 'Punch', { once: true, fade: 0.04, ts: lane === 'T' ? 2.6 : 2.4 }); C.buzz(lane === 'T' ? 18 : 8);
+    if (S.mode==='drum' && !C.reduceMotion) motion.hit(lane);
+    else pl.play(lane === 'T' ? 'SwordSlash' : 'Punch', { once: true, fade: 0.04, ts: lane === 'T' ? 2.6 : 2.4 });
+    C.buzz(lane === 'T' ? 18 : 8);
   }
   function strike(lane, at) {
     if (S.mode === 'echo') { echoStrike(lane); return; }
@@ -1378,7 +1885,7 @@ export function initStory(C) {
       if (ok) { C.crowdCheer(0.9); C.buzz([30, 40, 60]); dance.energy = 1.5; for (const c of dancers) c.play('Victory', { once: true, fade: 0.2 }); S.sat = 1.6;
         const out = V(Math.cos(AA), 0, Math.sin(AA)), tan = V(-Math.sin(AA), 0, Math.cos(AA)), base = out.clone().multiplyScalar(15.4), half = Math.max(1.5, (dancers.length - 1) * 0.6);
         cinema({ dur: 1.45, at(t, P, L) { const u = -half + (t / 1.45) * 2 * half; P.copy(base).addScaledVector(tan, u).addScaledVector(out, 3.0).setY(1.15); L.copy(base).addScaledVector(tan, u + 0.9).setY(1.05); return { snap: 0.0015, zoom: 0.8 }; } }); }
-      setTimeout(() => { drumStop(); if (ok && save.ch === 3) { setChapter(4); say(T.drumWin); } else if (ok && save.ch >= 5) daily('drum', 'Tamak played'); }, 1500);
+      setTimeout(() => { drumStop(); if (ok && save.ch === 3) { setChapter(4); say(T.drumWin, null, 'dance'); } else if (ok && save.ch >= 5) daily('drum', 'Tamak played'); }, 1500);
     }
   }
 
@@ -1468,15 +1975,15 @@ export function initStory(C) {
   function ripple(x, z, s = 1) { const r = W.ripples && W.ripples.find(q => q.t > 1.6); if (!r) return; r.t = 0; r.x = x; r.z = z; r.s = s; W.rip.visible = true; }
   function fishStart() {
     const p = game.p; p.pos.copy(FSTAND); p.yaw = Math.atan2(-W.fIn.x, -W.fIn.z);
-    if (fishingRod()) W.rod.visible = true;
+    W.rodPitch = 1; if (fishingRod()) W.rod.visible = true;
     Object.assign(fish, { st: 'idle', n: 0, got: 0, t: 0, jump: 0 });
     S.focus = { pos: FSTAND.clone().addScaledVector(W.fIn, 4.2).addScaledVector(V(W.fIn.z, 0, -W.fIn.x), 1.2).setY(3.1), look: POND.clone().addScaledVector(W.fIn, 1.6).setY(0.4) };
     tapOpen('fish', 'Tap to cast'); $('tapScore').textContent = '0';
   }
   function fishUpdate(dt, tn) {
-    const pl = C.player(), tap = S.tap; S.tap = false; fish.t += dt;
+    const tap = S.tap; S.tap = false; fish.t += dt;
     const next = (msg) => { fish.n++; fish.st = 'rest'; fish.t = 0; W.float.visible = false; tapHint(''); if (msg) toast(msg, 900); };
-    if (fish.st === 'idle') { if (tap) { fish.st = 'wait'; fish.t = 0; fish.bite = rand(1.3, 3.6); pl.play('SwordSlash', { once: true, fade: 0.06, ts: 1.3 }); C.sfx.whoosh(); W.float.visible = true; W.float.position.copy(W.floatHome); ripple(W.floatHome.x, W.floatHome.z, 0.7); setTimeout(() => C.sfx.plop(), 280); tapHint('Wait for the bite…'); } }
+    if (fish.st === 'idle') { if (tap) { fish.st = 'wait'; fish.t = 0; fish.bite = rand(1.3, 3.6); C.sfx.whoosh(); W.float.visible = true; W.float.position.copy(W.floatHome); ripple(W.floatHome.x, W.floatHome.z, 0.7); setTimeout(() => C.sfx.plop(), 280); tapHint('Wait for the bite…'); } }
     else if (fish.st === 'wait') {
       W.float.position.y = 0.03 + Math.sin(tn * 3) * 0.015;
       if (tap) next('Too early'); else if (fish.t > fish.bite) { fish.st = 'bite'; fish.t = 0; C.buzz(70); ripple(W.floatHome.x, W.floatHome.z, 0.5); ripple(W.floatHome.x, W.floatHome.z, 0.9); tapHint('PULL!'); if (C.audio.ctx) C.tone(C.audio.ctx.currentTime, 'sine', 500, 180, 0.18, 0.5, C.audio.sfxBus);
@@ -1485,7 +1992,7 @@ export function initStory(C) {
       W.float.position.y = -0.06 + Math.sin(tn * 30) * 0.02;
       if (tap) { fish.got++; fish.jump = 0.001; C.sfx.splash();
         { const side = V(W.fIn.z, 0, -W.fIn.x), mid = W.floatHome.clone().lerp(game.p.pos, 0.45);
-          if (cinema({ dur: 1.0, at(t, P, L) { P.copy(mid).addScaledVector(side, 3.4).addScaledVector(W.fIn, -0.9).setY(0.5); L.copy(W.floatHome).lerp(game.p.pos, 0.3).setY(0.75); return { snap: 0.0008, zoom: 0.85 }; /* held still on the splash: the fish arcs through the frame */ } })) game.slow = 0.7; } /* low over the water; stops before the fish reaches you */ ripple(W.floatHome.x, W.floatHome.z, 1.2); for (let i = 0; i < 8; i++) C.emit(C.sparkPool, W.floatHome, { life: 0.6, vel: V(rand(-1.2, 1.2), rand(1.2, 2.6), rand(-1.2, 1.2)), size: 0.14, grow: -0.08, grav: 6, color: 0xdff2ff }); pl.play('PickUp', { once: true, fade: 0.06, ts: 1.4 }); C.sfx.grab(); C.buzz([20, 30, 40]); $('tapScore').textContent = String(fish.got); next(''); pop('Got one!', ''); }
+          if (cinema({ dur: 1.0, at(t, P, L) { P.copy(mid).addScaledVector(side, 3.4).addScaledVector(W.fIn, -0.9).setY(0.5); L.copy(W.floatHome).lerp(game.p.pos, 0.3).setY(0.75); return { snap: 0.0008, zoom: 0.85 }; /* held still on the splash: the fish arcs through the frame */ } })) game.slow = 0.7; } /* low over the water; stops before the fish reaches you */ ripple(W.floatHome.x, W.floatHome.z, 1.2); for (let i = 0; i < 8; i++) C.emit(C.sparkPool, W.floatHome, { life: 0.6, vel: V(rand(-1.2, 1.2), rand(1.2, 2.6), rand(-1.2, 1.2)), size: 0.14, grow: -0.08, grav: 6, color: 0xdff2ff }); C.sfx.grab(); C.buzz([20, 30, 40]); $('tapScore').textContent = String(fish.got); next(''); pop('Got one!', ''); }
       else if (fish.t > 0.85) next('It got away');
     } else if (fish.st === 'rest' && fish.t > 1.1) {
       if (fish.n >= 3) { fish.st = 'over'; const ok = fish.got >= 2; pop(fish.got + ' fish', ok ? 'A good catch' : 'Need 2. Try again'); if (ok) daily('fish', 'Fishing'); setTimeout(() => { if (S.mode === 'fish') tapStop(); }, 1600); }
@@ -1536,9 +2043,9 @@ export function initStory(C) {
     game.storyRun = false; $('hudScore').hidden = true; $('overScreen').hidden = true;
     fade(() => {
       start(true); game.p.pos.set(0, 0, 13.5); game.p.yaw = Math.PI; S.camYaw = 0; snapCam();
-      if (won && !save.done) { save.done = 1; setChapter(5); C.addXp(60, 'Sohrai Day complete'); setTimeout(() => { C.crowdCheer(1); say(T.ringWin, () => pop('+60 XP', 'Sohrai Day complete')); }, 500); }
+      if (won && !save.done) { save.done = 1; save.bringHome = 1; setChapter(5); C.addXp(60, 'Sohrai Day complete'); setTimeout(() => { if (!S.on) return; C.crowdCheer(1); say(T.ringWin, () => pop('+60 XP', 'Sohrai Day complete'), 'ring'); }, 500); }
       else if (won) setTimeout(() => pop('Johar!', 'Three more pitha'), 500);
-      else setTimeout(() => say(T.ringLose), 500);
+      else setTimeout(() => { if (S.on) say(T.ringLose, null, 'ring'); }, 500);
     }, 200);
   }
 
@@ -1564,10 +2071,14 @@ export function initStory(C) {
   function stop(keepUi) {
     if (pendingDay) { pendingDay = null; F.seen = 0; persist(); }
     dismissDay?.(true);
+    if (cine.shot) cinemaEnd();
+    lens(camera,baseFov());
+    motion.reset();
+    W.kickabout?.reset();
     if (S.brace) bracePose(0);
     S.brace = null; S.blocked = false; S.jy = S.jvy = 0;
     W.games?.stop();
-    W.routes?.stop();
+    W.visits?.stop(); W.routes?.stop();
     W.house?.stop();
     W.errands?.stop(); W.farm?.stop(); W.stock?.stop();
     W.rides?.stop();
@@ -1600,7 +2111,40 @@ export function initStory(C) {
     p.x += tx * s; p.z += tz * s;
     const ox = p.x - cx, oz = p.z - cz, o = Math.hypot(ox, oz); p.x = cx + ox / o * rr; p.z = cz + oz / o * rr;
   }
-  function collide(p, v = ZERO, step = 0) {
+  function houseBounds(p) {
+    for (const h of C.houses) { // pushed out of each house's footprint
+      const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = p.x - h.x, dz = p.z - h.z;
+      let lx = dx * c - dz * s, lz = dx * s + dz * c; const hx = h.w / 2 + 0.4, hz = h.d / 2 + 0.4;
+      if (Math.abs(lx) < hx && Math.abs(lz) < hz) {
+        if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz;
+        p.x = h.x + lx * c + lz * s; p.z = h.z - lx * s + lz * c;
+      }
+    }
+  }
+  // No player movement state, hints or fence history when probing a ball or flag.
+  function ballBounds(p, height) {
+    if (W.routes.away) {
+      W.routes.collide(p);
+      p.z = Math.min(p.z, W.routes.offset+15.8);
+      return;
+    }
+    houseBounds(p);
+    pushOut(p, POND.x, POND.z, 3.18, ZERO, 0);
+    pushOut(p, 0, 0, .68, ZERO, 0);
+    pushOut(p, game.b.pos.x, game.b.pos.z, 1.34, ZERO, 0);
+    pushOut(p, AKHRA.x, AKHRA.z, .94, ZERO, 0);
+    for (const o of C.props) if (height < (o.top ?? 3)) pushOut(p,o.x,o.z,o.r+.19,ZERO,0);
+    for (const f of fences()) {
+      if (height > f.h) continue;
+      const dx=f.bx-f.ax, dz=f.bz-f.az;
+      const u=clamp(((p.x-f.ax)*dx+(p.z-f.az)*dz)/(dx*dx+dz*dz || 1),0,1);
+      pushOut(p,f.ax+u*dx,f.az+u*dz,.23,ZERO,0);
+    }
+    const d=Math.hypot(p.x,p.z);
+    if (d>VILLAGE_R) { p.x*=VILLAGE_R/d; p.z*=VILLAGE_R/d; }
+  }
+  function collide(p, v = ZERO, step = 0, tyre = false) {
+    if (W.visits?.active) return W.visits.collide(p);
     if (W.routes?.away) return W.routes.collide(p);
     if (S.inside) {
       const { W: RW, D: RD } = ROOM, I = W.inside, lx = p.x - IN.x, lz = p.z - IN.z;
@@ -1612,21 +2156,14 @@ export function initStory(C) {
       for (const [cx, cz, r] of circ) pushOut(q, cx, cz, r + 0.3, v, step);
       p.set(IN.x + q.x, IN.y, IN.z + q.z); return;
     }
-    for (const h of C.houses) { // pushed out of each house's footprint
-      const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = p.x - h.x, dz = p.z - h.z;
-      let lx = dx * c - dz * s, lz = dx * s + dz * c; const hx = h.w / 2 + 0.4, hz = h.d / 2 + 0.4;
-      if (Math.abs(lx) < hx && Math.abs(lz) < hz) {
-        if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz;
-        p.x = h.x + lx * c + lz * s; p.z = h.z - lx * s + lz * c;
-      }
-    }
+    houseBounds(p);
     const circ = [[POND.x, POND.z, 3.0], [TARGET.x, TARGET.z, 0.5], [0, 0, 0.5], [game.b.pos.x, game.b.pos.z, 1.15], [AKHRA.x, AKHRA.z, 0.75], [majhi.wrap.position.x, majhi.wrap.position.z, 0.35], [W.tumdak.position.x, W.tumdak.position.z, 0.45]];
     for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { t3.copy(GOHAL).addScaledVector(W.gR, sx * 2.1).addScaledVector(W.gF, sz * 1.7); circ.push([t3.x, t3.z, 0.3]); }
     for (const c of dancers) if (c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden)) circ.push([c.wrap.position.x, c.wrap.position.z, 0.35]);
     for (const o of C.props || []) circ.push([o.x, o.z, o.r]); // hand pump, cart, clothesline, trees // hidden dancers (slow phones) don't block
     for (const [cx, cz, r] of circ) pushOut(p, cx, cz, r + 0.32, v, step);
-    fenceBlock(p);
-    const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
+    fenceBlock(p,tyre);
+    const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!tyre && !S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
     p.y = 0;
   }
   // routines.js: the places the village people keep clear of when they go about their day (circles and lanes, in metres)
@@ -1644,16 +2181,16 @@ export function initStory(C) {
   function fences() { if (fenceList) return fenceList; if (!W.gR) return C.fences || [];
     const at = (x, z) => t4.copy(GOHAL).addScaledVector(W.gR, x).addScaledVector(W.gF, z), seg = (x0, z0, x1, z1) => { const a = at(x0, z0), ax = a.x, az = a.z, b = at(x1, z1); return { ax, az, bx: b.x, bz: b.z, h: 99, goda: 1 }; };
     return (fenceList = (C.fences || []).concat([seg(-2.1, -1.7, 2.1, -1.7), seg(-2.1, -1.7, -2.1, 1.7)])); } // the wattle wall and the rail: too tall to jump
-  function fenceBlock(p) {
-    const prev = fenceFrom && Math.hypot(p.x - fenceFrom.x, p.z - fenceFrom.z) < 2.5 ? fenceFrom : null; // further than a step: you were put here, you did not walk
+  function fenceBlock(p,tyre) {
+    const prev = !tyre && fenceFrom && Math.hypot(p.x - fenceFrom.x, p.z - fenceFrom.z) < 2.5 ? fenceFrom : null; // further than a step: you were put here, you did not walk
     for (const f of fences()) { if ((S.jy || 0) > f.h * 0.62) continue; // over it
       const ex = f.bx - f.ax, ez = f.bz - f.az, L2 = ex * ex + ez * ez, L = Math.sqrt(L2), nx = -ez / L, nz = ex / L, side = (p.x - f.ax) * nx + (p.z - f.az) * nz;
       if (prev) { const ps = (prev.x - f.ax) * nx + (prev.z - f.az) * nz;
         if (ps * side < 0) { const k = ps / (ps - side), cx = prev.x + (p.x - prev.x) * k, cz = prev.z + (p.z - prev.z) * k, tc = ((cx - f.ax) * ex + (cz - f.az) * ez) / L2; // where the step met the line
           if (tc > -FENCE_R / L && tc < 1 + FENCE_R / L) { const want = (ps < 0 ? -1 : 1) * (FENCE_R + 0.001); p.x += nx * (want - side); p.z += nz * (want - side); fenceBump(f); continue; } } }
       const t = clamp(((p.x - f.ax) * ex + (p.z - f.az) * ez) / L2, 0, 1), qx = f.ax + ex * t, qz = f.az + ez * t, dx = p.x - qx, dz = p.z - qz, d = Math.hypot(dx, dz);
-      if (d < FENCE_R) { if (d < 1e-4) { p.x = qx + nx * FENCE_R; p.z = qz + nz * FENCE_R; } else { p.x = qx + dx / d * FENCE_R; p.z = qz + dz / d * FENCE_R; } if (d < FENCE_R - 0.02) fenceBump(f); } }
-    (fenceFrom || (fenceFrom = V())).copy(p);
+      if (d < FENCE_R) { if (d < 1e-4) { p.x = qx + nx * FENCE_R; p.z = qz + nz * FENCE_R; } else { p.x = qx + dx / d * FENCE_R; p.z = qz + dz / d * FENCE_R; } if (!tyre && d < FENCE_R - 0.02) fenceBump(f); } }
+    if (!tyre) (fenceFrom || (fenceFrom = V())).copy(p);
   }
   // the first time a garden fence stops you, you are told how to get over it
   function fenceBump(f) { if (f.garden == null || S.fenceTold || S.mode !== 'walk' || S.jy > 0 || S.dlg) return; S.fenceTold = true; hint(C.isTouch ? 'A fence. Tap JUMP to get over it' : 'A fence. Press Space to jump over it', 3200); }
@@ -1683,20 +2220,48 @@ export function initStory(C) {
     sightsCheck(dt);
     { const n = save.td && save.td.fishN || 0; if (fish.flop > 0) { fish.flop = Math.max(0, fish.flop - dt); basketFish(n, fish.flop); W.catchN = n; if (fish.flop > 0.3 && C.sfx.flop && C.sfx.gate('flop', 0.3)) C.sfx.flop(0.8); } else if (n !== W.catchN) { W.catchN = n; basketFish(n); } }
 
-    if (W.ducks) for (let i = 0; i < 3; i++) { const [r, w, a0] = W.duckS[i], a = a0 + tn * w, x = POND.x + Math.cos(a) * r, z = POND.z + Math.sin(a) * r;
-      pondE.set(Math.sin(tn * 2 + i) * 0.05, -a + (w > 0 ? 0 : Math.PI), 0); pondQ.setFromEuler(pondE); W.ducks.setMatrixAt(i, pondM.compose(pondP.set(x, 0.05 + Math.sin(tn * 2.3 + i) * 0.012, z), pondQ, pondS.set(1, 1, 1)));
-      if (Math.random() < dt * 1.2) ripple(x - Math.cos(a + Math.sign(w) * 1.57) * 0.25, z - Math.sin(a + Math.sign(w) * 1.57) * 0.25, 0.35); }
+    // Each duck keeps its own heading. Paddle back toward its usual circuit
+    // after a splash, with a short wake on the way out.
+    if (W.ducks) for (let i=0;i<W.duckS.length;i++) {
+      const d=W.duckS[i], [r,w,start]=d;
+      d.angle??=start; d.alarm??=0; d.wake??=0;
+      let x=POND.x+Math.cos(d.angle)*r, z=POND.z+Math.sin(d.angle)*r;
+      const near=Math.hypot(game.p.pos.x-x,game.p.pos.z-z)<2.45 && game.p.vel.lengthSq()>3;
+      const cast=fish.st==='wait' && fish.t<.35 || fish.jump>0 && fish.jump<.36;
+      if (!C.reduceMotion && (near || (S.mode==='fish' && cast && Math.hypot(x-W.floatHome.x,z-W.floatHome.z)<2.5)))
+        d.alarm=1;
+      d.alarm=Math.max(0,d.alarm-dt*.78);
+      d.retreat??=0;
+      d.retreat+=(d.alarm-d.retreat)*(1-Math.exp(-6*dt));
+      d.angle+=dt*w*(1+4*d.retreat);
+      const a=d.angle, radius=r-.38*d.retreat;
+      x=POND.x+Math.cos(a)*radius; z=POND.z+Math.sin(a)*radius;
+      const t=C.kit.flow.value, dip=Math.max(0,Math.sin(.91*t+start)*8-7)*(1-d.alarm);
+      pondE.set(.05*Math.sin(t*2+i)+dip*.72-d.alarm*.18,-a+(w>0?0:Math.PI),.08*Math.sin(a*19),'YXZ');
+      pondQ.setFromEuler(pondE);
+      W.ducks.setMatrixAt(i,pondM.compose(pondP.set(x,.05+Math.sin(t*2.3+i)*.012-dip*.035,z),pondQ,pondS.set(1,1,1)));
+      d.wake-=dt;
+      if (d.wake<=0) {
+        d.wake=.93-.64*d.alarm;
+        ripple(x+Math.sin(a)*Math.sign(w)*.24,z-Math.cos(a)*Math.sign(w)*.24,.29+.18*d.alarm);
+      }
+    }
     if (W.ducks) W.ducks.instanceMatrix.needsUpdate = true;
     if (Math.random() < dt * 0.25) { const a = rand(0, 6.28), r = rand(0.4, 2.6); ripple(POND.x + Math.cos(a) * r, POND.z + Math.sin(a) * r, rand(0.4, 0.8)); } // a fish rises
     if (W.rip && W.rip.visible) { let any = false;
       W.ripples.forEach((q, i) => { if (q.t > 1.6) return; q.t += dt; const k = q.t / 1.6; any = true; const s = q.s * (0.15 + k * 0.85);
         W.rip.setMatrixAt(i, pondM.compose(pondP.set(q.x, 0.04, q.z), pondQ.identity(), pondS.set(s, 1, s))); W.rip.setColorAt(i, pondC.setScalar(Math.max(0, 1 - k) * 0.5)); if (q.t > 1.6) W.rip.setMatrixAt(i, pondM.makeScale(0, 0, 0)); });
       W.rip.instanceMatrix.needsUpdate = true; W.rip.instanceColor.needsUpdate = true; W.rip.visible = any; }
+  }
+  // Sample props after the final hand pose, including on the first frame of a cast.
+  function heldTools() {
+    if (S.cut) {
+      const a=C.player(), hand=a.root.getObjectByName('FistR') || a.root.getObjectByName('Fist.R');
+      if (hand) hand.getWorldPosition(W.sickle.position); else W.sickle.position.copy(game.p.pos).setY(.6);
+    }
     if (W.rod && W.rod.visible) { // butt in the hand, tip out over the water: raised to cast, lowered to the float, a jerk on the catch
       const pl = C.player(), hand = pl.root.getObjectByName('FistR') || pl.root.getObjectByName('Fist.R'), fw = V(Math.sin(game.p.yaw), 0, Math.cos(game.p.yaw));
       if (hand) hand.getWorldPosition(W.rod.position); else W.rod.position.copy(game.p.pos).setY(1);
-      const st = fish.st, pitch = st === 'idle' ? 1.0 : st === 'wait' ? 0.42 : st === 'bite' ? 0.3 + Math.sin(tn * 40) * 0.06 : fish.jump > 0 ? 1.15 : 0.6;
-      W.rodPitch = W.rodPitch === undefined ? pitch : W.rodPitch + (pitch - W.rodPitch) * Math.min(1, dt * (st === 'bite' ? 20 : 7));
       W.rod.quaternion.setFromUnitVectors(UP, fw.multiplyScalar(Math.cos(W.rodPitch)).add(V(0, Math.sin(W.rodPitch), 0)).normalize()); }
     if (W.line && W.rod && W.rod.visible && W.float.visible) { // the line hangs from the rod tip to the float with a little sag
       const a = W.rodTip.getWorldPosition(t1), b = W.float.position, pos = W.line.geometry.attributes.position;
@@ -1735,10 +2300,11 @@ export function initStory(C) {
       } else bracePose(Math.sin(Math.PI*u) * (1-u) * 1.7);
     }
     W.rides?.pose();
+    W.kickabout?.pose();
   }
   function update(dt) {
     if (W.waves && !C.reduceMotion) {
-      const t = C.kit.flow.value += dt;
+      const t = C.kit.flow.value;
       W.waves.material.map.offset.set(t * .012, t * .007);
     }
     if (S.brace) S.brace.t += dt;
@@ -1779,15 +2345,18 @@ export function initStory(C) {
       }
     }
     const air = S.jy > 0;
-    W.farm.update(); W.stock.update(dt, !S.inside && !W.routes.away);
-    W.house.update(S.inside && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
+    W.farm.update(); W.errands?.growth.update(W.routes.away); W.errands?.events.update(W.routes.away); W.stock.update(dt, !S.inside && !W.routes.away);
+    W.house.update(S.inside && !W.visits?.active && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
     W.rides.show(!S.inside);
     if (W.rides.current) W.rides.drive(dt,free);
     else if (mag > 0.08) {
       const sp = (S.inside ? 3.4 : 5.4) * mag * (S.boost > 0 ? 1.15 : 1);
       p.vel.copy(mv).setLength(sp); p.yaw = C.turnTo(p.yaw, Math.atan2(mv.x, mv.z), 11, dt);
-      S.stepD = (S.stepD || 0) + sp * dt; if (!air && S.stepD > (mag > 0.55 ? 0.95 : 0.7)) { S.stepD = 0; C.sfx.step(S.inside ? 0.6 : 0.9, S.inside); }
-      if (!air) pl.play(mag > 0.55 ? 'Run' : 'Walk', { ts: (mag > 0.55 ? 1 : 1.2) * (S.inside ? 0.8 : 1) });
+      // Keep cadence in proportion to speed without changing stick response.
+      if (!air) {
+        const run=mag>.55, stride=(run?7.3:2.18)*pl.root.scale.x;
+        pl.play(run?'Run':'Walk',{ts:clamp(sp/stride,.38,run?1.55:1.85)});
+      }
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
     if (!W.rides.current) {
@@ -1804,6 +2373,11 @@ export function initStory(C) {
       S.blocked = lost > .6;
     } else S.blocked = false;
     W.routes.follow?.();
+    if (S.dlg?.speaker===mother && S.inside && !C.reduceMotion) {
+      const m=mother.wrap, yaw=Math.atan2(m.position.x-p.pos.x,m.position.z-p.pos.z);
+      p.yaw=C.turnTo(p.yaw,yaw,3.5,dt);
+      m.rotation.y=C.turnTo(m.rotation.y,yaw+Math.PI,3.5,dt);
+    }
     pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = S.mode !== 'decorate';
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling
       const r = S.rest; r.t += dt; const a = W.inside.restAt;
@@ -1816,6 +2390,7 @@ export function initStory(C) {
 
     stepDance(dt, free, air || mag > .08, pl);
     cutUpdate(dt);
+    W.kickabout.update(dt,free);
     W.court.update(dt,!S.inside && !W.routes.away,free && !S.dayCard);
     pumpFrame(dt);
     // the nearest thing to do
@@ -1823,10 +2398,12 @@ export function initStory(C) {
     const label = it ? it.label : '';
     if (label !== S.label || (it && it.text !== S.nearText)) { S.nearText = it ? it.text : '';
       S.label = label; const b = $('actBtn'); b.textContent = tr(label) || '·'; b.classList.toggle('off', !label); b.classList.toggle('coach-on', save.ch === 0 && label === 'DRINK'); b.classList.toggle('soft', label === 'CUT'); /* the sickle is always at hand: green and still, so orange keeps meaning 'something is here' */
+      if (it?.place) b.dataset.door = tr(it.text); else delete b.dataset.door;
       const pr = $('prompt'); pr.hidden = !label; if (label) pr.innerHTML = '<kbd>E</kbd>' + tr(it.text);
     }
     if (S.act) { S.act = false; if (it) it.go(); }
 
+    if (W.visits?.active) { W.visits.update(dt); objective(camF,camR); return; }
     if (W.routes.away) { W.games.update(dt); objective(camF,camR); return; }
     // wall paint coming up
     for (const s of W.spots) if (s.art.visible && s.k < 1) { s.k = Math.min(1, s.k + dt * 0.9); s.art.material.opacity = s.k; }
@@ -1834,7 +2411,17 @@ export function initStory(C) {
     // drums, and everyone who hears them
     if (S.mode === 'drum') drumUpdate(tn);
     else if (S.mode === 'aim') archUpdate(dt); else if (S.mode === 'fish') fishUpdate(dt, tn); else if (S.mode === 'echo') echoUpdate(dt);
-    if (W.flags) for (const f of W.flags) f.children[1].rotation.y = Math.sin(tn * 2.4 + f.position.x) * 0.35;
+    if (!C.reduceMotion && W.flags) for (const f of W.flags) {
+      const cloth=f.children[1], wind=C.kit.wind.value, t=C.kit.flow.value;
+      cloth.rotation.y=-Math.atan2(wind.y,wind.x);
+      const {position,uv}=cloth.geometry.attributes;
+      for (let i=0;i<uv.count;i++) {
+        const u=uv.getX(i), v=uv.getY(i), phase=t*5.4+f.position.x-u*6.4+v*.7;
+        position.setXYZ(i,u*.86,(v-.5)*.5+u*(.045*Math.sin(phase)-.08/(.5+wind.z)),
+          u*(.09+.07*wind.z)*Math.sin(phase+.5*Math.cos(t*2.3)));
+      }
+      position.needsUpdate=true; cloth.geometry.computeVertexNormals();
+    }
     if (!S.inside) pondUpdate(dt, tn);
     if (save.alpana || W.alpanaT != null) { const m = alpanaMesh(); if (W.alpanaT != null) { W.alpanaT += dt; if (W.alpanaT >= 2) W.alpanaT = null; } m.material.opacity = W.alpanaT != null ? Math.min(1, W.alpanaT / 2) : 1; m.visible = !S.inside; }
     if (W.sarpa) { const td = today(), k = save.ch >= 1 ? td.jv.indexOf(0) : -1, j = k >= 0 ? JALE[k] : null; /* the Sarpa enej line at the next stop */
@@ -1861,7 +2448,6 @@ export function initStory(C) {
       { const v = sf.near(POND, 11); if (v > 0 && Math.random() < dt * 0.18) sf.quack(v); }
       { const v = sf.near(AKHRA, 13); if (v > 0 && Math.random() < dt * 0.5 && sf.gate('chatter', 0.8)) { sf.chatter(v * 0.8); if (Math.random() < 0.1) sf.laugh(v * 0.7); } } /* the dancers and elders at the akhra talk among themselves */
       for (const o of C.props || []) if (o.top === 0.6) { const v = sf.near(o, 4); if (v > 0 && sf.gate('crackle', 0.45)) { sf.crackle(v); break; } } }
-    if (W.arrowIM) archDecor(dt);
     { const td = today(); W.jale.forEach((sp, i) => { sp.visible = !S.inside && save.ch >= 1 && !td.jv[i]; if (sp.visible) sp.scale.setScalar(1 + Math.sin(tn * 3 + i) * 0.15); }); }
     dance.energy = Math.max(0, dance.energy - dt * (S.mode === 'drum' ? 0.42 : 0.7));
     if (dance.energy < 0.2) dance.said = false;
@@ -1901,7 +2487,15 @@ export function initStory(C) {
       const sky = C.skyMesh.material.uniforms.skyCycle.value;
       W.dglow.material.opacity = .33*(1-sky.x)*(1-.73*sky.z);
       const f = C.reduceMotion ? 1 : 1 + Math.sin(tn*9)*.06 + Math.sin(tn*23)*.04;
-      W.lamp.scale.setScalar(.78*f); W.ember.scale.setScalar(.89*f); W.hlid.rotation.y += dt*.2;
+      W.lamp.scale.setScalar(.78*f); W.ember.scale.setScalar(.89*f);
+      if (W.steam) {
+        const pos=W.steam.geometry.attributes.position, t=C.kit.flow.value;
+        for (let i=0;i<pos.count;i++) {
+          const u=(t*.54+i/pos.count)%1;
+          pos.setXYZ(i,.09*Math.sin(6*u+t*2.3)+.12*u*u,u*.86,.055*Math.cos(u*8-t*2));
+        }
+        pos.needsUpdate=true;
+      }
     }
 
     objective(camF, camR);
@@ -1926,11 +2520,12 @@ export function initStory(C) {
       if (!td.arch) { target = ARCH; text = tr('Today: archery contest'); } else if (!td.fish) { target = FSTAND; text = tr('Today: catch fish at the pond'); }
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
-    const farmTarget = W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
-    if (farmTarget && !S.inside) { target = farmTarget.pos; text = farmTarget.text; }
+    const visitTarget = W.visits?.target();
+    const farmTarget = visitTarget || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
+    if (visitTarget || (farmTarget && !S.inside)) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
-    W.marker.visible = show && !farmTarget?.road && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
+    W.marker.visible = show && !S.dlg && !W.visits?.active && !visitTarget?.atDoor && !farmTarget?.road && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
     $('objArrow').style.visibility = target ? 'visible' : 'hidden';
     if (!target) { $('objDist').textContent = ''; return; }
     W.marker.position.set(target.x, target.y, target.z);
@@ -1952,6 +2547,11 @@ export function initStory(C) {
     const p = game.p.pos;
     if (S.focus) { camPos.copy(S.focus.pos); if (portrait) camPos.sub(S.focus.look).multiplyScalar(1.35).add(S.focus.look); t3.copy(S.focus.look); return; }
     if (S.inside) {
+      if (W.visits?.active) {
+        const origin = W.visits.center, x = portrait ? p.x * .65 : p.x * .12;
+        camPos.set(x, origin.y + (portrait ? 5.4 : 4.3), portrait ? 8.8 : 7.7);
+        t3.set(x, origin.y + .84, -.52); return;
+      }
       const lx = p.x - IN.x;
       camPos.set(IN.x + lx * (portrait ? 0.8 : 0.45), IN.y + (portrait ? 5.0 : 4.3), IN.z + ROOM.D / 2 + (portrait ? 5.4 : 4.9));
       t3.set(IN.x + lx * (portrait ? 0.9 : 0.6), IN.y + 0.9, IN.z - 0.9); return;
@@ -1972,13 +2572,13 @@ export function initStory(C) {
     // the nearest clear side, keeping the side it swung to last time so it does not wobble
     const sw = S.camSide || 1; let found = false;
     for (const off of [0, 0.45 * sw, -0.45 * sw, 0.9 * sw, -0.9 * sw, 1.4 * sw, -1.4 * sw, 2 * sw, -2 * sw]) {
-      for (let k = 1; k > 0.29; k -= 0.1) { const yw = S.camYaw + off, cy = up * (0.55 + 0.45 * k) + (k < 0.99 ? 0.6 : 0); camPos.set(p.x + Math.sin(yw) * back * k, cy, p.z + Math.cos(yw) * back * k);
+      for (let k = 1; k > 0.29; k -= 0.1) { const yw = S.camYaw + off, cy = p.y + up * (0.55 + 0.45 * k) + (k < 0.99 ? 0.6 : 0); camPos.set(p.x + Math.sin(yw) * back * k, cy, p.z + Math.cos(yw) * back * k);
         if (sightClear(p, camPos)) { found = true; if (off) { S.camYaw += off; S.camSide = Math.sign(off); } break; } }
       if (found) break; }
-    t3.set(p.x - Math.sin(S.camYaw) * (drumming ? 3 : 1.2), 1.25, p.z - Math.cos(S.camYaw) * (drumming ? 3 : 1.2));
+    t3.set(p.x - Math.sin(S.camYaw) * (drumming ? 3 : 1.2), p.y + 1.25, p.z - Math.cos(S.camYaw) * (drumming ? 3 : 1.2));
   }
   function sightClear(p, c) { // samples along the line from your head to the camera
-    for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, 1.4 + (c.y - 1.4) * t, p.z + (c.z - p.z) * t);
+    for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, p.y + 1.4 + (c.y - p.y - 1.4) * t, p.z + (c.z - p.z) * t);
       if (W.routes?.away) { if (W.routes.blocked(camQ)) return false; continue; }
       if (camQ.y < 4.9 && inHouse(camQ, 0.35 + (camQ.y > 2.5 ? 0.45 : 0))) return false;
       for (const o of C.props || []) { const d = Math.hypot(camQ.x - o.x, camQ.z - o.z); if ((d < o.r + 0.3 && camQ.y < (o.top ?? 2.2)) || (o.cr && camQ.y > o.cy && d < o.cr)) return false; } }
@@ -1987,25 +2587,100 @@ export function initStory(C) {
   function inHouse(q, m) { for (const h of C.houses) { const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = q.x - h.x, dz = q.z - h.z; if (Math.abs(dx * c - dz * s) < h.w / 2 + m && Math.abs(dx * s + dz * c) < h.d / 2 + m) return true; } return false; }
   /* --- cinema: short camera shots for the moments your hands are free (an arrow in flight, a fish landing). Black bars,
      a change of lens, slow motion; a tap skips; never while you have to act; off with reduced motion. --- */
-  const cine = { shot: null, t0: 0, fov: 0 };
+  const cine = { shot: null, t0: 0, last: 0 };
   const cineBars = [0, 1].map(i => { const d = document.createElement('div'); d.style.cssText = `position:fixed;left:0;right:0;${i ? 'bottom' : 'top'}:0;height:0;background:#000;z-index:4;pointer-events:none;transition:height .3s ease`; document.body.appendChild(d); return d; });
   function cinema(shot) { if (C.reduceMotion) return false; cine.shot = shot; cine.t0 = now(); cine.last = 0; arch.cine = true; cineBars.forEach(b => b.style.height = '7vh'); $('tapHint').style.visibility = 'hidden'; return true; }
   function cinemaEnd() { const s2 = cine.shot; cine.shot = null; arch.cine = false; cineBars.forEach(b => b.style.height = '0'); $('tapHint').style.visibility = '';
-    if (S.focus) { cine.fov = 0; camera.fov = baseFov(); camera.updateProjectionMatrix(); snapCam(); } /* cut straight back to the aiming view: easing back, a drag started meanwhile was measured against a moving camera */
+    if (S.focus) snapCam(); // exact final aim even when the player skips
     if (S.mode === 'aim') arch.wait = Math.max(arch.wait, 0.1); /* and aim only once a frame has measured the settled view (the drag scale was still the zoomed one on this frame) */ if (game.slow > 0 && s2 && s2.slowed) game.slow = 0; if (s2 && s2.end) s2.end(); }
   document.addEventListener('pointerdown', () => { if (cine.shot && now() - cine.t0 > 0.2) cinemaEnd(); }, true); // a tap skips
   const baseFov = () => camera.aspect < 1 ? 62 : 50;
-  function cineCam(dt) { // drives the camera while a shot runs; returns false when none
-    const sh = cine.shot; if (!sh) { if (cine.fov) { cine.fov = 0; camera.fov = baseFov(); camera.updateProjectionMatrix(); } return false; }
-    const t = now() - cine.t0; if (t > sh.dur) { cinemaEnd(); return false; }
-    const tn = now(), rdt = Math.min(0.05, tn - (cine.last || tn)); cine.last = tn; // real time: slow motion must not slow the camera
-    const r = sh.at(t, camPos, t3) || {}; const k = 1 - Math.pow(r.snap ?? 0.0005, Math.max(rdt, 1 / 120));
-    camera.position.lerp(camPos, k); camLook.lerp(t3, k); camera.lookAt(camLook);
-    const fov = baseFov() * (r.zoom ?? 1); cine.fov = cine.fov ? cine.fov + (fov - cine.fov) * Math.min(1, rdt * 6) : camera.fov; camera.fov = cine.fov; camera.updateProjectionMatrix();
+  // During the last part of a natural shot, ease all the way back to
+  // the fixed aim. A skip still restores it immediately for the next drag.
+  const returnPos=V(), returnLook=V();
+  function cineCam(portrait) {
+    const sh=cine.shot;
+    if (!sh) return false;
+    const tn=now(), t=tn-cine.t0;
+    if (t>=sh.dur) { cinemaEnd(); return false; }
+    const dt=Math.min(.2,tn-(cine.last||cine.t0));
+    cine.last=tn;
+    const r=sh.at(t,camPos,t3)||{};
+    const k=follow(t,dt,-Math.log(r.snap??.0005),.09);
+    camera.position.lerp(camPos,k);
+    camLook.lerp(t3,k);
+    lens(camera,baseFov()*(r.zoom??1),follow(t,dt,7,.1));
+    if (S.focus) {
+      const span=Math.min(.42,sh.dur*.32), u=t-sh.dur+span;
+      if (u>0) {
+        // Capture once. Repeatedly lerping by the absolute curve value
+        // would finish earlier on phones with a higher refresh rate.
+        if (!sh.returning) {
+          sh.returning=true;
+          returnPos.copy(camera.position); returnLook.copy(camLook);
+          sh.returnFov=camera.fov;
+        }
+        camTarget(portrait);
+        const a=ease(u/span);
+        camera.position.lerpVectors(returnPos,camPos,a);
+        camLook.lerpVectors(returnLook,t3,a);
+        lens(camera,lerp(sh.returnFov,baseFov(),a));
+      }
+    }
+    camera.lookAt(camLook);
+    return true;
+  }
+
+  // Frame each exchange once, keeping the side of the conversation
+  // stable while the actors nod, gesture or turn. Recompose on rotation.
+  const shotPos=V(), shotLook=V(), speakerAt=V();
+  function compose(d,portrait) {
+    const p=game.p.pos, subject=d.subject, s=d.speaker;
+    if (s?.wrap?.visible) s.wrap.getWorldPosition(speakerAt);
+    else if (d.host) speakerAt.copy(d.host);
+    else if (subject==='ring' || subject==='dance') {
+      const dance=subject==='dance';
+      const forward=dance ? W.aIn : V(0,0,-1);
+      const side=dance ? W.aR : V(-1,0,0);
+      shotPos.copy(p).addScaledVector(forward,portrait ? -4.6 : -3.6)
+        .addScaledVector(side,d.i?1.1:-.65).setY(d.i?2.95:1.95);
+      shotLook.copy(p).addScaledVector(forward,d.i?4:1.8).setY(.85);
+      return sightClear(p,shotPos) ? baseFov()*.88 : 0;
+    } else if (subject?.art) {
+      if (p.distanceTo(subject.stand)>2.6) return 0;
+      const normal=V().subVectors(subject.stand,subject.look).normalize();
+      shotPos.copy(subject.look).addScaledVector(normal,portrait?4.4:3.65).setY(2.1);
+      shotPos.x+=normal.z*1.3; shotPos.z-=normal.x*1.3;
+      shotLook.copy(subject.look).setY(.97);
+      return sightClear(p,shotPos) ? baseFov()*.84 : 0;
+    } else return 0;
+    if (p.distanceTo(speakerAt)>4.5) return 0;
+    const fov=conversationShot(p,speakerAt,camera.position,camera.aspect,S.inside,
+      d.i>0?1:0,shotPos,shotLook);
+    if (!S.inside && (!sightClear(p,shotPos) || !sightClear(speakerAt,shotPos))) return 0;
+    return fov;
+  }
+  let framed=null, line=-1, aspect=0, shotFov=0, age=0, returnAge=1;
+  function dialogueCam(dt,portrait) {
+    const d=S.dlg;
+    if (!d || S.dayCard || S.focus || S.mode!=='walk' || C.reduceMotion) {
+      framed=null; return false;
+    }
+    if (d!==framed || line!==d.i || aspect!==camera.aspect) {
+      age=0; framed=d; line=d.i; aspect=camera.aspect;
+      shotFov=compose(d,portrait);
+    }
+    if (!shotFov) return false;
+    age+=dt; returnAge=0;
+    const k=follow(age,dt,5,.26);
+    camera.position.lerp(shotPos,k);
+    camLook.lerp(shotLook,k);
+    camera.lookAt(camLook);
+    lens(camera,shotFov*(1-.035*ease(age/3)),k);
     return true;
   }
   function camPitchDef(portrait) { return portrait ? 0.3 : 0.26; }
-  function snapCam() { camTarget(camera.aspect < 1); camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook);
+  function snapCam() { framed=null; returnAge=1; lens(camera,baseFov()); camTarget(camera.aspect < 1); camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook);
     // A greeting can project its bubble before the renderer sees the new camera orientation.
     camera.updateMatrixWorld(); }
   function cam(dt, portrait) {
@@ -2014,9 +2689,15 @@ export function initStory(C) {
       const want = p.yaw + Math.PI; let d = want - S.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       S.camYaw += clamp(d, -1.2, 1.2) * dt * (Math.abs(d) > 2.4 ? 0.9 : 1.5);
     }
-    if (cineCam(dt)) return;
+    if (moving && cine.shot && !S.focus && S.mode==='walk' && S.lock<=0) cinemaEnd();
+    if (cineCam(portrait) || dialogueCam(dt,portrait)) return;
     camTarget(portrait);
-    camera.position.lerp(camPos, 1 - Math.pow(0.002, dt)); camLook.lerp(t3, 1 - Math.pow(0.001, dt)); camera.lookAt(camLook);
+    // Let a quiet line settle. Steering or aiming takes priority immediately.
+    if (moving || S.focus || S.mode!=='walk') returnAge=1;
+    returnAge=Math.min(1,returnAge+dt);
+    const k=follow(returnAge,dt,S.mode==='aim'?18:6.3,.19);
+    camera.position.lerp(camPos,k); camLook.lerp(t3,k); camera.lookAt(camLook);
+    lens(camera,baseFov(),k);
     if (S.tipsy > 0 && !C.reduceMotion) camera.rotateZ(Math.sin(now() * 2.1) * 0.035 * Math.min(1, S.tipsy / 2));
     if (W.rides && W.rides.kick && !C.reduceMotion) camera.rotateX(W.rides.kick * 0.022); /* a ride bumped into something: the view nods once */
   }
@@ -2046,12 +2727,20 @@ export function initStory(C) {
   function key(e) {
     if(S.mode==='gathering')return;
     const k = e.code;
-    if (S.dlg) { if (k === 'Enter' || k === 'Space' || k === 'KeyE') { e.preventDefault(); nextLine(); } return; }
+    if (S.dlg) {
+      if (e.repeat) return;
+      const choices = $('dlgChoices');
+      if (k === 'Digit1' || k === 'Digit2') choices.children[Number(e.key) - 1]?.click();
+      else if ((k === 'Enter' || k === 'Space') && choices.contains(e.target)) return;
+      else if (k === 'Enter' || k === 'Space' || k === 'KeyE') { e.preventDefault(); nextLine(); }
+      return;
+    }
     if (pick.on) { if (k === 'ArrowLeft' || k === 'KeyA') stepPick(-1); else if (k === 'ArrowRight' || k === 'KeyD') stepPick(1); else if (k === 'Enter' || k === 'KeyE') $('pickOk').click(); return; }
     if (S.mode === 'aim') { const st = 0.06, mv = { ArrowLeft: [-st, 0], KeyA: [-st, 0], ArrowRight: [st, 0], KeyD: [st, 0], ArrowUp: [0, st], KeyW: [0, st], ArrowDown: [0, -st], KeyS: [0, -st] }[k];
       if (mv) { e.preventDefault(); arch.u = clamp(arch.u + mv[0], -1.8, 1.8); arch.v = clamp(arch.v + mv[1], -1.4, 1.4); return; } }
     if (S.mode === 'aim' || S.mode === 'fish') { if (e.repeat) return; if (k === 'Space' || k === 'Enter' || k === 'KeyE') { e.preventDefault(); S.tap = true; } return; }
     if (S.mode === 'drum' || S.mode === 'echo') { if (e.repeat) return; if (k === 'KeyF' || k === 'KeyD' || k === 'ArrowLeft') strike('T', evTime(e)); else if (k === 'KeyJ' || k === 'KeyK' || k === 'ArrowRight') strike('U', evTime(e)); else if (drum.free && (k === 'Enter' || k === 'KeyE')) drumStop(); return; }
+    W.kickabout?.key(e);
     if (k === 'Space') { e.preventDefault(); if (!e.repeat) S.jumpAsk = true; return; } // Space did what E does; since 25 Nov it jumps
     if (k === 'KeyE' || k === 'Enter') { e.preventDefault(); if (!e.repeat) S.act = true; }
   }
@@ -2062,13 +2751,19 @@ export function initStory(C) {
     peerBike: (r,...args) => W.rides?.sync(r,...args),
     dropBike: r => W.rides?.drop(r),
     riderPose: walkPose,
+    restorePose: motion.restore,
+    finishPose(dt) {
+      motion.frame(dt,fish,dance,dancers);
+      heldTools();
+      if (W.arrowIM && !W.routes.away) archDecor(dt);
+    },
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
-    farmLabels: () => { W.farm?.labels(); W.routes?.labels(); W.games?.labels(); },
+    farmLabels: () => { W.farm?.labels(); W.errands?.friends.labels(); W.routes?.labels(); W.games?.labels(); W.visits?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
-    roadOffset: () => W.routes?.offset || 0,
+    roadOffset: () => S.inside ? 0 : W.routes?.offset || 0,
     onRoad: () => !!W.routes?.onRoad?.(),
-    panelBack: () => { if (dismissDay) { dismissDay(); return true; } if (W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (dismissDay) { dismissDay(); return true; } if (W.visits?.close() || W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on || W.routes?.away) return;

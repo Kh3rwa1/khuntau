@@ -33,7 +33,9 @@ check(await until(() => __k.game.feints === 1 && __k.game.b.state === 'windup'),
 check(await until(() => __k.game.b.state === 'charge', 8000) && await ev(() => __k.game.feints === 1), 'then the real charge comes (one feint, not a loop)');
 // stage 3: twice
 await ev(() => { Math.random = window.__rnd; __k.award(5, 'test'); }); await until(() => __k.game.stage === 3, 8000);
-await safe(); await ev(() => { Math.random = () => 0.01; const g = __k.game; g.doubles = 0; g.p.pos.set(4, 0, 3); g.b.pos.set(-3, 0, -3); g.b.state = 'watch'; g.b.t = 9; g.b.feinted = true; g.b.again = false; });
+// Keep the line of charge clear of the post. A collision with it intentionally
+// prevents the follow-up and used to leave this check waiting for another attack.
+await safe(); await ev(() => { Math.random = () => 0.01; const g = __k.game; g.doubles = 0; g.p.pos.set(4, 0, 3); g.p.vel.set(0, 0, 0); g.b.pos.set(-3, 0, 3); g.b.state = 'watch'; g.b.t = 9; g.b.feinted = true; g.b.again = false; });
 check(await until(() => __k.game.doubles === 1), 'stage 3: after a missed charge he wheels round and comes straight back');
 check(await ev(async () => { const g = __k.game; for (let i = 0; i < 800 && (g.b.state === 'windup' || g.b.state === 'charge'); i++) await new Promise(r => setTimeout(r, 15)); return g.doubles === 1 && ['stunned', 'recover', 'watch'].includes(g.b.state); }), 'only once: the second charge ends normally');
 // stage 4: the hunter bends his charge toward you

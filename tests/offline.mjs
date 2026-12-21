@@ -31,7 +31,7 @@ check(await page.evaluate(() => !!navigator.serviceWorker.controller), 'service 
   check(j.id && j.icons.some(i => i.purpose === 'maskable' && i.sizes === '512x512') && j.icons.some(i => i.sizes === '192x192'), 'manifest is app-store ready: id, 192 and 512 icons, maskable icon');
   const inst = await cdp.send('Page.getInstallabilityErrors').catch(() => ({ installabilityErrors: [] }));
   check(!inst.installabilityErrors.length, 'Chrome sees the game as installable' + (inst.installabilityErrors.length ? ': ' + inst.installabilityErrors.map(e => e.errorId).join(', ') : '')); }
-check(await page.evaluate(async () => { const c = await caches.open((await caches.keys())[0]); return !!(await c.match('/models/cow.json')) && !!(await c.match('/story.js')) && !!(await c.match('/courtyard.js')) && !!(await c.match('/house.js')) && !!(await c.match('/routes.js')) && !!(await c.match('/gatherings.js')) && !!(await c.match('/errands.js')) && !!(await c.match('/routines.js')); }), 'cow, story, courtyard, house, villages, festivals, errands and routines saved for offline');
+check(await page.evaluate(async () => { const c = await caches.open((await caches.keys())[0]); return !!(await c.match('/models/cow.json')) && !!(await c.match('/story.js')) && !!(await c.match('/courtyard.js')) && !!(await c.match('/house.js')) && !!(await c.match('/visits.js')) && !!(await c.match('/rooms.js')) && !!(await c.match('/routes.js')) && !!(await c.match('/gatherings.js')) && !!(await c.match('/errands.js')) && !!(await c.match('/friendships.js')) && !!(await c.match('/family.js')) && !!(await c.match('/events.js')) && !!(await c.match('/event-art.js')) && !!(await c.match('/growth.js')) && !!(await c.match('/economy.js')) && !!(await c.match('/routines.js')); }), 'cow, story, courtyard, house, room visits, villages, festivals, errands and routines saved for offline');
 
 // really offline
 await down();
@@ -45,7 +45,7 @@ check(await page.evaluate(() => document.getElementById('sportTitle').textConten
 await page.evaluate(() => document.getElementById('sportExit').click());
 await page.evaluate(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => window.__k?.game.mode === 'story' && !!window.__k.story?.debug.W.rides, { timeout: 60000 });
 check(await page.evaluate(() => __k.game.mode === 'story' && !!__k.story), 'offline: story mode starts (story.js from the saved copy)');
-check(await page.waitForFunction(() => { const W = __k.story.debug.W; return !W.routes.stub && !W.games.stub && !W.house.stub; }, { timeout: 30000 }).then(() => true, () => false), 'offline: the other villages, the festival games and Decorate (fetched after the village since 18 Dec) come from the saved copy');
+check(await page.waitForFunction(() => { const W = __k.story.debug.W; return !W.routes.stub && !W.games.stub && !W.house.stub && !!W.visits; }, { timeout: 30000 }).then(() => true, () => false), 'offline: the other villages, the festival games, interiors and Decorate (fetched after the village since 18 Dec) come from the saved copy');
 check(await page.evaluate(async () => (await __k.setAnimal('redcow')).id === 'redcow'), 'offline: picking the cow loads its model (setAnimal keeps the old animal if the load fails)');
 await page.screenshot({ path: 'tests/out/offline-story.jpg', type: 'jpeg', quality: 70 });
 

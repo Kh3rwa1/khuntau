@@ -24,13 +24,17 @@ Use `/?debug&q=low` locally for the browser test hooks and the low graphics tier
 | Rendering, input, game loop and menus | [public/index.html](../public/index.html) |
 | Five-day story, objectives and dialogue | [story.js](../public/story.js) |
 | Ring physics and reactions | [impacts.js](../public/impacts.js), [toss.js](../public/toss.js) |
-| Animals, village interactions and bikes | [life.js](../public/life.js), [errands.js](../public/errands.js), [courtyard.js](../public/courtyard.js), [rides.js](../public/rides.js) |
-| Sports and weather | [sports.js](../public/sports.js), [games.js](../public/games.js), [weather.js](../public/weather.js) |
-| Crops, purchases and travel | [farm.js](../public/farm.js), [house.js](../public/house.js), [routes.js](../public/routes.js) |
+| Animals, village interactions and bikes | [life.js](../public/life.js), [errands.js](../public/errands.js), [friendships.js](../public/friendships.js), [family.js](../public/family.js), [growth.js](../public/growth.js), [courtyard.js](../public/courtyard.js), [rides.js](../public/rides.js) |
+| Sports and weather | [sports.js](../public/sports.js), [games.js](../public/games.js), [weather.js](../public/weather.js), [weather endpoint](../src/weather.js) |
+| Crops, market prices, purchases and travel | [farm.js](../public/farm.js), [economy.js](../public/economy.js), [house.js](../public/house.js), [routes.js](../public/routes.js) |
+| Neighbouring homes, workshops and shop interiors | [visits.js](../public/visits.js), [rooms.js](../public/rooms.js), [interior.js](../public/interior.js) |
+| Village events and market decorations | [events.js](../public/events.js), [event-art.js](../public/event-art.js) |
 | Festival activities | [gatherings.js](../public/gatherings.js) |
 | Chat, photos and album | [talk.js](../public/talk.js), [photo.js](../public/photo.js), [album.js](../public/album.js) |
 | WebSockets, rooms, scores and recovery codes | [src/worker.js](../src/worker.js), [wrangler.jsonc](../wrangler.jsonc) |
 | Offline web and packaged Android game | [sw.js](../public/sw.js), [asset manifest tool](../tools/files-manifest.mjs), [android](../android) |
+
+Live weather uses the Worker route `GET /api/weather?area=dumka` or `?area=nearby`. For a manual integration check run Wrangler and select Dumka in the village. Nearby needs Cloudflare geolocation metadata. A local emulator may assign a test location. Static serving has no weather endpoint. Tests supply weather fixtures and exercise the fallback without external access. The free [Open-Meteo API](https://open-meteo.com/en/terms) is for non-commercial use with attribution and request limits. Review those terms before changing distribution or scale.
 
 Preserve existing `khuntau-*` storage keys and stable item IDs. Include a regression test when changing save data or coin transactions. For new player-facing text, include English and Hindi, then add a row to the [translation inventory](../design/santali-strings.csv). Leave unreviewed Santali translations blank for a speaker to supply.
 
@@ -65,12 +69,17 @@ Browser tests write screenshots under `tests/out/`. The test servers listen on p
 
 | Focus | Command | Server |
 | --- | --- | --- |
+| Live reports, sky and fallback | `node tests/weather.mjs && node tests/live-weather.mjs && node tests/weather-ui.mjs` | Static |
+| Villager deliveries, visits and movement | `node tests/neighbours.mjs && node tests/routines.mjs` | Static |
+| Market prices, buyer milestones and villager trades | `node tests/market.mjs && node tests/neighbours.mjs` | None |
+| Farm and produce market on a phone | `node tests/farm-ui.mjs && node tests/market-ui.mjs` | Static |
 | Daily progression | `node tests/festival.mjs` | Static |
 | Festival stamps and replay | `node tests/gatherings.mjs` | None |
 | Festival phone playthrough | `HI=1 node tests/gatherings-ui.mjs` | Static |
 | House and purchases | `node tests/house.mjs && node tests/house-ui.mjs` | Static |
 | Delivery routes | `node tests/routes.mjs && node tests/routes-ui.mjs` | Static |
-| Village errands | `node tests/errands.mjs && node tests/errands-ui.mjs` | Static |
+| Village errands, friendships and growth | `node tests/errands.mjs && node tests/friendships.mjs && node tests/family.mjs && node tests/family-ui.mjs && node tests/growth.mjs && node tests/errands-ui.mjs && node tests/growth-ui.mjs` | Static |
+| Village event calendar, contributions and phone walkthrough | `node tests/events.mjs && node tests/events-ui.mjs` | Static |
 | Farm and market | `node tests/farm.mjs && node tests/farm-ui.mjs` | Static |
 | Home and activity directory | `node tests/menu.mjs` | Static |
 | Loading and retry | `node tests/loadorder.mjs` | Static |

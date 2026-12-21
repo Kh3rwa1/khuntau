@@ -1,11 +1,13 @@
-// Everyday routines for the village people who are already there (no new people, no draw calls).
+// Everyday routines for the village people who are already there (same actors, one shared draw per type of load).
 // The story keeps two dancers on the akhra's line; the others ("roamers") get things to do by the part of the day on the
-// phone's own clock: fetch water at the pump, look in at the produce stall, visit a neighbour's door, stand talking in
+// phone's clock or live weather area's clock: fetch water at the pump, take rice to the stall, visit a neighbour, talk in
 // twos, sit on the log seat, watch the ring, walk out to the paddy's edge. They walk on a grid made from the game's own
 // collision data (houses, props, fences, the ring, the pond and every place the story needs kept clear), shelter under an
 // eave when it rains, step aside for a bicycle or motorcycle, greet you now and then, and go back to the dance line when
 // somebody comes to drum. Loaded with import() after the villagers, like life.js; gets what it needs as one object C.
 // Everyday life only: nothing here is a custom or a ritual.
+import { marketShift } from './economy.js';
+
 export function initRoutines(C) {
   const { game, houses, props, market, QUALITY, reduceMotion, sfx, pose, turnTo, camera, THREE } = C;
   const KEEP = 2;                                   // dancers the story keeps on the line (the two a slow phone still draws)
@@ -96,7 +98,7 @@ export function initRoutines(C) {
   const spot = (kind, x, z, o = {}) => { if (!good(x, z)) { let ok = false; for (let k = 0; k < 16 && !ok; k++) { const a = k * Math.PI / 4, d = k < 8 ? 0.6 : 1.2, nx = x + Math.cos(a) * d, nz = z + Math.sin(a) * d; if (good(nx, nz)) { x = nx; z = nz; ok = true; } } if (!ok) return null; }
     const s = Object.assign({ kind, x, z, fx: 0, fz: 0, by: null, leg: null, mate: null, no: 0 }, o); spots.push(s); return s; };
   function makeSpots() {
-    for (const r of R) r.spot = null; spots = [];
+    for (const r of R) { free(r); r.want = null; } spots = [];
     const pol = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
     // watching the ring from its edge (not on the akhra's side, where the bowling lane and the dance line are)
     for (const g of [0.0, 1.0, 2.0, 3.0, 4.6, 5.3, 8.0]) { const [x, z] = pol(gapA(g) + 0.12, 14.4); spot('watch', x, z); }
@@ -108,7 +110,8 @@ export function initRoutines(C) {
     // the produce stall behind house 7: at the two ends of its counter, leaving the front to you
     if (market.produce && market.B) { const [cx, cz] = market.B(4.4, 5.54); for (const dx of [-2.0, 2.2]) { const [x, z] = market.B(4.4 + dx, 4.9); spot('stall', x, z, { fx: cx, fz: cz }); } }
     // a neighbour's door (not yours, and to one side of the doorway)
-    for (const hi of [1, 3, 4, 6, 8]) { const h = houses[hi]; if (!h) continue; for (const sd of [-1, 1]) { houseWorld(h, sd * 1.7, h.d / 2 + 2.1, _w); const x = _w[0], z = _w[1]; houseWorld(h, 0, h.d / 2, _w); spot('door', x, z, { fx: _w[0], fz: _w[1] }); } }
+    for (const hi of [1, 3, 4, 6, 8]) { const h = houses[hi]; if (!h) continue; for (const sd of [-1, 1]) { houseWorld(h, sd * 1.7, h.d / 2 + 2.1, _w); const x = _w[0], z = _w[1]; houseWorld(h, 0, h.d / 2, _w); spot('door', x, z, { house: hi, fx: _w[0], fz: _w[1] }); } }
+    households();
     // standing talking in twos, in the open ground between the ring and the houses
     for (const g of [1.0, 3.0, 5.0, 7.5, 8.5]) { const a = gapA(g) - 0.16, [x, z] = pol(a, 17.6), tx = -Math.sin(a) * 0.6, tz = Math.cos(a) * 0.6;
       const p = spot('talk', x - tx, z - tz), q = p && spot('talk', x + tx, z + tz); if (p && !q) spots.pop(); if (p && q) { p.mate = q; q.mate = p; p.first = true; } }
@@ -119,12 +122,114 @@ export function initRoutines(C) {
         houseWorld(h, lx, h.d / 2 + 1.45, _w); const ax = _w[0], az = _w[1]; houseWorld(h, lx, h.d / 2 + 9, _w); const fx = _w[0], fz = _w[1], e = spot('eave', ax, az, { leg: [sx, sz], fx, fz });
         if (e && !legFree(e.x, e.z, sx, sz)) spots.pop(); } }                                                           // the last step to the wall must be clear too
   }
+  // A resident and a caller each need their own reachable patch beside the
+  // same door. Keep both clear of the step, with room to turn and talk.
+  function households() {
+    const homes = [], used = new Set();
+    for (const s of spots.filter(s => s.kind === 'door')) {
+      if (used.has(s.house)) continue;
+      const h = houses[s.house];
+      for (const a of [0, .7, -.7, 1.35, -1.35]) {
+        const x = s.x + Math.sin(h.rot + a) * 1.45, z = s.z + Math.cos(h.rot + a) * 1.45;
+        if (!good(x, z) || !los(s.x, s.z, x, z) || !legFree(s.x, s.z, x, z)) continue;
+        s.first = true;
+        s.mate = spot('visit', x, z, { mate: s, house: s.house, fx: s.x, fz: s.z });
+        homes.push(s);
+        used.add(s.house);
+        break;
+      }
+    }
+    for (const [i, r] of R.entries()) r.home = homes[i] || null;
+  }
+
+  const doorstep = [
+    ['Come in! The rice is ready.', 'I brought greens from the field.', 'Stay and eat with us.', 'Let me wash my hands first.'],
+    ['Did you hear the drums?', 'Even from the far field!', 'Shall we go together?', 'Save me a place in the line.'],
+    ['You’re just in time for tea.', 'I found your basket by the pump.', 'I was looking everywhere!', 'Come to mine next time.']
+  ];
+  let visitDue = 0, visitNumber = 0;
+  function endVisit(v) {
+    if (say?.visit === v) { say = null; bub.hidden = true; }
+    if (!v.start) visitDue = Math.min(visitDue, T+12);
+    for (const r of [v.host, v.guest]) {
+      r.visit = null;
+      r.talk = false;
+      if (r.st === 'do') r.tm = Math.min(r.tm, rand(1, 3));
+    }
+  }
+  // A visit starts between activities. Never interrupt a delivery, a
+  // conversation with the player, a seated animation or a return to the line.
+  function invite(r) {
+    if (T < visitDue || r.rx > 0 || r.gr > 0 || I.S.dlg || gatherT || wet) return false;
+    const available = o => o !== r && !o.meet && o.c.rt && o.c.wrap.visible && o.spot &&
+      (o.st === 'go' || o.st === 'do') && !o.visit && !o.load && !o.want && !o.talk &&
+      o.rx <= 0 && o.gr <= 0 && (['watch','door','stall'].includes(o.spot.kind) ||
+        (o.st === 'go' && ['field','pump'].includes(o.spot.kind)) ||
+        (o.spot.kind === 'talk' && !o.spot.mate.by));
+    // Keep up a friendship, but sometimes visit a different household.
+    const pal = R.find(o => o.i === r.pal && available(o));
+    const other = pal && Math.random()<.65 ? pal : R.find(o => o!==pal && available(o)) || pal;
+    if (!other) return false;
+    const host = other.home && (r.lastHost || !r.home) ? other : r;
+    const guest = host === r ? other : r, home = host.home;
+    if (!home || (home.by && home.by !== host) || home.mate.by || home.no > T || home.mate.no > T) return false;
+    // Route the free walker first. If the second path fails, release both.
+    if (!go(r, r === host ? home : home.mate)) return false;
+    if (!go(other, other === host ? home : home.mate)) {
+      free(r); other.st = 'do'; other.tm = 1;
+      return false;
+    }
+    host.load = guest.load = null;
+    const lines = doorstep[visitNumber++ % doorstep.length];
+    host.visit = guest.visit = { host, guest, lines, deadline: T + 85, start: 0, turn: -1 };
+
+    visitDue = T + (part() === 'morning' ? 115 : 85);
+    return true;
+  }
+  function visitStep(v) {
+    const { host, guest } = v;
+    if (wet || gatherT || T > v.deadline) { endVisit(v); return; }
+    if (host.st !== 'do' || guest.st !== 'do') return;
+    if (!v.start) { v.start = T; v.deadline = T + 15; host.lastHost = true; guest.lastHost = false; }
+    if (T >= v.start + 14) {
+      I.W.errands?.friends.people.exchange(host,guest);
+      endVisit(v);
+      return;
+    }
+    const turn = Math.floor((T - v.start) / 3.5);
+    const speaker = turn % 2 ? guest : host;
+    v.speaker = speaker;
+    if (turn !== v.turn && T - v.start - turn * 3.5 > .7) {
+      v.turn = turn;
+      if (!say && speaker.seen && quiet() && Math.hypot(game.p.pos.x - speaker.x, game.p.pos.z - speaker.z) < 11) {
+        say = speaker; sayT = 2.55;
+        bub.textContent = C.story().tr(v.lines[turn]); bub.hidden = false;
+      }
+    }
+  }
+  // Carry a full basket to the stall, or take a pot of water back home.
+  // These are the villagers' supplies. The player's farm is never touched.
+  function finish(r) {
+    const k = r.spot?.kind;
+    if (!wet && !gatherT && (k === 'field' || k === 'pump')) {
+      const dest = k === 'field' ? pickSpot(r, 'stall') : r.home;
+      if (dest && !dest.by && dest.no <= T && go(r, dest)) {
+        r.load = k === 'field' ? 'rice' : 'water';
+        return;
+      }
+    }
+    // Finish a job before meeting the player. Missed meetings never cost hearts.
+    if (r.meet?.waiting) r.meet=null;
+    if (k && !r.talk && !r.meet && invite(r)) return;
+    next(r);
+  }
+
   const PART = { // what the spare people do, by the part of the day (weights)
     morning: { field: 3, pump: 3, door: 2, watch: 1, talk: 1.5, stall: 1, sit: 0.5 },
     afternoon: { sit: 3, talk: 3, stall: 2, watch: 2, door: 1, pump: 1, field: 0.5 },
     evening: { watch: 3, talk: 3, door: 2, sit: 2, stall: 1, pump: 0.5, field: 0 } };
   const dbg = { hour: null, rain: null, all: false, cool: 20, hold: false }; // for the tests: a fixed hour, rain or no rain, everybody counted as in view, the greeting's gap, only stepped by hand
-  const part = () => { const h = dbg.hour != null ? dbg.hour : new Date().getHours(); return h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 16 ? 'afternoon' : 'evening'; };
+  const part = () => { const h = dbg.hour != null ? dbg.hour : (C.weather?.hour ?? new Date().getHours()); return h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 16 ? 'afternoon' : 'evening'; };
 
   /* ---------- the roamers ---------- */
   const R = []; let T = 0, active = false, wet = false, dryT = 0, gatherT = 0, lastGreet = -99, checkT = 0;
@@ -133,32 +238,44 @@ export function initRoutines(C) {
   const setPose = (c, ur, lr, ul, ll, neck, abd) => { POSE[0][2] = ur; POSE[1][2] = lr; POSE[2][2] = ul; POSE[3][2] = ll; POSE[4][2] = neck; POSE[5][2] = abd; pose(c, POSE); };
   const anim = (r, name, ts = 1, once = false) => { const c = r.c; if (c.curName !== name) c.play(name, { fade: 0.25, ts, once }); else if (!once && c.actions[name]) c.actions[name].timeScale = ts; r.ts = name === 'Walk' ? ts : 0; };
   function adopt(list) {
-    R.length = 0;
+    R.length = 0; visitDue = T + 6;
     list.forEach((c, i) => { if (i < KEEP) { c.rt = false; return; }
       const r = c.rtRec || (c.rtRec = { c, path: new Float32Array(WP * 2) });
-      Object.assign(r, { i, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, stuck: 0, mx: 0, mz: 0, mt: 0,
+      Object.assign(r, { i, meet:null, pal:I.W.errands?.friends.people.pal(i), interest:null, news:null, visit: null, lastHost: false, want: null, load: null, shift: i % 2 ? T + 45 : T, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
         stride: STRIDE * c.root.scale.x, acc: rand(0, 1.5), steps: 0, coarse: 0, v: 0, ts: 0, seen: false, greet: -99, gr: 0, rx: 0, rxT: 0, hop: 0, vx: 0, vz: 0, talk: false, wetMode: false, shown: false, base: c.sBase, goalX: 0, goalZ: 0 });
       c.rt = false; R.push(r); });
   }
-  const free = (r) => { if (r.spot) { if (r.spot.by === r) r.spot.by = null; r.spot = null; } r.talk = false; };
+  function free(r) {
+    if (r.meet) r.meet.waiting=false;
+    if (r.visit) endVisit(r.visit);
+    r.load = null;
+    r.want = null;
+    if (r.spot) { if (r.spot.by === r) r.spot.by = null; r.spot = null; }
+    r.talk = false;
+  }
   const toLine = (r) => { free(r); r.st = 'line'; r.c.rt = false; r.tm = rand(4, 13); r.wetMode = false; r.gr = 0; r.rx = 0; r.y = 0; };
   function pickSpot(r, kind) {
+    if (kind === 'door' && r.home) return !r.home.by && r.home.no <= T ? r.home : null;
     let best = null, bs = -1; for (const s of spots) { if (s.kind !== kind || s.by || s.no > T) continue; if (kind === 'talk' && s.mate.by == null && !s.first) continue;
       let sc = Math.random(); if (kind === 'eave') sc = 100 - Math.hypot(s.x - r.x, s.z - r.z); if (kind === 'talk' && s.mate.by) sc += 5; if (sc > bs) { bs = sc; best = s; } }
     return best;
   }
-  function go(r, s, sp = WALK) { free(r); if (!plan(r, s.x, s.z)) return false;
+  function markProgress(r) { r.mt = 0; r.mx = r.x; r.mz = r.z; }
+  function go(r, s, sp = WALK) {
+    if (r.spot !== s) free(r);
+    if (!plan(r, s.x, s.z)) return false;
     if (s.leg && r.whole && r.n < WP) { r.path[r.n * 2] = s.leg[0]; r.path[r.n * 2 + 1] = s.leg[1]; r.n++; }
-    r.spot = s; s.by = r; r.st = 'go'; r.sp = sp; r.wait = 0; r.stuck = 0; r.mt = 0; r.mx = r.x; r.mz = r.z; r.goalX = s.x; r.goalZ = s.z; return true; }
+    if (r.st !== 'go' && r.st !== 'toLine') markProgress(r);
+    r.spot = s; s.by = r; r.st = 'go'; r.sp = sp; r.wait = 0; r.goalX = s.x; r.goalZ = s.z; return true; }
   // Select the activity first. Availability and walking routes are handled in next.
-  function chooseActivity(was, roll) {
+  function chooseActivity(was, roll, favourite) {
     const weights = PART[part()];
     let total = 0;
-    for (const k in weights) if (k !== was && (k !== 'talk' || R.length > 1)) total += weights[k];
+    for (const k in weights) if (k !== was && (k !== 'talk' || R.length > 1)) total += weights[k] * (k === favourite ? 3 : 1);
     let x = roll * total;
     for (const k in weights) {
       if (k === was || (k === 'talk' && R.length < 2)) continue;
-      x -= weights[k];
+      x -= weights[k] * (k === favourite ? 3 : 1);
       if (x <= 0) return k;
     }
     return '';
@@ -166,17 +283,57 @@ export function initRoutines(C) {
   function next(r) {
     const was = r.spot ? r.spot.kind : r.last; free(r); r.last = was; r.ph = 0; r.wetMode = false;
     if (wet) { const s = pickSpot(r, 'eave'); if (s && go(r, s, BRISK)) { r.wetMode = true; return; } }
+    if (!wet && r.meet) {
+      const place = pickSpot(r,r.meet.kind);
+      if (place && go(r,place,BRISK)) return;
+    }
+    if (!wet && T >= r.shift) {
+      // Surplus draws shoppers. On a rice shortage a second worker can
+      // take a daytime field shift, never abandoning an existing delivery.
+      const supply = I.W.farm?.state?.().market?.stock;
+      const daytime = part() !== 'evening';
+      const task = (supply && marketShift(supply, daytime, was)) || (daytime && !(r.i % 2) ? 'field' : 'pump');
+      r.shift = T + rand(95, 145);
+      const place = task !== was && pickSpot(r, task);
+      if (place && go(r, place)) return;
+    }
+    // A recent deed or news from tea can change the next free choice.
+    if (!wet && r.interest) {
+      const kind=r.interest;
+      r.interest=null;
+      if (kind!==was && PART[part()][kind]>0) {
+        const place=pickSpot(r,kind);
+        if (place && go(r,place)) return;
+      }
+    }
+    // Only redirect spare time. Paid deliveries, safe shelter, personal
+    // meetings and recent news retain priority over a trip for the village.
+    const errand=!wet && !r.meet && I.W.errands?.events?.shift(part()!=='evening');
+    if (errand && errand!==was) {
+      const place=pickSpot(r,errand);
+      if (place && go(r,place)) return;
+    }
+    const favourite=I.W.errands?.friends.people.favourite(r);
     for (let tries = 0; tries < 5; tries++) {
-      const kind = chooseActivity(was, Math.random());
+      const kind = chooseActivity(was, Math.random(),favourite);
       const s = kind && pickSpot(r, kind); if (!s || !go(r, s)) continue;
-      if (kind === 'talk' && !s.mate.by) { let m = null; for (const o of R) if (o !== r && o.st === 'do' && !o.wetMode && !o.talk && o.c.wrap.visible && (!m || Math.random() < 0.5)) m = o; if (m) { m.tm = Math.min(m.tm, rand(0.5, 2)); m.want = s.mate; } } // somebody to talk to
+      if (kind === 'talk' && !s.mate.by) { let m = null; for (const o of R) if (o !== r && !o.meet && o.st === 'do' && !o.wetMode && !o.talk && !o.visit && !o.load && !o.want && o.spot && !['field','pump','sit'].includes(o.spot.kind) && o.c.wrap.visible && (!m || Math.random() < 0.5)) m = o; if (m) { m.tm = Math.min(m.tm, rand(0.5, 2)); m.want = s.mate; } } // somebody to talk to
       return; }
     r.st = 'do'; r.tm = rand(2, 4); r.spot = null;                                                                 // nowhere to go just now: stand a moment
   }
-  function arrive(r) { r.st = 'do'; r.ph = 0; r.v = 0; r.ts = 0; const k = r.spot ? r.spot.kind : '';
-    r.tm = k === 'eave' ? 1e6 : k === 'talk' ? rand(11, 15) : k === 'sit' ? rand(14, 24) : k === 'field' ? rand(7, 12) : rand(7, 14); }
+  function arrive(r, initial = false) { r.st = 'do'; r.ph = 0; r.v = 0; r.ts = 0; const k = r.spot ? r.spot.kind : '';
+    // Settling the cast on a load is not a completed trip.
+    if (!initial && k === 'stall') I.W.farm?.visitMarket?.(r.load === 'rice');
+    if (!initial && !wet) I.W.errands?.events?.arrive(r,part()!=='evening');
+    r.arrived = T;
+    if (!initial && !r.load && !r.visit && r.meet && r.meet.kind===k && !wet) {
+      r.meet.waiting=true;
+      r.tm=r.meet.patience;
+      return;
+    }
+    r.tm = r.visit ? 100 : r.load ? 5 : k === 'eave' ? 1e6 : k === 'talk' ? rand(11, 15) : k === 'sit' ? rand(14, 24) : k === 'field' ? rand(7, 12) : rand(7, 14); }
   // put somebody straight at a place (the village fading in, or far out of sight): no walking shown
-  function settle(r) { for (let t = 0; t < 6; t++) { next(r); if (r.st === 'go' && r.spot) { const s = r.spot; r.x = s.leg ? s.leg[0] : s.x; r.z = s.leg ? s.leg[1] : s.z; r.yaw = Math.atan2(s.fx - r.x, s.fz - r.z); arrive(r); r.tm = rand(3, 12); return; } }
+  function settle(r) { for (let t = 0; t < 6; t++) { next(r); if (r.st === 'go' && r.spot) { const s = r.spot; r.x = s.leg ? s.leg[0] : s.x; r.z = s.leg ? s.leg[1] : s.z; r.yaw = Math.atan2(s.fx - r.x, s.fz - r.z); arrive(r, true); r.tm = rand(3, 12); return; } }
     r.st = 'line'; r.c.rt = false; }
 
   /* ---------- one step of one person ---------- */
@@ -199,9 +356,21 @@ export function initRoutines(C) {
     if (st > 0 && deeper(r.x, r.z, nx, nz)) st = 0;                                                               // turning late at a corner: never deeper into the ring or a kept-clear place
     r.x += fx * st; r.z += fz * st; r.v = st / dt;
     if (r.v > 0.12) anim(r, 'Walk', r.v / r.stride); else anim(r, 'Idle');
-    // stuck? no ground made for a while: look for another way, then for something else to do
-    r.mt += dt; if (r.mt > 0.75) { const made = Math.hypot(r.x - r.mx, r.z - r.mz); r.mt = 0; r.mx = r.x; r.mz = r.z; r.stuck = made < 0.18 ? r.stuck + 1 : 0;
-      if (r.stuck >= 2) { r.stuck = 0; r.ghost = 4; /* hemmed in by other people: squeeze past them (never past you, a vehicle or the animal) */ if (r.st === 'toLine') { if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); } } else { if (r.spot) r.spot.no = T + 40; /* could not get there: somewhere else for a while */ next(r); } } }
+    if (r.load) setPose(r.c, .54, 1.09, -.54, -1.09, .05, .06);
+    // Time from the last real displacement. Fixed sampling windows could count
+    // the last stride before a blockage as progress for another whole window.
+    // Changing plans for rain or a drum call does not move the walker either.
+    if ((r.x - r.mx) ** 2 + (r.z - r.mz) ** 2 > 0.2 ** 2) markProgress(r);
+    else if ((r.mt += dt) >= 1.5) {
+      markProgress(r);
+      r.ghost = 4; // squeeze past other people, never the player, a vehicle or the animal
+      if (r.st === 'toLine') {
+        if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); }
+      } else {
+        if (r.spot) r.spot.no = T + 40;
+        next(r);
+      }
+    }
   }
   function sidestep(r, b, ux, uz) { const bx = dynX[b] - r.x, bz = dynZ[b] - r.z, side = (ux * bz - uz * bx) > 0 ? 1 : -1; // pass on the side the body is not
     for (const s of [side, -side]) { const px = r.x + uz * s * 1.15 + ux * 0.5, pz = r.z - ux * s * 1.15 + uz * 0.5; if (blocked(px, pz) || !los(r.x, r.z, px, pz)) continue;
@@ -211,6 +380,10 @@ export function initRoutines(C) {
     const s = r.spot, c = r.c, k = s ? s.kind : ''; r.v = 0; r.tm -= dt;
     if (r.want && !wet) { const w = r.want; r.want = null; if (!w.by && w.mate.by && go(r, w)) return; }                // called over for a talk
     let fx = s ? s.fx : r.x + Math.sin(r.yaw), fz = s ? s.fz : r.z + Math.cos(r.yaw), turn = 3.2;
+    if (r.visit) {
+      const v = r.visit, m = v.host === r ? v.guest : v.host;
+      fx = m.x; fz = m.z; r.talk = !!v.start;
+    }
     if (k === 'talk') { const m = s.mate.by; r.talk = !!(m && m.st === 'do' && m.spot === s.mate); if (r.talk) { fx = m.x; fz = m.z; if (!m.talk) r.tm = Math.max(r.tm, 9); } else { fx = 0; fz = 0; if (m && m.st === 'go' && m.spot === s.mate) r.tm = Math.max(r.tm, 4); /* the other one is on the way */ } }
     if (k === 'watch') { fx = game.b.pos.x; fz = game.b.pos.z; if (Math.hypot(fx, fz) > 12) { fx = 0; fz = 0; } turn = 1.6; }
     if (k === 'sit') { fx = 0; fz = 0; }
@@ -220,14 +393,17 @@ export function initRoutines(C) {
       if (r.ph === 0) anim(r, 'Idle'); if (r.ph === 1 && r.tm <= 1.1) { r.ph = 2; anim(r, 'StandUp', 1, true); } }
     else { anim(r, 'Idle');
       if (r.gr > 0 || r.rx > 0) { /* posed by the greeting or the look */ }
-      else if (k === 'talk' && r.talk) { const mine = Math.sin(T * 0.45 + (s.first ? 0 : Math.PI)) > 0, g = mine ? 0.5 + 0.5 * Math.sin(t * 5.2) : 0; setPose(c, mine ? 0.55 + 0.2 * g : 0, mine ? 0.9 + 0.5 * g : 0, 0, 0, mine ? 0 : 0.07 + 0.07 * Math.sin(t * 2.6), 0);
+      else if (r.talk) { const mine = r.visit ? r.visit.speaker === r : Math.sin(T * 0.45 + (s.first ? 0 : Math.PI)) > 0, g = mine ? 0.5 + 0.5 * Math.sin(t * 5.2) : 0; setPose(c, mine ? 0.55 + 0.2 * g : 0, mine ? 0.9 + 0.5 * g : 0, 0, 0, mine ? 0 : 0.07 + 0.07 * Math.sin(t * 2.6), 0);
         if (mine && r.seen && Math.random() < dt * 0.9) { const v = sfx.near(r, 11); if (v > 0 && sfx.gate('chatter', 1.1)) { sfx.chatter(v * 0.7); if (Math.random() < 0.08) sfx.laugh(v * 0.5); } } }
       else if (k === 'watch' || k === 'eave') setPose(c, 0.5, 1.45, -0.5, -1.45, k === 'eave' ? 0.1 : 0, k === 'eave' ? 0.07 : 0)                 // arms folded
       else if (k === 'pump') { const g = Math.sin(t * 3.1); setPose(c, 0.75 + 0.12 * g, 0.45, -0.75 + 0.12 * g, -0.45, 0.2, 0.36); }             // bent to the water, washing hands
-      else if (k === 'field') setPose(c, 2.05, 1.75, 0, 0, -0.08, 0)                                                                            // a hand over the eyes, looking over the paddy
-      else if (k === 'door' || k === 'stall') { const g = Math.max(0, Math.sin(t * 0.7)) * (0.5 + 0.5 * Math.sin(t * 4.4)); setPose(c, 0.5 * g, 0.9 * g, 0, 0, 0.05 * Math.sin(t * 1.9), 0); }
+      else if (k === 'field' || k === 'stall' || r.load) {
+        const bend = reduceMotion ? .35 : .5 - .5 * Math.cos(t * (k === 'field' ? 2.35 : 1.65));
+        setPose(c, .65 + .22*bend, .9 - .45*bend, -.65 - .22*bend, -.9 + .45*bend, .12, .1 + .65*bend);
+      }
+      else if (k === 'door') { const g = Math.max(0, Math.sin(t * 0.7)) * (0.5 + 0.5 * Math.sin(t * 4.4)); setPose(c, 0.5 * g, 0.9 * g, 0, 0, 0.05 * Math.sin(t * 1.9), 0); }
       else setPose(c, 0, 0, 0, 0, 0, 0); }
-    if (r.tm <= 0) { if (wet && k === 'eave') r.tm = 1e6; else next(r); }
+    if (r.tm <= 0) { if (wet && k === 'eave') r.tm = 1e6; else finish(r); }
   }
   // a bicycle or motorcycle coming: turn to look; if it will pass close, a step out of its way first; very close and fast, a start
   function vehicle(r, dt, ride) {
@@ -252,6 +428,57 @@ export function initRoutines(C) {
     else r.hopd = 1;
     return true;
   }
+  // Batch the small loads by shape. A carrier costs nothing extra outside
+  // the near view. Props are visual only, never obstacles or items to loot.
+  const loads = new Map(), anchor = new THREE.Object3D();
+  function vessel(kind) {
+    const parts = [], clay = 0xae4924, straw = 0xe1a947;
+    const band = (top, bottom, height, y, color) => parts.push(
+      C.kit.vc(new THREE.CylinderGeometry(top, bottom, height, 12).translate(0, y, 0), color));
+    if (kind === 'water') {
+      band(.18, .1, .15, -.075, clay);
+      band(.08, .18, .11, .055, clay);
+      band(.09, .08, .06, .14, 0xc86032);
+      band(.105, .105, .026, .174, 0xffce69);
+      band(.084, .084, .01, .19, 0x54c7d7);
+      band(.182, .182, .025, 0, 0xffe2a5);
+    } else {
+      band(.24, .16, .17, 0, straw);
+      for (let i = 0; i < 3; i++) {
+        const r = .193 + .026*i;
+        band(r, r, .02, -.035 + .06*i, 0x924a21);
+      }
+      band(.09, .225, .075, .123, 0xffebae);
+      for (let i = 0; i < 7; i++) parts.push(C.kit.vc(new THREE.SphereGeometry(.055, 5, 3)
+        .translate(Math.cos(i)*.118,.137,Math.sin(i)*.118), i%2 ? 0xffdc72 : 0xffebae));
+    }
+    const m = new THREE.InstancedMesh(C.mergeGeometries(parts), C.kit.houseVC, R.length);
+    parts.forEach(g => g.dispose());
+    m.name = 'carried-' + kind; m.frustumCulled = false; m.count = 0;
+    C.scene.add(m);
+    return m;
+  }
+  function supplies(out) {
+    for (const m of loads.values()) { m.count = 0; m.visible = false; }
+    if (!out) return;
+    for (const r of R) {
+      if (!r.shown || !r.c.rt || !r.c.root.visible || Math.hypot(game.p.pos.x-r.x,game.p.pos.z-r.z) > 13) continue;
+      const k = r.spot?.kind;
+      const unloading = r.load && r.st === 'do';
+      const kind = r.load || (r.st === 'do' && (k === 'field' ? 'rice' : k === 'pump' ? 'water' : null));
+      if (!kind || (unloading && T-r.arrived>2.5)) continue;
+      if (!loads.has(kind)) loads.set(kind, vessel(kind));
+      const m = loads.get(kind);
+      const ground = kind === 'water' ? .16 : .1;
+      const lift = r.st === 'go' ? 1 : unloading ? clamp(1-(T-r.arrived),0,1) : clamp(1-r.tm,0,1);
+      const bob = !reduceMotion && r.v > .1 ? .018*Math.sin(T*10) : 0;
+      anchor.position.set(r.x,ground + (.76-ground)*lift + r.y + bob,r.z);
+      anchor.rotation.y = r.yaw;
+      anchor.translateZ(.58-.2*lift); anchor.updateMatrix();
+      m.setMatrixAt(m.count++,anchor.matrix); m.instanceMatrix.needsUpdate = true; m.visible = true;
+    }
+  }
+
   /* ---------- greeting ---------- */
   const LINES = { any: ['Johar!', 'Have you eaten?', 'Going to the khunt?', 'Mind the chickens!'], morning: ['Up early today!'], afternoon: ['The sun is strong today.'], evening: ['The paddy is good this year.'], wet: ['Come in under the eave!'] };
   const bub = document.createElement('div'); bub.id = 'villSay'; bub.hidden = true; bub.setAttribute('aria-live', 'off');
@@ -260,20 +487,20 @@ export function initRoutines(C) {
   let say = null, sayT = 0; const _v = new THREE.Vector3();
   const quiet = () => { const S = I.S, h = C.$('hint'), d = C.$('dlg'); return S.mode === 'walk' && !S.dlg && !S.dayCard && !S.teachOn && !S.rest && !S.focus && !game.coach && !game.menuOpen && !(h && h.classList.contains('show')) && (!d || d.hidden) && !I.W.rides.current; };
   function greet(r) {
-    if (T - lastGreet < dbg.cool || T - r.greet < 60 || r.rx > 0 || r.st === 'toLine' || (r.spot && r.spot.kind === 'sit' && r.ph > 0)) return;
+    if (say || r.visit || T - lastGreet < dbg.cool || T - r.greet < 60 || r.rx > 0 || r.st === 'toLine' || (r.spot && r.spot.kind === 'sit' && r.ph > 0)) return;
     const p = game.p.pos, d = Math.hypot(p.x - r.x, p.z - r.z); if (d > 2.4 || d < 0.7 || !quiet()) return;
-    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
+    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = I.W.errands?.friends.people.greet(r) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
     lastGreet = T; r.greet = T; r.gr = 2.3; say = r; sayT = 2.3; bub.textContent = tr ? tr(line) : line; bub.hidden = false; dbg.said = line; dbg.greets = (dbg.greets || 0) + 1;
     const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6);
   }
-  function bubble(dt) { if (!say) return; sayT -= dt; const ok = sayT > 0 && say.seen && I.S.mode === 'walk' && !I.S.dlg;
+  function bubble(dt) { if (!say) return; sayT -= dt; const ok = sayT > 0 && say.seen && quiet();
     if (ok) { _v.set(say.x, say.y + 1.95, say.z).project(camera); if (_v.z < 1 && Math.abs(_v.x) < 1 && Math.abs(_v.y) < 1) { bub.style.transform = `translate(-50%,-100%) translate(${((_v.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - _v.y) / 2 * innerHeight).toFixed(0)}px)`; return; } }
     say = null; bub.hidden = true; }
 
   /* ---------- everybody, every frame ---------- */
   function unseen(r, dt) { // out of sight: no animation, no steering; a coarse step every second and a half keeps the day moving
     r.acc += dt; if (r.acc < 1.5) return; const e = r.acc; r.acc = 0; r.coarse++; r.rx = 0; r.gr = 0; r.y = 0;
-    if (r.st === 'do') { r.tm -= e; if (r.want || r.tm <= 0) { if (r.want && !wet) { const w = r.want; r.want = null; if (!w.by && w.mate.by && go(r, w)) return; } if (!(wet && r.spot && r.spot.kind === 'eave')) next(r); } return; }
+    if (r.st === 'do') { r.tm -= e; if (r.want || r.tm <= 0) { if (r.want && !wet) { const w = r.want; r.want = null; if (!w.by && w.mate.by && go(r, w)) return; } if (!(wet && r.spot && r.spot.kind === 'eave')) finish(r); } return; }
     let left = r.sp * e; const p = game.p.pos;
     while (left > 0 && r.k < r.n) { const tx = r.path[r.k * 2], tz = r.path[r.k * 2 + 1], d = Math.hypot(tx - r.x, tz - r.z), s = Math.min(d, left), nx = d > 0 ? r.x + (tx - r.x) / d * s : tx, nz = d > 0 ? r.z + (tz - r.z) / d * s : tz;
       if (Math.hypot(nx - p.x, nz - p.z) < 1.6) { left = 0; break; }                                                 // not onto you
@@ -283,10 +510,11 @@ export function initRoutines(C) {
   function step(dt) {
     T += dt; const S = I.S, W = I.W, p = game.p.pos, ride = W.rides.current;
     // rain, with a little patience at both ends
-    { const rain = dbg.rain != null ? dbg.rain : (C.weather && C.weather.active !== false ? C.weather.rain || 0 : 0); if (!wet && rain > 0.5) wet = true; else if (wet && rain < 0.2) { dryT += dt; if (dryT > 2.5) { wet = false; dryT = 0; } } else dryT = 0; }
+    { const rain = dbg.rain != null ? dbg.rain : (C.weather && C.weather.active !== false ? Math.max(C.weather.rain || 0, C.weather.snow || 0) : 0); if (!wet && rain > (C.weather?.label ? .25 : .5)) wet = true; else if (wet && rain < 0.2) { dryT += dt; if (dryT > 2.5) { wet = false; dryT = 0; } } else dryT = 0; }
     // somebody at the drums (or dancing): the dancers go back to their line
     { const ds = W.drumStand, g = S.mode === 'drum' || I.dance.energy > 0.12 || S.join > 0 || S.steps > 0 || Math.hypot(p.x - ds.x, p.z - ds.z) < 9.5 || Math.hypot(p.x - P.akhra[0], p.z - P.akhra[1]) < 9.5; if (g) gatherT = 5; else gatherT = Math.max(0, gatherT - dt); }
     const gather = gatherT > 0;
+    for (const r of R) if (r.visit?.host === r) visitStep(r.visit);
     // bodies to walk round: you, the other people, parked vehicles, the animal
     dn = 0; const body = (x, z, r) => { if (dn < 40) { dynX[dn] = x; dynZ[dn] = z; dynR[dn++] = r; } };
     body(p.x, p.z, ride ? 0.9 : 0.4); for (const v of W.rides.fleet) if (v !== ride) body(v.mesh.position.x, v.mesh.position.z, 0.9);
@@ -303,7 +531,7 @@ export function initRoutines(C) {
       if (r.st === 'line') { r.x = c.wrap.position.x; r.z = c.wrap.position.z; r.yaw = c.wrap.rotation.y; r.shown = false;
         if (!gather && I.dance.energy < 0.05 && !(S.sat > 0)) { r.tm -= dt; if (r.tm <= 0) { c.rt = true; r.y = 0; next(r); r.ghost = 2.5; /* stepping out of the line, shoulder to shoulder */ if (r.st !== 'go') toLine(r); } } continue; }
       const mine = r.slot >= 0 ? r.slot : 47; dynR[mine] = -9;                                                                           // not an obstacle to myself
-      if (gather && r.st !== 'toLine') { free(r); if (!r.seen && !dbg.all) { r.x = r.base.x; r.z = r.base.z; toLine(r); c.wrap.position.copy(r.base); dynR[mine] = 0.35; continue; } r.st = 'toLine'; r.sp = BRISK; r.rx = 0; r.gr = 0; r.stuck = 0; r.mt = 0; r.mx = r.x; r.mz = r.z; if (!plan(r, r.base.x, r.base.z)) { r.n = 0; r.k = 0; } }
+      if (gather && r.st !== 'toLine') { free(r); if (!r.seen && !dbg.all) { r.x = r.base.x; r.z = r.base.z; toLine(r); c.wrap.position.copy(r.base); dynR[mine] = 0.35; continue; } if (r.st !== 'go') markProgress(r); r.st = 'toLine'; r.sp = BRISK; r.rx = 0; r.gr = 0; if (!plan(r, r.base.x, r.base.z)) { r.n = 0; r.k = 0; } }
       else if (!gather && r.st === 'toLine') next(r);
       else if (wet && !r.wetMode && r.st !== 'toLine' && T > (r.wetT || 0)) { r.wetT = T + 4; next(r); }
       else if (!wet && r.wetMode && r.st === 'do' && r.tm > 5) r.tm = rand(0.5, 4);                                  // the rain has stopped
@@ -325,13 +553,15 @@ export function initRoutines(C) {
   function update(dt, inStory) {
     const st = C.story(); I = st && st.routine;
     const on = !!(inStory && I && I.W.gR && I.S.on && I.dancers.length > KEEP), out = on && !I.S.inside && !(I.W.routes && I.W.routes.away);
+    if (!out) supplies(false);
     if (!on) { if (active) { active = false; for (const r of R) toLine(r); say = null; bub.hidden = true; } return; }
     if (!out) { if (say) { say = null; bub.hidden = true; } return; }                                              // indoors or in another village: everybody waits as they are
     if (!active || R.length !== I.dancers.length - KEEP || (R[0] && R[0].c !== I.dancers[KEEP]) || (R[0] && R[0].base !== R[0].c.sBase)) {
       active = true; fenceList = I.fences(); P = I.places(); adopt(I.dancers); builtFor = placesKey(); build(); gatherT = 0;
       for (const r of R) if (r.c.wrap.visible && !C.perf.thin) { r.c.rt = true; settle(r); if (r.c.rt) { r.c.wrap.position.set(r.x, 0, r.z); r.c.wrap.rotation.y = r.yaw; } } }
     checkT -= dt; if (checkT <= 0) { checkT = 3; if (placesKey() !== builtFor) { builtFor = placesKey(); build(); } }       // straw stacks and stall people arrive later
-    if (dbg.hold) return; let left = Math.min(dt, 0.25); while (left > 1e-5) { const h = Math.min(left, 0.05); step(h); left -= h; }
+    if (dbg.hold) { supplies(true); return; } let left = Math.min(dt, 0.25); while (left > 1e-5) { const h = Math.min(left, 0.05); step(h); left -= h; }
+    supplies(true);
   }
   return { update, debug: { R, dbg, solid, blocked, good, plan, step, next, chooseActivity, settle, toLine, part, PART, LINES, KEEP, get spots() { return spots; }, get P() { return P; }, get T() { return T; }, get wet() { return wet; }, get gather() { return gatherT > 0; }, get plans() { return plans; }, grid: { blk, soft, comp, N, G, HALF }, bub } };
 }

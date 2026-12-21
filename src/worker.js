@@ -1,3 +1,4 @@
+import { weatherReport } from './weather.js';
 import {startSports,inputFor,sportsTick} from '../public/sports.js';
 import { impact } from "../public/impacts.js";
 import { DurableObject } from "cloudflare:workers";
@@ -54,6 +55,7 @@ export default {
       const h = new Headers(request.headers); h.set("x-knock", "1");
       return env.ROOMS.getByName((await r.json()).code).fetch(new Request(request, { headers: h }));
     }
+    if (url.pathname === "/api/weather") return weatherReport(request);
     if (url.pathname === "/turn") return turnServers(env);
     if (url.pathname.startsWith("/api/")) return env.BOARD.getByName("global").fetch(request);
     return new Response("Not found", { status: 404 });

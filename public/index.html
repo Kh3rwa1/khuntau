@@ -158,7 +158,9 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 .pc-s { padding: 4px 12px; border-radius: 16px; background: rgba(246, 238, 221, .07); gap: 0; }
 .set { display: grid; grid-template-columns: minmax(92px, 34%) 1fr 46px; align-items: center; gap: 10px; min-height: 46px; text-align: left; font: 700 15px/20px var(--font-ui); border-top: 1px solid rgba(246, 238, 221, .1); } .set:first-child { border-top: 0; }
 .set > b { text-align: right; font-weight: 700; font-size: 13px; opacity: .75; font-variant-numeric: tabular-nums; }
-.set > .setchip { grid-column: 2 / 4; justify-self: end; font: 800 14px/20px var(--font-ui); color: var(--paste); background: rgba(246, 238, 221, .12); border: 1px solid rgba(246, 238, 221, .3); border-radius: 999px; padding: 6px 16px; cursor: pointer; }
+#skyInfo { text-align:right; color:#ffe1a2; font:600 13px/17px var(--font-ui); padding:0 0 5px; }
+#skyCredit { color:inherit; text-underline-offset:2px; }
+.set > .setchip { min-width:0; max-width:100%; grid-column: 2 / 4; justify-self: end; font: 800 14px/20px var(--font-ui); color: var(--paste); background: rgba(246, 238, 221, .12); border: 1px solid rgba(246, 238, 221, .3); border-radius: 999px; padding: 6px 16px; cursor: pointer; }
 .set input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 34px; margin: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
 .set input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--saffron) var(--fill, 50%), rgba(246, 238, 221, .22) var(--fill, 50%)); }
 .set input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: rgba(246, 238, 221, .22); } .set input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--saffron); }
@@ -191,6 +193,46 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #dirBox button:not(.btn).on { border-color: var(--saffron); background: rgba(255, 179, 71, .22); }
 #dirBox button:not(.btn):focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; }
 #dirBox button[hidden] { display: none; }
+#dirBox #interiorGuide { padding: 3px 6px; min-height: 40px; font-size: 13px; line-height: 1.2; }
+#visitList { box-sizing: border-box; width: min(410px,94vw); max-height: 88dvh; margin: auto; overflow: auto; touch-action: pan-y; pointer-events: auto; padding: 0 16px 16px; color: #fff4d5; background: #183d32; border: 1px solid #dba660; border-radius: 20px; font: 600 14px/1.32 var(--font-ui); }
+#visitList::backdrop { background: #081914b8; }
+#visitList header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding-top: 8px; color: #ffce70; background: #183d32; font-size: 19px; }
+#visitList p { margin: 2px 0 12px; }
+#visitList section { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+#visitList button { cursor: pointer; border: 1px solid #ffdf983b; background: #fff2ce12; color: inherit; font: 800 15px/1.25 var(--font-ui); text-align: left; border-radius: 12px; padding: 9px; min-height: 44px; }
+#visitList button.on, #visitList button:hover { border-color: #ffce70; background: #ffdf9826; }
+#visitList header button { font-size: 24px; width: 44px; text-align: center; padding: 0; border: 0; background: none; }
+#visitList small { display: block; font-size: 12px; font-weight: 600; color: #ffd688; margin-top: 3px; }
+#dirBox #villageEvents:not(.btn) {grid-column:1/-1;background:#763822;color:#ffefbc;border-color:#e8aa5d;font-weight:800}
+#eventNotice {box-sizing:border-box;width:min(94vw,426px);max-height:94dvh;margin:auto;border:2px solid #ffca78;padding:0;overflow:auto;touch-action:pan-y;background:#fff1d1;color:#352316;border-radius:20px;font:600 16px/1.36 var(--font-ui);pointer-events:auto;box-shadow:0 12px 44px #120c09aa}
+#eventNotice::backdrop {background:#110b09af}
+#eventNotice header {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#183b33;color:#ffe6af;padding:8px 15px}
+#eventNotice canvas {width:100%;height:auto;display:block}
+#eventNotice section {padding:14px 18px 18px}
+#eventNotice h2 {font:400 27px/1.14 var(--font-display);margin:0 0 4px;text-shadow:none;color:#6f261c}
+#eventNotice .by {color:#8c401c;font-size:14px}
+#eventNotice p {margin:8px 0 11px}
+#eventNotice .ledger {border-block:1px dashed #bc8557;padding:8px 0;display:grid;gap:3px;color:#69351f;font-size:14px}
+#eventNotice fieldset {display:flex;flex-wrap:wrap;gap:6px;padding:0;border:0;margin:4px 0;min-width:0}
+#eventNotice legend {margin-bottom:5px}
+#eventNotice label {display:flex;align-items:center;justify-content:center;flex:auto;gap:5px;cursor:pointer;background:#f3deae;border-radius:9px;min-height:44px;padding:0 4px}
+#eventNotice label:has(:checked) {background:#175244;color:#fff1d1}
+#eventNotice input {width:17px;height:17px;accent-color:#b43b20}
+#eventNotice footer {margin-top:12px;display:grid;text-align:center;gap:7px}
+#eventNotice button {cursor:pointer;border:none;font:800 15px/1.24 var(--font-ui);border-radius:12px;padding:10px 14px;min-height:44px;background:#175244;color:#fff9e3}
+#eventNotice button:focus-visible {outline:3px solid #be5d22;outline-offset:1px}
+#eventNotice #eventBack {background:#fff0cc;color:#193d34}
+#eventNotice #eventTask {background:#ffd073;color:#482418;border:1px solid #d89a35}
+#eventNotice button:disabled {background:#dfceb4;color:#64523a;cursor:default}
+#eventNotice small {font-size:14px}
+#eventNotice output {color:#962913}
+@media (min-width:680px) and (max-height:530px){
+  #eventNotice {width:min(720px,94vw);font-size:15px}
+  #eventNotice section {display:grid;grid-template-columns:1fr 1fr;column-gap:17px;align-items:start}
+  #eventNotice canvas {display:none}
+  #eventNotice footer {grid-column:2;grid-row:1/5;margin-top:0}
+  #eventNotice output {grid-column:1/-1}
+}
 #dirNote { margin: 0; text-align: left; } #dirNote[hidden] { display: none; }
 @media (max-height: 540px) and (min-width: 600px) { .pcard.dir #dirBox { grid-column: 1 / -1; column-gap: 16px; } #dirBox button:not(.btn) { min-height: 40px; } }
 /* Keep room for the three errands on small phones. Back stays beside the title. */
@@ -215,6 +257,14 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 }
 #hideBtn.cool { opacity: .45; }
 #leaveBtn { grid-area: leave; justify-self: end; width: 60px; height: 60px; background: #47703a; color: #f6eedd; font-size: 11px; box-shadow: 0 5px 0 #2f4b26; }
+.acts .pickup { width: 66px; height: 66px; background: #235b4f; color: #fff4d6; box-shadow: 0 4px #10342d; font-size: 11px; gap: 1px; align-content: center; justify-self: end; user-select: none; -webkit-touch-callout: none; }
+html.kicking #hint { top: calc(63px + env(safe-area-inset-top, 0px)); bottom:auto; max-width:min(90vw,460px); border-radius:14px; font-size:14px; }
+.pickup svg { width: 27px; height: 27px; }
+#kickBtn { grid-area: leave; }
+#flagsBtn { grid-area: hide; }
+.acts .pickup.windup { outline: 4px solid var(--saffron); background: #a44124; }
+html:not(.touch) .pickup { position: relative; }
+html:not(.touch) .pickup::after { content: attr(aria-keyshortcuts); position: absolute; top: -3px; right: -3px; padding: 3px 6px; border-radius: 6px; background: #fff4d6; color: #17362e; }
 #rollBtn { grid-area: roll; } #grabBtn { grid-area: grab; }
 .act { border: 0; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-ui); font-weight: 800; letter-spacing: .06em; color: var(--ink); cursor: pointer; touch-action: none; }
 #rollBtn { width: 74px; height: 74px; background: var(--paste); font-size: 14px; box-shadow: 0 6px 0 #bfb39b; }
@@ -325,17 +375,14 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 /* Readable and tappable (tests/a11y.mjs, measured at 360x640): the home lines over the live village get a dark halo (a shadow, so the
    look and the line heights stay), the faded ones fade less; small buttons get an invisible margin that answers a finger (::before) */
 #startScreen .tag, #startScreen .playsub, #startScreen .olchiki, #startScreen .bestline, #startScreen .langrow button, #startScreen .linkbtn, .tabs button:not(.on), #boardNote { text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 6px rgba(0,0,0,.75), 0 0 14px rgba(0,0,0,.5); }
-#startScreen .tag, #startScreen .playsub, #startScreen .olchiki.day { opacity: 1; }
+/* Keep small type legible over sunlit grass and sky without changing the layout or the in-game lighting. */
+#startScreen { background-color: rgba(20,10,6,.24); }
+#boardScreen { background-color: rgba(20,10,6,.58); }
+#startScreen .tag, #startScreen .playsub, #startScreen .olchiki.day, #bestLine, #boardNote { opacity: 1; }
+#startScreen .olchiki { color: #ffd28a; }
 #startScreen .olchiki, #startScreen .tag { text-shadow: 0 0 2px #000, 0 1px 3px rgba(0,0,0,.95), 0 0 6px rgba(0,0,0,.95), 0 0 12px rgba(0,0,0,.8), 0 0 20px rgba(0,0,0,.6); } /* thin letters, wide spacing: a closer halo */
-/* Give small type its own contrast when the bright sky or a sunlit roof passes behind it.
-   These surfaces leave every line box, hit area and pre-load placeholder in place. */
-#startScreen .langrow button { opacity: 1; background: rgba(27,15,10,.62); }
-#startScreen .langrow button.on { background: #633b17; color: #fff5dd; }
-#startScreen .bestline, #startScreen .olchiki {
-  opacity: 1; background: rgba(22,12,8,.56); border-radius: 6px;
-  box-shadow: 0 0 9px 4px rgba(22,12,8,.56);
-}
-#startScreen .olchiki { color: #ffcd83; }
+#startScreen .langrow button { opacity: 1; background: var(--glass); }
+#startScreen .langrow button.on { background: var(--saffron); color: var(--ink); text-shadow: none; }
 .icon-btn, #langRow button, #moreBtn, #overScreen .linkbtn { position: relative; } /* #langRow, not .langrow: its buttons are 'all: unset' further down */
 #today .lookbtn { height: 34px; line-height: 32px; } .tabs button { min-width: 50px; text-align: center; box-sizing: border-box; }
 .icon-btn::before, #langRow button::before, #moreBtn::before, #overScreen .linkbtn::before { content: ""; position: absolute; inset: -5px; }
@@ -376,6 +423,8 @@ select.vil { font: 700 16px var(--font-ui); color: var(--ink); background: var(-
 .touch .acts #leaveBtn { width: 68px; height: 68px; }
 .touch .acts #grabBtn { width: 108px; height: 108px; }
 .touch .acts #actBtn { width: 116px; height: 116px; }
+.touch #actBtn[data-door] { align-content: center; gap: 4px; }
+.touch #actBtn[data-door]::after { content: attr(data-door); max-width: 92px; font-size: 12px; line-height: 1.15; letter-spacing: normal; overflow-wrap: anywhere; }
 @media (orientation: landscape) and (max-height: 519px) {
   .touch:not(.story-on) #hint { max-width: clamp(140px, 100vw - 470px - 2 * env(safe-area-inset-right, 0px), 520px); }
 }
@@ -399,13 +448,14 @@ html.touch #joyGhost.show { display: block; }
 @media (prefers-reduced-motion: reduce) { .coach-on::before, #joyGhost i { animation: none; } }
 .langrow { display: flex; justify-content: center; gap: 8px; margin: 2px 0 0; }
 .langrow button { all: unset; cursor: pointer; font-size: 13px; padding: 3px 12px; border-radius: 999px; border: 1px solid rgba(246, 238, 221, .3); color: var(--paste); opacity: .75; }
-.langrow button.on { background: rgba(255, 179, 71, .22); border-color: #ffb347; opacity: 1; font-weight: 700; }
+.langrow button.on { border-color: var(--saffron); font-weight: 700; }
 #actBtn { grid-area: grab; width: 104px; height: 104px; background: var(--saffron); font-size: 15px; line-height: 1.05; padding: 8px; box-sizing: border-box; text-align: center; box-shadow: 0 6px 0 #b8701f; display: none; }
 #actBtn.off { background: #7c6a55; box-shadow: 0 6px 0 #4b3e30; opacity: .45; }
 #actBtn.soft:not(.off) { background: #9dbb68; box-shadow: 0 6px 0 #5f7c3a; animation: none; } /* CUT (grass and paddy are nearly everywhere): calm green, no pulse */
 .story-on #hideBtn, .story-on #rollBtn, .story-on #grabBtn { display: none; }
 .story-on #actBtn { display: grid; }
 /* the village's second button: a hop, high enough for a garden fence. Phones only: Space on a laptop. */
+#jumpBtn.skidding { background: var(--saffron); outline: 3px solid var(--paste); }
 #jumpBtn { grid-area: roll; width: 74px; height: 74px; background: var(--paste); font-size: 13px; box-shadow: 0 5px 0 #bfb39b; display: none; align-self: end; justify-self: end; }
 html.story-on.touch #jumpBtn { display: grid; } /* story.js hides it ([hidden]) indoors and while your hands are busy */
 /* laptops get the same big button, clickable, with its key on it */
@@ -429,7 +479,29 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 #fade.on { opacity: 1; }
 #dlg { position: fixed; inset: 0; z-index: 8; display: grid; align-items: end; justify-items: center; padding: 0 max(12px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); cursor: pointer; }
 #dlgBox { width: min(560px, 100%); background: rgba(20, 10, 6, .9); border: 1px solid rgba(255, 179, 71, .45); border-radius: 18px; padding: 12px 16px 12px; box-sizing: border-box; zoom: var(--ui, 1); }
-#dlgBox { position: relative; }
+#dlgBox { position: relative; background: linear-gradient(115deg, rgba(46,23,16,.97), rgba(23,13,11,.95)); box-shadow: 0 10px 35px #10070755; }
+#dlg { background: linear-gradient(transparent 55%, rgba(15,7,5,.53)); }
+.story-on body:has(#dlg:not([hidden])) :is(.hud, #prompt, #hint) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  #dlg:not([hidden]) #dlgBox { animation: story-arrival .26s ease-out; }
+  @keyframes story-arrival { from { opacity: .2; transform: translateY(8px); } }
+}
+#dlgAward { display:grid; grid-template-columns:auto 1fr; align-items:center; column-gap:12px; padding:8px 10px; margin:7px 0; border-radius:12px; background:#783622; border:1px solid #ffc465; }
+#dlgAward canvas { grid-row:span 2; width:54px; height:54px; border-radius:8px; transform:rotate(-4deg); }
+#dlgAward b { font:800 18px/1.2 var(--font-ui); color:#ffeab1; }
+#dlgAward span { font:600 15px/1.1 var(--font-ui); }
+#dlgChoices:not(:empty) { display: grid; gap: 7px; margin: 10px 0 4px; }
+#dlgChoices button { border-radius: 12px; border: 1px solid #ffd790; padding: 8px 12px; min-height: 44px; cursor: pointer; text-align: left; background: #ffcf78; color: #3e2717; font: 750 16px/1.25 var(--font-ui); }
+#dlgChoices button::after { content: ' →'; }
+#dlgChoices button + button { background: #185244; color: #fff2d5; border-color: #8fc7aa; }
+#dlgChoices button:focus-visible { outline: 3px solid white; outline-offset: 2px; }
+#dlgBox:has(#dlgChoices:not(:empty)) #dlgNext { text-transform: none; letter-spacing: .02em; font-size: 13px; }
+@media (max-height: 480px) {
+  #dlgBox:has(#dlgChoices:not(:empty)) { max-height: 91dvh; overflow-y: auto; touch-action: pan-y; padding: 10px 12px; }
+  #dlgBox:has(#dlgChoices:not(:empty)) #dlgWho { margin: 0; }
+  #dlgBox:has(#dlgChoices:not(:empty)) #dlgFace { display: none; }
+  #dlgChoices:not(:empty) { grid-template-columns: repeat(auto-fit,minmax(min(205px,100%),1fr)); }
+}
 #dlgFace { position: absolute; left: 14px; bottom: calc(100% - 18px); width: 92px; aspect-ratio: .683; border-radius: 46px 46px 10px 10px; border: 2px solid #eaa2a6; box-shadow: 0 6px 18px rgba(0, 0, 0, .55); background: #2c2e30 center / cover no-repeat; pointer-events: none; } /* painted portraits (Gogo, Majhi, Elder) from art/face-*.webp */
 #dlgBox.has-face #dlgWho { margin-left: 108px; min-height: 22px; }
 @media (max-height: 460px) { #dlgFace { width: 64px; bottom: calc(100% - 14px); border-radius: 32px 32px 8px 8px; } #dlgBox.has-face #dlgWho { margin-left: 80px; } } /* landscape phones: keep the view clear */
@@ -675,7 +747,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 </div>
 <div id="prompt" hidden></div>
 <div id="fade"></div>
-<div id="dlg" hidden><div id="dlgBox"><div id="dlgFace" hidden></div><div id="dlgWho"></div><p id="dlgText"></p><div id="dlgNext">Tap to go on</div></div></div>
+<div id="dlg" hidden><div id="dlgBox" aria-live="polite" aria-atomic="true"><div id="dlgFace" hidden></div><div id="dlgWho"></div><p id="dlgText"></p><div id="dlgNext">Tap to go on</div></div></div>
 <div id="pick" hidden>
   <div class="prow"><button class="arrow" id="pickPrev" type="button" aria-label="Previous animal">&#8249;</button><div><div id="pickName">Brown bull</div><div id="pickSub">1 of 5</div></div><button class="arrow" id="pickNext" type="button" aria-label="Next animal">&#8250;</button></div>
   <button class="btn small" id="pickOk" type="button">Tie this one to the khunt</button>
@@ -711,6 +783,8 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <button class="act" id="leaveBtn" hidden aria-label="Walk out of the ring with your pitha">LEAVE</button>
     <button class="act" id="rollBtn" aria-label="Dodge roll">ROLL</button>
     <button class="act" id="grabBtn" aria-label="Grab the pitha">GRAB</button>
+    <button class="act pickup" id="kickBtn" hidden aria-keyshortcuts="B"><svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#fff4d6"/><path fill="#1c5144" d="M16 9l7 5-3 8h-8l-3-8zM11 3h10l-5 4zM3 11l5 3-5 6zM29 11l-5 3 5 6zM6 25l6-2 1 6zM26 25l-6-2-1 6z"/></svg><span></span></button>
+    <button class="act pickup" id="flagsBtn" hidden aria-keyshortcuts="G"><svg aria-hidden="true" viewBox="0 0 32 32"><path stroke="#fff4d6" stroke-width="2" fill="none" d="M5 3v24h22V3"/><path fill="#ffbc51" d="M6 3l10 5-10 5zM26 3L16 8l10 5z"/></svg><span></span></button>
     <button class="act" id="jumpBtn" aria-label="Jump">JUMP</button>
     <button class="act off" id="actBtn" aria-label="Do the nearest thing">·</button>
   </div>
@@ -859,12 +933,13 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <b class="dir-h"><span id="dirWay">Show me the way</span><i id="farmBalance"></i></b>
         <button id="farmGo3" type="button"></button><button id="farmGo4" type="button"></button><button id="farmGo5" type="button"></button><button id="farmGo6" type="button"></button>
         <button id="farmGo0" type="button"></button><button id="farmGo7" type="button"></button><button id="farmGo1" type="button"></button><button id="farmGo2" type="button"></button>
-        <button id="farmGo8" type="button" hidden></button><button id="farmGo9" type="button" hidden></button><button id="farmGo10" type="button" hidden></button>
+        <button id="farmGo8" type="button" hidden></button><button id="farmGo9" type="button" hidden></button><button id="farmGo10" type="button" hidden></button><button id="neighbourBook" type="button" hidden></button>
       </div>
       <div class="dir-sec" id="travelBar" hidden>
         <b class="dir-h" id="travelTitle"></b>
         <button id="travel1" type="button"></button><button id="travel3" type="button"></button><button id="travel4" type="button"></button>
         <div id="gatherings"><b class="dir-h" id="gatherTitle"></b><button id="trailEnd" type="button" hidden></button></div>
+        <button class="btn ghost small" type="button" id="interiorGuide" hidden></button>
       </div>
       <p class="fine" id="dirNote" hidden></p>
       <button class="btn ghost small" id="dirBack" type="button">Back</button>
@@ -873,7 +948,8 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
       <label class="set" for="setLook"><span id="setLookL">Look speed</span><input type="range" id="setLook" min="-10" max="10" step="1" value="0"><b id="setLookV">100%</b></label>
       <label class="set" for="setSnd"><span id="setSndL">Sound</span><input type="range" id="setSnd" min="0" max="100" step="5" value="100"><b id="setSndV">100%</b></label>
       <label class="set" for="setMus"><span id="setMusL">Music</span><input type="range" id="setMus" min="0" max="200" step="10" value="100"><b id="setMusV">100%</b></label>
-      <label class="set" for="skyMode"><span id="skyLabel">Weather</span><select class="setchip" id="skyMode" style="background:#304037"></select></label>
+      <label class="set" for="skyMode"><span id="skyLabel">Weather</span><select class="setchip" id="skyMode" aria-describedby="skyInfo" style="background:#304037"></select></label>
+      <div id="skyInfo" hidden><span role="status" id="skyStatus"></span> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" id="skyCredit">Open-Meteo</a></div>
       <div class="set" id="langRow2" hidden><span id="setLangL">Language</span><button class="setchip" id="langBtn" type="button" hidden>हिन्दी</button></div>
       <div class="set" id="fsRow" hidden><span id="setFsL">Full screen</span><button class="setchip" id="fsBtn2" type="button" hidden>Full screen</button></div>
     </div>
@@ -940,6 +1016,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 </script>
 <script type="module">
 import * as THREE from 'three';
+import { ease, follow, lens, orbit } from './director.js';
 import { surfaceKit, paintSurface, villageCover, ridge } from './surfaces.js';
 import { impact, trajectory, launch, flightStep, rollStep, crowdResponse } from './impacts.js';
 import { tossSystem } from './toss.js';
@@ -997,7 +1074,16 @@ function shade(m, o) {
   m.onBeforeCompile = sh => {
     if (fx.rim) Object.assign(sh.uniforms, rimU);
     if (fx.skin) { Object.assign(sh.uniforms, skinU);
-      sh.vertexShader = 'attribute vec3 bp; attribute vec3 bk; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBp = bp; vBn = normal; vBk = bk;');
+      sh.uniforms.lidTime=surfaces.flow;
+      sh.vertexShader = `attribute vec3 bp, bk; attribute vec2 lid; uniform float lidTime;
+        varying vec3 vBp, vBn, vBk;
+      ` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vBp = bp; vBn = normal; vBk = bk;
+        if (lid.y>0. && lidTime>0.) {
+          float t=mod(lidTime+lid.y,3.7+lid.y*.32);
+          float blink=smoothstep(0.,.061,t)*(1.-smoothstep(.078,.17,t));
+          transformed.y-=.93*blink*lid.x;
+        }`);
       sh.fragmentShader = `uniform sampler2D skinTex; uniform float skinOn; uniform vec4 skinFace[4]; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk;
       float skinAt(vec2 cell, vec2 uv, vec4 sel) { return dot(texture2D(skinTex, cell + clamp(uv, 0.003, 0.997) * 0.5), sel); }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 n = normalize(vBn); vec3 w = n * n; w *= w; w /= w.x + w.y + w.z;
@@ -1030,7 +1116,7 @@ function shade(m, o) {
       float back = clamp(dot(rimDir, -vd), 0.0, 1.0); outgoingLight += rimCol * fr * (0.3 + 0.7 * back) * smoothstep(-0.35, 0.45, dot(normal, rimDir)); }\n` : '') + '#include <opaque_fragment>');
     paintSurface(sh, fx, surfaces, skyMesh.material.uniforms);
   };
-  m.customProgramCacheKey = () => key; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => fx.plant ? key+'|'+fx.plant : key; m.needsUpdate = true; return m;
 }
 // cap the number of pixels drawn: tablets have huge screens at 2x, which is what made them slow
 const MAX_PIX = [0.6e6, 2.2e6, 3.2e6][QUALITY], PR_CAP = [1, 2, 2][QUALITY]; // mid phones near native (1.5 MP at 1.5x looked like a soft video on a 1080p screen)
@@ -1204,7 +1290,7 @@ const HAZE = new THREE.Color(0xf1dabb); let skyMesh;
         if (rain > 0.0) {
           float bank = texture2D(clouds,vec2(atan(d.x,d.z)/6.2832 + 0.5,clamp(h,0.0,0.98))).a;
           vec3 grey = mix(vec3(0.25,0.34,0.42),vec3(0.06,0.098,0.16),smoothstep(0.0,0.6,h));
-          c = mix(c,grey*(1.0-0.45*bank),rain) + skyCycle.w*vec3(0.32,0.36,0.46);
+          c = mix(c,grey*(1.0-0.45*bank)*(1.0-0.8*night),rain) + skyCycle.w*vec3(0.32,0.36,0.46);
           if (skyCycle.w > 0.0 && h > 0.02 && h < 0.55) {
             float fork = d.x + 0.27 - h*0.28 + sin(h*57.0)*0.014 + sin(h*179.0)*0.004;
             float branch = abs(fork - (0.24-h)*0.5 + sin(h*124.0)*0.006);
@@ -1545,7 +1631,7 @@ for (let i = 0; i < 9; i++) {
 }
 // The other villages (routes.js) are built from this village's own parts. worldKit.house builds one house with the builder
 // above and hands its meshes back instead of leaving them here; road, tree and hills are filled in where those are made.
-const worldKit = { flow: surfaces.flow, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
+const worldKit = { flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
   house(x, z, rot, w, d, tiles) { const L = [houseWalls, housePlinth, houseWood, houseTiles, houseRoofs], n = L.map(l => l.length); house(x, z, rot, w, d, tiles); houses.pop();
     const [walls, plinth, wood, tile, thatch] = L.map((l, i) => l.splice(n[i])), g = walls[0].parent; g.updateMatrixWorld(true); g.removeFromParent(); return { walls, vc: plinth.concat(wood), tiles: tile, thatch }; } };
 // village props, all in the houses' shared vertex-coloured mesh (no extra draw calls): worn paths to every door, a hand
@@ -1741,13 +1827,7 @@ const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sh
   const farPlots = paddyFields.plots.map((pl, pi) => [pl, pi]).filter(([pl]) => pl.gold && pl.r0 > 36 && pl.r0 < 50);
   for (let i = 0; i < FAR && farPlots.length; i++) { const [pl, pi] = farPlots[(Math.random() * farPlots.length) | 0], [x, z] = inPlot(pl); tufts.push({ x, z, yaw: rand(0, 6.28), s: rand(1.0, 1.5), sy: rand(1.1, 1.7), plot: pi }); }
   if (tufts.length) { // emissive: a card seen from behind has its normal turned away from the light and came out nearly black from close by
-    const tm = Mat({ map: tuftTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, emissive: 0xffffff, emissiveMap: tuftTex, emissiveIntensity: 0.42 }), tprev = tm.onBeforeCompile, tkey = tm.customProgramCacheKey();
-    tm.onBeforeCompile = sh => { tprev(sh); sh.uniforms.gWind = grassWind; // heavy heads nodding in the wind (the grass's clock); a cut tuft, squashed flat, lies still
-      sh.vertexShader = 'uniform float gWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      #ifdef USE_INSTANCING
-        { float ph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23, up = clamp((length(instanceMatrix[1].xyz) / length(instanceMatrix[0].xyz) - 0.35) * 4.0, 0.0, 1.0), k = position.y * position.y * 1.5 * up; transformed.x += (sin(gWind * 1.25 + ph) * 0.06 + sin(gWind * 2.3 + ph * 1.6) * 0.02) * k; transformed.z += cos(gWind * 1.05 + ph * 0.7) * 0.035 * k; }
-      #endif`); };
-    tm.customProgramCacheKey = () => tkey + '|paddy';
+    const tm = shade(Mat({ map: tuftTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, emissive: 0xffffff, emissiveMap: tuftTex, emissiveIntensity: 0.42 }), {plant:'paddy'});
     const im = new THREE.InstancedMesh(tg, tm, tufts.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
     tufts.forEach((t, i) => { ps.set(t.x, 0.02, t.z); q.setFromAxisAngle(UPV, t.yaw); sc.set(t.s, t.sy, t.s); im.setMatrixAt(i, m4.compose(ps, q, sc)); if (t.x * t.x + t.z * t.z < 48.2 * 48.2) cutWorld.plants.push({ kind: 1, i, x: t.x, z: t.z, yaw: t.yaw, s: t.s, sy: t.sy, plot: t.plot, cut: false }); /* all a sickle can reach from the walkable land (46 m), the next ring's first tufts too */ });
     im.frustumCulled = false; scene.add(im); paddyFields.tufts = im; }
@@ -1856,7 +1936,7 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
     const leafTex = leafCoat.tex || (leafCoat.tex = canvasTex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const x = rand(14, w - 14), y = rand(14, h - 14), a = rand(0, 6.28), l = rand(9, 16), g = 105 + rand(-28, 40) | 0;
         c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = `rgb(${g * 0.62 | 0},${g},${g * 0.36 | 0})`; c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(0, -l * 0.5, l, 0); c.quadraticCurveTo(0, l * 0.5, -l, 0); c.fill();
         c.strokeStyle = 'rgba(30,50,16,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); c.stroke(); c.restore(); } }));
-    const lm = leafCoat.mat || (leafCoat.mat = shade(Mat({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }), { ao: 0 })), card = new THREE.PlaneGeometry(1, 1);
+    const lm = leafCoat.mat || (leafCoat.mat = shade(Mat({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }), { ao: 0, plant:'leaves' })), card = new THREE.PlaneGeometry(1, 1);
     const im = new THREE.InstancedMesh(card, lm, balls.length * per), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), dir = new THREE.Vector3(), ps = new THREE.Vector3(), sc = new THREE.Vector3(), wp = new THREE.Vector3(), col = new THREE.Color(), Z = new THREE.Vector3(0, 0, 1); let n = 0;
     for (const f of balls) { wp.set(f.x, f.y, f.z); const r = f.r;
       for (let k = 0; k < per; k++) { dir.set(rand(-1, 1), rand(-0.35, 1), rand(-1, 1)).normalize(); ps.copy(wp).addScaledVector(dir, r * 0.98); ps.y = wp.y + dir.y * r * 0.86 * 0.98;
@@ -1875,7 +1955,31 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
       p.setXYZ(i, x * b, y * b * 0.86, z * b); const up = n.getY(i), sh = 0.5 + 0.5 * (up * 0.5 + 0.5); /* no per-corner jitter: on big triangles it painted the facets back in */
       col[i * 3] = c.r * sh; col[i * 3 + 1] = c.g * sh; col[i * 3 + 2] = c.b * sh * 0.95; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
-  const trunks = [], leaves = [[], [], []], trunkG = (r0, r1, h, s) => vc(new THREE.CylinderGeometry(r0, r1, h, s).toNonIndexed(), 0x4a3f33);
+  const trunks = [], leaves = [[], [], []];
+  // Tapered forks emerge under the crown. A wider root collar and warm
+  // ridges break up the silhouettes without a new material or a shadow pass.
+  function trunkG(r0,r1,h,s) {
+    if (r0<.1) return vc(new THREE.CylinderGeometry(r0,r1,h,s).toNonIndexed(),0x594132);
+    const g=vc(new THREE.CylinderGeometry(r0,r1,h,s,3).toNonIndexed(),0x594132);
+    const {position:p,color:c}=g.attributes;
+    for (let i=0;i<p.count;i++) {
+      const x=p.getX(i), y=p.getY(i)/h+.5, z=p.getZ(i), a=Math.atan2(z,x);
+      const root=y<.01?1.25+.16*Math.sin(a*3):1;
+      p.setXYZ(i,x*root+.08*y*y,p.getY(i),z*root);
+      const k=(.72+.42*y)*(1+.25*Math.sin(5*a+h));
+      c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k);
+    }
+    const parts=[g];
+    for (let i=0;i<3;i++) {
+      const a=i*2.4+h, len=h*(.52+i*.034);
+      const branch=new THREE.CylinderGeometry(.052,r0*.77,len,4,1,true).toNonIndexed();
+      branch.translate(0,len/2,0).rotateZ(.69+i*.11).rotateY(a).translate(0,h*(.012+i*.053),0);
+      parts.push(vc(branch,0x594132));
+    }
+    const out=mergeGeometries(parts);
+    parts.forEach(part=>part.dispose());
+    return out;
+  }
   worldKit.tree = { mat: treeM, leafG, trunkG };
   for (let i = 0; i < 24; i++) {
     const a = rand(0, Math.PI * 2), r = rand(31, 55), g = new THREE.Group();
@@ -1893,6 +1997,17 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
     g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); scene.add(g); villageProps.push({ x: g.position.x, z: g.position.z, r: 0.6, top: 9, cr: 2.6, cy: h - 0.6 }); } // trunk and canopy: the camera keeps clear of both
   scene.updateMatrixWorld(true);
   leafCoat([].concat(...leaves).map(f => { const v = f.getWorldPosition(new THREE.Vector3()); return { x: v.x, y: v.y, z: v.z, r: f.geometry.parameters.radius }; }));
+  // Smaller uneven tufts at the crown edge, in the existing tree batch.
+  for (const tree of trunks) {
+    const h=tree.position.y*2;
+    for (let i=0;i<7;i++) {
+      const a=i*2.4+h, r=1.65+.63*hash(h,i,5), size=.52+.43*hash(h,i,8);
+      const clump=vc(new THREE.IcosahedronGeometry(size,0).scale(1.26,.74,1),[0x478138,0x739c38,0x548d48][i%3]);
+      const f=new THREE.Mesh(clump,treeM);
+      f.position.set(Math.cos(a)*r,h+.14+hash(h,i,1)*1.24,Math.sin(a)*r);
+      tree.parent.add(f); leaves[i%3].push(f);
+    }
+  }
   bakeStatic(trunks.concat(...leaves));
   surfaces.cover.value = villageCover(THREE, houses, villageProps, sunDir);
 }
@@ -1923,7 +2038,6 @@ const flames = billboards(flameTex, 30, THREE.AdditiveBlending);
 // Grass you can see the blades of: clumps of tapered blades all over the village green (one instanced draw), lighter
 // at the tips and darker at the roots, leaning and swaying in the wind. Kept off the ring, the roads, the yards and
 // the places you play at. Budget phones get a thin scatter; a flat green texture was what made the ground look painted.
-const grassWind = { value: 0 };
 {
   const blade = (h, w, lean, yaw) => { const g = new THREE.BufferGeometry(), c0 = [0.066, 0.12, 0.03], c1 = [0.44, 0.58, 0.145], P = [], Cc = [], seg = 2;
     for (let k = 0; k <= seg; k++) { const t = k / seg, ww = w * (1 - t * 0.85), x = lean * t * t, y = h * t; for (const sd of [-1, 1]) { P.push(sd * ww + x, y, 0); Cc.push(c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t); } }
@@ -1931,15 +2045,7 @@ const grassWind = { value: 0 };
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.rotateY(yaw); return g; };
   const parts = []; for (let k = 0; k < 9; k++) { const b = blade(rand(0.2, 0.46), rand(0.014, 0.024), rand(-0.14, 0.14), rand(0, 6.28)); b.translate(rand(-0.3, 0.3), 0, rand(-0.3, 0.3)); parts.push(b); }
   const clump = mergeGeometries(parts); { const n = clump.attributes.position.count, N = new Float32Array(n * 3); for (let k = 0; k < n; k++) N[k * 3 + 1] = 1; clump.setAttribute('normal', new THREE.BufferAttribute(N, 3)); } /* lit like the ground under them */
-  const m = shade(Mat({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), { ao: 0 }), prev = m.onBeforeCompile, /* the blades carry their own dark roots */ key0 = m.customProgramCacheKey();
-  m.onBeforeCompile = sh => { prev(sh); sh.uniforms.gWind = grassWind;
-    // Both faces of a blade share the upward normal of the grass below it.
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal *= faceDirection;');
-    sh.vertexShader = 'uniform float gWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      #ifdef USE_INSTANCING
-        { float ph = instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.27, up = clamp((length(instanceMatrix[1].xyz) / length(instanceMatrix[0].xyz) - 0.35) * 4.0, 0.0, 1.0), k = position.y * position.y * 5.0 * up /* a cut clump (squashed to a fifth of its height) lies still */; transformed.x += (sin(gWind * 1.7 + ph) * 0.07 + sin(gWind * 3.1 + ph * 1.7) * 0.03) * k; transformed.z += cos(gWind * 1.3 + ph * 0.8) * 0.04 * k; }
-      #endif`); };
-  m.customProgramCacheKey = () => key0 + '|grass';
+  const m = shade(Mat({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), {ao:0,plant:'grass'});
   const want = [560, 3300, 11000][QUALITY], gA = (g) => 0.35 + (2 * Math.PI / 9) * g, im = new THREE.InstancedMesh(clump, m, want); // 450 / 2600 / 9000 before the land grew to 46 m
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), col = new THREE.Color();
   const clear = (x, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); if (r < ARENA_R + 5.2 || nearFarm(x,z)) return false;
@@ -2016,6 +2122,19 @@ function emit(P, pos, o) {
   P.al.array[i] = 1; P.al.needsUpdate = true; P.im.setMatrixAt(i, bbM.compose(u.pos, camera.quaternion, bbS.set(u.size, u.size, 1))); P.im.instanceMatrix.needsUpdate = true;
   P.live++; P.im.visible = true;
 }
+// The hind hooves dig in together at take-off, throwing two fans of
+// earth backwards before the individual galloping footfalls start.
+function pushOff(b) {
+  if (reduceMotion) return;
+  const {x,z}=b.dir;
+  for (const side of [-1,1]) for (const fine of [false,true]) {
+    const lateral=side*(fine ? 1.15 : .55), back=fine ? 1.1 : 1.65;
+    const at=tmpV2.copy(b.pos).addScaledVector(b.dir,-.64);
+    at.x+=side*.23*z; at.z-=side*.23*x; at.y=.09;
+    emit(dustPool,at,{life:fine ? .65 : .48, size:fine ? .21 : .34, grow:fine ? .4 : .87,
+      vel:new THREE.Vector3(z*lateral-x*back,fine ? 1.25 : .73,-x*lateral-z*back),grav:1.9});
+  }
+}
 function updateParticles(dt) {
   for (const P of [dustPool, sparkPool]) {
     if (!P.live) continue;
@@ -2067,7 +2186,7 @@ function bendRope(len, y0, y1, dt) {
 // What the player sets in the pause menu (25 Nov), kept on the phone in `khuntau-set`: look = how far the camera
 // (village, ring) and the archery crosshair move for a drag, 1 = as before; snd = overall volume; mus = the music's
 // own level on top of that (1 = as before, up to 2).
-const skies = ['Auto','Daylight','Rain','Thunderstorm','Night']; // as in weather.js
+const skies = ['Auto','Daylight','Rain','Thunderstorm','Night','Live · nearby','Live · Dumka']; // as in weather.js
 const SET = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('khuntau-set') || '{}') || {}; } catch (e) {} const n = (v, a, b, d) => (typeof v === 'number' && v >= a && v <= b ? v : d);
   return { sky: skies.includes(o.sky) ? o.sky : "Daylight", look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1), mute: o.mute === true }; })(); // mute: the speaker button, kept (QA 19 Dec: a phone muted on the bus played the music again on the next open)
 const saveSet = () => { try { localStorage.setItem('khuntau-set', JSON.stringify(SET)); } catch (e) {} };
@@ -2076,7 +2195,7 @@ const audio = { ctx: null, master: null, muted: SET.mute, intensity: 0, next: 0,
 // The weather is fetched only when a sky other than Daylight is chosen (18 Dec): most players never ask for it.
 const weather = { state: {}, sys: null, p: null,
   update(...a) { if (this.sys) { this.sys.update(...a); Object.assign(this.state, this.sys.state); }
-    else if (a[0] && a[4] !== 'Daylight' && !this.p) this.p = import('./weather.js').then(m => { this.sys = m.weatherSystem(THREE, scene, camera, skyMesh, sun, hemi, fill, audio, CHEAP, reduceMotion, { sunDir, houses, flames, ringR: ARENA_R + 0.7, wet: () => [ground.material, dirt.material, worldKit.road] }); }).catch(e => { console.error(e); setTimeout(() => { this.p = null; }, 5000); }); } };
+    else if (a[0] && a[4] !== 'Daylight' && !this.p) this.p = import('./weather.js').then(m => { this.sys = m.weatherSystem(THREE, scene, camera, skyMesh, sun, hemi, fill, audio, CHEAP, reduceMotion, { report: skyReport, sunDir, houses, flames, ringR: ARENA_R + 0.7, wet: () => [ground.material, dirt.material, worldKit.road] }); }).catch(e => { console.error(e); setTimeout(() => { this.p = null; }, 5000); }); } };
 function initAudio() {
   if (audio.ctx) { audio.ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -2408,7 +2527,7 @@ function accessories(mesh, kind, faceAt, allMeshes) {
     const reach = (verts, c, dir, axis, dh, lat) => { let r = -1; const w = new THREE.Vector3();
       for (const q of verts) { w.subVectors(q, c); const a = w.dot(dir); if (a <= 0) continue; const h = w.dot(axis); if (Math.abs(h) > dh) continue;
         w.addScaledVector(dir, -a).addScaledVector(axis, -h); if (w.length() < lat) r = Math.max(r, a); } return r; };
-    const SEG = 18, top = abd.clone().sub(hips).dot(up) * 0.55, bot = foot.clone().sub(hips).dot(up) + T * 0.07, NR = 12;
+    const SEG = 18, top = abd.clone().sub(hips).dot(up) * 0.61, bot = foot.clone().sub(hips).dot(up) + T * 0.07, NR = 12;
     const ringH = (t) => top + (bot - top) * t, dirAt = (j, d = new THREE.Vector3()) => { const th = j / SEG * Math.PI * 2; return d.copy(right).multiplyScalar(Math.sin(th)).addScaledVector(back, Math.cos(th)); };
     // radius per ring and direction: never narrower than the ring above (cloth hangs), a little flare at the hem
     const R = []; for (let k = 0; k <= NR; k++) { const t = k / NR, c = hips.clone().addScaledVector(up, ringH(t)), row = [];
@@ -2417,11 +2536,26 @@ function accessories(mesh, kind, faceAt, allMeshes) {
       R.push(row); }
     const radius = (t, j) => { const f = t * NR, k = Math.min(NR - 1, Math.floor(f)), u = f - k; return R[k][j] * (1 - u) + R[k + 1][j] * u; };
     const iH = bi('Hips'), iR = bi('UpperLeg.R'), iL = bi('UpperLeg.L');
+    const calfR=bi('LowerLeg.R'), calfL=bi('LowerLeg.L');
+    const knee=at('LowerLeg.L');
+    const hinge=knee ? clamp((knee.sub(hips).dot(up)-top)/(bot-top),.42,.7) : .55;
     const band = (t0, t1, rings) => { const g = new THREE.CylinderGeometry(1, 1, 1, SEG, rings, true), p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), d = new THREE.Vector3();
       for (let i = 0; i < n; i++) { const t = t0 + (t1 - t0) * (0.5 - p.getY(i)), th = Math.atan2(p.getX(i), p.getZ(i)), j = ((Math.round(th / (Math.PI * 2) * SEG) % SEG) + SEG) % SEG;
-        d.copy(right).multiplyScalar(Math.sin(th)).addScaledVector(back, Math.cos(th)); const P = hips.clone().addScaledVector(up, ringH(t)).addScaledVector(d, radius(t, j)); p.setXYZ(i, P.x, P.y, P.z);
-        const s = Math.sin(th), f = Math.min(1, Math.max(0, (t - 0.18) / 0.82)) * 0.8; // the thighs carry the lower skirt
-        si.set([iH, iR, iL, 0], i * 4); sw.set([1 - f, f * (0.5 + 0.5 * s), f * (0.5 - 0.5 * s), 0], i * 4); }
+        d.copy(right).multiplyScalar(Math.sin(th)).addScaledVector(back, Math.cos(th)); const P = hips.clone().addScaledVector(up, ringH(t)).addScaledVector(d, radius(t, j)+T*.022*(1-t)); p.setXYZ(i, P.x, P.y, P.z);
+        // The waist stays on the hips. Either side follows its own bent
+        // knee, with a span of fabric between the legs instead of a rigid
+        // cone. Use the same curve on both sides of the border seam.
+        const r=clamp(.5+1.36*Math.sin(th),0,1), l=1-r;
+        const thigh=THREE.MathUtils.smoothstep(t,.18,hinge);
+        if (t<=hinge || calfR<0 || calfL<0) {
+          si.set([iH,iR,iL,0],i*4);
+          sw.set([1-thigh,r*thigh,l*thigh,0],i*4);
+        } else {
+          const shin=Math.min(1,(t-hinge)/.19);
+          si.set([iR,iL,calfR,calfL],i*4);
+          sw.set([r*(1-shin),l*(1-shin),r*shin,l*shin],i*4);
+        }
+      }
       g.computeVertexNormals(); g.deleteAttribute('uv'); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(g.index.array), 1)); return g; };
     // pallu: a band round the chest, low at the right hip, high over the left shoulder
@@ -2642,6 +2776,18 @@ function actor(gltf, height, clone) {
     const src = o.geometry, g = new THREE.BufferGeometry();
     for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'bp', 'bk']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
     g.setIndex(src.index); g.setAttribute('color', new THREE.BufferAttribute(src.attributes.color.array.slice(), 3));
+    // Only move the eye vertices. Record their signed distance from the
+    // iris centre in bind space, plus an independent blink phase per actor.
+    const lid=new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2);
+    const face=parts.find(part=>part.name==='Face');
+    if (face && !reduceMotion) {
+      const pos=g.attributes.position, end=face.start+face.count;
+      let lo=Infinity,hi=-Infinity;
+      for (let i=face.start;i<end;i++) { lo=Math.min(lo,pos.getY(i)); hi=Math.max(hi,pos.getY(i)); }
+      const cut=lo+(hi-lo)*.66, centre=lo+(cut-lo)*.44;
+      for (let i=face.start;i<end;i++) if (pos.getY(i)<=cut) lid.setXY(i,pos.getY(i)-centre,.2+(o.id*1.873)%3.4);
+    }
+    g.setAttribute('lid',lid);
     g.userData.skinBox = src.userData.skinBox; g.userData.parts = parts; // so copies made from this one (the player is built from the original) still know their parts
     o.geometry = g; o.material = charMat; a.body = o;
     for (const p of parts) a.mats[p.name] = { part: p };
@@ -3111,13 +3257,16 @@ function onCrowdLoaded() {
   import('./talk.js').then(m => { talk = m.initTalk({ $, meta, game, track, sfx, spot: talkSpot, story: () => story, project: toScreen, named: n => { if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; } }); }).catch(e => console.error(e)); // village talk
   lookLate = true; lookSync(); // a saved look is put on now, after PLAY is ready: nothing of the wardrobe loads before that
   import('./album.js').then(m => { album = m.initAlbum({ $, track, story: () => story, pause: () => openPause(), tr: s => T2(s), ring: () => ANIMALS.map(q => ({ id: q.id, name: q.name, ...recordFor(q.id) })), canCard: () => !!todayList, card: (k, a) => todayList && todayList.card(k, a), cardOpen: () => !!(todayList && todayList.isOpen()) }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
-  import('./today.js').then(m => { todayList = m.initToday({ $, track, meta, objectives: () => social?.objectives(), closePause, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
+  // Today can load first. Keep its optional economy imports behind village startup.
+  let villageReady;
+  const afterVillage = new Promise(resolve => { villageReady = resolve; });
+  import('./today.js').then(m => { todayList = m.initToday({ afterVillage, $, track, meta, objectives: () => social?.objectives(), closePause, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
     missions: () => { rollDay(); return missionsFor(meta.day).map(m => ({ label: m.label, n: m.n, have: meta.cnt[m.k] || 0, done: !!meta.done[m.id] })); },
     ring: () => ANIMALS.map(a => ({ id: a.id, name: a.name, cur: a === animal, ...recordFor(a.id) })) }); renderToday(); inviteLine(); }).catch(e => { console.error(e); todayFailed = true; renderToday(); }); // today's list, the stamp and album cards, the invitation
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
-  import('./routines.js').then(m => { routines = m.initRoutines({ THREE, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
-  import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx, reduceMotion }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
+  import('./routines.js').then(m => { routines = m.initRoutines({ THREE, scene, kit: worldKit, mergeGeometries, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
+  import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx, reduceMotion, wind: surfaces.wind }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
   { let l = null; try { l = localStorage.getItem('khuntau-lang'); if (!l && /^hi\b/i.test(navigator.language || '')) { l = 'hi'; localStorage.setItem('khuntau-lang', l); } } catch (e) {} // before the story loads: it reads the saved language
     loadWords();
     const row = $('langRow'), mark = v => row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === v)); mark(l || 'en');
@@ -3143,7 +3292,7 @@ function onCrowdLoaded() {
     });
     document.documentElement.classList.toggle('lang-sat', story.lang() === 'sat'); // the page's own lines in Santali find the Ol Chiki font from the home screen on
     if (story.langs && story.langs().includes('sat') && !document.querySelector('#langRow [data-l=sat]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.l = 'sat'; b.lang = 'sat'; b.textContent = story.langName('sat'); b.classList.toggle('on', story.lang() === 'sat'); $('langRow').append(b); } // only once a Santali speaker has filled the sheet
-    $('inviteJoin').disabled = $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn(); loadWords();
+    $('inviteJoin').disabled = $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; villageReady(); renderStoryBtn(); loadWords();
     try { if (qs.get('room') || localStorage.getItem('khuntau-friends')) loadSocial().catch(() => {}); } catch (e) {} // friends played with before, or an invitation: have social.js in hand
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
@@ -3780,6 +3929,8 @@ function roundNotes(delay) { if (!soloRun()) return; const notes = [...(animal.i
   notes.forEach((n, i) => tipTimers.push(setTimeout(() => { if (game.mode === 'play') hint(L(n), 2500); }, delay + i * 2800))); }
 
 function resetGame() {
+  if (cineR.shot) ringShotEnd();
+  cineR.returning=cineR.kick=0;
   showCue(); game.runAnimal = animal; game.runMarks = 0; game.p.flair = null;
   $('overScreen').classList.remove('solo'); $('ringMarks').hidden = true;
   for (const c of crowd) resetReaction(c);
@@ -3906,7 +4057,7 @@ $('shareScoreBtn').addEventListener('click', () => { track('share.score'); share
 // one game: PLAY opens the village (the khunt is in the middle of it). Challenge links go straight to the ring.
 const directRing = !!challenge;
 let villageWanted = false;
-let villageAt = 0;
+let villageAt = -Infinity; // Debounce repeat taps only, even if a fresh game loads in under 1.5 s.
 function enterVillage() { playTap(); if (performance.now() - villageAt < 1500) return;
   if (!story && storyFailed && !game.online) { track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); return; }
   if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = homeT('Opening the village…'); return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
@@ -4048,7 +4199,7 @@ function updateBull(dt) {
         b.yaw = Math.atan2(b.dir.x, b.dir.z);
         b.speed = lerp(8.5, 13.5, d) * (game.charges < mod().calm ? 0.82 : 1) * temper().speed * (game.coach ? 0.65 : 1); /* being taught: he comes slower, so 'ROLL now!' can be read and obeyed */ b.dist = Math.max(distP + 2.5, 5); b.hitDone = false; b.hoof = 0;
         b.minD = 99; game.charges++;
-        setBull('charge', 3);
+        setBull('charge', 3); pushOff(b);
       }
       break;
     }
@@ -4439,10 +4590,10 @@ const camLook = new THREE.Vector3();
 /* ---------- ring cinema: short shots for the big moments (a snatch, a daring dodge, the last lamp). Solo only (online
    rounds are in sync and never slow down), off with reduced motion, black bars, slow motion, a change of lens. In the
    ring they are short and taps go to your buttons; only the game-over shot can be skipped with a tap. ---------- */
-const cineR = { shot: null, t0: 0, fov: 0, kick: 0 };
+const cineR = { shot: null, t0: 0, last: 0, kick: 0, returning: 0 };
 const ringBars = [0, 1].map(i => { const d = document.createElement('div'); d.style.cssText = `position:fixed;left:0;right:0;${i ? 'bottom' : 'top'}:0;height:0;background:#000;z-index:4;pointer-events:none;transition:height .3s ease`; document.body.appendChild(d); return d; });
 function ringShot(shot) { if (reduceMotion || game.online || game.mode === 'story') return false; cineR.shot = shot; cineR.t0 = performance.now() / 1000; cineR.last = 0; ringBars.forEach(b => b.style.height = '7vh'); return true; }
-function ringShotEnd() { cineR.shot = null; ringBars.forEach(b => b.style.height = '0'); }
+function ringShotEnd() { cineR.shot = null; cineR.returning = game.mode === 'play' ? .65 : 0; ringBars.forEach(b => b.style.height = '0'); }
 document.addEventListener('pointerdown', () => { if (cineR.shot && cineR.shot.skip && performance.now() / 1000 - cineR.t0 > 0.3) ringShotEnd(); }, true);
 const ringFov = () => camera.aspect < 1 ? 62 : 50;
 // sound that follows the moment: slow motion muffles everything (and starts with a whoomp), a soft wind bed (quieter
@@ -4524,14 +4675,15 @@ function updateCamera(dt) {
   if (cineR.shot) { const sh = cineR.shot, t = performance.now() / 1000 - cineR.t0;
     if (t > sh.dur || game.mode === 'menu' || game.mode === 'lobby') ringShotEnd();
     else { const nowR = performance.now() / 1000, rdt = Math.min(.2, nowR - (cineR.last || cineR.t0)); cineR.last = nowR; // real time: slow motion must not slow the camera
-      const r = sh.at(t, tmpV2, tmpV3) || {}, k = 1 - Math.pow(r.snap ?? 0.0006, Math.max(rdt, 1 / 120)); camera.position.lerp(tmpV2, k); camLook.lerp(tmpV3, k); camera.lookAt(camLook);
-      // Match the wall-clock shot even on a slow frame. Exponential damping
-      // can't overshoot and gives the same framing at the same elapsed time.
-      const f = ringFov() * (r.zoom ?? 1);
-      cineR.fov = f + ((cineR.fov || camera.fov) - f) * Math.exp(-6 * rdt);
-      camera.fov = cineR.fov; camera.updateProjectionMatrix(); return; } }
+      const r = sh.at(t, tmpV2, tmpV3) || {};
+      orbit(camera,camLook,tmpV2,tmpV3,follow(t,rdt,-Math.log(r.snap??.0006),.12));
+      lens(camera,ringFov()*(r.zoom??1),follow(t,rdt,7,.1));
+      return;
+    }
+  }
   if (reduceMotion) cineR.kick = 0;
-  { const f = ringFov() * (1 - cineR.kick * 0.1); if (cineR.fov || cineR.kick > 0 || camera.fov !== f) { cineR.fov = 0; camera.fov = camera.fov + (f - camera.fov) * Math.min(1, dt * 8); if (Math.abs(camera.fov - f) < 0.05) camera.fov = f; camera.updateProjectionMatrix(); } cineR.kick = Math.max(0, cineR.kick - dt * 3); } // a lens punch on impacts
+  lens(camera,ringFov()*(1-cineR.kick*.1),-Math.expm1(-8*dt));
+  cineR.kick = Math.max(0, cineR.kick - dt*3);
   if (game.mode === 'menu' || game.mode === 'lobby') {
     const a = game.t * 0.12;
     camera.position.set(Math.sin(a) * 13, 5.5, Math.cos(a) * 13);
@@ -4546,10 +4698,15 @@ function updateCamera(dt) {
   const el = clamp(view.pitch ?? (portrait ? 0.46 : 0.38), 0.12, 1.1), dist = (portrait ? 9.6 : 8.0) * view.zoom;
   const dirC = tmpV3.copy(game.camDir).applyAxisAngle(UPV, view.yaw);
   const target = tmpV2.copy(p).addScaledVector(dirC, dist * Math.cos(el)).setY(1.1 + dist * Math.sin(el));
-  camera.position.lerp(target, 1 - Math.pow(0.003, dt));
-  const look = new THREE.Vector3().copy(p).lerp(new THREE.Vector3(0, 0, 0), 0.4).setY(1.1);
-  camLook.lerp(look, 1 - Math.pow(0.002, dt));
-  camera.lookAt(camLook);
+  const look = tmpV.copy(p).multiplyScalar(.6).setY(1.1);
+  if (cineR.returning>0) {
+    cineR.returning=Math.max(0,cineR.returning-dt);
+    orbit(camera,camLook,target,look,follow(.65-cineR.returning,dt,8,.12));
+  } else {
+    camera.position.lerp(target, 1 - Math.pow(0.003, dt));
+    camLook.lerp(look, 1 - Math.pow(0.002, dt));
+    camera.lookAt(camLook);
+  }
   if (game.shake > 0 && !reduceMotion) {
     camera.position.x += rand(-1, 1) * game.shake * 0.25; camera.position.y += rand(-1, 1) * game.shake * 0.2;
   }
@@ -4920,6 +5077,7 @@ function netBull(dt) {
   fwdOf(g.yaw, g.dir);
   if (st !== net.bstate) {
     if (st === 3) bull.play(Math.random() < 0.5 ? 'Idle_HitReact1' : 'Idle_HitReact2', { once: true, fade: 0.08 });
+    if (st === 2) pushOff(g);
     net.bstate = st; g.hitDone = false; g.hoof = 0;
   }
   if (st === 0) bull.play('Idle'); else if (st === 5) bull.play('Walk', { ts: 1.1 });
@@ -5159,6 +5317,8 @@ function quitToMenu() {
   tipTimers.forEach(clearTimeout); tipTimers = []; $('hint').classList.remove('show');
   if (game.villageRun && story && game.mode !== 'story') { gallop(false); story.back(); return; }
   game.storyRun = game.villageRun = false; if (story && story.active()) { story.stop(); story.toMenu(); return; }
+  // Do not carry the last charge's particle batches into a fresh game.
+  updateParticles(Infinity); life?.clearRing();
   game.mode = 'menu'; resetGame(); gallop(false); renderStoryBtn();
   ['overScreen', 'hudScore'].forEach(id => $(id).hidden = true);
   $('startScreen').hidden = false; homeBack(); renderBestLine(); setMusic('intro');
@@ -5176,14 +5336,30 @@ const HOW = { // what the buttons do, for the place you paused in
 function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.muted ? 0 : SET.snd;
   $('setLook').value = Math.round(Math.log(SET.look) / Math.log(2.5) * 10); $('setLookV').textContent = pc(SET.look); $('setSnd').value = Math.round(snd * 100); $('setSndV').textContent = pc(snd); $('setMus').value = Math.round(SET.mus * 100); $('setMusV').textContent = pc(SET.mus);
   for (const id of ['setLook', 'setSnd', 'setMus']) { const el = $(id); el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); } }
-$('skyMode').onchange = e => { SET.sky = e.target.value; saveSet(); track('sky.set'); };
+let latestSky;
+function skyReport(area,status,label,temp) {
+  latestSky = area && { area,status,label,temp };
+  skyText();
+}
+function skyText() {
+  const area=SET.sky==='Live · nearby'?'nearby':SET.sky==='Live · Dumka'?'dumka':null;
+  $('skyInfo').hidden=!area;
+  if (!area) return;
+  $('skyCredit').textContent=T2('Open-Meteo');
+  const r=latestSky?.area===area?latestSky:null;
+  const text=game.pausedFrom==='play' && game.menuOpen ? T2('Live weather in village only') :
+    !r?.label ? T2(r?.status || 'Checking weather…') :
+    [r.status==='Live'?'':T2(r.status), T2(r.label), Math.round(r.temp)+'°C'].filter(Boolean).join(' · ');
+  $('skyStatus').textContent=(area==='nearby'?T2('IP area')+' · ':'')+text;
+}
+$('skyMode').onchange = e => { SET.sky = e.target.value; skyText(); saveSet(); track('sky.set'); };
 // The directory's lines: what each place is. The names come from the modules that own the buttons.
 const DIR = { farmGo3: 'Snatch pitha from the bull', farmGo4: 'Beat tamak and tumdak', farmGo5: 'Shoot at the banana trunk', farmGo6: 'Catch fish at the pond', farmGo0: 'Plant, water and harvest', farmGo1: 'Sell your harvest, buy seed', farmGo2: 'Decorate it your way', farmGo7: 'Feed them, collect the eggs',
   travel1: 'Walk back home', travel3: 'Carry goods there for coins', travel4: 'Carry goods there for coins', trailEnd: 'Stop following the flowers' };
 function dirShow(on) { on = !!on && !$('dirBtn').hidden; $('pauseScreen').querySelector('.pcard').classList.toggle('dir', on); $('dirBox').hidden = !on; $('pauseTitle').textContent = T2(on ? 'Things to do' : 'Paused'); $('pauseScreen').scrollTop = 0; if (on) { track('dir.open'); $('dirBack').focus({ preventScroll: true }); } }
 $('dirBtn').addEventListener('click', () => dirShow(true)); $('dirBack').addEventListener('click', () => { dirShow(false); $('resumeBtn').focus(); });
 function refreshDirectory() {
-  $('travelBar').hidden = $('farmGuide').hidden = true;
+  $('interiorGuide').hidden = $('travelBar').hidden = $('farmGuide').hidden = true;
   if (game.pausedFrom === 'story') story?.farmLabels();
   { const farm = !$('farmGuide').hidden, far = !$('travelBar').hidden; $('dirBtn').hidden = !farm && !far; $('dirBtn').textContent = T2('Things to do'); $('dirBack').textContent = T2('Back'); $('dirWay').textContent = T2('Show me the way');
     $('dirNote').hidden = far; $('dirNote').textContent = T2('Travel and the festival games open when you are outdoors and on foot.');
@@ -5196,7 +5372,7 @@ function pauseText() {
   refreshDirectory();
   $('skyLabel').textContent = T2('Weather');
   $('skyMode').replaceChildren(...skies.map(s => new Option(T2(s), s)));
-  $('skyMode').value = SET.sky;
+  $('skyMode').value = SET.sky; skyText();
   $('pauseTitle').textContent = T2('Paused'); $('resumeBtn').textContent = T2('Resume'); $('pauseNote').textContent = T2('Online rounds keep going while this menu is open.');
   $('setLookL').textContent = T2('Look speed'); $('setSndL').textContent = T2('Sound'); $('setMusL').textContent = T2('Music'); $('setLangL').textContent = T2('Language'); $('setFsL').textContent = T2('Full screen');
   $('pcInviteBtn').hidden = !(game.pausedFrom === 'story' || (net.village && game.mode === 'story')) || !navigator.onLine; $('pcInviteBtn').textContent = story?.lang?.() === 'hi' ? 'दोस्त को बुलाओ' : 'Invite a friend'; pcRow('pcInv'); $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
@@ -5324,6 +5500,7 @@ function frame() {
   if (game.mode === 'paused') { if (photo) photo.cam(); draw(); requestAnimationFrame(frame); return; }
   game.t += dt;
   if (bull && player) {
+    story?.restorePose();
     readMove();
     updatePost(dt);
     if (life) { try { life.update(dt); } catch (e) { if (!life.err) { life.err = 1; console.error(e); } } }
@@ -5331,7 +5508,10 @@ function frame() {
     else {
       updatePlayer(dt); updateBull(dt); coachTick(dt); updatePitha(dt); updateHandi(dt); updateCue();
       if (game.storyRun && game.mode === 'play' && game.pitha >= 3 && !game.storyWon) { // story finale: three pitha wins the day
-        game.storyWon = true; game.slow = 0.5; crowdCheer(1); ringShot({ dur: 1.9, at(t, P, L) { const a = Math.atan2(camera.position.x, camera.position.z) + t * 0.5; P.set(Math.sin(a) * 8.5, 2.6 + t * 0.6, Math.cos(a) * 8.5); L.set(0, 1.4, 0); return { zoom: 0.85, snap: 0.003 }; } }); toast('3 pitha! The village roars', 1700);
+        game.storyWon = true; game.slow = 0.5; crowdCheer(1);
+        // A single rising arc from the winning angle, independent of frame rate.
+        const startAngle = Math.atan2(camera.position.x, camera.position.z);
+        ringShot({ dur: 1.9, at(t, P, L) { const a = startAngle + .88 * ease(t/1.9); P.set(Math.sin(a) * 8.5, 2.6 + t * 0.6, Math.cos(a) * 8.5); L.set(0, 1.4, 0); return { zoom: 0.85, snap: 0.003 }; } }); toast('3 pitha! The village roars', 1700);
         setTimeout(() => { if (game.storyRun && game.mode === 'play') { game.mode = 'over'; gallop(false); story.afterRing(true); } }, 2000);
       }
     }
@@ -5379,6 +5559,9 @@ function frame() {
     else if (perf.odd) { for (const c of crowd) if (c.wrap.visible && c.root.visible) c.mixer.update(perf.cdt); perf.cdt = 0; } // villagers animate at half rate on phones and tablets
     if (routines) { try { routines.update(dt, inStory); } catch (e) { if (!routines.err) { routines.err = 1; console.error(e); } } } // after the mixers: their arm poses go on top of the clip
     updateDrummers(dt);
+    const outdoors=inStory && !story.debugInside();
+    if (!reduceMotion) surfaces.tick(dt,weather.state,outdoors ? game.p.pos : null);
+    if (inStory) story.finishPose(dt);
     // drums follow the bull's mood
     const s = game.b.state;
     const want = inStory ? 0.05 : game.mode !== 'play' ? 0.05 : s === 'windup' ? 0.85 : s === 'charge' ? 1 : 0.25 + difficulty() * 0.3;
@@ -5387,7 +5570,7 @@ function frame() {
   }
   updateParticles(dt); audioFrame();
   updateCamera(dt); updateFlames(dt);
-  rimU.rimDir.value.copy(sunDir).transformDirection(camera.matrixWorldInverse); grassWind.value = performance.now() / 1000;
+  rimU.rimDir.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
   if (sun.castShadow) { camera.getWorldDirection(tmpV3); tmpV3.y = 0; if (tmpV3.lengthSq() < 1e-4) tmpV3.set(0, 0, -1); tmpV3.normalize(); sunFollow(camera.position.x + tmpV3.x * 13, camera.position.z + tmpV3.z * 13); }
   blobDraw(); draw();
   adaptQuality(clock.elapsedTime); voiceMix(dt);
