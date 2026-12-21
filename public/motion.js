@@ -62,7 +62,7 @@ export function villageMotion(C,S,W) {
   }
 
   let clock=0, yaw, bank=0, speed=0, push=0, gaze=0, shelter=0, line, index, speech=0;
-  let task=null, right=1, left=1, lastClip, lastPhase;
+  let task=null, right=1, left=1, lastClip, lastPhase, offer=0;
   function reset() {
     restore(); task=null; yaw=line=lastClip=undefined;
     speed=push=bank=gaze=shelter=0; right=left=1;
@@ -155,7 +155,25 @@ export function villageMotion(C,S,W) {
     const nod=.14*beat-.065*pulse(speech-.34,.2,.62)+.03*Math.sin(clock*4);
     bend(a,'Torso',.07*beat, .12*beat);
     bend(a,'Neck',nod,Math.max(-.72,Math.min(.72,look(a,game.p.pos))),.06*beat);
-    if (a.curName==='Idle' && !a.rt) {
+    if (S.dlg.subject==='homecoming') {
+      // Hold the cake in both hands, then offer it on the second line.
+      // Use the same prop as eating, without consuming a cake from the plate.
+      const lift=ease(offer/.72), give=index ? ease(speech/.8) : 0;
+      const y=1.05+.07*give, z=.31+.23*give;
+      reach(a,'R',-.095,y,z,lift);
+      reach(a,'L',.095,y,z,lift);
+      const r=joint(a,'FistR'), l=joint(a,'FistL');
+      if (r && l && lift>.45) {
+        const cake=W.bite;
+        r.getWorldPosition(cake.position);
+        cake.position.lerp(l.getWorldPosition(mid),.5);
+        W.room.worldToLocal(cake.position);
+        cake.position.y+=.06;
+        cake.rotation.set(0,a.wrap.rotation.y,0);
+        cake.scale.setScalar(.72*ease((lift-.45)/.55));
+        cake.visible=true;
+      }
+    } else if (a.curName==='Idle' && !a.rt) {
       bend(a,'UpperArmR',0,0,.63*beat);
       bend(a,'LowerArmR',0,0,.86*beat);
     }
@@ -178,7 +196,7 @@ export function villageMotion(C,S,W) {
     }
     lastClip=a.current; lastPhase=phase;
   }
-  function frame(dt,fish,dance,dancers,mother,majhi) {
+  function frame(dt,fish,dance,dancers) {
     const a=C.player(), p=game.p, dlg=S.dlg;
     const free=S.mode==='walk' && !W.rides.current && !S.rest && !S.join && !dlg;
     if (free) footfalls(a); else lastClip=null;
@@ -188,6 +206,7 @@ export function villageMotion(C,S,W) {
     }
     clock+=dt;
     const turn=angle(p.yaw-(yaw??p.yaw)); yaw=p.yaw;
+    offer=dlg?.subject==='homecoming' ? (line===dlg ? offer+dt : dt) : 0;
     if (line!==dlg || index!==dlg?.i) { line=dlg; index=dlg?.i; speech=0; }
     speech+=dt;
     if (!S.inside && !W.routes.away && dance.energy>.01) {
@@ -216,7 +235,7 @@ export function villageMotion(C,S,W) {
     push=damp(push,moving-speed,18,dt);
     speed=damp(speed,moving,6,dt);
     shelter=damp(shelter,S.inside?0:C.weather.rain||0,4,dt);
-    const speaker=dlg?.speaker || (dlg && (S.inside?mother:majhi));
+    const speaker=dlg?.speaker;
     // The water carrier's head is constrained to the pot above it.
     if (speaker && speaker!==C.market.carrier?.a) conversation(speaker);
     const focus=speaker?.wrap.position || S.near?.pos;
