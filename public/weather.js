@@ -89,7 +89,7 @@ export function forecast(seconds,mode='Auto',reduced=false){
 export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,reduced,env={}){
   const colour=hex=>new THREE.Color(hex);
   const daylight = {sun:sun.intensity, hemi:hemi.intensity, fill:fill.intensity};
-  const day=sun.color.clone(), evening=colour(0xff8951),moon=colour(0x94baff),cloud=colour(0xb9cce3);
+  const day=sun.color.clone(), morning=colour(0xffcd8b), dawnMist=colour(0xffc6b3), evening=colour(0xff8951),moon=colour(0x94baff),cloud=colour(0xb9cce3);
   const U=scene.userData, fog0=U.fog0||{color:scene.fog.color.clone(),near:scene.fog.near,far:scene.fog.far};
   U.fog0=fog0;   // the home village's own haze, kept for the other places (routes.js) while the weather moves the fog about
   const mist=colour(0x899eae),dark=colour(0x304870),gold=colour(0xff9761);
@@ -307,11 +307,12 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
   // The sun sinks as evening comes (long shadows, the glow low on the horizon) and the moon stands higher than the
   // afternoon sun did. sunDir is the one vector the sky, the shadows and the rim light all read.
   const sun0=env.sunDir?env.sunDir.clone():null;
-  function heaven(night,dusk){
+  function heaven(night,dusk,dawn){
     if(!sun0)return;
     const k=(1-.62*dusk)*(1+.45*night*(1-dusk));
-    if(k===1){env.sunDir.copy(sun0);return;}
-    env.sunDir.set(sun0.x,sun0.y*k,sun0.z).normalize();
+    // Swing through the night, then return to the daytime azimuth.
+    const turn=dawn*Math.PI, x=Math.cos(turn), z=Math.sin(turn);
+    env.sunDir.set(sun0.x*x-sun0.z*z,sun0.y*k,sun0.z*x+sun0.x*z).normalize();
   }
   function update(active,inside,shared,paused,mode){
     const now=performance.now()/1000, dt=previous?Math.min(.1,now-previous):0;
@@ -337,6 +338,8 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
       if(w.storm)w.flash=forecast(t,'Thunderstorm',reduced).flash;
     }
     const {night,dusk,rain,flash,cloud:shade,fog}=w;
+    const phase=t%360, dawn=dusk && phase>260 ? ease((phase-263)/28)*ease((338-phase)/37) : 0;
+    if (u.dawn) u.dawn.value=dawn;
     if(!paused){driftX=(driftX+dt*w.windX)%22;driftZ=(driftZ+dt*w.windZ)%22;}
     // the ground wets in a few seconds and dries slowly; under a daylight sky (the ring, always) it is dry at once
     if(!active || mode==='Daylight')wet=0;
@@ -344,13 +347,13 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
     Object.assign(state,w,{active,inside,mode,elapsed,wet,checking:local && live.status==='Checking weather…'});
     u.skyCycle.value.set(night,dusk,shade,flash);
     const air=U.air||fog0;
-    scene.fog.color.copy(air.color).lerp(gold,dusk*.7).lerp(dark,night).lerp(mist,Math.max(shade,fog)*(1-.74*night));
+    scene.fog.color.copy(air.color).lerp(dawn?dawnMist:gold,dusk*.78).lerp(dark,night).lerp(mist,Math.max(shade,fog)*(1-.74*night));
     scene.fog.far=air.far*(1-Math.max(.52*shade,.78*fog));scene.fog.near=air.near*(1-Math.max(.62*shade,.9*fog));
-    sun.color.copy(day).lerp(evening,dusk).lerp(moon,night).lerp(cloud,shade*(1-.7*night));
+    sun.color.copy(day).lerp(dawn?morning:evening,dusk).lerp(moon,night).lerp(cloud,shade*(1-.7*night));
     sun.intensity=(daylight.sun-(daylight.sun-1.1)*night-1.25*dusk)*(1-.64*shade)+flash*1.6;
     hemi.intensity=daylight.hemi-(daylight.hemi-.78)*night-.28*dusk+.22*shade*(1-night)+flash*.52;
     fill.intensity=daylight.fill-(daylight.fill-.14)*night-.18*shade*(1-night)-.14*dusk;
-    heaven(night,dusk);
+    heaven(night,dusk,dawn);
     shower(w,t,inside);sound(w,inside,paused||!active);
     lamps(night,now,inside);wetGround(wet);puddles(w,now,inside,paused?0:dt);
     state.drops=drops?.visible?drops.geometry.drawRange.count/2:0;
