@@ -241,7 +241,7 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 .pcard.dir #dirBack { position: absolute; top: 8px; right: 16px; padding: 7px 14px; min-height: 38px; }
 .pcard.dir #dirBox, .pcard.dir #dirTop { min-width: 0; }
 .pcard.dir #dirBox { grid-template-columns: minmax(0, 1fr); }
-@media (max-height: 730px) {
+@media (max-height: 800px) {
   .card.pcard.dir { gap: 6px; padding-bottom: 8px; }
   .pcard.dir .pc-head { padding-block: 5px 14px; }
   .pcard.dir .pc-head h2 { font-size: 25px; line-height: 32px; }
@@ -251,6 +251,9 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
   .pcard.dir #dirBox button:not(.btn) { padding: 3px 6px; font-size: 13px; }
 }
 @media (max-height: 540px) and (min-width: 600px) {
+  /* Fit the seventh row (village events) without shrinking any touch targets. */
+  .card.pcard.dir { row-gap: 4px; padding-bottom: 6px; }
+  .pcard.dir .dir-sec { row-gap: 2px; }
   .pcard.dir #dirBox { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pcard.dir #dirTop { flex-wrap: nowrap; position: absolute; top: 3px; left: 36%; right: 100px; justify-content: end; }
   .pcard.dir #dirNote { grid-column: 2; align-self: center; }
