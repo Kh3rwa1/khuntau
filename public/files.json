@@ -1,5 +1,5 @@
 {
- "v": "63e4b8d487",
+ "v": "4dcfd12889",
  "files": {
   "album.js": "df76b39475c6d867a7fc2f59412568e1066d3de92fd47221bf270626613963d4",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -88,7 +88,7 @@
   "fonts/rubik-dirt-latin-ext.woff2": "9186f2be83ed4a46b0aa9f921c0cd5324419c07a52bdd8383f99288df2f805b7",
   "fonts/rubik-dirt-latin.woff2": "5da855645dcecc34b6d4edef569e98be422edaa3dfbc72005d1dcfe8907c0464",
   "friendships.js": "683c7ab3e64a15e321feb6fbc8bfb680e6bd2a161c1d512fbde8400dc8d4051f",
-  "games.js": "351aa41bb1df141271b3ad2cce8c87654036d8aff81b6dce62f4cff8afebaf3f",
+  "games.js": "736bab68d192425e542a81f4810d2919ae5f9d1b86c5d2b91cda69d1766e2914",
   "gatherings.js": "da49a2f9efa1c640f9ba7dd3a1cb2673969ade984ca526ae7a640c6e4b501687",
   "growth.js": "6f25348751be5f0b284038523d2dd3eefb9b19b58bed586a8190ab2c3081ed95",
   "house.js": "e90dd484413e9e7e993aeae6956c0390316ca0ac418c3332c8cacace18eec563",
@@ -130,6 +130,6 @@
   "visits.js": "e000b767fc11d9345dd6f9430229efc86d574af98a3d15176230753650e587de",
   "wardrobe.js": "996aa00f5cd9042f73e3bd69e40cee68e76eea1e5b797b56818979efa446fd7e",
   "weather.js": "c0528697cc36e541a33a514b9d321bf33f14d8a415e357225af9dcbd9e813cad",
-  "words.js": "d4d334567cd2453d711162fd5a145060a3beae448ab3f2a9e82c4e5d20fd161e"
+  "words.js": "2fb97c1e89b50d81bf0218124c93bfcf9e88dbe25bb53274de09c283d49edb39"
  }
 }
