@@ -10,7 +10,7 @@ const logs = [], BASE = process.argv[2] || 'http://127.0.0.1:8791';
 
 // fail: how many times /story.js is refused (0, 1, or 9 = always)
 // failLate: how many times /routes.js is refused; hold: the three late files (routes, gatherings, house) wait until P.release(); save: a story save
-async function phone({ fail = 0, q = '?q=low', failLate = 0, hold = false, save = null } = {}) {
+async function phone({ fail = 0, q = '?q=low', failLate = 0, hold = false, holdStory = false, save = null } = {}) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.setDefaultNavigationTimeout(90000);
   page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
@@ -26,8 +26,8 @@ async function phone({ fail = 0, q = '?q=low', failLate = 0, hold = false, save 
   page.on('request', r => { const u = new URL(r.url()); req.push({ p: u.pathname, query: u.search, t: Date.now() - t0 });
     if (u.pathname === '/story.js' && refused < fail) { refused++; return r.abort(); }
     if (u.pathname === '/routes.js' && refusedLate < failLate) { refusedLate++; return r.abort(); }
-    if (holding && LATE.test(u.pathname)) return held.push(r); r.continue(); });
-  const P = { page, req, release: () => { holding = false; for (const r of held.splice(0)) r.continue(); }, close: () => ctx.close(), at: () => Date.now() - t0, asked: re => req.filter(r => re.test(r.p)) };
+    if ((holdStory && u.pathname === '/story.js') || (holding && LATE.test(u.pathname))) return held.push(r); r.continue(); });
+  const P = { page, req, release: () => { holding = holdStory = false; for (const r of held.splice(0)) r.continue(); }, close: () => ctx.close(), at: () => Date.now() - t0, asked: re => req.filter(r => re.test(r.p)) };
   P.sent = async () => { await page.evaluate(() => dispatchEvent(new Event('pagehide'))); /* a beacon's body is read asynchronously: wait for all of them (a fixed 250 ms read nothing on a slow CI runner, 15 Dec) */ await page.waitForFunction(() => !window.__pend, { timeout: 15000, polling: 50 }).catch(() => {}); return page.evaluate(() => window.__sent.slice()); };
   P.until = (f, ms = 90000) => page.waitForFunction(f, { timeout: ms, polling: 50 }).then(() => true, () => false);
   await page.goto(BASE + '/' + q, { waitUntil: 'domcontentloaded' }); return P;
@@ -56,12 +56,15 @@ const playReady = () => !document.getElementById('startBtn').disabled, villageRe
   await P.close(); }
 
 { // a tap before anything is ready brings the music; PLAY tapped early waits, is counted, and opens the village by itself
-  const P = await phone(); await P.until(() => !!document.getElementById('startBtn'));
-  await P.until(playReady); const early = await P.page.evaluate(() => document.getElementById('startBtn').dataset.village !== 'ready');
-  await P.page.tap('#startBtn'); await sleep(300);
+  // Keep the import pending through the actual click, even on fast runners.
+  const P = await phone({ holdStory: true });
+  check(await P.until(playReady), 'PLAY is enabled while story.js is held');
+  await P.page.tap('#startBtn');
+  P.release();
+  await sleep(300);
   check(P.asked(/intro\.mp3$/).length === 1, 'the first touch asks for the music');
-  check(await P.until(() => document.documentElement.classList.contains('story-on') || document.getElementById('startScreen').hidden, 120000), 'PLAY tapped' + (early ? ' before the village was ready' : '') + ': the village opens without a second tap');
-  const s = await P.sent(); check(s.includes('tap.play') && s.includes('home.tap') && s.includes('village') && (!early || s.includes('play.wait')), 'the tap, the wait and the village are counted (' + s.filter(k => /tap|wait|village/.test(k)).join(' ') + ')');
+  check(await P.until(() => document.documentElement.classList.contains('story-on') || document.getElementById('startScreen').hidden, 120000), 'PLAY tapped before the village was ready: the village opens without a second tap');
+  const s = await P.sent(); check(s.includes('tap.play') && s.includes('home.tap') && s.includes('village') && s.includes('play.wait'), 'the tap, the wait and the village are counted (' + s.filter(k => /tap|wait|village/.test(k)).join(' ') + ')');
   await P.close(); }
 
 { // a tap on something else on the home screen
