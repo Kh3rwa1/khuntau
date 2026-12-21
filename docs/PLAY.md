@@ -123,6 +123,15 @@ Walk up to an activity and tap its action button or press **E**.
 
 Festival actions take priority. Free play resets when you leave the village and does not change your festival day. Friends already in the village can see throws, lifted pots, the pump and the dancers' response. Animals wander independently on each device.
 
+### Make your own football pitch
+
+While walking outdoors solo in Home, River or Hill village, tap **BALL** or press **B**. Your usual action button still works.
+
+- Walk into the ball to dribble. Face your target and follow the dotted line. Tap **KICK** or press **B** for a low pass. Hold and release for a lob over a garden fence.
+- Try a pass to a villager in the home square. Move while the ball travels and they’ll aim ahead of you. Try a bank shot off a wall, or see what happens near the chickens.
+- Tap **GOAL** or press **G** in an open space. The flags mark a goal across your feet. Walk a few metres away and tap **RESET** or press **B** to bring the ball to you. Score from either side below flag height. You can move the goal at any time.
+- Hold **GOAL** or **G** and release to pack up. Riding, entering a house, leaving the village or joining friends also ends the kickabout. Scores last for this kickabout only. For a match with friends, play football in the Village Cup.
+
 ## Phone orientation
 
 The Android app opens in landscape and supports either side up. Installed web apps request landscape. A phone browser asks for fullscreen and landscape on the first play or room tap. If the browser blocks the request, turn the phone sideways or keep playing in portrait.

@@ -205,6 +205,14 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 }
 #hideBtn.cool { opacity: .45; }
 #leaveBtn { grid-area: leave; justify-self: end; width: 60px; height: 60px; background: #47703a; color: #f6eedd; font-size: 11px; box-shadow: 0 5px 0 #2f4b26; }
+.acts .pickup { width: 66px; height: 66px; background: #235b4f; color: #fff4d6; box-shadow: 0 4px #10342d; font-size: 11px; gap: 1px; align-content: center; justify-self: end; user-select: none; -webkit-touch-callout: none; }
+html.kicking #hint { top: calc(63px + env(safe-area-inset-top, 0px)); bottom:auto; max-width:min(90vw,460px); border-radius:14px; font-size:14px; }
+.pickup svg { width: 27px; height: 27px; }
+#kickBtn { grid-area: leave; }
+#flagsBtn { grid-area: hide; }
+.acts .pickup.windup { outline: 4px solid var(--saffron); background: #a44124; }
+html:not(.touch) .pickup { position: relative; }
+html:not(.touch) .pickup::after { content: attr(aria-keyshortcuts); position: absolute; top: -3px; right: -3px; padding: 3px 6px; border-radius: 6px; background: #fff4d6; color: #17362e; }
 #rollBtn { grid-area: roll; } #grabBtn { grid-area: grab; }
 .act { border: 0; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-ui); font-weight: 800; letter-spacing: .06em; color: var(--ink); cursor: pointer; touch-action: none; }
 #rollBtn { width: 74px; height: 74px; background: var(--paste); font-size: 14px; box-shadow: 0 6px 0 #bfb39b; }
@@ -693,6 +701,8 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <button class="act" id="leaveBtn" hidden aria-label="Walk out of the ring with your pitha">LEAVE</button>
     <button class="act" id="rollBtn" aria-label="Dodge roll">ROLL</button>
     <button class="act" id="grabBtn" aria-label="Grab the pitha">GRAB</button>
+    <button class="act pickup" id="kickBtn" hidden aria-keyshortcuts="B"><svg aria-hidden="true" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#fff4d6"/><path fill="#1c5144" d="M16 9l7 5-3 8h-8l-3-8zM11 3h10l-5 4zM3 11l5 3-5 6zM29 11l-5 3 5 6zM6 25l6-2 1 6zM26 25l-6-2-1 6z"/></svg><span></span></button>
+    <button class="act pickup" id="flagsBtn" hidden aria-keyshortcuts="G"><svg aria-hidden="true" viewBox="0 0 32 32"><path stroke="#fff4d6" stroke-width="2" fill="none" d="M5 3v24h22V3"/><path fill="#ffbc51" d="M6 3l10 5-10 5zM26 3L16 8l10 5z"/></svg><span></span></button>
     <button class="act" id="jumpBtn" aria-label="Jump">JUMP</button>
     <button class="act off" id="actBtn" aria-label="Do the nearest thing">·</button>
   </div>
