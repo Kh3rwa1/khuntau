@@ -140,6 +140,7 @@ export function initVisits(C,S,W,{ tr, say, hint, toast, fade, snapCam, drumSoun
       const [, , greeting, memory]=activities[type];
       const line=score(id)>1 && memory ? memory : greeting;
       say([[tr(name),tr(line)]]);
+      if (S.dlg) S.dlg.host=host;
     }};
     if(p.distanceTo(bench)>1.66)return;
     const [label,text]=activities[type];

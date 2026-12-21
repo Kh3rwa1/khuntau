@@ -9,6 +9,7 @@ function later() { // one request group; if it fails, once more under another ad
     optional('errands.js'), optional('livestock.js'), optional('visits.js')])
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
+import { follow, ease, lens, conversationShot } from './director.js';
 import { villageMotion } from './motion.js';
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
@@ -103,35 +104,37 @@ export function initStory(C) {
 
   /* ---------- words (one table, ready to translate) ---------- */
   const T_EN = {
-    wake: [['Gogo', 'Johar! Wake up, the sun is already over the sal trees. Today is Khuntau, the big day of Sohrai.'], ['Gogo', 'First a sip of handi for strength. The pot is by the back wall.']],
-    wakeFest: [['Gogo', 'Johar! Wake up, the sun is already over the sal trees. Today is Um Hilok, the first day of Sohrai.'], ['Gogo', 'First a sip of handi for strength. The pot is by the back wall.']],
-    drank: [['Gogo', 'Good. Now go out and finish the wall. We painted it on the first day of Sohrai, but three motifs are still waiting for you.']],
+    wake: [['Gogo', 'Johar! Wake up, the sun is already over the sal trees. Today is Khuntau, the big day of Sohrai.'], ['Gogo', 'I kept the little pitha for you. First, a sip of handi. The pot is by the back wall.']],
+    wakeFest: [['Gogo', 'Johar! Wake up, the sun is already over the sal trees. Today is Um Hilok, the first day of Sohrai.'], ['Gogo', 'I kept the little pitha for you. First, a sip of handi. The pot is by the back wall.']],
+    drank: [['Gogo', 'See those three empty spaces on our wall outside? I left them for you to paint.']],
     gogoIdle: [['Gogo', 'Eat a pitha if you are hungry. And do not let that animal horn you today.']],
-    painted: [['Gogo', 'Now that is a Sohrai wall. Go to the goda, the Majhi is waiting for you.']],
+    painted: [['Gogo', 'I used to lift you up to paint that high. Look at our wall now! The Majhi is waiting at the goda.']],
     majhi1: [['Majhi', 'Johar! The cattle ploughed for us all year. Today we thank them.'], ['Majhi', 'Choose which one we tie to the khunt.']],
     majhi2: [['Majhi', 'Now oil the horns, then put on the garland and the paddy sheaves. Gently.']],
     majhi3: [['Majhi', 'A fine animal. The godet and I will lead it to the khunt.'], ['Majhi', 'You wake the village. The tamak is waiting at the akhra.']],
     majhiIdle: [['Majhi', 'When the tamak speaks, nobody in this village can stand still.']],
     drumHow: [['Majhi', 'Hit when the ball reaches the ring. Tamak on the left, tumdak on the right.']],
-    drumWin: [['Majhi', 'Listen to that! The whole village is dancing.'], ['Majhi', 'Now the khunt. Snatch three pitha, and mind the horns.']],
-    ringLose: [['Majhi', 'It got you this time. Dust yourself off and go again.']],
-    ringWin: [['Gogo', 'Three pitha! And you can still walk. I am proud of you.'], ['Majhi', 'Sohrai is blessed this year. Johar!']],
+    drumWin: [['Majhi', 'Hear those feet? You started with one beat. Now the whole village is dancing.'], ['Majhi', 'Now the khunt. Snatch three pitha, and mind the horns.']],
+    ringLose: [['Majhi', 'I fell my first time too. Take a breath. The khunt will be here when you’re ready.']],
+    ringWin: [['Gogo', 'Three pitha! I was holding my breath. I’m so proud of you. Bring one home?'], ['Majhi', 'Sohrai is blessed this year. Johar!']],
+    homecoming: [['Gogo', 'You brought me the little one.'], ['Gogo', 'Here, half for you. Even as a child, you’d never eat one without sharing it with me.']],
     obj: ['Drink the handi', 'Paint the house wall', 'Go to the goda (cattle shed)', 'Beat the tamak', 'Go to the khunt', 'Sohrai Day done. Roam freely'],
   };
   const T_HI = {
-    wake: [['गोगो', 'जोहार! उठो, सूरज साल के पेड़ों के ऊपर आ गया है। आज खुंटाउ है, सोहराय का बड़ा दिन।'], ['गोगो', 'पहले ताक़त के लिए हँड़िया का एक घूँट। घड़ा पीछे की दीवार के पास है।']],
-    wakeFest: [['गोगो', 'जोहार! उठो, सूरज साल के पेड़ों के ऊपर आ गया है। आज उम हिलोक है, सोहराय का पहला दिन।'], ['गोगो', 'पहले ताक़त के लिए हँड़िया का एक घूँट। घड़ा पीछे की दीवार के पास है।']],
-    drank: [['गोगो', 'शाबाश। अब बाहर जाकर दीवार पूरी करो। सोहराय के पहले दिन हमने इसे रंगा था, पर तीन चित्र अभी तुम्हारा इंतज़ार कर रहे हैं।']],
+    wake: [['गोगो', 'जोहार! उठो, सूरज साल के पेड़ों के ऊपर आ गया है। आज खुंटाउ है, सोहराय का बड़ा दिन।'], ['गोगो', 'छोटा वाला पीठा तुम्हारे लिए रखा है। पहले एक घूँट हँड़िया पी लो। घड़ा पीछे की दीवार के पास है।']],
+    wakeFest: [['गोगो', 'जोहार! उठो, सूरज साल के पेड़ों के ऊपर आ गया है। आज उम हिलोक है, सोहराय का पहला दिन।'], ['गोगो', 'छोटा वाला पीठा तुम्हारे लिए रखा है। पहले एक घूँट हँड़िया पी लो। घड़ा पीछे की दीवार के पास है।']],
+    drank: [['गोगो', 'बाहर हमारी दीवार पर तीन जगह खाली देखीं? वहाँ तुम चित्र बनाओ, इसलिए खाली छोड़ी थीं।']],
     gogoIdle: [['गोगो', 'भूख लगे तो पीठा खा लेना। और आज उस जानवर के सींग से बचकर रहना।']],
-    painted: [['गोगो', 'अब हुई न सोहराय की दीवार। गोड़ा जाओ, माझी तुम्हारा इंतज़ार कर रहे हैं।']],
+    painted: [['गोगो', 'इतनी ऊँचाई पर रंग लगाने के लिए तुम्हें गोद में उठाना पड़ता था। अब हमारी दीवार देखो! गोड़ा जाओ, माझी राह देख रहे हैं।']],
     majhi1: [['माझी', 'जोहार! मवेशियों ने साल भर हमारे लिए हल जोता। आज हम उनका धन्यवाद करते हैं।'], ['माझी', 'चुनो, खूँटे से किसे बाँधें।']],
     majhi2: [['माझी', 'अब सींगों पर तेल लगाओ, फिर माला और धान की बालियाँ पहनाओ। आराम से।']],
     majhi3: [['माझी', 'बढ़िया जानवर है। गोडेत और मैं इसे खूँटे तक ले चलेंगे।'], ['माझी', 'तुम गाँव को जगाओ। अखड़ा में तामाक तुम्हारा इंतज़ार कर रहा है।']],
     majhiIdle: [['माझी', 'जब तामाक बोलता है, तो इस गाँव में कोई चुप नहीं बैठ सकता।']],
     drumHow: [['माझी', 'जब गोला घेरे में पहुँचे, तभी मारो। बाएँ तामाक, दाएँ तुमदाक।']],
-    drumWin: [['माझी', 'सुनो! पूरा गाँव नाच रहा है।'], ['माझी', 'अब खूँटा। तीन पीठा छीनो, और सींगों से बचना।']],
-    ringLose: [['माझी', 'इस बार उसने तुम्हें पकड़ लिया। धूल झाड़ो और फिर जाओ।']],
-    ringWin: [['गोगो', 'तीन पीठा! और तुम अब भी चल पा रहे हो। मुझे तुम पर गर्व है।'], ['माझी', 'इस साल सोहराय शुभ है। जोहार!']],
+    drumWin: [['माझी', 'सुनो, कितने कदमों की आहट है! तुम्हारी एक थाप पर पूरा गाँव नाच उठा।'], ['माझी', 'अब खूँटा। तीन पीठा छीनो, और सींगों से बचना।']],
+    ringLose: [['माझी', 'पहली बार मैं भी गिरा था। ज़रा साँस ले लो। जब मन हो, फिर खूँटे पर आना।']],
+    ringWin: [['गोगो', 'तीन पीठा! मेरी तो साँस ही अटक गई थी। मुझे तुम पर गर्व है। एक घर ले आओगे?'], ['माझी', 'इस साल सोहराय शुभ है। जोहार!']],
+    homecoming: [['गोगो', 'अरे, मेरे लिए छोटा वाला पीठा लाए हो!'], ['गोगो', 'लो, आधा तुम्हारा। बचपन से एक भी पीठा मुझे खिलाए बिना नहीं खाया तुमने।']],
     obj: ['हँड़िया पियो', 'घर की दीवार रंगो', 'गोड़ा जाओ', 'तामाक बजाओ', 'खूँटे पर जाओ', 'सोहराय का दिन पूरा। घूमो'],
   };
   // every other on-screen line, English → Hindi. # stands for a number.
@@ -1151,8 +1154,8 @@ export function initStory(C) {
     S.lock = Math.max(S.lock, (hold + 350) / 1000); $('fade').classList.add('on');
     setTimeout(() => { fn(); setTimeout(() => $('fade').classList.remove('on'), 140); }, hold);
   }
-  function say(lines, then) {
-    S.dlg = { lines, i: 0, then, t: now() }; $('dlg').hidden = false; showLine();
+  function say(lines, then, subject) {
+    S.dlg = { lines, i: 0, then, subject, t: now() }; $('dlg').hidden = false; showLine();
   }
   // a painted portrait over the dialogue box for the three who speak: Gogo, the Majhi and the Elder (art/face-*.webp,
   // made from Dulor's photos of a Santal wall); anyone else speaks without one
@@ -1160,7 +1163,14 @@ export function initStory(C) {
   let faces = {}; if (C.murals) Promise.resolve(C.murals()).then(m => { if (m && m.faces) faces = m.faces; });
   function showFace(who) { const f = faces[FACE[who]], el = $('dlgFace'); $('dlgBox').classList.toggle('has-face', !!f); el.hidden = !f;
     if (f) { el.style.backgroundImage = `url(art/${f.file})`; el.dataset.who = FACE[who]; } }
-  function showLine() { const d = S.dlg, l = d.lines[d.i]; $('dlgWho').textContent = l[0]; showFace(l[0]); if (OLWHO[l[0]]) { const o = document.createElement('span'); o.className = 'olname'; o.lang = 'sat'; o.textContent = OLWHO[l[0]]; $('dlgWho').appendChild(o); } $('dlgText').textContent = l[1]; $('dlgNext').textContent = tr(d.i < d.lines.length - 1 ? (C.isTouch ? 'Tap to go on' : 'Enter to go on') : (C.isTouch ? 'Tap to close' : 'Enter to close')); d.t = now(); }
+  function showLine() { const d = S.dlg, l = d.lines[d.i];
+    // Only cast a local speaker. Gogo can also be heard from the yard,
+    // and the Majhi speaks over the dancing and the end of the round.
+    const face=FACE[l[0]];
+    if (face==='Gogo' && S.inside && !W.visits?.active) d.speaker=mother;
+    else if (face==='Majhi' && majhi && majhi.wrap.position.distanceTo(game.p.pos)<4) d.speaker=majhi;
+    else if (d.speaker===mother || d.speaker===majhi) d.speaker=null;
+    $('dlgWho').textContent = l[0]; showFace(l[0]); if (OLWHO[l[0]]) { const o = document.createElement('span'); o.className = 'olname'; o.lang = 'sat'; o.textContent = OLWHO[l[0]]; $('dlgWho').appendChild(o); } $('dlgText').textContent = l[1]; $('dlgNext').textContent = tr(d.i < d.lines.length - 1 ? (C.isTouch ? 'Tap to go on' : 'Enter to go on') : (C.isTouch ? 'Tap to close' : 'Enter to close')); d.t = now(); }
   function nextLine() {
     const d = S.dlg; if (!d || now() - d.t < 0.25) return;
     if (++d.i < d.lines.length) { showLine(); return; }
@@ -1331,7 +1341,12 @@ export function initStory(C) {
   }
 
   function enterHouse() {
-    C.sfx.door(); fade(() => { S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.spawn); game.p.yaw = -Math.PI / 2; snapCam(); });
+    C.sfx.door(); fade(() => { S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.spawn); game.p.yaw = -Math.PI / 2; snapCam();
+      // Keep the first win across sessions, even if the player quits here.
+      if (save.bringHome === 1 && save.done && !S.dlg) {
+        say(T.homecoming, () => { delete save.bringHome; persist(); }, 'homecoming');
+      }
+    });
   }
   function leaveHouse() {
     C.sfx.door(); fade(() => { S.inside = false; W.room.visible = false; game.p.pos.copy(STEP_OUT); game.p.yaw = H.rot; S.camYaw = H.rot; snapCam(); });
@@ -1370,7 +1385,7 @@ export function initStory(C) {
     setTimeout(() => { C.play('bells', { vol: 0.5, rate: 1.1 }); C.buzz(20); }, 500);
     const left = save.painted.filter(v => !v).length;
     if (left) setTimeout(() => toast(left === 1 ? 'One more to paint' : left + ' more to paint', 1300), 900);
-    else setTimeout(() => { C.crowdCheer(0.5); if (save.ch === 1) { setChapter(2); say(T.painted); } }, 1300);
+    else setTimeout(() => { C.crowdCheer(0.5); if (save.ch === 1) { setChapter(2); say(T.painted, null, s); } }, 1300);
   }
   function talkMajhi() {
     if (save.ch === 2 && !save.chosen) say(T.majhi1, openPicker);
@@ -1563,7 +1578,7 @@ export function initStory(C) {
       if (ok) { C.crowdCheer(0.9); C.buzz([30, 40, 60]); dance.energy = 1.5; for (const c of dancers) c.play('Victory', { once: true, fade: 0.2 }); S.sat = 1.6;
         const out = V(Math.cos(AA), 0, Math.sin(AA)), tan = V(-Math.sin(AA), 0, Math.cos(AA)), base = out.clone().multiplyScalar(15.4), half = Math.max(1.5, (dancers.length - 1) * 0.6);
         cinema({ dur: 1.45, at(t, P, L) { const u = -half + (t / 1.45) * 2 * half; P.copy(base).addScaledVector(tan, u).addScaledVector(out, 3.0).setY(1.15); L.copy(base).addScaledVector(tan, u + 0.9).setY(1.05); return { snap: 0.0015, zoom: 0.8 }; } }); }
-      setTimeout(() => { drumStop(); if (ok && save.ch === 3) { setChapter(4); say(T.drumWin); } else if (ok && save.ch >= 5) daily('drum', 'Tamak played'); }, 1500);
+      setTimeout(() => { drumStop(); if (ok && save.ch === 3) { setChapter(4); say(T.drumWin, null, 'dance'); } else if (ok && save.ch >= 5) daily('drum', 'Tamak played'); }, 1500);
     }
   }
 
@@ -1721,9 +1736,9 @@ export function initStory(C) {
     game.storyRun = false; $('hudScore').hidden = true; $('overScreen').hidden = true;
     fade(() => {
       start(true); game.p.pos.set(0, 0, 13.5); game.p.yaw = Math.PI; S.camYaw = 0; snapCam();
-      if (won && !save.done) { save.done = 1; setChapter(5); C.addXp(60, 'Sohrai Day complete'); setTimeout(() => { C.crowdCheer(1); say(T.ringWin, () => pop('+60 XP', 'Sohrai Day complete')); }, 500); }
+      if (won && !save.done) { save.done = 1; save.bringHome = 1; setChapter(5); C.addXp(60, 'Sohrai Day complete'); setTimeout(() => { if (!S.on) return; C.crowdCheer(1); say(T.ringWin, () => pop('+60 XP', 'Sohrai Day complete'), 'ring'); }, 500); }
       else if (won) setTimeout(() => pop('Johar!', 'Three more pitha'), 500);
-      else setTimeout(() => say(T.ringLose), 500);
+      else setTimeout(() => { if (S.on) say(T.ringLose, null, 'ring'); }, 500);
     }, 200);
   }
 
@@ -1746,6 +1761,8 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    if (cine.shot) cinemaEnd();
+    lens(camera,baseFov());
     motion.reset();
     W.kickabout?.reset();
     if (S.brace) bracePose(0);
@@ -2041,6 +2058,11 @@ export function initStory(C) {
       S.blocked = lost > .6;
     } else S.blocked = false;
     W.routes.follow?.();
+    if (S.dlg?.speaker===mother && S.inside && !C.reduceMotion) {
+      const m=mother.wrap, yaw=Math.atan2(m.position.x-p.pos.x,m.position.z-p.pos.z);
+      p.yaw=C.turnTo(p.yaw,yaw,3.5,dt);
+      m.rotation.y=C.turnTo(m.rotation.y,yaw+Math.PI,3.5,dt);
+    }
     pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = S.mode !== 'decorate';
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling
       const r = S.rest; r.t += dt; const a = W.inside.restAt;
@@ -2188,7 +2210,7 @@ export function initStory(C) {
     if (visitTarget || (farmTarget && !S.inside)) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
-    W.marker.visible = show && !W.visits?.active && !visitTarget?.atDoor && !farmTarget?.road && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
+    W.marker.visible = show && !S.dlg && !W.visits?.active && !visitTarget?.atDoor && !farmTarget?.road && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
     $('objArrow').style.visibility = target ? 'visible' : 'hidden';
     if (!target) { $('objDist').textContent = ''; return; }
     W.marker.position.set(target.x, target.y, target.z);
@@ -2250,25 +2272,100 @@ export function initStory(C) {
   function inHouse(q, m) { for (const h of C.houses) { const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = q.x - h.x, dz = q.z - h.z; if (Math.abs(dx * c - dz * s) < h.w / 2 + m && Math.abs(dx * s + dz * c) < h.d / 2 + m) return true; } return false; }
   /* --- cinema: short camera shots for the moments your hands are free (an arrow in flight, a fish landing). Black bars,
      a change of lens, slow motion; a tap skips; never while you have to act; off with reduced motion. --- */
-  const cine = { shot: null, t0: 0, fov: 0 };
+  const cine = { shot: null, t0: 0, last: 0 };
   const cineBars = [0, 1].map(i => { const d = document.createElement('div'); d.style.cssText = `position:fixed;left:0;right:0;${i ? 'bottom' : 'top'}:0;height:0;background:#000;z-index:4;pointer-events:none;transition:height .3s ease`; document.body.appendChild(d); return d; });
   function cinema(shot) { if (C.reduceMotion) return false; cine.shot = shot; cine.t0 = now(); cine.last = 0; arch.cine = true; cineBars.forEach(b => b.style.height = '7vh'); $('tapHint').style.visibility = 'hidden'; return true; }
   function cinemaEnd() { const s2 = cine.shot; cine.shot = null; arch.cine = false; cineBars.forEach(b => b.style.height = '0'); $('tapHint').style.visibility = '';
-    if (S.focus) { cine.fov = 0; camera.fov = baseFov(); camera.updateProjectionMatrix(); snapCam(); } /* cut straight back to the aiming view: easing back, a drag started meanwhile was measured against a moving camera */
+    if (S.focus) snapCam(); // exact final aim even when the player skips
     if (S.mode === 'aim') arch.wait = Math.max(arch.wait, 0.1); /* and aim only once a frame has measured the settled view (the drag scale was still the zoomed one on this frame) */ if (game.slow > 0 && s2 && s2.slowed) game.slow = 0; if (s2 && s2.end) s2.end(); }
   document.addEventListener('pointerdown', () => { if (cine.shot && now() - cine.t0 > 0.2) cinemaEnd(); }, true); // a tap skips
   const baseFov = () => camera.aspect < 1 ? 62 : 50;
-  function cineCam(dt) { // drives the camera while a shot runs; returns false when none
-    const sh = cine.shot; if (!sh) { if (cine.fov) { cine.fov = 0; camera.fov = baseFov(); camera.updateProjectionMatrix(); } return false; }
-    const t = now() - cine.t0; if (t > sh.dur) { cinemaEnd(); return false; }
-    const tn = now(), rdt = Math.min(0.05, tn - (cine.last || tn)); cine.last = tn; // real time: slow motion must not slow the camera
-    const r = sh.at(t, camPos, t3) || {}; const k = 1 - Math.pow(r.snap ?? 0.0005, Math.max(rdt, 1 / 120));
-    camera.position.lerp(camPos, k); camLook.lerp(t3, k); camera.lookAt(camLook);
-    const fov = baseFov() * (r.zoom ?? 1); cine.fov = cine.fov ? cine.fov + (fov - cine.fov) * Math.min(1, rdt * 6) : camera.fov; camera.fov = cine.fov; camera.updateProjectionMatrix();
+  // During the last part of a natural shot, ease all the way back to
+  // the fixed aim. A skip still restores it immediately for the next drag.
+  const returnPos=V(), returnLook=V();
+  function cineCam(portrait) {
+    const sh=cine.shot;
+    if (!sh) return false;
+    const tn=now(), t=tn-cine.t0;
+    if (t>=sh.dur) { cinemaEnd(); return false; }
+    const dt=Math.min(.2,tn-(cine.last||cine.t0));
+    cine.last=tn;
+    const r=sh.at(t,camPos,t3)||{};
+    const k=follow(t,dt,-Math.log(r.snap??.0005),.09);
+    camera.position.lerp(camPos,k);
+    camLook.lerp(t3,k);
+    lens(camera,baseFov()*(r.zoom??1),follow(t,dt,7,.1));
+    if (S.focus) {
+      const span=Math.min(.42,sh.dur*.32), u=t-sh.dur+span;
+      if (u>0) {
+        // Capture once. Repeatedly lerping by the absolute curve value
+        // would finish earlier on phones with a higher refresh rate.
+        if (!sh.returning) {
+          sh.returning=true;
+          returnPos.copy(camera.position); returnLook.copy(camLook);
+          sh.returnFov=camera.fov;
+        }
+        camTarget(portrait);
+        const a=ease(u/span);
+        camera.position.lerpVectors(returnPos,camPos,a);
+        camLook.lerpVectors(returnLook,t3,a);
+        lens(camera,lerp(sh.returnFov,baseFov(),a));
+      }
+    }
+    camera.lookAt(camLook);
+    return true;
+  }
+
+  // Frame each exchange once, keeping the side of the conversation
+  // stable while the actors nod, gesture or turn. Recompose on rotation.
+  const shotPos=V(), shotLook=V(), speakerAt=V();
+  function compose(d,portrait) {
+    const p=game.p.pos, subject=d.subject, s=d.speaker;
+    if (s?.wrap?.visible) s.wrap.getWorldPosition(speakerAt);
+    else if (d.host) speakerAt.copy(d.host);
+    else if (subject==='ring' || subject==='dance') {
+      const dance=subject==='dance';
+      const forward=dance ? W.aIn : V(0,0,-1);
+      const side=dance ? W.aR : V(-1,0,0);
+      shotPos.copy(p).addScaledVector(forward,portrait ? -4.6 : -3.6)
+        .addScaledVector(side,d.i?1.1:-.65).setY(d.i?2.95:1.95);
+      shotLook.copy(p).addScaledVector(forward,d.i?4:1.8).setY(.85);
+      return sightClear(p,shotPos) ? baseFov()*.88 : 0;
+    } else if (subject?.art) {
+      if (p.distanceTo(subject.stand)>2.6) return 0;
+      const normal=V().subVectors(subject.stand,subject.look).normalize();
+      shotPos.copy(subject.look).addScaledVector(normal,portrait?4.4:3.65).setY(2.1);
+      shotPos.x+=normal.z*1.3; shotPos.z-=normal.x*1.3;
+      shotLook.copy(subject.look).setY(.97);
+      return sightClear(p,shotPos) ? baseFov()*.84 : 0;
+    } else return 0;
+    if (p.distanceTo(speakerAt)>4.5) return 0;
+    const fov=conversationShot(p,speakerAt,camera.position,camera.aspect,S.inside,
+      d.i>0?1:0,shotPos,shotLook);
+    if (!S.inside && (!sightClear(p,shotPos) || !sightClear(speakerAt,shotPos))) return 0;
+    return fov;
+  }
+  let framed=null, line=-1, aspect=0, shotFov=0, age=0, returnAge=1;
+  function dialogueCam(dt,portrait) {
+    const d=S.dlg;
+    if (!d || S.dayCard || S.focus || S.mode!=='walk' || C.reduceMotion) {
+      framed=null; return false;
+    }
+    if (d!==framed || line!==d.i || aspect!==camera.aspect) {
+      age=0; framed=d; line=d.i; aspect=camera.aspect;
+      shotFov=compose(d,portrait);
+    }
+    if (!shotFov) return false;
+    age+=dt; returnAge=0;
+    const k=follow(age,dt,5,.26);
+    camera.position.lerp(shotPos,k);
+    camLook.lerp(shotLook,k);
+    camera.lookAt(camLook);
+    lens(camera,shotFov*(1-.035*ease(age/3)),k);
     return true;
   }
   function camPitchDef(portrait) { return portrait ? 0.3 : 0.26; }
-  function snapCam() { camTarget(camera.aspect < 1); camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook);
+  function snapCam() { framed=null; returnAge=1; lens(camera,baseFov()); camTarget(camera.aspect < 1); camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook);
     // A greeting can project its bubble before the renderer sees the new camera orientation.
     camera.updateMatrixWorld(); }
   function cam(dt, portrait) {
@@ -2277,9 +2374,15 @@ export function initStory(C) {
       const want = p.yaw + Math.PI; let d = want - S.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       S.camYaw += clamp(d, -1.2, 1.2) * dt * (Math.abs(d) > 2.4 ? 0.9 : 1.5);
     }
-    if (cineCam(dt)) return;
+    if (moving && cine.shot && !S.focus && S.mode==='walk' && S.lock<=0) cinemaEnd();
+    if (cineCam(portrait) || dialogueCam(dt,portrait)) return;
     camTarget(portrait);
-    camera.position.lerp(camPos, 1 - Math.pow(0.002, dt)); camLook.lerp(t3, 1 - Math.pow(0.001, dt)); camera.lookAt(camLook);
+    // Let a quiet line settle. Steering or aiming takes priority immediately.
+    if (moving || S.focus || S.mode!=='walk') returnAge=1;
+    returnAge=Math.min(1,returnAge+dt);
+    const k=follow(returnAge,dt,S.mode==='aim'?18:6.3,.19);
+    camera.position.lerp(camPos,k); camLook.lerp(t3,k); camera.lookAt(camLook);
+    lens(camera,baseFov(),k);
     if (S.tipsy > 0 && !C.reduceMotion) camera.rotateZ(Math.sin(now() * 2.1) * 0.035 * Math.min(1, S.tipsy / 2));
     if (W.rides && W.rides.kick && !C.reduceMotion) camera.rotateX(W.rides.kick * 0.022); /* a ride bumped into something: the view nods once */
   }
@@ -2328,7 +2431,7 @@ export function initStory(C) {
     riderPose: walkPose,
     restorePose: motion.restore,
     finishPose(dt) {
-      motion.frame(dt,fish,dance,dancers,mother,majhi);
+      motion.frame(dt,fish,dance,dancers);
       heldTools();
       if (W.arrowIM && !W.routes.away) archDecor(dt);
     },
