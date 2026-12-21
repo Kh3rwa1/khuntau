@@ -155,6 +155,14 @@ export function initLife(C) {
       for (let i = 0; i < PET; i++) { const q = pe[i]; q.age = -rand(0, 0.5); q.p.set(pos.x + rand(-1.6, 1.6), rand(2.6, 4.2), pos.z + rand(-1.6, 1.6)); q.v.set(rand(-0.4, 0.4), rand(-0.6, -0.2), rand(-0.4, 0.4)); q.r.set(rand(0, 6), rand(0, 6), rand(0, 6)); q.w.set(rand(-6, 6), rand(-6, 6), rand(-6, 6)); }
     }
   }
+  function clearRing() {
+    for (const pool of [pr,br,pe]) for (const q of pool) q.age=99;
+    for (const im of [prints,petals]) {
+      for (let i=0;i<im.count;i++) im.setMatrixAt(i,M.makeScale(0,0,0));
+      im.instanceMatrix.needsUpdate=true;
+    }
+    prints.visible=breath.visible=petals.visible=false;
+  }
   function fxUpdate(dt) {
     let any = false;
     for (let i = 0; i < PRINTS; i++) { const q = pr[i]; if (q.age > 12) continue; q.age += dt; any = true; const k = q.age < 7 ? 1 : Math.max(0, 1 - (q.age - 7) / 5);
@@ -298,11 +306,13 @@ export function initLife(C) {
       E.set(0, f.a, 0); Q.setFromEuler(E); M.compose(P3.set(x, y, z), Q, S3.set(0.2 + 0.8 * Math.abs(Math.sin(t * 16 + f.f)), 1, 1)); flies.setMatrixAt(i, M); }); flies.instanceMatrix.needsUpdate = true; } }
     // smoke
     smoke.visible = !thin; if (!thin) { for (const s of puffs) { s.life += dt * 0.09; if (s.life > 1) s.life -= 1; const l = s.life, i = s.k * 3;
-      sPos[i] = s.base.x + Math.sin(l * 5 + s.k) * 0.25 + l * 1.4; sPos[i + 1] = s.base.y + l * 4.5; sPos[i + 2] = s.base.z + l * 0.6; }
+      const wind=C.wind.value, drift=l*l*wind.z*3.4;
+      sPos[i] = s.base.x + Math.sin(l * 5 + s.k) * .25 + drift*wind.x;
+      sPos[i+1] = s.base.y + l*4.5; sPos[i+2] = s.base.z + drift*wind.y; }
       sGeo.attributes.position.needsUpdate = true; smoke.material.opacity = 0.75; }
   }
   const active = () => ({ prints: prints.visible, breath: breath.visible, petals: petals.visible });
-  const api = { looseBall:null, update, fx, active, dogs, dogPos, greetDog, flock, scatter, clearCare, goats: herdG, feed, forget, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
+  const api = { looseBall:null, update, fx, active, clearRing, dogs, dogPos, greetDog, flock, scatter, clearCare, goats: herdG, feed, forget, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
   update(0);
   return api;
 }
