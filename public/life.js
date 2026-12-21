@@ -248,6 +248,7 @@ export function initLife(C) {
     fxUpdate(dt); dogsUpdate(dt);
     // chickens
     const th = threats();
+    if (api.looseBall) th.push(api.looseBall);
     if (grainTime > 0) { grainTime -= dt; kernels.visible = grainTime > 0; }
     flock.forEach((c, i) => {
       let scare = null; for (const q of th) { const d = Math.hypot(c.p.x - q.x, c.p.z - q.z); if (d < 2.2) scare = q; }
@@ -300,7 +301,8 @@ export function initLife(C) {
       sPos[i] = s.base.x + Math.sin(l * 5 + s.k) * 0.25 + l * 1.4; sPos[i + 1] = s.base.y + l * 4.5; sPos[i + 2] = s.base.z + l * 0.6; }
       sGeo.attributes.position.needsUpdate = true; smoke.material.opacity = 0.75; }
   }
-  update(0);
   const active = () => ({ prints: prints.visible, breath: breath.visible, petals: petals.visible });
-  return { update, fx, active, dogs, dogPos, greetDog, flock, scatter, clearCare, goats: herdG, feed, forget, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
+  const api = { looseBall:null, update, fx, active, dogs, dogPos, greetDog, flock, scatter, clearCare, goats: herdG, feed, forget, counts: { chickens: nChick, goats: nGoat, birds: nBird, butterflies: nFly, smoke: puffs.length } };
+  update(0);
+  return api;
 }

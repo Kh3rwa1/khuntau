@@ -12,7 +12,7 @@ function later() { // one request group; if it fails, once more under another ad
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
 import { finishHome } from './interior.js';
-import { courtyard } from './courtyard.js';
+import { courtyard, kickabout } from './courtyard.js';
 // Khuntau · Sohrai Day: a small village story wrapped around the ring game.
 // Walk the village, go into the mud house, drink handi, paint the wall, dress the animal,
 // beat the tamak so the village dances, then face the animal at the khunt.
@@ -135,6 +135,16 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    'BALL': 'गेंद', 'KICK': 'किक', 'RESET': 'वापस', 'GOAL': 'गोल',
+    'Tap to kick, hold to lob': 'किक के लिए दबाएँ, ऊँचा मारने के लिए दबाए रखें',
+    'Set a goal, hold to pack up': 'गोल लगाएँ, खेल समेटने के लिए दबाए रखें',
+    'Ball packed away': 'गेंद रख दी',
+    'Walk to dribble. Tap to kick, hold to lob. Tap the flags to set a goal.': 'चलकर गेंद बढ़ाएँ। किक के लिए दबाएँ, ऊँचा मारने के लिए दबाए रखें। झंडों से गोल लगाएँ।',
+    'Walk to dribble. B kicks, hold B to lob. G sets a goal.': 'चलकर गेंद बढ़ाएँ। B से किक मारें, ऊँचा मारने के लिए B दबाए रखें। G से गोल लगाएँ।',
+    'Find a wider space for the goal': 'गोल के लिए खुली जगह ढूँढें',
+    'Score from either side. Hold the flags to pack up.': 'दोनों ओर से गोल करें। खेल समेटने के लिए झंडे दबाए रखें।',
+    'Score from either side. Hold G to pack up.': 'दोनों ओर से गोल करें। खेल समेटने के लिए G दबाए रखें।',
+    'Return pass · #': 'वापसी पास · #', 'Bank shot · #': 'टकराकर गोल · #', 'Goal · #': 'गोल · #',
     "Our village": "हमारा गाँव",
     "Gogo’s garden": "गोगो की बगिया",
     "Clay pots by the door": "दरवाज़े पर मिट्टी के गमले",
@@ -543,6 +553,7 @@ export function initStory(C) {
   const toast = (a, ms) => C.toast(tr(a), ms), pop = (a, b) => C.pop(tr(a), tr(b)), hint = (a, ms) => C.hint(tr(a), ms);
   const walkTip = () => C.isTouch ? (LANG === 'hi' ? 'बाएँ खींचकर चलो, दाएँ खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो उसे दबाओ।' : 'Drag the left side to walk, the right side to look around. Tap the button when it turns orange.') : (LANG === 'hi' ? 'WASD से चलो, माउस खींचकर चारों ओर देखो। बटन नारंगी हो जाए तो E दबाओ या उस पर क्लिक करो।' : 'Walk with WASD or the arrow keys, drag the mouse to look around. When the button turns orange, press E or click it.');
   function applyLang() {
+    W.kickabout?.labels();
     $('pickOk').textContent = tr('Tie this one to the khunt'); $('padDone').textContent = tr('Done'); $('tapQuit').textContent = tr('Leave');
     $('padT').firstElementChild.firstChild.nodeValue = tr('TAMAK'); $('padU').firstElementChild.firstChild.nodeValue = tr('TUMDAK');
     if (W.rides) W.rides.brakeLabel(!!W.rides.current);
@@ -626,6 +637,7 @@ export function initStory(C) {
     W.routes = { stub: 1, away: false, area: 1, canTravel: () => false, labels() { later(); }, action: () => null, target: () => null, collide() {}, travel() {}, blocked: () => false, stop() {} };
     W.games = { stub: 1, active: '', labels() {}, stop: () => false, back: () => false, target: () => null, action: () => null, update() {} };
     W.court = courtyard(C, AA, { hint, toast, pop });
+    W.kickabout = kickabout(C,S,W,{ tr, toast, hint, people: () => dancers, constrain: ballBounds });
     const clay = Mat({ color: 0xa4552c, roughness: 0.85 }), wood = Mat({ color: 0x6a5541, roughness: 0.9 }), straw = Mat({ color: 0xcaa858, roughness: 1 });
     const dark = Mat({ color: 0x2a1a12, roughness: 1 }), leaf = Mat({ color: 0x4f7d35, roughness: 0.8, side: THREE.DoubleSide });
     const potGeo = C.handi.children[0].geometry, cakeGeo = C.pitha.userData.disc.geometry, cakeMat = C.pitha.userData.disc.material;
@@ -1654,6 +1666,7 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    W.kickabout?.reset();
     if (S.brace) bracePose(0);
     S.brace = null; S.blocked = false; S.jy = S.jvy = 0;
     W.games?.stop();
@@ -1690,6 +1703,38 @@ export function initStory(C) {
     p.x += tx * s; p.z += tz * s;
     const ox = p.x - cx, oz = p.z - cz, o = Math.hypot(ox, oz); p.x = cx + ox / o * rr; p.z = cz + oz / o * rr;
   }
+  function houseBounds(p) {
+    for (const h of C.houses) { // pushed out of each house's footprint
+      const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = p.x - h.x, dz = p.z - h.z;
+      let lx = dx * c - dz * s, lz = dx * s + dz * c; const hx = h.w / 2 + 0.4, hz = h.d / 2 + 0.4;
+      if (Math.abs(lx) < hx && Math.abs(lz) < hz) {
+        if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz;
+        p.x = h.x + lx * c + lz * s; p.z = h.z - lx * s + lz * c;
+      }
+    }
+  }
+  // No player movement state, hints or fence history when probing a ball or flag.
+  function ballBounds(p, height) {
+    if (W.routes.away) {
+      W.routes.collide(p);
+      p.z = Math.min(p.z, W.routes.offset+15.8);
+      return;
+    }
+    houseBounds(p);
+    pushOut(p, POND.x, POND.z, 3.18, ZERO, 0);
+    pushOut(p, 0, 0, .68, ZERO, 0);
+    pushOut(p, game.b.pos.x, game.b.pos.z, 1.34, ZERO, 0);
+    pushOut(p, AKHRA.x, AKHRA.z, .94, ZERO, 0);
+    for (const o of C.props) if (height < (o.top ?? 3)) pushOut(p,o.x,o.z,o.r+.19,ZERO,0);
+    for (const f of fences()) {
+      if (height > f.h) continue;
+      const dx=f.bx-f.ax, dz=f.bz-f.az;
+      const u=clamp(((p.x-f.ax)*dx+(p.z-f.az)*dz)/(dx*dx+dz*dz || 1),0,1);
+      pushOut(p,f.ax+u*dx,f.az+u*dz,.23,ZERO,0);
+    }
+    const d=Math.hypot(p.x,p.z);
+    if (d>VILLAGE_R) { p.x*=VILLAGE_R/d; p.z*=VILLAGE_R/d; }
+  }
   function collide(p, v = ZERO, step = 0) {
     if (W.routes?.away) return W.routes.collide(p);
     if (S.inside) {
@@ -1702,14 +1747,7 @@ export function initStory(C) {
       for (const [cx, cz, r] of circ) pushOut(q, cx, cz, r + 0.3, v, step);
       p.set(IN.x + q.x, IN.y, IN.z + q.z); return;
     }
-    for (const h of C.houses) { // pushed out of each house's footprint
-      const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = p.x - h.x, dz = p.z - h.z;
-      let lx = dx * c - dz * s, lz = dx * s + dz * c; const hx = h.w / 2 + 0.4, hz = h.d / 2 + 0.4;
-      if (Math.abs(lx) < hx && Math.abs(lz) < hz) {
-        if (hx - Math.abs(lx) < hz - Math.abs(lz)) lx = Math.sign(lx || 1) * hx; else lz = Math.sign(lz || 1) * hz;
-        p.x = h.x + lx * c + lz * s; p.z = h.z - lx * s + lz * c;
-      }
-    }
+    houseBounds(p);
     const circ = [[POND.x, POND.z, 3.0], [TARGET.x, TARGET.z, 0.5], [0, 0, 0.5], [game.b.pos.x, game.b.pos.z, 1.15], [AKHRA.x, AKHRA.z, 0.75], [majhi.wrap.position.x, majhi.wrap.position.z, 0.35], [W.tumdak.position.x, W.tumdak.position.z, 0.45]];
     for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { t3.copy(GOHAL).addScaledVector(W.gR, sx * 2.1).addScaledVector(W.gF, sz * 1.7); circ.push([t3.x, t3.z, 0.3]); }
     for (const c of dancers) if (c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden)) circ.push([c.wrap.position.x, c.wrap.position.z, 0.35]);
@@ -1825,6 +1863,7 @@ export function initStory(C) {
       } else bracePose(Math.sin(Math.PI*u) * (1-u) * 1.7);
     }
     W.rides?.pose();
+    W.kickabout?.pose();
   }
   function update(dt) {
     if (W.waves && !C.reduceMotion) {
@@ -1901,6 +1940,7 @@ export function initStory(C) {
 
     stepDance(dt, free, air || mag > .08, pl);
     cutUpdate(dt);
+    W.kickabout.update(dt,free);
     W.court.update(dt,!S.inside && !W.routes.away,free && !S.dayCard);
     pumpFrame(dt);
     // the nearest thing to do
@@ -2137,6 +2177,7 @@ export function initStory(C) {
       if (mv) { e.preventDefault(); arch.u = clamp(arch.u + mv[0], -1.8, 1.8); arch.v = clamp(arch.v + mv[1], -1.4, 1.4); return; } }
     if (S.mode === 'aim' || S.mode === 'fish') { if (e.repeat) return; if (k === 'Space' || k === 'Enter' || k === 'KeyE') { e.preventDefault(); S.tap = true; } return; }
     if (S.mode === 'drum' || S.mode === 'echo') { if (e.repeat) return; if (k === 'KeyF' || k === 'KeyD' || k === 'ArrowLeft') strike('T', evTime(e)); else if (k === 'KeyJ' || k === 'KeyK' || k === 'ArrowRight') strike('U', evTime(e)); else if (drum.free && (k === 'Enter' || k === 'KeyE')) drumStop(); return; }
+    W.kickabout?.key(e);
     if (k === 'Space') { e.preventDefault(); if (!e.repeat) S.jumpAsk = true; return; } // Space did what E does; since 25 Nov it jumps
     if (k === 'KeyE' || k === 'Enter') { e.preventDefault(); if (!e.repeat) S.act = true; }
   }

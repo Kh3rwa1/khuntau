@@ -234,3 +234,273 @@ export function courtyard(C, angle, { hint, toast, pop }) {
   }
   return { action, update, reset, react, peer, state };
 }
+
+// A local kickabout. No match clock, balance changes or saved objects.
+// Sweep the plane of the player's goal so a fast kick cannot skip the line.
+export function goalCrossing(g, x, z, ball) {
+  const a = (x-g.x)*g.nx + (z-g.z)*g.nz;
+  const b = (ball.x-g.x)*g.nx + (ball.z-g.z)*g.nz;
+  if (a === b || a*b > 0 || ball.y > 1.35) return false;
+  const t = a/(a-b);
+  return Math.abs((x-g.x+(ball.x-x)*t)*g.nz - (z-g.z+(ball.z-z)*t)*g.nx) < 1.45;
+}
+
+export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
+  const { THREE:T, game, scene, sfx, $ } = C;
+  const kick = $('kickBtn'), flags = $('flagsBtn'), p = game.p;
+  const b = new T.Vector3(), v = new T.Vector3(), q = new T.Vector3();
+  const axis = new T.Vector3(), roll = new T.Quaternion();
+  const state = { b, v, area:0, goal:null, goals:0, passes:0 };
+  const R = .19;
+  let ball, shade, line, aim, press, lastLabel, armed, cooldown, swing, bank, intro = false;
+  let receiver = null, returnTime = 0;
+  const kickText = kick.querySelector('span'), flagsText = flags.querySelector('span');
+  // Build once, on demand. All of a goal's bamboo, paint and pennants share a draw.
+  function build() {
+    const paint = (g, color) => {
+      if (g.index) g = g.toNonIndexed();
+      g.deleteAttribute('uv');
+      const a = new Float32Array(3*g.attributes.position.count), c = new T.Color(color);
+      for (let i=0;i<a.length;i+=3) c.toArray(a,i);
+      return g.setAttribute('color', new T.BufferAttribute(a,3));
+    };
+    const mat = C.Mat({vertexColors:true, roughness:1});
+    const mesh = parts => {
+      const m = new T.Mesh(C.mergeGeometries(parts),mat);
+      for (const g of parts) g.dispose();
+      scene.add(m); m.visible = false;
+      return m;
+    };
+    const ivory = 0xffedbb, red = 0xc03923, green = 0x096053;
+    const panels = [paint(new T.IcosahedronGeometry(R,2),ivory)];
+    // Twelve stitched patches, centred on the vertices of an icosahedron.
+    const phi = (1+Math.sqrt(5))/2;
+    for (const i of [-1,1]) for (const j of [-phi,phi]) {
+      for (const xyz of [[0,i,j],[j,0,i],[i,j,0]]) {
+        const d = new T.Vector3(...xyz).normalize();
+        const patch = new T.CircleGeometry(.076,5).translate(0,0,R+.001);
+        const a = patch.attributes.position;
+        for(let k=0;k<a.count;k++) {
+          q.fromBufferAttribute(a,k).setLength(R+.002);
+          a.setXYZ(k,q.x,q.y,q.z);
+        }
+        panels.push(paint(patch.lookAt(d), j<0 ? green : red));
+      }
+    }
+    ball = mesh(panels);
+    shade = new T.Mesh(new T.CircleGeometry(.21,12).rotateX(-Math.PI/2),
+      new T.MeshBasicMaterial({color:0x301804,transparent:true,opacity:.36,depthWrite:false}));
+    shade.visible = false; scene.add(shade);
+    const box = (x,y,z,w,h,d,c) => paint(new T.BoxGeometry(w,h,d).translate(x,y,z),c);
+    const posts = [box(0,.035,0,3.2,.02,.065,ivory)];
+    for (const i of [-1,1]) {
+      posts.push(box(i*1.6,.69,0,.065,1.38,.065,0xc28b43),
+        box(i*1.6,.24,0,.085,.21,.085,ivory), box(i*1.6,.47,0,.085,.21,.085,red),
+        box(i*1.82,1.2,0,.43,.29,.04,red), box(i*1.82,1.21,0,.43,.06,.05,ivory));
+    }
+    line = mesh(posts);
+    aim = mesh([.85,1.25,1.65].map(z=>box(0,.045,z,.095,.025,.23,ivory)));
+  }
+  function outside() {
+    return S.on && game.mode==='story' && !S.inside && !W.routes.onRoad?.() &&
+      !W.games.active && !W.rides.current && !C.shared();
+  }
+  function ready() {
+    return outside() && !game.menuOpen && !S.dayCard && S.mode==='walk' &&
+      !S.dlg && !S.rest && !S.join && S.lock<=0 && !S.jy && !kick.hidden;
+  }
+  function cancel() {
+    if (press) press.el.classList.remove('windup');
+    press = null;
+  }
+  function reset() {
+    cancel();
+    if (ball) ball.visible = line.visible = shade.visible = aim.visible = false;
+    document.documentElement.classList.remove('kicking');
+    state.area = state.goals = state.passes = 0; state.goal = null;
+    kick.hidden = flags.hidden = true;
+    swing = returnTime = 0; receiver = null;
+    const life = C.life(); if (life) life.looseBall = null;
+  }
+  function clear(x,z) {
+    q.set(x,0,z); constrain(q,0);
+    return Math.hypot(q.x-x,q.z-z)<.05;
+  }
+  function startBall() {
+    if (!ball) build();
+    document.documentElement.classList.add('kicking');
+    state.area = W.routes.area;
+    const nx = Math.sin(p.yaw), nz = Math.cos(p.yaw);
+    b.set(p.pos.x+.65*nx-.41*nz,R,p.pos.z+.65*nz+.41*nx);
+    constrain(b,0);
+    v.set(0,0,0); cooldown = swing = state.passes = 0; bank = armed = false;
+    if (!intro) {
+      intro = true;
+      hint(C.isTouch ? 'Walk to dribble. Tap to kick, hold to lob. Tap the flags to set a goal.'
+        : 'Walk to dribble. B kicks, hold B to lob. G sets a goal.',4600);
+    }
+  }
+  function use(el, held) {
+    if (!ready()) return;
+    const nx = Math.sin(p.yaw), nz = Math.cos(p.yaw);
+    if (el === flags) {
+      if (!state.area) return;
+      if (held) { reset(); kick.hidden = false; hint('Ball packed away',1300); return; }
+      const {x,z} = p.pos;
+      for (let i=-2;i<=2;i+=.4) if (!clear(x+i*nz,z-i*nx)) {
+        hint('Find a wider space for the goal',1700); return;
+      }
+      state.goal = {x,z,nx,nz};
+      line.position.set(x,0,z); line.rotation.y = p.yaw;
+      armed = false;
+      hint(C.isTouch ? 'Score from either side. Hold the flags to pack up.' :
+        'Score from either side. Hold G to pack up.',2800);
+      return;
+    }
+    if (!state.area || !inReach()) { startBall(); return; }
+    if (swing > .17) return;
+    // A grounded pass can be returned. A lifted shot can clear a low fence.
+    const speed = (held ? 13 : 9) + Math.min(3,p.vel.length()*.5);
+    v.set(nx*speed,held ? 5.7 : 1.25,nz*speed);
+    cooldown = .24; swing = .32; bank = false;
+    sfx.thud(held ? .68 : .46);
+  }
+  const inReach = () => b.y<1.15 && Math.hypot(b.x-p.pos.x,b.z-p.pos.z)<1.55;
+  function begin(el,id,time) {
+    if (!press && ready() && !el.hidden) {
+      press = {el,id,t:time}; el.classList.add('windup');
+    }
+  }
+  function release(id,time) {
+    if (!press || press.id !== id) return;
+    const {el,t} = press; cancel();
+    use(el, time-t >= (el===flags ? 650 : 350));
+  }
+  for (const el of [kick,flags]) {
+    el.addEventListener('pointerdown',e=>{
+      if (e.button !== 0) return;
+      e.preventDefault(); el.setPointerCapture(e.pointerId); begin(el,e.pointerId,e.timeStamp);
+    });
+    el.addEventListener('pointerup',e=>release(e.pointerId,e.timeStamp));
+    el.addEventListener('lostpointercapture',e=>{ if (press?.id===e.pointerId) cancel(); });
+    el.addEventListener('contextmenu',e=>e.preventDefault());
+    el.addEventListener('click',e=>{ if (!e.pointerType && !e.detail && !press && !el.hidden) use(el,false); });
+  }
+  function key(e) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target?.matches?.('input,textarea,[contenteditable]')) return;
+    if (e.code==='KeyB' || e.code==='KeyG') begin(e.code==='KeyB'?kick:flags,e.code,e.timeStamp);
+  }
+  addEventListener('keyup',e=>release(e.code,e.timeStamp));
+  addEventListener('blur',cancel);
+  document.addEventListener('visibilitychange',cancel);
+
+  function passBack() {
+    if (state.area!==1 || cooldown>0 || b.y>1 || Math.hypot(v.x,v.z)<1.1) return;
+    for (const a of people()) {
+      if (!a.wrap.visible || a.rtRec?.budgetHidden || (a.rt && a.rtRec?.spot?.kind==='sit')) continue;
+      const pos = a.wrap.position, dx = pos.x-b.x, dz = pos.z-b.z;
+      if (dx*dx+dz*dz>.92 || dx*v.x+dz*v.z<=0) continue;
+      const tx = p.pos.x-b.x, tz = p.pos.z-b.z, d = Math.hypot(tx,tz);
+      if (d<1.6 || d>17) continue;
+      // Lead a moving player a little, leaving them room to intercept.
+      const lead = Math.min(.55,d/14);
+      v.set(tx+p.vel.x*lead,0,tz+p.vel.z*lead).setLength(5+d*.65);
+      v.y = 1.7; cooldown = .38; state.passes++;
+      receiver = a; returnTime = .36;
+      if (a.rt && a.rtRec) a.rtRec.gr = .38; // use the normal pause-and-turn gesture
+      sfx.thud(.42);
+      hint('Return pass · '+state.passes,1050);
+      break;
+    }
+  }
+  function advance(dt) {
+    cooldown -= dt;
+    const dx = b.x-p.pos.x, dz = b.z-p.pos.z, speed = p.vel.length();
+    if (cooldown<=0 && speed>.6 && b.y<.55 && dx*dx+dz*dz<.82 &&
+        dx*p.vel.x+dz*p.vel.z>=-.15) {
+      v.set(p.vel.x*1.18,.75,p.vel.z*1.18);
+      cooldown = .18;
+    }
+    if (v.lengthSq()<.0001 && b.y===R) return;
+    const count = Math.max(1,Math.ceil(dt*90)), step = dt/count;
+    for (let i=0;i<count;i++) {
+      const x = b.x, z = b.z;
+      b.addScaledVector(v,step); v.y -= 14*step;
+      if (b.y<=R) {
+        b.y=R;
+        if (v.y < -2.4) sfx.thud(.19);
+        v.y = v.y < -1 ? -v.y*.43 : 0;
+      }
+      const drag = Math.exp(-(b.y>R ? .18 : 1.04)*step);
+      v.x*=drag; v.z*=drag;
+      q.copy(b); constrain(q,b.y-R);
+      const cx=q.x-b.x, cz=q.z-b.z, len=Math.hypot(cx,cz);
+      if (len>.00001) {
+        const dot=(v.x*cx+v.z*cz)/len;
+        if (dot<0) {
+          v.x-=1.68*dot*cx/len; v.z-=1.68*dot*cz/len;
+          if (dot < -2) { bank=true; if (sfx.gate('bank',.13)) sfx.thud(.4); }
+        }
+        b.x=q.x; b.z=q.z;
+      }
+      passBack();
+      const g = state.goal;
+      if (g) {
+        if (Math.abs((x-g.x)*g.nx+(z-g.z)*g.nz)>2) armed = true;
+        if (armed && goalCrossing(g,x,z,b)) {
+          armed = false; state.goals++;
+          hint((bank ? 'Bank shot · ' : 'Goal · ')+state.goals,1600);
+          sfx.clapHand(.7); C.buzz(35);
+        }
+      }
+    }
+    if (b.y===R && v.lengthSq()<.025) v.set(0,0,0);
+  }
+  function update(dt,free) {
+    if (!outside() || (state.area && state.area!==W.routes.area)) {
+      if (state.area || !kick.hidden) reset();
+      return;
+    }
+    const visible = free && !S.dayCard && !S.rest && !S.join && !S.jy;
+    if (kick.hidden===visible) kick.hidden=!visible;
+    if (!visible || game.menuOpen) cancel();
+    if (flags.hidden!==(!visible || !state.area)) flags.hidden=!visible || !state.area;
+    const label = !state.area ? 'BALL' : inReach() ? 'KICK' : 'RESET';
+    const key = label+state.goals;
+    if (key!==lastLabel) {
+      lastLabel=key;
+      kickText.textContent=tr(label);
+      flagsText.textContent=tr('GOAL')+(state.goals ? ' '+state.goals : '');
+      kick.title=tr('Tap to kick, hold to lob');
+      flags.title=tr('Set a goal, hold to pack up');
+    }
+    if (!state.area) return;
+    swing = Math.max(0,swing-dt);
+    if (receiver && (returnTime -= dt) <= 0) receiver = null;
+    const x=b.x,z=b.z;
+    if (free && !game.menuOpen) advance(dt);
+    const life=C.life();
+    if (life) life.looseBall = free && state.area===1 && b.y<1 && v.lengthSq()>4 ? b : null;
+    ball.visible=shade.visible=true; line.visible=!!state.goal;
+    ball.position.copy(b); shade.position.set(b.x,.044,b.z);
+    shade.scale.setScalar(1/(1+.45*(b.y-R)));
+    if (!C.reduceMotion && (x!==b.x || z!==b.z)) {
+      axis.set(b.z-z,0,x-b.x);
+      const angle=axis.length()/R;
+      ball.quaternion.premultiply(roll.setFromAxisAngle(axis.normalize(),angle));
+    }
+    aim.visible=visible && inReach() && swing<=0;
+    aim.position.set(b.x,0,b.z); aim.rotation.y=p.yaw;
+  }
+  function pose() {
+    if (receiver && !C.reduceMotion) {
+      const k = Math.sin(Math.PI*returnTime/.36);
+      C.pose(receiver,[['UpperLegR','x',-.94*k],['LowerLegR','x',.31*k]]);
+    }
+    if (swing>0 && !C.reduceMotion && !S.jy && !S.brace) {
+      const k=Math.sin(Math.PI*swing/.32);
+      C.pose(C.player(),[['UpperLegR','x',-1.05*k],['LowerLegR','x',.35*k],['UpperArmL','z',-.62*k],['Abdomen','x',.16*k]]);
+    }
+  }
+  return { update, reset, pose, key, state, labels() { lastLabel = null; } };
+}
