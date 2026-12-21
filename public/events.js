@@ -204,7 +204,9 @@ export function villageEvents(C,S,farm,{tr,guide,say,pop,hint,walker}){
       button.onclick=()=>open(false);
     }
     const e=today();
-    button.textContent=tr('Village events')+(e?' · '+tr(events[e.kind].title):'');
+    // The directory renders each button's title on a separate line.
+    button.textContent=tr('Village events');
+    button.title=e?tr(events[e.kind].title):tr('Help once before midnight.');
     button.hidden=!!S.inside;
   }
   farm.extend({ notice(main,button){
