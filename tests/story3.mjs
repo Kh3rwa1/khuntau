@@ -38,9 +38,30 @@ check(await ev(() => { const W = __k.story.debug.W, p = __k.game.p.pos, tip = W.
 { const d0 = await ev(() => { const m = new __k.THREE.Matrix4(); __k.story.debug.W.ducks.getMatrixAt(0, m); return [m.elements[12], m.elements[14]]; }); await sleep(600);
   const d1 = await ev(() => { const m = new __k.THREE.Matrix4(); __k.story.debug.W.ducks.getMatrixAt(0, m); return [m.elements[12], m.elements[14]]; });
   check(Math.hypot(d1[0] - d0[0], d1[1] - d0[1]) > 0.02, 'ducks paddle round the pond'); }
-for (let n = 0; n < 3; n++) { await page.waitForFunction(() => __k.story.debug.fish.st === 'idle', { timeout: 60000 }); await tap(); await page.waitForFunction(() => __k.story.debug.fish.st === 'bite', { timeout: 60000, polling: 'raf' }); if (n === 0) { await shot('06-bite');
-    check(await ev(() => { const W = __k.story.debug.W, f = W.float.position, l = W.line.geometry.attributes.position, tip = W.rodTip.getWorldPosition(new __k.THREE.Vector3());
-      return W.line.visible && Math.hypot(l.getX(9) - f.x, l.getZ(9) - f.z) < 0.05 && Math.hypot(l.getX(0) - tip.x, l.getZ(0) - tip.z) < 0.05 && W.ripples.some(q => q.t < 1.6); }), 'fishing: the line runs from the rod tip to the float, and the water ripples'); } await tap(); await sleep(300); if (n === 0) await shot('07-catch'); }
+// The bite lasts .85 s. A full browser screenshot on a software renderer
+// can outlast it. Inspect the live line and tap in the same animation frame.
+// Read the WebGL canvas synchronously for the first bite after queuing input.
+for (let n = 0; n < 3; n++) {
+  await page.waitForFunction(() => __k.story.debug.fish.st === 'idle', { timeout: 60000 });
+  await tap();
+  const bite = await page.waitForFunction(first => {
+    const { W, fish } = __k.story.debug;
+    if (fish.st !== 'bite') return false;
+    const f = W.float.position, l = W.line.geometry.attributes.position;
+    const tip = W.rodTip.getWorldPosition(new __k.THREE.Vector3());
+    const valid = W.line.visible && Math.hypot(l.getX(9) - f.x, l.getZ(9) - f.z) < 0.05 &&
+      Math.hypot(l.getX(0) - tip.x, l.getZ(0) - tip.z) < 0.05 && W.ripples.some(q => q.t < 1.6);
+    document.getElementById('tapzone').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    if (first) __k.draw();
+    return { valid, image: first ? __k.renderer.domElement.toDataURL('image/jpeg',.8).split(',')[1] : null };
+  }, { timeout: 60000, polling: 'raf' }, n === 0);
+  const result = await bite.jsonValue();
+  await bite.dispose();
+  check(result.valid, 'fishing: the line runs from the rod tip to the float, and the water ripples, cast ' + (n+1));
+  if (n === 0) fs.writeFileSync('tests/out/a-06-bite.jpg', Buffer.from(result.image,'base64'));
+  await sleep(300);
+  if (n === 0) await shot('07-catch');
+}
 check(await ev(() => window.__fishCine > 0), 'fishing: landing a fish gets a slow-motion shot');
 await mode('walk'); await page.waitForFunction(() => __k.story.debug.W.catchIM.count >= 3, { timeout: 30000 }).catch(() => {}); check(await ev(() => { const d = __k.story.debug, W = d.W; return W.catchIM.visible && W.catchIM.count === Math.min(6, d.save.td.fishN) && d.save.td.fishN >= 3 && Math.hypot(W.basket.x - __k.game.p.pos.x, W.basket.z - __k.game.p.pos.z) < 2; }), 'fishing: the fish you land lie in the basket beside you, and stay for the day'); await shot('05b-basket');
 await mode('walk'); check(await ev(() => __k.story.debug.fish.got) >= 3 && await ev(() => __k.story.debug.save.td.fish) === 1, 'fishing: 3 fish counts for the day');
