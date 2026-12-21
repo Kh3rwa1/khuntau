@@ -304,5 +304,5 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, room, 
     button.title = tr('Our village') + ' · ' + growth.total() + '/9';
     button.onclick = () => open();
   }
-  return { visit, event, remember:people.remember, people, labels, close, rupi: family.rupi };
+  return { visit, event, remember:people.remember, people, labels, close, needsWater: family.needsWater, rupi: family.rupi };
 }

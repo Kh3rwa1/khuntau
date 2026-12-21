@@ -259,7 +259,7 @@ export function familyStories(C, S, { tr, say, hint, pop, guide, room }) {
         if (event === 'celebrate') return celebrate(id, path, story);
         if (phase === 'start') {
           const picked = story.paths[event];
-          guide(picked.event);
+          guide(picked.event, { promised: true });
           say([[person(id), tr(picked.thanks)]], () => hint(tr(picked.task), 4200));
           if (speaker) S.dlg.speaker = speaker;
           return;
@@ -339,7 +339,11 @@ export function familyStories(C, S, { tr, say, hint, pop, guide, room }) {
       way(add(add(row, 'footer', ''), 'button', label), action, {});
     }
   }
-  return { topics, deed, rupi, journal };
+  function needsWater() {
+    const { state, path } = read('mala');
+    return state?.stage === 'pledge' && path.event === 'water';
+  }
+  return { topics, deed, rupi, journal, needsWater };
 }
 
 // The patch shown in the book is the very same pattern hung below the window.

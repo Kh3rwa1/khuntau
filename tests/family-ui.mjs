@@ -98,6 +98,9 @@ try {
   assert(await ev(() => d.W.room.getObjectByName('family-bini')?.visible));
   await ev(() => d.enterHouse());
   await wait(() => d.S.inside && d.S.lock <= 0);
+  // The portrait camera follows the player. Walk over from the door so
+  // the saved patch above the bed is in the screenshot on narrow phones.
+  await ev(() => { p.x = -2.55; d.snapCam(); });
   await shot('keepsake');
   await ev(() => d.leaveHouse());
   await wait(() => !d.S.inside && d.S.lock <= 0);

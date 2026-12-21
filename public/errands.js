@@ -53,7 +53,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
   });
 
   const growth = villageGrowth(C, S, farm, tr);
-  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers, room: world.room });
+  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers, room: world?.room });
   // Reuse the directory beam, including after a reload when supplies have
   // to be picked up again. Only search the fields when asked for directions.
   let personalRoute, destination;
@@ -63,9 +63,14 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
     if (action === 'dogs' && !C.life()) return hint('Opening the village…', 2000);
     if (action === 'bini') return farm.way(1);
     if (action === 'grain') return feedRoute.show();
-    if (action === 'water') return waterRoute.show();
+    if (action === 'water') {
+      // A new family promise is made with the carrier in person. A route
+      // chosen from the book after a reload still leads back for the bowl.
+      if (b?.promised) water = true;
+      return waterRoute.show();
+    }
     if (action === 'scale' || action === 'rupi') return stallRoute.show();
-    if (action === 'kitchen') return world.visits?.guideKitchen();
+    if (action === 'kitchen') return world?.visits?.guideKitchen();
     if (action === 'walker' || action === 'meet') {
       if (action === 'meet') friends.people.invite(b);
       destination = { title:friends.people.name(b), pos:b.c.wrap.position, meeting:b.meet, walker:b };
@@ -138,7 +143,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
     const q = carrier.wrap.position, p = game.p.pos;
     game.p.yaw = Math.atan2(q.x - p.x, q.z - p.z);
     friends.visit('mala', carrier, task => {
-      if (task === 'pet') { guide(task, meta.bonds.mala); return; }
+      if (task === 'pet' && !friends.needsWater()) { guide(task, meta.bonds.mala); return; }
       water = true;
       waterRoute.show();
     });

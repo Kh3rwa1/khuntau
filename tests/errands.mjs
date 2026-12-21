@@ -73,3 +73,27 @@ assert.equal(places.length, 3);
 jobs.stop();
 assert.equal(route.title, 'Grain at the market');
 console.log('ok   visible neighbours, activity dialogue, grain handoff and cleanup');
+
+// The second friendship favour asks for a pet, but an independent family
+// promise may still need water. Collect it again after a reload.
+const player = { pos: market.carrier.a.wrap.position.clone() };
+const carrierMeta = {
+  bonds: { mala: { day: dayNo(), hearts: 3, done: 1, dog: 0 } },
+  family: { mala: { stage: 'pledge', path: 0, day: dayNo() } }
+};
+const carrierJobs = villageErrands({
+  market, meta: carrierMeta, THREE: { Vector3 }, game: { p: player }, life: () => life
+}, state, {
+  state: () => ({ plots: [null], market: shelves }), extend() {},
+  addPlace(place) { return { show() { route = place; } }; }
+}, {
+  tr: s => s, dancers: () => [],
+  say(lines, then) { state.dlg = { lines, then }; }
+});
+carrierJobs.action(player.pos).go();
+state.dlg.then();
+assert.equal(route.title, 'Village dogs');
+player.pos.copy(life.dogPos[0]);
+assert.equal(carrierJobs.action(player.pos).label, 'GIVE');
+assert.equal(carrierMeta.bonds.mala.done, 1);
+console.log('ok   Dumni can replace a bowl without completing the separate pet favour');
