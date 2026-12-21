@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from '../public/vendor/three/build/three.module.min.js';
 import { initRoutines } from '../public/routines.js';
+import { readMarket, marketVisit } from '../public/economy.js';
 
 globalThis.document = {
   createElement: () => ({ style: {}, setAttribute() {} }),
@@ -28,16 +29,28 @@ const village = initRoutines({ THREE, turnTo, game:{p,b:{pos:{x:0,z:0}}}, QUALIT
   houses,props:[],perf:{},weather,story:()=>({routine,tr:s=>s}),pose(){},sfx:{near:()=>0},
   $:()=>null,market:{produce:true,B:(x,z)=>[x-4,-22-z]} });
 const D=village.debug;
+const market=readMarket(null), visits=[];
+routine.W.farm={
+  state:()=>({market}),
+  visitMarket(delivery){visits.push(delivery);marketVisit(market,delivery);}
+};
 Object.assign(D.dbg,{hold:true,all:true,cool:1e9});
 let seed=43;
 Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 village.update(0,true);
+assert.equal(visits.length,0);
 assert.equal(D.part(),'morning');
 assert.equal(new Set(D.R.map(r=>r.home.house)).size,2);
 const delivered = new Set(), hosts = new Set(), speakers = new Set();
+let arrivals=0;
 for(let frame=0;frame<30000;frame++){
   if(frame===12000)weather.hour=18;
+  const heading=D.R.filter(r=>r.st==='go'&&r.spot?.kind==='stall');
   D.step(.05);
+  for(const r of heading)if(r.st==='do'&&r.spot?.kind==='stall'){
+    assert.equal(visits[arrivals++],r.load==='rice');
+  }
+  assert.equal(visits.length,arrivals);
   for(const r of D.R) {
     if(r.spot)assert.equal(r.spot.by,r);
     if(r.load && r.st==='do'){
@@ -62,6 +75,9 @@ assert.deepEqual(delivered,new Set(['rice','water']));
 assert.deepEqual(speakers,new Set(['host','guest']));
 assert.equal(hosts.size,2);
 assert(D.R[0].visit?.start);
+assert(visits.includes(true) && visits.includes(false));
+assert.deepEqual(market.supplied,[0,0,0]);
+console.log('ok   one stock change per market arrival, no credit for other villagers’ deliveries');
 console.log('ok   workers finish both deliveries, visit each other and take turns speaking');
 weather.rain=1;
 D.step(.05);

@@ -1,9 +1,5 @@
-// Personal village economy. Only harvested produce can be sold. All prices are in game coins.
-export const crops = [
-  {name:'Paddy',seed:0,price:3,seconds:45,yield:3,colour:0xf7c64c},
-  {name:'Maize',seed:5,price:6,seconds:75,yield:4,colour:0xffda47},
-  {name:'Pumpkin',seed:10,price:12,seconds:120,yield:4,colour:0xf57824}
-];
+import {crops, buyers, CAPACITY, REGULAR, PARTNER, readMarket, advanceMarket, demand, offer, sellCrop, marketVisit} from './economy.js';
+export {crops};
 // Plots 4 to 6 lie in a second row on the village side of the path. Prices rise steeply: every plot is more coins a minute.
 export const costs=[0,18,45,120,260,480],PLOTS=costs.length;
 // Farm improvements, bought once at the market (a bit each in `tools`).
@@ -31,7 +27,7 @@ export function daily(raw,now=Date.now()){
 }
 export function readFarm(raw,now=Date.now()){
   const bag=key=>crops.map((_,i)=>qty(raw?.[key]?.[i]));
-  const plots=[null],f={coins:qty(raw?.coins),stock:bag('stock'),seeds:bag('seeds'),plots,
+  const plots=[null],f={market:readMarket(raw?.market,now),coins:qty(raw?.coins),stock:bag('stock'),seeds:bag('seeds'),plots,
     tools:Number.isInteger(raw?.tools)&&raw.tools>0?raw.tools&(1<<tools.length)-1:0,reap:daily(raw?.reap,now)};
   if(Array.isArray(raw?.plots))for(let i=0;i<Math.min(PLOTS,raw.plots.length);i++){
     const p=raw.plots[i];
@@ -50,13 +46,13 @@ export function reap(f,n,now=Date.now()){
   const got=Math.max(0,Math.min(qty(n),SHEAF_DAY-f.reap.n,1e9-f.stock[0]));
   f.reap.n+=got;f.stock[0]+=got;if(got)f.picked=true;return got;
 }
-export function trade(f,action,i,k,now=Date.now()){
+export function trade(f,action,i,k,now=Date.now(),wanted=-1){
   if(!Number.isInteger(i)||i<0)return false;
   const p=f.plots[i],crop=valid(i);
   switch(action){
     case 'sell':
-      if(!crop||!f.stock[i]||f.coins+f.stock[i]*crops[i].price>1e9)return false;
-      f.coins+=f.stock[i]*crops[i].price;f.stock[i]=0;f.sold=true;break;
+    case 'sellOne':
+      return crop && sellCrop(f,i,action==='sell'?f.stock[i]:1,wanted);
     case 'buy':
       if(!crop||!i||f.coins<crops[i].seed||f.seeds[i]>=1e9)return false;
       f.coins-=crops[i].seed;f.seeds[i]++;break;
@@ -108,7 +104,7 @@ function scenery(C,pos,market){
     m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.z=tilt;m.updateMatrix();
     mesh.setMatrixAt(n,m.matrix);mesh.setColorAt(n++,colour.setHex(col));
   }
-  function paint(f,now){
+  function paint(f,now,baskets=false){
     n=0;
     if(market){
       for(const x of [-1.38,1.38])box(x,1.22,-.75,.095,2.44,.095,0x704025);
@@ -119,8 +115,20 @@ function scenery(C,pos,market){
       box(0,.48,-.74,2.78,.95,.92,0x955633);
       box(0,.98,-.74,2.95,.1,1.08,0xe3b878);
       crops.forEach((c,i)=>{
-        for(let j=0;j<9;j++)box((i-1)*.92+(j%3-1)*.24,1.13,-.73+(Math.floor(j/3)-1)*.25,.21,.19,.22,c.colour,(j%3-1)*.16);
-        box((i-1)*.92,1.06,-.28,.87,.13,.06,0x603c26);
+        const x=(i-1)*.9, shipped=f.market.supplied[i];
+        // Fill each tray from the bottom up, lifting it into the woven
+        // baskets once the village has built them. No extra draw calls.
+        for(let j=0;j<f.market.stock[i];j++){
+          const layer=j<9?0:1, slot=j%9;
+          const dx=(slot%3-1)*.2, dz=(Math.floor(slot/3)-1)*.2;
+          box(x+dx,(baskets?1.39:1.14)+layer*.17,-.72+dz,.19,.19,.2,c.colour,dx*.8);
+        }
+        box(x,1.06,-.28,.87,.13,.06,0x603c26);
+        if(shipped>=REGULAR){
+          box(x,1.98,-.08,.25,.32,.04,0x268972);
+          box(x,1.87,-.08,.18,.18,.04,0x268972,.785);
+          box(x,1.98,-.05,.13,.13,.03,shipped>=PARTNER?0xffcc40:0xf9edd2,.785);
+        }
       });
     }else{
       let ready=false;
@@ -174,6 +182,13 @@ function scenery(C,pos,market){
   return {mesh,paint};
 }
 
+// A sprig of paddy, a maize cob and a pumpkin on the three market trays.
+const cropIcons=[
+  '<path fill="none" stroke="#9ec76d" stroke-width="3" d="M7 35 Q9 15 31 5 M9 29 Q7 15 4 13 M11 24 Q18 20 29 26"/><g fill="#ffcf5c" transform="rotate(34 21 16)"><ellipse cx="15" cy="11" rx="3" ry="6"/><ellipse cx="15" cy="24" rx="3" ry="6"/><ellipse cx="24" cy="8" rx="3" ry="6"/><ellipse cx="24" cy="21" rx="3" ry="6"/><ellipse cx="31" cy="15" rx="3" ry="6"/></g>',
+  '<g transform="rotate(30 20 20)"><rect x="11" y="3" width="18" height="30" rx="9" fill="#ffd660"/><path stroke="#d49028" stroke-width="1.6" d="M17 5V27 M23 5V27 M12 10H28 M11 16H29 M11 22H29"/><path fill="#97c86a" d="M21 37Q5 32 5 13Q20 20 21 37"/><path fill="#5fa46e" d="M20 37Q33 33 35 14Q19 20 20 37"/></g>',
+  '<path fill="#a6ce61" d="M18 15Q18 3 13 3Q23 2 23 12Q27 3 36 7Q33 15 18 15"/><rect x="2" y="12" width="36" height="23" rx="12" fill="#ee7635"/><rect x="7" y="11" width="26" height="25" rx="12" fill="#ffa036"/><ellipse cx="20" cy="24" rx="6" ry="13" fill="#ffc253"/>'
+].map(body=>'<svg viewBox="0 0 40 40" aria-hidden="true">'+body+'</svg>');
+
 // more: other places the pause menu's directory can show the way to ({title,pos(),near,ok()}), after the farm, the market and the house
 export function villageFarm(C,S,tr,door,more=[]){
   const {THREE:T,$,game}=C, f=readFarm(C.meta.farm);
@@ -195,11 +210,126 @@ export function villageFarm(C,S,tr,door,more=[]){
   #farmPanel footer{display:flex;gap:8px;margin-top:12px}
   #farmPanel footer button:last-child{background:#fff3d8}
   #farmPanel output{display:block;color:#ffdb89;margin-top:8px}
-  </style><header><h2></h2><b></b></header><p></p><main></main><output aria-live="polite"></output><footer></footer>`;
+  #farmPanel{scroll-padding-top:72px}
+  #farmPanel .farmTop{position:sticky;top:-16px;background:#183d32;padding:12px 0 6px;z-index:1;margin-top:-12px}
+  #farmPanel header b{color:#ffda8b;font-size:17px}
+  #farmPanel p{margin:3px 0 10px;color:#e7e0c3;font-size:14px}
+  #farmPanel output:empty{display:none}
+  #farmPanel .marketCard{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;background:#224a3e;border:1px solid #fff2c72e;padding:10px 11px;border-radius:14px;margin:8px 0}
+  #farmPanel .marketCard svg{height:36px;width:36px;display:block}
+  #farmPanel .marketCard b{font-size:17px;line-height:1.2}
+  #farmPanel .quote{font-size:14px;text-align:right;line-height:1.2}
+  #farmPanel .quote.up{color:#bcf6a4}
+  #farmPanel .quote.down{color:#ffb88b}
+  #farmPanel .marketCard small{display:block;font-size:13px}
+  #farmPanel .shelf{grid-column:1/-1;display:flex;gap:9px;align-items:center}
+  #farmPanel .marketCard .tray{height:6px;background:#0c3029;border-radius:8px;overflow:hidden;flex:1}
+  #farmPanel .tray i{display:block;height:100%;background:#f1c066;border-radius:8px}
+  #farmPanel .marketCard .buyer,#farmPanel .saleBtns{grid-column:1/-1}
+  #farmPanel .saleBtns{display:flex;gap:6px;flex-wrap:wrap}
+  #farmPanel .saleBtns button{padding:7px;white-space:nowrap}
+  #farmPanel .saleBtns .secondary:not(:disabled){background:#ffefc9}
+  #farmPanel details{margin:8px 0 12px;font-size:14px;color:#fff2d9}
+  #farmPanel summary{cursor:pointer;padding:7px 0;color:#ffda8b;font-weight:700}
+  #farmPanel .rates{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:2px 0 10px}
+  #farmPanel .rates small{grid-column:1/-1}
+  #farmPanel .rates span{padding:4px;border-radius:8px;color:#fff4d5;background:#ffffff16;font-size:14px;text-align:center}
+  #farmPanel .rates .up{color:#c9f4ac}
+  @media(min-width:660px) and (max-height:520px){
+    #farmPanel{width:min(850px,96vw);padding:12px 16px;max-height:94dvh}
+    #farmPanel .farmTop{top:-12px}
+    #farmPanel .trays{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+    #farmPanel .marketCard{align-content:start;margin:0;gap:6px;padding:8px}
+    #farmPanel .marketCard svg{height:26px;width:26px}
+    #farmPanel .marketCard b{font-size:15px}
+    #farmPanel .marketCard .quote{font-size:13px}
+    #farmPanel .saleBtns button{padding:6px;font-size:13px}
+  }
+  </style><div class="farmTop"><header><h2></h2><b></b></header><output aria-live="polite"></output></div><p></p><main></main><footer></footer>`;
   document.body.append(ui);
   let site=0,route=null,next=0,stamp='',timer=0;
   const extras=[];   // livestock.js adds rows to the two panels: {market(ctx),field(ctx)}
   const el=q=>ui.querySelector(q),coins=()=>f.coins+' '+tr('coins');
+  // Hold the displayed terms while a panel is open. Background events are
+  // applied at close, so a moving price never changes a tap in flight.
+  let wanted=-1,baskets=false,lastTrade=null;
+  const waiting=[];
+  // Another tab may have sold crops since we loaded. Do not let an NPC
+  // transaction in this tab write an older player balance over that save.
+  let otherTab=false;
+  addEventListener('storage',e=>{if(e.key==='khuntau-meta'||e.key===null)otherTab=true;});
+  function paintMarket(){art[1].paint(f,Date.now(),baskets);}
+  function setBaskets(on){
+    if(baskets!==on){baskets=on;paintMarket();}
+  }
+  function settleMarket(now){
+    if(ui.open)return;
+    let changed=advanceMarket(f.market,now);
+    for(const delivery of waiting){
+      const receipt=marketVisit(f.market,delivery);
+      if(receipt){lastTrade=receipt;changed=true;}
+    }
+    waiting.length=0;
+    if(!changed)return;
+    paintMarket();
+    // No network backup per shopper. Normal player saves include this stock.
+    if(!otherTab){C.meta.farm=f;C.saveMeta();}
+  }
+  function visitMarket(delivery){
+    waiting.push(delivery);
+    settleMarket(Date.now());
+  }
+  const demandNotes=['Families are buying rice for supper.','Hot days bring more buyers for maize.','The kitchen needs pumpkin for soup.'];
+  function marketNote(){
+    if(wanted!==-1 && offer(f.market,wanted,1,wanted).high)return tr(demandNotes[wanted]);
+    if(lastTrade)return tr(lastTrade.amount>0?'Rice delivery':'A neighbour bought')+' · '+tr(crops[lastTrade.item].name)+' × '+Math.abs(lastTrade.amount);
+    return tr('Prices fall as the trays fill. Sell one or see the total for the whole basket.');
+  }
+  function part(row,tag,text,cls){
+    const node=document.createElement(tag);
+    if(cls)node.className=cls;
+    if(text)node.textContent=text;
+    row.append(node);
+    return node;
+  }
+  function marketRows(main){
+    const trays=part(main,'div','','trays'),m=f.market;
+    crops.forEach((c,i)=>{
+      const n=f.stock[i],sold=m.supplied[i],stock=m.stock[i];
+      const {unit,total,base}=offer(m,i,n,wanted);
+      const row=part(trays,'div','','marketCard');
+      row.id='cropQuote'+i;
+      row.innerHTML=cropIcons[i];
+      const name=part(row,'div');
+      part(name,'b',tr(c.name));part(name,'small',tr('Basket')+' × '+n);
+      const quote=part(row,'div',tr('Next item')+' · '+unit+' '+tr('coins'),'quote'+(unit>base?' up':unit<base?' down':''));
+      part(quote,'div',unit>base?'↑ '+tr('High demand'):unit<base?'↓ '+tr('Surplus'):tr('Normal price'));
+      const shelf=part(row,'div','','shelf');
+      part(shelf,'small',tr('Market stock')+' '+stock+'/'+CAPACITY);
+      const bar=part(shelf,'div','','tray');
+      part(bar,'i').style.width=stock/CAPACITY*100+'%';
+      const tier=sold>=PARTNER?tr('Partner'):sold>=REGULAR?tr('Regular buyer'):tr('Supplied');
+      part(row,'small',tr(buyers[i])+' · '+tier+(sold>=PARTNER?'':' '+sold+'/'+(sold>=REGULAR?PARTNER:REGULAR)),'buyer');
+      const actions=part(row,'div','','saleBtns');
+      button(actions,tr('Sell one')+' +'+unit,()=>act('sellOne',i),'sellOne'+i,!n||f.coins+unit>1e9,'secondary');
+      button(actions,tr('Sell all')+' +'+total,()=>act('sell',i),'sell'+i,!n||f.coins+total>1e9);
+      if(i)button(actions,tr('Buy seed')+' −'+c.seed,()=>act('buy',i),'buy'+i,f.coins<c.seed||f.seeds[i]>=1e9,'secondary');
+    });
+    const help=part(main,'details');
+    part(help,'summary',tr('How prices and buyers change'));
+    part(help,'p',tr('The bars show market stock. Villagers shop here and bring in rice. Each sale fills a tray. Later units can earn less.'));
+    part(help,'p',tr('Buyers take one item every two minutes. Supply 8 to double their demand. At 20 they pay at least the normal price, even in a surplus.'));
+    part(help,'p',tr('Normal prices')+' · '+crops.map(c=>tr(c.name)+' '+c.price).join(' · '));
+    part(help,'p',tr('Wet weather favours pumpkin, heat favours maize and nights favour paddy. Orders keep their promised price.'));
+  }
+  function farmRates(main){
+    const row=part(main,'div','','rates');
+    part(row,'small',tr('Market now'));
+    crops.forEach((c,i)=>{
+      const {unit}=offer(f.market,i,1,wanted);
+      part(row,'span',tr(c.name)+' '+unit+(unit>c.price?' ↑':unit<c.price?' ↓':''),unit>c.price?'up':'');
+    });
+  }
   function save(){
     const previous=C.meta.farm;
     C.meta.farm=f;
@@ -234,9 +364,9 @@ export function villageFarm(C,S,tr,door,more=[]){
       btn.onclick=()=>guide(i);
     });
   }
-  function button(parent,text,fn,id,disabled=false){
+  function button(parent,text,fn,id,disabled=false,cls=''){
     const b=document.createElement('button');b.type='button';b.textContent=text;b.id=id;
-    b.onclick=fn;b.disabled=disabled;parent.append(b);
+    b.onclick=fn;b.disabled=disabled;b.className=cls;parent.append(b);
   }
   function restore(before){
     for(const key of Object.keys(f))if(!(key in before))delete f[key];
@@ -244,30 +374,34 @@ export function villageFarm(C,S,tr,door,more=[]){
   }
   function act(op,i,k){
     const before=JSON.parse(JSON.stringify(f));
-    if(!trade(f,op,i,k))return;
+    if(!trade(f,op,i,k,Date.now(),wanted))return;
     if(!save()){restore(before);el('output').textContent=tr('Could not save. Try again.');return;}
-    C.sfx.thud?.(.45);C.track?.('farm.'+op);
+    C.sfx.thud?.(.45);C.track?.('farm.'+(op==='sellOne'?'sell':op));
     const delta=f.coins-before.coins;
     el('output').textContent=delta?(delta>0?'+':'')+delta+' '+tr('coins'):tr(op==='harvest'?'Stored in your basket':op==='water'?'Watered':'Planted');
+    if(op==='sell'||op==='sellOne'){
+      lastTrade=null;
+      paintMarket();
+      const from=before.market.supplied[i],to=f.market.supplied[i];
+      if(from<PARTNER&&to>=PARTNER)el('output').textContent+=' · '+tr(buyers[i])+' · '+tr('Partner');
+      else if(from<REGULAR&&to>=REGULAR)el('output').textContent+=' · '+tr(buyers[i])+' · '+tr('Regular buyer');
+    }
     render();
   }
   function render(){
     const now=Date.now(),main=el('main');main.replaceChildren();
     el('header b').textContent=coins();
-    el('p').textContent=tr(site?'Sell your harvest or buy seed for one plot.':'Water once to grow faster. Rain waters your plots too.');
+    el('p').textContent=site?marketNote():tr('Water once to grow faster. Rain waters your plots too.');
     const section=title=>{
       const row=document.createElement('section'),b=document.createElement('b');b.textContent=title;
       row.append(b);main.append(row);return row;
     };
     if(site){
-      crops.forEach((c,i)=>{
-        const row=section(tr(c.name)+' × '+f.stock[i]+'   ·   '+c.price+' '+tr('coins')+' / 1');
-        button(row,tr('Sell all')+'  +'+f.stock[i]*c.price,()=>act('sell',i),'sell'+i,!f.stock[i]);
-        if(i)button(row,tr('Buy seed')+'  −'+c.seed,()=>act('buy',i),'buy'+i,f.coins<c.seed);
-      });
+      marketRows(main);
       const n=f.plots.length;
       if(n<PLOTS)button(main,tr('Unlock plot')+' '+(n+1)+'  −'+costs[n],()=>act('expand',n),'expandPlot',f.coins<costs[n]);
     }else{
+      farmRates(main);
       f.plots.forEach((p,i)=>{
         const row=section(tr('Plot')+' '+(i+1)+(p?' · '+tr(crops[p.kind].name):' · '+tr('Plant seed')));
         if(!p){
@@ -295,11 +429,12 @@ export function villageFarm(C,S,tr,door,more=[]){
     }
   }
   function close(){
-    clearInterval(timer);ui.close();S.act=false;
+    clearInterval(timer);ui.close();S.act=false;settleMarket(Date.now());
     if(S.mode==='farm'){S.mode='walk';S.lock=.25;}
   }
   function open(i){
     if(ui.open)return;
+    settleMarket(Date.now());wanted=demand(C.weather);
     S.mode='farm';site=i;route=null;C.track?.(i?'farm.market':'farm.open');
     el('h2').textContent=tr(titles[i]);el('output').textContent='';
     const foot=el('footer');foot.replaceChildren();
@@ -321,6 +456,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     art.forEach((a,i)=>a.mesh.visible=!S.inside&&p.distanceTo(sites[i])<(i?16:a.mesh.userData.ready?FLAG_FAR:10));
     if(now<next&&stamp)return;
     next=now+500;
+    settleMarket(now);
     if(C.weather.rain>.2){
       let changed=false;
       f.plots.forEach((_,i)=>{if(trade(f,'water',i,null,now))changed=true;});
@@ -331,7 +467,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     const key=f.tools+'|'+f.plots.map(p=>p?p.kind+':'+p.wet+':'+stage(p,now):'-').join(',');
     if(key!==stamp){art[0].paint(f,now);stamp=key;}
   }
-  art[1].paint(f,Date.now());
+  paintMarket();
   function changeBalance(delta){
     if(!Number.isSafeInteger(delta)||f.coins+delta<0||f.coins+delta>1e9)return false;
     const prev=C.meta.farm;
@@ -339,7 +475,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     if(!C.saveMeta()){f.coins-=delta; C.meta.farm=prev; return false;}
     C.backupProgress();return true;
   }
-  return {sites,action,update,sheaves,labels,close,ui,
+  return {sites,action,update,sheaves,labels,close,ui,visitMarket,setBaskets,
     // livestock.js: the farm's own state (coins, basket), rows in the two panels, a repaint after a change, the way to a place
     state:()=>f,extend:x=>{extras.push(x);if(ui.open)render();},redraw:()=>{stamp='';if(ui.open)render();},way:i=>{route=i;C.track?.('dir.way');},
     // Moving destinations can change as the player picks up a supply or finishes a job.

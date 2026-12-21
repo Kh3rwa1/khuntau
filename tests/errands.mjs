@@ -33,9 +33,10 @@ const actor = { wrap: { position: new Vector3(1,0,0), visible: true }, root: { v
 const bird = { p: new Vector3(0,0,5) };
 const life = { dogPos: [new Vector3(10,0,0)], flock: [bird], clearCare() {} };
 const market = { carrier: { a: { wrap: { position: new Vector3(20,0,0) } } }, scale: { position: new Vector3(25,1,0) } };
+const shelves = { stock: [4,4,4], supplied: [0,0,0] };
 let route;
 const jobs = villageErrands({ market, meta: {}, THREE: { Vector3 }, game: { p }, life: () => life }, state, {
-  state: () => ({ plots: [null] }), extend() {}, addPlace(place) { places.push(place); return { show() { route = place; } }; }
+  state: () => ({ plots: [null], market: shelves }), extend() {}, addPlace(place) { places.push(place); return { show() { route = place; } }; }
 }, {
   tr: s => s, dancers: () => [actor],
   say(lines, then) { state.dlg = { lines, then }; }
@@ -63,6 +64,11 @@ actor.rtRec.load = null;
 actor.rtRec.visit = {};
 jobs.action(p.pos).go();
 assert.match(state.dlg.lines[0][1], /visiting/);
+actor.rtRec.visit = null;
+actor.rtRec.spot.kind = 'stall';
+shelves.stock[1] = 1;
+jobs.action(p.pos).go();
+assert.match(state.dlg.lines[0][1], /paying extra for maize/);
 assert.equal(places.length, 3);
 jobs.stop();
 assert.equal(route.title, 'Grain at the market');
