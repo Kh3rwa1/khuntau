@@ -1079,7 +1079,8 @@ function shade(m, o) {
     if (fx.rim) Object.assign(sh.uniforms, rimU);
     if (fx.skin) { Object.assign(sh.uniforms, skinU);
       sh.uniforms.lidTime=surfaces.flow;
-      sh.vertexShader = `attribute vec3 bp, bk; attribute vec2 lid; uniform float lidTime;
+      sh.uniforms.clothWind=surfaces.wind;
+      sh.vertexShader = `attribute vec3 bp, bk; attribute vec2 lid; uniform float lidTime; uniform vec4 clothWind;
         varying vec3 vBp, vBn, vBk;
       ` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vBp = bp; vBn = normal; vBk = bk;
@@ -1087,6 +1088,12 @@ function shade(m, o) {
           float t=mod(lidTime+lid.y,3.7+lid.y*.32);
           float blink=smoothstep(0.,.061,t)*(1.-smoothstep(.078,.17,t));
           transformed.y-=.93*blink*lid.x;
+        } else if (lid.y==-1.) {
+          transformed.y+=lid.x;
+        } else if (lid.y<=-2. && lidTime>0.) {
+          float phase=lidTime*3.6+position.y*6.+lid.y;
+          float gust=sin(phase)+.38*sin(phase*1.7+position.x*5.);
+          transformed.xz+=lid.x*gust*vec2(.65+.24*clothWind.z,.36);
         }`);
       sh.fragmentShader = `uniform sampler2D skinTex; uniform float skinOn; uniform vec4 skinFace[4]; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk;
       float skinAt(vec2 cell, vec2 uv, vec4 sel) { return dot(texture2D(skinTex, cell + clamp(uv, 0.003, 0.997) * 0.5), sel); }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
@@ -1099,6 +1106,11 @@ function shade(m, o) {
         float f = skinAt(n.z > 0.0 ? vec2(0.5, 0.5) : vec2(0.0), vec2(n.z > 0.0 ? vBp.x : 1.0 - vBp.x, vBp.y), sel);
         float q = skinAt(vec2(0.5, 0.0), animal ? vec2(1.0 - vBp.x, vBp.z) : fu, sel);
         float wf = animal || fi < 0.5 ? 0.0 : clamp(n.z * 3.0, 0.0, 1.0) * smoothstep(0.0, 0.1, fu.x) * smoothstep(1.0, 0.9, fu.x) * smoothstep(0.0, 0.1, fu.y) * smoothstep(1.0, 0.9, fu.y);
+        // Feather out the painted smile directly under the moving lip.
+        if (fi>1.5) {
+          vec2 lip=(fu-vec2(.5,.194))*vec2(4.6,11.);
+          q=mix(.49,q,smoothstep(.53,1.05,dot(lip,lip)));
+        }
         f = mix(f, q, wf);
         float d = s * w.x + (animal ? (n.y > 0.0 ? q : s) : f) * w.y + f * w.z;
         diffuseColor.rgb *= mix(1.0, 2.0 * d, skinOn * vBk.y); }`); }
@@ -2557,6 +2569,29 @@ function accessories(mesh, kind, faceAt, allMeshes) {
   };
   let sari = null;
   const out = [];
+  // A tapered lip strip on the flat front cheek plane of each head.
+  // Merge into the body so wardrobe changes and low graphics keep one draw.
+  const eyes=allMeshes.find(m=>m.material.name==='Face')?.geometry.attributes.position;
+  const cheeks=allMeshes.find(m=>m.material.name==='Skin')?.geometry.attributes.position;
+  if (eyes && cheeks && bi('Head')>=0) {
+    let low=Infinity,high=-Infinity,z=-Infinity;
+    for (let i=0;i<eyes.count;i++) {
+      low=Math.min(low,eyes.getY(i)); high=Math.max(high,eyes.getY(i));
+    }
+    const span=high-low, y=low-.77*span;
+    for (let i=0;i<cheeks.count;i++) if(Math.abs(cheeks.getY(i)-y)<span*.55 && Math.abs(cheeks.getX(i))<span)
+      z=Math.max(z,cheeks.getZ(i));
+    if (Number.isFinite(z)) {
+      const lip=new THREE.PlaneGeometry(.99*span,.078*span,8,1);
+      const p=lip.attributes.position;
+      for (let i=0;i<p.count;i++) {
+        const x=p.getX(i)/(.495*span);
+        p.setY(i,p.getY(i)*(1-.87*x*x)+.022*span*x*x);
+      }
+      lip.translate(0,y,z+.018*span);
+      out.push({name:'Mouth',geo:skin(lip,bi('Head'))});
+    }
+  }
   for (const [name, where] of list) {
     const geos = [];
     if (where === 'sari') { sari = sari || sariParts(); if (sari[name]) geos.push(sari[name]); }
@@ -2619,7 +2654,7 @@ function mergeChar(gltf, kind) {
     }
     const fm = meshes.find(m => m.material.name === 'Face' || m.material.name === 'Muzzle'), faceAt = fm ? (() => { const p = fm.geometry.attributes.position, c = new THREE.Vector3(); for (let i = 0; i < p.count; i++) c.x += p.getX(i), c.y += p.getY(i), c.z += p.getZ(i); return c.divideScalar(p.count); })() : null;
     for (const acc of ACC[kind] ? accessories(meshes[0], kind, faceAt, meshes) : []) {
-      const n = acc.geo.attributes.position.count, main = parts.find(p => p.name === 'Main'), def = acc.name === 'Sindur' && main ? main.color : ACC[kind].find(x => x[0] === acc.name)[2];
+      const n = acc.geo.attributes.position.count, main = parts.find(p => p.name === 'Main'), def = acc.name === 'Mouth' ? 0x451b17 : acc.name === 'Sindur' && main ? main.color : ACC[kind].find(x => x[0] === acc.name)[2];
       parts.push({ name: acc.name, start: v, count: n, color: new THREE.Color(def) }); v += n; geos.push(acc.geo);
     }
     const merged = mergeGeometries(geos, false); if (!merged) continue;
@@ -2637,7 +2672,7 @@ function mergeChar(gltf, kind) {
 // painting, how strongly (eyes, the stock face shapes and beads get none; muzzle, hooves and horns less), and for
 // people the box round the head that the face painting covers
 const SKIN = { bull: [0, 0], cow: [0, 0], man: [1, 1], woman: [2, 2], worker: [2, 3] };
-const SKIN_K = { Eye_Black: 0, Eye_White: 0, Sindur: 0, Face: 0, Necklace: 0, Bangles: 0, Muzzle: 0.6, Hooves: 0.5, Horns: 0.8 };
+const SKIN_K = { Eye_Black: 0, Eye_White: 0, Sindur: 0, Mouth: 0, Face: 0, Necklace: 0, Bangles: 0, Muzzle: 0.6, Hooves: 0.5, Horns: 0.8 };
 function skinAttrs(g, kind, mesh) {
   const sk = SKIN[kind]; if (!sk) return;
   g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()), h = Math.max(z.x, z.y, z.z) / 2 * 1.06;
@@ -2764,7 +2799,7 @@ function actor(gltf, height, clone) {
     const src = o.geometry, g = new THREE.BufferGeometry();
     for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'bp', 'bk']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
     g.setIndex(src.index); g.setAttribute('color', new THREE.BufferAttribute(src.attributes.color.array.slice(), 3));
-    // Only move the eye vertices. Record their signed distance from the
+    // Positive channel = eye, -1 = facial offset, <= -2 = loose material. Signed distance from the
     // iris centre in bind space, plus an independent blink phase per actor.
     const lid=new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2);
     const face=parts.find(part=>part.name==='Face');
@@ -2773,11 +2808,46 @@ function actor(gltf, height, clone) {
       let lo=Infinity,hi=-Infinity;
       for (let i=face.start;i<end;i++) { lo=Math.min(lo,pos.getY(i)); hi=Math.max(hi,pos.getY(i)); }
       const cut=lo+(hi-lo)*.66, centre=lo+(cut-lo)*.44;
-      for (let i=face.start;i<end;i++) if (pos.getY(i)<=cut) lid.setXY(i,pos.getY(i)-centre,.2+(o.id*1.873)%3.4);
+      const seed=.2+(o.id*1.873)%3.4, span=hi-lo, lip=parts.find(p=>p.name==='Mouth');
+      for (const part of parts) {
+        const hair=part.name==='Hair', skirt=part.name==='Sari' || part.name==='SariBorder';
+        if (!hair && !skirt && part.name!=='Gamchha' && part.name!=='Pallu') continue;
+        let top=-Infinity;
+        for(let i=part.start;i<part.start+part.count;i++) top=Math.max(top,pos.getY(i));
+        for(let i=part.start;i<part.start+part.count;i++) {
+          // Both sides of the sari seam use the same bind height and phase.
+          const w=skirt ? ss(-.28,-.86,pos.getY(i)) : ss(0,hair?.38:.25,top-pos.getY(i));
+          lid.setXY(i,w*(hair?.009:.014),-2-seed);
+        }
+      }
+      let previous=-1, buffer;
+      a.express=(smile=0,open=0,shut=0)=>{
+        const attr=a.body.geometry.attributes.lid;
+        const mood=(Math.round(smile*12)+12)*256+Math.round(open*12)*16+Math.round(shut*12);
+        if (mood===previous && buffer===attr) return;
+        previous=mood; buffer=attr;
+        attr.clearUpdateRanges();
+        for (let i=face.start;i<end;i++) {
+          const y=pos.getY(i), inner=1-Math.min(1,Math.abs(pos.getX(i))/.18);
+          if (y>cut) attr.setXY(i,span*(.066*smile+.07*open-.12*shut+.22*Math.min(0,smile)*inner),-1);
+          else if(shut>0) attr.setXY(i,-.95*shut*(y-centre),-1);
+          else attr.setXY(i,y-centre,seed);
+        }
+        attr.addUpdateRange(face.start*2,face.count*2);
+        if(lip) {
+          for(let i=0;i<lip.count;i++) {
+            const x=(i%9-4)/4;
+            attr.setXY(lip.start+i,span*(smile*.135*(x*x-.35)+(i<9?.036:-.128)*open*(1-x*x)),-1);
+          }
+          attr.addUpdateRange(lip.start*2,lip.count*2);
+        }
+        attr.needsUpdate=true;
+      };
     }
     g.setAttribute('lid',lid);
     g.userData.skinBox = src.userData.skinBox; g.userData.parts = parts; // so copies made from this one (the player is built from the original) still know their parts
     o.geometry = g; o.material = charMat; a.body = o;
+    a.express?.();
     for (const p of parts) a.mats[p.name] = { part: p };
   });
   a.blob = softShadow(wrap, height*.62, height*.62);
@@ -2786,7 +2856,16 @@ function actor(gltf, height, clone) {
     const next = actions[name]; if (!next) return;
     next.timeScale = ts;
     if (a.current === next && !once) return;
-    next.reset(); next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); next.clampWhenFinished = once;
+    // Walk and Run have different heel-strike phases. Carry the planted
+    // side across a speed change instead of restarting on the right foot.
+    const stride = n => n === 'Walk' || n === 'Run';
+    const transfer = !once && stride(name) && stride(a.curName) && a.current !== next;
+    next.reset();
+    if (transfer) {
+      const phase = a.current.time / a.current.getClip().duration;
+      next.time = ((phase + (name === 'Run' ? 1.13 : .87)) % 1) * next.getClip().duration;
+    }
+    next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity); next.clampWhenFinished = once;
     next.enabled = true; next.setEffectiveWeight(1).play();
     if (a.current && a.current !== next) a.current.crossFadeTo(next, fade, false);
     a.current = next; a.curName = name;
@@ -5557,6 +5636,10 @@ function frame() {
     const outdoors=inStory && !story.debugInside();
     if (!reduceMotion) surfaces.tick(dt,weather.state,outdoors ? game.p.pos : null);
     if (inStory) story.finishPose(dt);
+    else if (player) {
+      const hit=game.p.state==='hit' || game.p.state==='dead';
+      player.express?.(hit?-.9:player.curName==='Victory'?1:0,hit?.5:0,hit?.82:0);
+    }
     // drums follow the bull's mood
     const s = game.b.state;
     const want = inStory ? 0.05 : game.mode !== 'play' ? 0.05 : s === 'windup' ? 0.85 : s === 'charge' ? 1 : 0.25 + difficulty() * 0.3;

@@ -28,6 +28,10 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
       const leg = hinge('UpperLeg'+side, [1,0,0], -5, 0.45, 65, null, .36 * sign, -.62);
       hinge('LowerLeg'+side, [1,0,0], 7, 0.60, 80, leg, -.31 * sign, .94);
     }
+    // The shoulder on the struck side yields before the opposite arm
+    // catches up. Keep the same 120 Hz clock and network trajectory.
+    const shoulderL=hinge('ShoulderL',[0,1,0],2.2,.23,84,chest);
+    const shoulderR=hinge('ShoulderR',[0,1,0],-2.2,.23,84,chest);
     let airborne = false, landed = false, step = 0, profile;
     const kickAxis = new THREE.Vector3();
     let yaw;
@@ -58,15 +62,21 @@ export function tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLandin
           }
         }
       }
-      const fade = Math.min(1, (profile.duration - time) / 0.16);
+      const remaining = Math.max(0,Math.min(1,(profile.duration-time)/.16));
+      const fade = remaining*remaining*(3-2*remaining);
       // Alternating knees and opposite arms scramble for balance. The feet
       // brace just before impact, then both knees take the weight together.
       const u = Math.min(1, time / profile.flight);
       const pedal = profile.pedal * Math.sin(Math.PI * u) * Math.sin(4 * Math.PI * u);
       const v = Math.max(0, (time - profile.flight) / profile.bounce);
-      const brace = Math.sin(Math.PI * v) * (1 - v) * Math.min(1, profile.strength);
+      const ready = Math.max(0,(u-.78)/.22);
+      const catchWeight = Math.sin(Math.PI*Math.min(1,v*1.32));
+      const brace = (.28*ready*ready*(1-v) + .68*catchWeight)*Math.min(1,profile.strength);
+      const recover = profile.reaction==='collapse' ? 0 :
+        Math.sin(Math.PI*v)*Math.max(0,v-.22)*profile.sign;
       for (const j of joints) {
-        const angle = j.angle + j.cycle * pedal + j.brace * brace;
+        const balance = j===shoulderL || j===shoulderR ? .36 : j===chest ? -.14 : 0;
+        const angle = j.angle + j.cycle*pedal + j.brace*brace + balance*recover;
         j.base.copy(j.bone.quaternion);
         j.bone.quaternion.multiply(q.setFromAxisAngle(j.axis, Math.max(-j.limit, Math.min(j.limit, angle)) * fade));
         j.shown.copy(j.bone.quaternion);

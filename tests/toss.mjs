@@ -63,7 +63,9 @@ for (const model of ['casual_male', 'casual_female']) {
   fx.peerToss(r, 950);
   assert.equal(fx.toss.position.y, 0);
   fx.peerToss(r, 1140);
-  assert.equal(bones.filter((b,i) => b.quaternion.angleTo(base[i]) > 0.005).length, 11);
+  const moving=bones.filter((b,i) => b.quaternion.angleTo(base[i]) > 0.005);
+  assert.equal(moving.length, 13);
+  assert.deepEqual(moving.filter(b=>b.name.startsWith('Shoulder')).map(b=>b.name).sort(),['ShoulderL','ShoulderR']);
   assert(!fx.queueToss(r, m, 1250, 0));
   fx.peerToss(r, 1580);
   fx.peerToss(r, 1650);

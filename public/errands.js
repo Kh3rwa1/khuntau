@@ -73,6 +73,10 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
     }
     if (action === 'scale' || action === 'rupi') return stallRoute.show();
     if (action === 'kitchen') return world?.visits?.guideKitchen();
+    if (action==='walk') {
+      if (friends.people.accompany(b)) hint('I’m right here.',2200);
+      return;
+    }
     if (action === 'walker' || action === 'meet') {
       if (action === 'meet') friends.people.invite(b);
       destination = { title:friends.people.name(b), pos:b.c.wrap.position, meeting:b.meet, walker:b };
@@ -175,9 +179,23 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
     const r = person.rtRec;
     const activity = r?.visit ? 'visit' : r?.load || r?.spot?.kind;
     const encounter = friends.people.conversation(r);
+    if (encounter.offer) {
+      const q=person.wrap.position, p=game.p.pos;
+      game.p.yaw=Math.atan2(q.x-p.x,q.z-p.z);
+      const reply=(label,answer)=>({label:tr(label),choose(){
+        if (!friends.people.respond(r,encounter.offer,answer)) return;
+        if (answer==='join') guide('walker',r);
+        else hint(answer==='walk'?'I’m right here.':'Another day, then.',2200);
+      }});
+      const options=[reply('Let’s go','join'),reply('Another day','later')];
+      if (encounter.canWalk) options.unshift(reply('Walk with me','walk'));
+      say([[tr(encounter.who),tr(encounter.line)]],encounter.finish,null,{options});
+      S.dlg.speaker=person;
+      return;
+    }
     const market = farm.state().market;
     const tip = activity === 'stall' && market && tips[wantedCrop(market, C.weather)];
-    const greeting = lastChat.get(person) !== activity && (events.line() || tip || encounter.line || greetings[activity]);
+    const greeting = encounter.personal ? encounter.line : lastChat.get(person) !== activity && (events.line() || tip || encounter.line || greetings[activity]);
     const done = () => { encounter.finish(); lastChat.set(person, activity); };
     if (encounter.meeting) {
       talk(person, encounter.who, encounter.line, done);
@@ -204,7 +222,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
   // At an agreed meeting, talk before opening the shop.
   function meeting(p) {
     for(const c of dancers()) {
-      if(c.rtRec?.meet?.waiting && c.rt && c.wrap.visible && c.root.visible &&
+      if((c.rtRec?.meet?.waiting || c.rtRec?.offer) && c.rt && c.wrap.visible && c.root.visible &&
          p.distanceToSquared(c.wrap.position)<1.85**2)
         return {label:'TALK',text:friends.people.name(c.rtRec),go:()=>chat(c)};
     }
@@ -245,7 +263,9 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
     }
     if (neighbour) return { label: 'TALK', text: friends.people.name(neighbour.rtRec), go: () => chat(neighbour) };
   }
-  return { action, weigh, meeting, close, friends, growth, events, stop() {
+  return { action, weigh, meeting, close, friends, growth, events,
+    get carrying() { return water?'water':grain?'grain':null; },
+    stop() {
     events.stop();
     friends.people.stop();
     growth.stop();

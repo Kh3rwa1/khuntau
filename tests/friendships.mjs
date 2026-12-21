@@ -158,3 +158,67 @@ assert.equal(people.remember(4),null);
 assert.equal(people.pal(4),undefined);
 assert.equal(people.conversation(salkhan).who,'Salkhan');
 console.log('ok   local witnesses, shared news, saved visits, daily caps, retry and longer waits for friends');
+
+// A greeting can lead to a walk, an outing, or a rain check. Save only
+// the choice, never actors or pending UI. One walk and one reply per day.
+now+=8*day;
+C.meta.bonds.walker2={hearts:3};
+C.meta.bonds.walker3={hearts:4};
+Object.assign(salge,{st:'do',spot:{kind:'watch'},gr:0,rx:0,news:null});
+assert.match(people.propose(salge,now),/seeds/);
+const invitation=people.conversation(salge,now);
+assert.equal(invitation.canWalk,true);
+assert.equal(invitation.offer,salge.offer);
+invitation.finish();
+fail=true;
+assert(!people.respond(salge,invitation.offer,'walk',now));
+assert(!salge.follow && salge.offer);
+fail=false;
+assert(people.respond(salge,invitation.offer,'walk',now));
+assert(salge.follow);
+assert(!people.respond(salge,invitation.offer,'later',now));
+assert(people.accompany(supai));
+assert(!salge.follow && supai.follow);
+people.stop();
+assert(!supai.follow);
+people=meetPeople();
+assert(!people.propose(salge,now));
+assert(!people.propose(salge,now-day));
+now+=2*day;
+assert.match(people.conversation(salge,now).line,/walking/);
+people.propose(salge,now);
+assert(people.respond(salge,salge.offer,'later',now));
+assert(!salge.meet);
+people=meetPeople();
+now+=day;
+assert.match(people.conversation(salge,now).line,/another day/);
+for(const busy of ['visit','load','wetMode','talk','want']){
+  salge[busy]=true;
+  assert(!people.propose(salge,now));
+  assert(!people.accompany(salge));
+  salge[busy]=false;
+}
+for(let i=0;i<2;i++,now+=day){
+  assert(people.propose(salge,now));
+  assert(people.respond(salge,salge.offer,'join',now));
+  assert.equal(salge.meet.kind,'stall');
+  salge.meet.waiting=true;
+  const chat=people.conversation(salge,now);
+  chat.finish();chat.finish();
+  assert.equal(C.meta.bonds.walker2.kept,i+1);
+  assert.equal(C.meta.bonds.walker2.hearts,5);
+}
+people=meetPeople();
+assert.match(people.greet(salge),/by heart/);
+C.meta.shirt=2;
+C.meta.days=4;
+C.meta.house={active:['bed','leaf','plain','earth']};
+C.meta.family={gogo:{stage:'done',repaired:true}};
+for(const pattern of [/peace/,/song/,/festival/,/house/,/colours/]){
+  const chat=people.conversation(salge,now);
+  assert.match(chat.line,pattern);
+  chat.finish();
+  people=meetPeople();
+}
+assert.match(people.conversation(salge,now+day).line,/by heart/);
+console.log('ok   invitations, one companion, choices across days, recognitions and kept plans');

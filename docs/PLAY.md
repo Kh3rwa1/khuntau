@@ -46,6 +46,8 @@ After the first drink in the story, open **Pause → Things to do → My house**
 
 The Sunrise quilt is free. Sell crops at the market to earn coins for the other designs (5–24 coins). **Buy and use** saves the change immediately. Switch between owned items and the original look for free with **Use**. Closing with ×, Escape or Android Back discards any unconfirmed preview. Your room is personal to your save.
 
+At home, watch the two cousins pass a ball between their stools. Choose **EAT** by the leaf plate to share pitha with Gogo and the children. You use one cake. **REST** on the khatia to refill the plate.
+
 ## Explore interiors
 
 After your first drink, go outside on foot. Open **Pause → Things to do → Explore interiors** and choose a destination. The arrow leads to a woven mat. Stand on it and tap **ENTER** or press **E**. Look beside the stall for a striped awning to enter a shop. The outdoor counters still work.
@@ -148,6 +150,10 @@ Open **Pause → Things to do → Neighbours → Around the village**. Choose **
 Choose **Meet** on their card. Follow the marker and use **Talk** when they reach the meeting place. They finish deliveries first and take shelter in rain. A meeting earns one extra heart per person per day. Friends wait longer. You can cancel or miss a meeting without losing hearts.
 
 Someone nearby who sees you feed the chickens or help a dog can tell a friend on a visit. Check their cards for memories. Your bonds survive a reload. Arrange a new meeting if you leave the game.
+
+Listen for a neighbour asking to watch the bull, try a tune at the pump or pick seeds. Step closer and **Talk** to accept or say **Another day**. They remember your answer on later days. Keep plans on different days and they recognise your routine. They can also notice your outfit, changes at home, festival attendance or a family reconciliation.
+
+At three hearts, choose **Walk with me** on a free friend’s card or when they invite you. One friend at a time can accompany you on foot around the home village. Use **End walk** on the same card to part ways. Rain, the call to the drums, riding or leaving the village sends them back to their routine. Your friendships stay saved.
 
 ## Watching the village grow
 

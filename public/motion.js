@@ -10,7 +10,15 @@ const angle = a => Math.atan2(Math.sin(a),Math.cos(a));
 export function villageMotion(C,S,W) {
   const {THREE:T,game} = C, v = () => new T.Vector3();
   const jointCache = new WeakMap(), touched = [];
+  let pelvis;
+  const hipBase=v(), savedFoot=new T.Quaternion(), footUp=v(), normal=v(), footTurn=new T.Quaternion();
   function restore() {
+    if (pelvis) {
+      pelvis.position.copy(hipBase);
+      for (const leg of legs) leg.foot.position.copy(leg.original);
+      pelvis=null;
+    }
+    if (W.carried) W.carried.visible=false;
     for (const j of touched) { j.node.quaternion.copy(j.base); j.live=false; }
     touched.length=0;
     if (W.cup) { W.cup.visible=W.bite.visible=false; W.hlid.rotation.x=0; }
@@ -48,7 +56,7 @@ export function villageMotion(C,S,W) {
     upper.getWorldPosition(shoulder); lower.getWorldPosition(elbow); fist.getWorldPosition(wrist);
     const u=shoulder.distanceTo(elbow), l=elbow.distanceTo(wrist);
     if (Math.min(u,l)<.001) return;
-    goal.set(x,y,z).applyQuaternion(a.wrap.quaternion).add(a.wrap.position);
+    a.wrap.localToWorld(goal.set(x,y,z));
     axis.subVectors(goal,shoulder);
     const d=Math.max(Math.abs(u-l)+.001,Math.min(u+l-.001,axis.length()));
     axis.normalize();
@@ -61,11 +69,73 @@ export function villageMotion(C,S,W) {
     point(lower,elbow,wrist,goal,w);
   }
 
+  // Work in the sampled pose. The controller still walks along the incline,
+  // so a planted ankle can be above or below the controller's current height.
+  const legs=['L','R'].map(side=>({side,ankle:v(),hip:v(),original:v(),socket:v()}));
+  const grade=n=>Math.abs(n)>.14?0:n;
+  function plant(a) {
+    const routes=W.routes, base=a.wrap.position.y;
+    if (routes.area!==4 || !routes.support || S.inside) return;
+    if (a.wrap.position.z-routes.offset>-16.8 && a.wrap.position.x>-14.3) return;
+    // The three rigs have independent foot targets parented to Bone.
+    // Body, the parent of Hips and the thighs, carries the weight shift.
+    const hips=joint(a,'Hips')?.parent;
+    if (!hips) return;
+    let low=Infinity, high=-Infinity;
+    for (const leg of legs) {
+      leg.thigh=joint(a,'UpperLeg'+leg.side);
+      leg.shin=joint(a,'LowerLeg'+leg.side);
+      leg.foot=joint(a,'Foot'+leg.side);
+      if (!leg.thigh || !leg.shin || !leg.foot) return;
+      leg.original.copy(leg.foot.position);
+      leg.foot.getWorldPosition(leg.ankle);
+      leg.shin.worldToLocal(leg.socket.copy(leg.ankle));
+      const {x,z}=leg.ankle;
+      const support=routes.support(x,z,base);
+      leg.delta=Math.max(-.32,Math.min(.43,support-base));
+      low=Math.min(low,leg.delta); high=Math.max(high,leg.delta);
+    }
+    if (Math.abs(low)+Math.abs(high)<.001) return;
+    pelvis=hips; hipBase.copy(hips.position);
+    hips.getWorldPosition(goal);
+    goal.y+=low-.02;
+    hips.position.copy(hips.parent.worldToLocal(goal));
+    for (const leg of legs) {
+      const {thigh,shin,foot,ankle,hip,delta}=leg;
+      thigh.getWorldPosition(hip); shin.getWorldPosition(elbow);
+      shin.localToWorld(wrist.copy(leg.socket));
+      const u=hip.distanceTo(elbow), l=elbow.distanceTo(wrist);
+      if (Math.min(u,l)<.001) continue;
+      goal.copy(ankle);
+      goal.y=Math.max(base+.015,ankle.y)+delta;
+      axis.subVectors(goal,hip);
+      const d=Math.max(Math.abs(u-l)+.001,Math.min(u+l-.001,axis.length()));
+      axis.normalize();
+      pole.set(0,0,1).applyQuaternion(a.wrap.quaternion);
+      pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+      const along=(u*u-l*l+d*d)/(2*d);
+      mid.copy(hip).addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(Math.max(0,u*u-along*along)));
+      foot.getWorldQuaternion(savedFoot);
+      point(thigh,hip,elbow,mid,1);
+      shin.getWorldPosition(elbow); shin.localToWorld(wrist.copy(leg.socket));
+      point(shin,elbow,wrist,goal,1);
+      // Match continuous grades, but never point a toe up a vertical riser.
+      const {x,z}=ankle;
+      normal.set(grade(routes.support(x-.1,z,base)-routes.support(x+.1,z,base)),.2,
+        grade(routes.support(x,z-.1,base)-routes.support(x,z+.1,base))).normalize();
+      footTurn.setFromUnitVectors(footUp.set(0,1,0),normal);
+      foot.position.copy(foot.parent.worldToLocal(goal));
+      foot.parent.getWorldQuaternion(inv).invert();
+      foot.quaternion.copy(inv).multiply(footTurn).multiply(savedFoot);
+    }
+  }
+
   let clock=0, yaw, bank=0, speed=0, push=0, gaze=0, shelter=0, line, index, speech=0;
   let task=null, right=1, left=1, lastClip, lastPhase, offer=0;
   function reset() {
-    restore(); task=null; yaw=line=lastClip=undefined;
-    speed=push=bank=gaze=shelter=0; right=left=1;
+    restore(); talking?.express?.(); talking=null; C.player()?.express?.(); smile=mouth=0; task=null; yaw=line=lastClip=undefined;
+    W.lastMealActor?.express?.(); W.lastMealActor=null;
+    homeTime=supper=0; speed=push=bank=gaze=shelter=0; right=left=1;
   }
   function begin(kind,duration,target) {
     const p=game.p;
@@ -196,11 +266,119 @@ export function villageMotion(C,S,W) {
     }
     lastClip=a.current; lastPhase=phase;
   }
-  function frame(dt,fish,dance,dancers) {
+  let talking, smile=0, mouth=0;
+  function expressions(a,dlg,dt,dancers) {
+    const speaker=dlg?.speaker, t=speech;
+    if (W.lastMealActor && (W.lastMealActor===speaker || !S.inside || W.visits?.active)) {
+      W.lastMealActor.express?.();
+      W.lastMealActor=null;
+    }
+    if (talking && talking!==speaker) talking.express?.();
+    if (speaker!==talking) mouth=0;
+    talking=speaker;
+    // A short phrase, a breath, then a pause for the player to read.
+    if (speaker) {
+      const syllable=.5+.5*Math.sin(25*t+.9*Math.sin(11*t));
+      const length=Math.min(4,(dlg.lines?.[dlg.i]?.[1]?.length||24)/15);
+      mouth=damp(mouth,t<length && t%.94<.77 ? syllable : 0,26,dt);
+      speaker.express?.(.56, mouth);
+    }
+    const pain=S.brace || S.jy>0, sleeping=S.rest && S.rest.t>=0;
+    smile=damp(smile,sleeping?0:pain?-.8:S.join || S.sat>0?1:speaker ? .45:task?.kind==='eat' ? .6:0,8,dt);
+    const bite=task?.kind==='eat'?pulse(task.t,.46,.7):0;
+    a.express?.(smile,bite,sleeping?ease(S.rest.t*3):S.brace ? .6:0);
+    for (const c of dancers) {
+      const r=c.rtRec;
+      if (c===speaker || !c.root.visible || !c.wrap.visible) continue;
+      const chat=c.rt && (r?.talk || r?.gr>0);
+      c.express?.(chat || !c.rt && danceActive(c) ? .8:0,chat ? .3+.27*Math.sin(clock*22+r.i):0);
+      if (c.rt && r?.spot?.kind==='sit' && r.ph===1) {
+        const relax=ease(c.current.time/.9);
+        bend(c,'Torso',.13*relax,0,.048*Math.sin(clock*1.2+r.i)*relax);
+        bend(c,'Neck',-.08*relax,.14*Math.sin(clock*.8+r.i)*relax);
+      }
+      if (c.rt && r?.load && r.st==='go' && !r.rx && !r.gr && c.wrap.position.distanceToSquared(game.p.pos)<169) {
+        const y=.78+(r.v>.1 ? .018*Math.sin(r.loadBeat||0):0);
+        bend(c,'Torso',-.09);
+        reach(c,'R',-.16,y,.37); reach(c,'L',.16,y,.37);
+      }
+    }
+  }
+  const danceActive=c=>c.curName==='Victory' || S.join>0;
+  // A pair of cousins on low stools. Only build their rigs on a home visit.
+  // Their ball flies between the sampled hands, even during a catch.
+  let homeTime=0, supper=0;
+  const passFrom=v(), passTo=v(), morsel=new T.Object3D();
+  function household(dt,mother) {
+    if (!S.inside || W.visits?.active || !W.room?.visible || !mother) return;
+    if (!W.cousins) {
+      if (!C.loaded.man || !C.loaded.woman) return;
+      W.cousins=W.seats.map((x,i)=>{
+        const child=C.actor(C.loaded[i?'woman':'man'],i?1.09:1.15,true);
+        C.tint(child,{Skin:0x76462c,Hair:0x25140e,Shirt:i?0xeeb545:0x317886,
+          Pants:0x6f2f25,Sari:0xb83e29,Pallu:0xb83e29,SariBorder:0xffdd87});
+        child.wrap.position.set(x,0,1.76);
+        child.wrap.rotation.y=i?-Math.PI/2:Math.PI/2;
+        W.room.add(child.wrap);
+        child.play('SitDown',{once:true,fade:0});
+        child.mixer.update(child.current.getClip().duration);
+        return child;
+      });
+      W.ball=new T.Mesh(new T.DodecahedronGeometry(.083),C.Mat({color:0xe79625}));
+      W.portions=new T.InstancedMesh(W.bite.geometry,W.bite.material,3);
+      W.portions.frustumCulled=false;
+      W.room.add(W.ball,W.portions);
+    }
+    if (!S.dlg && !S.rest) homeTime+=dt;
+    if (task?.kind==='eat' && task.t===0) supper=5;
+    supper=Math.max(0,supper-dt);
+    const meal=supper>0 || homeTime%48>39;
+    if (!meal && W.lastMealActor) {
+      W.lastMealActor.express?.();
+      W.lastMealActor=null;
+    }
+    W.portions.visible=meal; W.portions.count=0;
+    W.ball.visible=!meal;
+    const turn=homeTime/1.35, u=turn%1;
+    for(let i=0;i<3;i++) {
+      const adult=i===2, c=adult?mother:W.cousins[i];
+      if (adult && (!meal || S.dlg?.speaker===mother)) continue;
+      if (adult) {
+        W.lastMealActor=c;
+        const yaw=look(c,W.room.localToWorld(goal.set(-.4,0,1.76)));
+        c.wrap.rotation.y+=yaw*(-Math.expm1(-3*dt));
+      }
+      const size=adult?1:.66, beat=homeTime*2.5+i*1.9;
+      const lift=meal ? .5-.5*Math.cos(beat) : pulse((turn+i+.28)%2,.27,.65);
+      bend(c,'Torso',.09+.12*(1-lift),.055*Math.sin(beat));
+      bend(c,'Neck',.15*(1-lift),0,.045*Math.cos(beat));
+      c.express?.(meal ? .38:.82,meal?ease((lift-.75)*4):.13*lift);
+      const y=adult ? .81+.37*lift:meal ? .42+.23*lift:.46+.1*lift;
+      reach(c,'R',-.095*size,y,size*(meal ? .33-.09*lift:.39+.1*lift));
+      reach(c,'L',.14*size,adult ? .84:.435,size*.36);
+      const hand=joint(c,'FistR');
+      if (!hand) continue;
+      const at=hand.getWorldPosition(i===0?passFrom:passTo);
+      W.room.worldToLocal(at); at.y+=.048;
+      if (meal) {
+        morsel.position.copy(at); morsel.scale.setScalar(.41*size*(1-.5*lift));
+        morsel.updateMatrix(); W.portions.setMatrixAt(W.portions.count++,morsel.matrix);
+      }
+    }
+    if (meal) W.portions.instanceMatrix.needsUpdate=true;
+    else {
+      const t=sat((u-.16)/.77);
+      W.ball.position.lerpVectors(passFrom,passTo,Math.floor(turn)%2?1-t:t);
+      W.ball.position.y+=1.65*t*(1-t);
+      W.ball.rotation.z=turn*5;
+    }
+  }
+  function frame(dt,fish,dance,dancers,mother) {
     const a=C.player(), p=game.p, dlg=S.dlg;
     const free=S.mode==='walk' && !W.rides.current && !S.rest && !S.join && !dlg;
     if (free) footfalls(a); else lastClip=null;
     if (C.reduceMotion) {
+      if (S.inside && !W.cousins) household(0,mother);
       if (S.mode==='fish') W.rodPitch=fish.st==='wait'||fish.st==='bite' ? .42:1;
       return;
     }
@@ -209,6 +387,16 @@ export function villageMotion(C,S,W) {
     offer=dlg?.subject==='homecoming' ? (line===dlg ? offer+dt : dt) : 0;
     if (line!==dlg || index!==dlg?.i) { line=dlg; index=dlg?.i; speech=0; }
     speech+=dt;
+    expressions(a,dlg,dt,dancers);
+    household(dt,mother);
+    if (S.rest && S.rest.t>=0) {
+      const breath=Math.sin(S.rest.t*1.9);
+      bend(a,'Torso',-.034*breath);
+      bend(a,'Neck',.06+.021*breath,.24);
+      bend(a,'LowerArmL',0,0,-.53);
+      bend(a,'UpperLegR',-.15); bend(a,'LowerLegR',.28);
+      return;
+    }
     if (!S.inside && !W.routes.away && dance.energy>.01) {
       const strength=sat(dance.energy);
       for (const c of dancers) if (!c.rt && c.wrap.visible && c.root.visible && c.curName==='Walk')
@@ -230,7 +418,11 @@ export function villageMotion(C,S,W) {
       return;
     }
     if (S.jy>0 || S.brace || !['Walk','Run','Idle'].includes(a.curName)) return;
+    plant(a);
     const moving=sat(p.vel.length()/5.4), idle=1-moving;
+    // Look into a change of heading before the torso catches up.
+    const lead=moving*angle(Math.atan2(p.vel.x,p.vel.z)-p.yaw);
+    const anticipate=Math.max(-.42,Math.min(.42,lead*.48));
     bank=damp(bank,Math.max(-1,Math.min(1,turn/(dt*6+.001)))*moving,10,dt);
     push=damp(push,moving-speed,18,dt);
     speed=damp(speed,moving,6,dt);
@@ -243,11 +435,19 @@ export function villageMotion(C,S,W) {
     gaze=damp(gaze,Math.abs(target)<1.9?Math.max(-.74,Math.min(.74,target))*idle:0,9,dt);
     const breath=Math.sin(clock*2.1)*idle, shift=Math.sin(clock*1.27)*idle;
     bend(a,'Abdomen',.17*push+.07*moving+.14*shelter,.18*bank,-.24*bank+.027*shift);
-    bend(a,'Torso',.03*breath,.18*gaze,.05*shift);
-    bend(a,'Neck',-.09*push-.025*breath+.14*shelter,.32*bank+.82*gaze,-.09*shift+.11*bank);
+    bend(a,'Torso',.03*breath,.18*gaze+.33*anticipate,.05*shift);
+    bend(a,'Neck',-.09*push-.025*breath+.14*shelter,.32*bank+.82*gaze+anticipate,-.09*shift+.11*bank);
     bend(a,'LowerArmR',0,0,.09+.085*breath-.24*push);
     bend(a,'LowerArmL',0,0,-.09-.085*breath+.24*push);
-    if (shelter>.01 && !dlg) reach(a,'L',.1,1.39,.33,shelter*idle);
+    const load=W.errands?.carrying;
+    if (load && !dlg && !S.inside && !W.routes.away && W.carried) {
+      const y=.83+.018*Math.sin(clock*9)*moving;
+      reach(a,'R',-.13,y,.36); reach(a,'L',.13,y,.36);
+      const bowl=W.carried;
+      joint(a,'FistR').getWorldPosition(bowl.position);
+      bowl.position.lerp(joint(a,'FistL').getWorldPosition(mid),.5);
+      bowl.visible=true; bowl.userData.filling.material.color.set(load==='water'?0x72b6cc:0xf5c768);
+    } else if (shelter>.01 && !dlg) reach(a,'L',.1,1.39,.33,shelter*idle);
   }
   return {frame,restore,reset,begin,hit(lane) { if (lane==='T') right=0; else left=0; }};
 }
