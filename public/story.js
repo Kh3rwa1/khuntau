@@ -2061,6 +2061,7 @@ export function initStory(C) {
     const label = it ? it.label : '';
     if (label !== S.label || (it && it.text !== S.nearText)) { S.nearText = it ? it.text : '';
       S.label = label; const b = $('actBtn'); b.textContent = tr(label) || '·'; b.classList.toggle('off', !label); b.classList.toggle('coach-on', save.ch === 0 && label === 'DRINK'); b.classList.toggle('soft', label === 'CUT'); /* the sickle is always at hand: green and still, so orange keeps meaning 'something is here' */
+      if (it?.place) b.dataset.door = tr(it.text); else delete b.dataset.door;
       const pr = $('prompt'); pr.hidden = !label; if (label) pr.innerHTML = '<kbd>E</kbd>' + tr(it.text);
     }
     if (S.act) { S.act = false; if (it) it.go(); }

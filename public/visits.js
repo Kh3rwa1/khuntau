@@ -165,8 +165,9 @@ export function initVisits(C,S,W,{ tr, say, hint, toast, fade, snapCam, drumSoun
     if(active)return {pos:used?exit:bench,text:tr(active.name)};
     if(goal?.area!==W.routes.area)goal=null;
     if(S.inside || W.games.active || W.routes.onRoad())return;
-    const door=goal || S.near?.place;
-    if(door)return {pos:W.routes.doorGuide(door.pos),text:tr(door.name),atDoor:door===S.near?.place};
+    // Passing a door changes the action prompt only. Keep the story or
+    // delivery marker unless the player chose a door in the directory.
+    if(goal)return {pos:W.routes.doorGuide(goal.pos),text:tr(goal.name),atDoor:goal===S.near?.place};
   }
   function close() {
     if(!directory?.open)return false;

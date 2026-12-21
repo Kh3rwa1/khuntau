@@ -35,6 +35,7 @@ async function enter(i){
     d.collide(p.pos);d.snapCam();return p.pos.toArray();
   },i);
   await wait(i=>d.S.near?.text===v.places()[i].name,i);
+  assert.equal(await ev(()=>document.getElementById('actBtn').dataset.door),await ev(i=>v.places()[i].name,i));
   await act('ENTER');
   await wait(()=>v.active && d.S.lock<=0);
   assert(await ev(()=>__k.story.area()===2 && !__k.story.canTravel() && !d.W.room.visible && d.S.inside && __k.story.roadOffset()===0));
@@ -85,6 +86,10 @@ try {
   await ev(()=>{d.S.dlg.t-=1;});await page.keyboard.press('Enter');
   await wait(()=>!d.S.dlg);
   await leave(where);
+  await wait(()=>d.S.near?.label==='ENTER');
+  assert.equal(await ev(()=>document.getElementById('objText').textContent),'Beat the tamak',
+    'the nearby door still offers entry while the story points to the drum');
+  assert(await ev(()=>d.W.marker.visible && d.W.marker.position.equals(d.W.drumStand)));
   for(const [i,label,selector] of [[8,'TRADE','#farmClose'],[9,'WEIGH','#scaleClose']]){
     where=await enter(i);await move(-1.62,-.08);await act(label);
     await tap(selector);await leave(where);
