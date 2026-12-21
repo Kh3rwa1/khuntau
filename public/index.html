@@ -3092,7 +3092,10 @@ function onCrowdLoaded() {
   import('./talk.js').then(m => { talk = m.initTalk({ $, meta, game, track, sfx, spot: talkSpot, story: () => story, project: toScreen, named: n => { if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; } }); }).catch(e => console.error(e)); // village talk
   lookLate = true; lookSync(); // a saved look is put on now, after PLAY is ready: nothing of the wardrobe loads before that
   import('./album.js').then(m => { album = m.initAlbum({ $, track, story: () => story, pause: () => openPause(), tr: s => T2(s), ring: () => ANIMALS.map(q => ({ id: q.id, name: q.name, ...recordFor(q.id) })), canCard: () => !!todayList, card: (k, a) => todayList && todayList.card(k, a), cardOpen: () => !!(todayList && todayList.isOpen()) }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
-  import('./today.js').then(m => { todayList = m.initToday({ $, track, meta, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
+  // Today can load first. Keep its optional economy imports behind village startup.
+  let villageReady;
+  const afterVillage = new Promise(resolve => { villageReady = resolve; });
+  import('./today.js').then(m => { todayList = m.initToday({ afterVillage, $, track, meta, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
     missions: () => { rollDay(); return missionsFor(meta.day).map(m => ({ label: m.label, n: m.n, have: meta.cnt[m.k] || 0, done: !!meta.done[m.id] })); },
     ring: () => ANIMALS.map(a => ({ id: a.id, name: a.name, cur: a === animal, ...recordFor(a.id) })) }); renderToday(); inviteLine(); }).catch(e => { console.error(e); todayFailed = true; renderToday(); }); // today's list, the stamp and album cards, the invitation
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
@@ -3123,7 +3126,7 @@ function onCrowdLoaded() {
     });
     document.documentElement.classList.toggle('lang-sat', story.lang() === 'sat'); // the page's own lines in Santali find the Ol Chiki font from the home screen on
     if (story.langs && story.langs().includes('sat') && !document.querySelector('#langRow [data-l=sat]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.l = 'sat'; b.lang = 'sat'; b.textContent = story.langName('sat'); b.classList.toggle('on', story.lang() === 'sat'); $('langRow').append(b); } // only once a Santali speaker has filled the sheet
-    $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; renderStoryBtn(); loadWords();
+    $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; villageReady(); renderStoryBtn(); loadWords();
     try { if (qs.get('room') || localStorage.getItem('khuntau-friends')) loadSocial().catch(() => {}); } catch (e) {} // friends played with before, or an invitation: have social.js in hand
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();

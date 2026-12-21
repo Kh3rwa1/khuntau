@@ -1,5 +1,5 @@
 {
- "v": "3bda193f98",
+ "v": "a18cf9b12b",
  "files": {
   "album.js": "df76b39475c6d867a7fc2f59412568e1066d3de92fd47221bf270626613963d4",
   "art/card.webp": "7cebcd5c9c8cacb0fd835ed85a22a0cb6274f335800f6d4c4983e61ff506f716",
@@ -96,7 +96,7 @@
   "icon-512.png": "6cb783592cc5ac41153eba360c73dcffc1e40c7203012c190a4ac546d6610283",
   "icon-maskable-512.png": "721ffb7fa1f80b53d67c2a7b60685b21472b5f5bb0499f87d0902e788d3c89de",
   "impacts.js": "2de64f8bffae22bdb66c54f469efb8d1b433670e305b8a930f234429f55e1a3d",
-  "index.html": "252f017affffcc45373b6e0dff4dbeadd624a997f8efb058e74f04c288017774",
+  "index.html": "07d81914065c576183208a59b3c05c3516d0da8ad3116fd1399f1006c3f31c6e",
   "interior.js": "c886ce74a5de747c6169f059e891c0cf303d585692e2d001ec3fa3326d2982be",
   "life.js": "ad9efc9855d8df0af178b3d76e0fa83254bf08342e584cd8096e13606ffd6d95",
   "livestock.js": "2e020c259abfbac6d89768886f3a8b36ba1743dbc94723aab6b753fb7addabb0",
@@ -119,7 +119,7 @@
   "story.js": "fe8a680ce829195cf9461e6b4e7fef9a9f4c77368c729d672c939ce6bdf8f9cf",
   "surfaces.js": "9435b1d59bcee31c2c5f297e9d2d7c6d5ad4e6d8bae0a8641157496aeaac0dec",
   "talk.js": "b0f26f9f0da4c8e66dc04fb1313de8c3a2f929d74be1f825732bbbe21c6989d9",
-  "today.js": "1b830946d8f5fa907284302735aacbdba754d5e80a9a157aa9435c75318eeaf8",
+  "today.js": "160b9e07cb77326c6a6de214c121467836defcab5b43ed5637b8ff9ad16f3d64",
   "toss.js": "47a95794073c4cf3b91bcd333ee8778553f5d2a14abbf28b9f808b55df637da8",
   "vendor/three/LICENSE": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454",
   "vendor/three/build/three.module.min.js": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7",
