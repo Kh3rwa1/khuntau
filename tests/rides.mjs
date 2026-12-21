@@ -153,10 +153,17 @@ for (const reduced of [false, true]) {
   // mount the motorcycle and listen for bumps
   await ev(() => { const d=__k.story.debug, p=__k.game.p; p.pos.copy(d.W.rides.fleet[1].mesh.position); d.W.rides.action(p.pos).go();
     window.__bumps=[]; window.__evs=[]; d.W.rides.onBump(b=>__bumps.push(b)); addEventListener('sohrai:ridebump',e=>__evs.push(e.detail)); });
-  const meta = await ev(()=>localStorage.getItem('khuntau-meta'));
+  // A shopper or two-minute market tick can legitimately save progress
+  // during a long run. Hold those clocks while checking collisions. Motion
+  // and impacts still advance on the game's own animation frames.
+  const meta = await ev(()=>{
+    if(__k.routines)__k.routines.debug.dbg.hold=true;
+    const now=Date.now(); Date.now=()=>now;
+    return localStorage.getItem('khuntau-meta');
+  });
   // ride at something from `from` metres; watch until `frames` game frames after the bump
   const crash = (target, from) => ev(async (target, from) => {
-    const k=__k, d=k.story.debug, W=d.W, p=k.game.p, v=W.rides.current, pl=k.player, T=(0,eval)('('+target+')')(k,d);
+    const k=__k, d=k.story.debug, W=d.W, p=k.game.p, v=W.rides.current, pl=k.player, T=target;
     const dx=T.x-T.fx, dz=T.z-T.fz, L=Math.hypot(dx,dz);
     p.pos.set(T.x-dx/L*from,0,T.z-dz/L*from); p.yaw=Math.atan2(dx,dz); v.speed=0; d.S.camYaw=p.yaw+Math.PI; d.snapCam();
     const n0=__bumps.length, log0=__sfxLog.length, probe=new k.THREE.Vector3();
@@ -167,7 +174,7 @@ for (const reduced of [false, true]) {
       if (!hit) o.top=Math.max(o.top,v.speed); else o.after++;
       if (hit && o.after===0) o.back=v.speed;
       // where you are must always be a place the village lets you stand: never in or through what was hit
-      probe.copy(p.pos); d.collide(probe); o.inside=Math.max(o.inside,Math.hypot(probe.x-p.pos.x,probe.z-p.pos.z));
+      probe.copy(p.pos); d.collide(probe,undefined,0,true); o.inside=Math.max(o.inside,Math.hypot(probe.x-p.pos.x,probe.z-p.pos.z));
       if (hit) {
         o.rise=Math.max(o.rise,pl.wrap.position.y-.345);
         o.off=Math.max(o.off,Math.hypot(pl.wrap.position.x-p.pos.x,pl.wrap.position.z-p.pos.z));
@@ -182,7 +189,25 @@ for (const reduced of [false, true]) {
     o.riding=W.rides.current===v; o.speed=v.speed;
     return o;
   }, target, from);
-  const wall = `(k) => { const h=k.houses[4], c=Math.cos(h.rot), s=Math.sin(h.rot); return { x:h.x-(h.w/2)*c*0, z:h.z, fx:h.x-(h.w/2+8)*c, fz:h.z+(h.w/2+8)*s }; }`; // square at a side wall, from open ground
+  // Houses and scenery vary between villages. Check the entire run-up,
+  // including the rear axle, before placing the rider. Probing a wheel must
+  // not update the player's previous position for the garden fences.
+  const wall = await ev(() => {
+    const k=__k, d=k.story.debug, probe=new k.THREE.Vector3();
+    for(const h of [k.houses[4],...k.houses.filter((_,i)=>i!==4)]) {
+      for(const side of [-1,1]) {
+        const dx=side*Math.cos(h.rot), dz=-side*Math.sin(h.rot);
+        let clear=true;
+        for(let r=12.7;r>h.w/2+.4;r-=.1) {
+          const x=h.x+r*dx, z=h.z+r*dz;
+          probe.set(x,0,z); d.collide(probe,undefined,0,true);
+          if(Math.hypot(probe.x-x,probe.z-z)>1e-6){clear=false;break;}
+        }
+        if(clear)return {x:h.x,z:h.z,fx:h.x+12*dx,fz:h.z+12*dz};
+      }
+    }
+    throw new Error('No clear approach to a house wall');
+  });
   await page.keyboard.down('w');
   const fast = await crash(wall, 12);
   await page.keyboard.up('w');
@@ -196,9 +221,9 @@ for (const reduced of [false, true]) {
     tag+(reduced ? 'no buck, no shudder, no camera nod' : 'the rider is bucked off the saddle (stays over the bike), the frame shudders, the view nods'));
   if (!reduced) await page.screenshot({path:'tests/out/rides-bump.jpg',quality:80,type:'jpeg'});
   // a slow nudge: stops you, nothing more
-  const slow = await ev(async (target) => { const k=__k,d=k.story.debug,p=k.game.p,v=d.W.rides.current,T=(0,eval)('('+target+')')(k,d);
+  const slow = await ev(async (target) => { const k=__k,d=k.story.debug,p=k.game.p,v=d.W.rides.current,T=target;
     const dx=T.x-T.fx, dz=T.z-T.fz, L=Math.hypot(dx,dz), n0=__bumps.length;
-    for (let from=12; from>2; from-=.05) { p.pos.set(T.x-dx/L*from,0,T.z-dz/L*from); const q=p.pos.clone(); d.collide(q); if (q.distanceTo(p.pos)>1e-6) { from+=1.2; p.pos.set(T.x-dx/L*from,0,T.z-dz/L*from); break; } }
+    for (let from=12; from>2; from-=.05) { p.pos.set(T.x-dx/L*from,0,T.z-dz/L*from); const q=p.pos.clone(); d.collide(q,undefined,0,true); if (q.distanceTo(p.pos)>1e-6) { from+=1.2; p.pos.set(T.x-dx/L*from,0,T.z-dz/L*from); break; } }
     p.yaw=Math.atan2(dx,dz); v.speed=1.6; v.fall=v.bump=null;
     let stopped=false; for (let i=0;i<600 && !stopped;i++) { v.speed=Math.max(v.speed, v.speed>0?1.6:v.speed); await new Promise(requestAnimationFrame); stopped=v.speed<=0; }
     return { stopped, told:__bumps.length-n0, fall:!!v.fall, wob:!!v.bump }; }, wall);
