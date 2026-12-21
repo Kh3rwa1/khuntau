@@ -10,7 +10,8 @@ await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, 
 await page.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); });
 await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
-await page.evaluate(() => document.getElementById('startBtn').click()); await sleep(2500);
+await page.evaluate(() => document.getElementById('startBtn').click());
+await page.waitForFunction(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0, { timeout: 90000 });
 await page.evaluate(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; });
 
 // Steer like a player: stick held toward the goal, relative to the camera, every frame.
@@ -22,8 +23,19 @@ await page.evaluate(() => {
   (function loop() {
     const p = k.game.p.pos;
     if (st.goal) {
+      // Movement uses game time (at most 50 ms per frame). Software rendering
+      // can leave several wall-clock polls looking at the very same frame.
+      const t = k.game.t;
+      if (!st.last) st.last = { x: p.x, z: p.z, t };
+      const dt = t - st.last.t;
+      if (dt >= 0.25 - 1e-6) {
+        const moved = Math.hypot(p.x - st.last.x, p.z - st.last.z);
+        st.stuck = moved / dt < 1 ? st.stuck + dt : 0;
+        st.worst = Math.max(st.worst, st.stuck);
+        st.last = { x: p.x, z: p.z, t };
+      }
       d.set(st.goal[0] - p.x, 0, st.goal[1] - p.z);
-      if (d.length() < 0.7) { st.x = st.y = 0; st.done = true; }
+      if (d.length() < 0.7 || (st.label && k.story.debug.S.near?.label === st.label)) { st.x = st.y = 0; st.done = true; st.goal = null; }
       else { d.normalize(); f.copy(p).sub(k.camera.position).setY(0).normalize(); r.crossVectors(f, UP).normalize(); st.x = d.dot(r); st.y = -d.dot(f); }
     } else st.x = st.y = 0;
     requestAnimationFrame(loop);
@@ -33,18 +45,16 @@ await page.evaluate(() => {
 async function route(name, from, to, label, limit = 14) {
   await page.evaluate((from) => { const s = __steer; s.goal = null; s.done = false; __k.game.p.pos.set(from[0], 0, from[1]); __k.story.debug.snapCam(); }, from);
   await sleep(300);
-  await page.evaluate((to, label) => { __steer.goal = to; __steer.label = label || null; }, to, label);
-  const t0 = Date.now(); let last = await page.evaluate(() => [__k.game.p.pos.x, __k.game.p.pos.z]), stuck = 0, worst = 0, done = false;
-  while ((Date.now() - t0) / 1000 < limit) {
-    await sleep(250);
-    const s = await page.evaluate(() => { const n = __k.story.debug.S.near; return { p: [__k.game.p.pos.x, __k.game.p.pos.z], done: __steer.done || (!!__steer.label && !!n && n.label === __steer.label) }; });
-    if (s.done) { done = true; break; }
-    const moved = Math.hypot(s.p[0] - last[0], s.p[1] - last[1]); last = s.p;
-    if (moved < 0.25) { stuck += 0.25; worst = Math.max(worst, stuck); } else stuck = 0;  // < 1 m/s counts as stuck
-  }
-  const secs = ((Date.now() - t0) / 1000).toFixed(1);
-  await page.evaluate(() => { __steer.goal = null; });
-  const ok = done && worst < 1;
+  await page.evaluate((to, label) => {
+    Object.assign(__steer, { goal: to, label, start: __k.game.t, last: null, stuck: 0, worst: 0 });
+  }, to, label);
+  // The wall-clock watchdog also catches a frozen animation loop.
+  await page.waitForFunction(limit => __steer.done || __k.game.t - __steer.start >= limit, { timeout: 90000 }, limit);
+  const { done, worst, secs } = await page.evaluate(() => {
+    __steer.goal = null;
+    return { done: __steer.done, worst: __steer.worst, secs: (__k.game.t - __steer.start).toFixed(2) };
+  });
+  const ok = done && worst < 1 - 1e-6;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}: ${done ? 'arrived' : 'never arrived'} in ${secs}s, longest stall ${worst.toFixed(2)}s`);
   if (!ok) await page.screenshot({ path: `tests/out/walk-${name}.jpg`, type: 'jpeg', quality: 70 });
   return ok;
