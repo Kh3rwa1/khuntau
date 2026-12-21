@@ -1,7 +1,7 @@
 // Both rides on the phone preset, using the real action button and keys.
 import puppeteer from 'puppeteer';
 import assert from 'node:assert/strict';
-import { wheelContact } from '../public/rides.js';
+import { wheelContact, resetHandling, handleRide, suspension, groundAt } from '../public/rides.js';
 
 for (const speed of [12,-2]) for (const side of [-1,1]) {
   const nz = -.3*Math.sign(speed), nx = side*Math.sqrt(1-nz*nz);
@@ -13,6 +13,54 @@ for (const speed of [12,-2]) for (const side of [-1,1]) {
   assert.equal(square.force,Math.abs(speed));
   assert(square.speed*speed < 0 && Math.abs(square.speed) <= 1);
 }
+function bike(motor, speed=0) {
+  const v={motor,top:motor?13:8,speed};
+  resetHandling(v);
+  return v;
+}
+function run(v,seconds,gas,steer=0,brake=false,wet=0) {
+  for(let i=0;i<Math.round(seconds*120);i++)handleRide(v,1/120,gas,steer,brake,wet);
+}
+for(const motor of [false,true]) {
+  const v=bike(motor);
+  run(v,.5,1);
+  assert(v.speed>1 && v.speed<v.top);
+  run(v,2.5,1);
+  assert.equal(v.speed,v.top);
+  const coast={...v}, straight={...v}, rain={...v};
+  run(coast,.25,0);
+  run(straight,.25,0,0,true);
+  assert(!straight.drifting && straight.speed<coast.speed && coast.speed<v.top);
+  run(v,.25,0,1,true);
+  run(rain,.25,0,1,true,1);
+  assert(v.drifting && v.slip>.2 && v.speed>straight.speed);
+  assert(rain.slip>v.slip && rain.speed>v.speed);
+  const neutral={...v};
+  run(neutral,.1,0);
+  run(v,.1,0,-1);
+  assert(!v.drifting && Math.abs(v.slip)<Math.abs(neutral.slip));
+  run(v,.4,0);
+  assert(Math.abs(v.slip)<.01);
+  run(v,2,-1);
+  assert.equal(v.speed,-2.6);
+  run(v,.1,0,1,true);
+  assert(!v.drifting && v.slip===0);
+  // The same brake dive and rebound at phone and desktop frame rates.
+  let reference;
+  for(const fps of [20,30,60,120]) {
+    const frame=bike(motor);
+    frame.accel=-16;
+    for(let i=0;i<fps/5;i++)suspension(frame,1/fps,0,0);
+    assert(frame.front<0 && frame.rear>0 && frame.load>0);
+    reference??=frame.load;
+    assert(Math.abs(frame.load-reference)<1e-9);
+    frame.accel=0;
+    for(let i=0;i<fps;i++)suspension(frame,1/fps,0,0);
+    assert(Math.abs(frame.load)<1e-6);
+  }
+}
+assert(Math.abs(groundAt(72,.5,'bridge')-groundAt(72,0,'bridge'))<1e-9);
+assert(groundAt(72,.25,'bridge')>groundAt(72,0,'bridge'));
 import fs from 'node:fs';
 import { check, finish, SW, phoneViewport } from './check.mjs';
 fs.mkdirSync('tests/out', {recursive:true});
@@ -63,6 +111,21 @@ try {
     await wait(()=>__k.story.debug.W.rides.current.speed===0);
     await page.keyboard.up('Space');
     check(await ev(()=>!__k.story.debug.S.jy && __k.story.debug.W.rides.current.angle>0),'wheels turn and Space brakes');
+    const drift=await ev(()=>{
+      const {story,input,game}=__k, rides=story.debug.W.rides, v=rides.current, p=game.p;
+      const brake=document.getElementById('jumpBtn');
+      p.pos.set(0,0,8); p.yaw=Math.PI/2; v.speed=v.top;
+      input.x=1; input.y=0;
+      brake.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+      for(let j=0;j<5;j++)rides.drive(.05,true);
+      const sideways=p.vel.x*Math.cos(p.yaw)-p.vel.z*Math.sin(p.yaw);
+      const sliding=v.drifting && Math.abs(sideways)>.4 && brake.classList.contains('skidding');
+      brake.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}));
+      input.x=0;
+      for(let j=0;j<8;j++)rides.drive(.05,true);
+      return {sliding,sideways,caught:!v.drifting && Math.abs(v.slip)<.05 && !brake.classList.contains('skidding')};
+    });
+    check(drift.sliding && drift.caught,name+' touch brake slides then grips again '+JSON.stringify(drift));
     await page.keyboard.press('e');
     await wait(()=>!__k.story.debug.W.rides.current);
     check(await ev(()=>document.getElementById('jumpBtn').textContent==='JUMP'),'jump restored');

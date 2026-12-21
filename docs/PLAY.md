@@ -60,6 +60,12 @@ Each crop has its own progress. Sell **8** units to gain a regular buyer who tak
 
 After the first drink, take the bicycle or motorcycle and follow the marker to the north road. Ride straight at the fork for **River village**, or take the right branch over the wooden bridge for **Hill village**. To ride between them, head out through the gate and take the other branch at the fork. You can also walk this route. Park by the stall to collect or deliver goods, then get back on the same bike.
 
+**Riding tips**
+
+- Push the stick forward or hold **W** to build speed. Let go to coast. Hold **BRAKE** or **Space** with the bars straight to stop. Pull back or hold **S** to reverse.
+- To drift, get above half speed and steer into the bend. Briefly hold **BRAKE** or **Space**, release it, then steer back towards the road. The brake button lights up during a slide.
+- Brake earlier on grass and in rain. The front dips under braking and each wheel follows the bridge planks. Glancing blows steer you along a wall. A head-on hit bounces you back.
+
 For quick travel, park first. Open **Pause → Things to do** and tap **River village** or **Hill village**. Both villages work offline. Friends in the same room can meet by choosing the same destination.
 
 1. Follow the marker to the pottery stall by the river or the cloth stall in the hills. Tap **COLLECT** or press **E**.
@@ -139,7 +145,7 @@ The Android app opens in landscape and supports either side up. Installed web ap
 ## Friends, photos and progress
 
 - Open **Play with friends → Create a room**. Share the code privately. Each friend can choose **Walk in the village together**. Visit the same destination to see each other.
-- Choose **Village Cup** for football, bicycle racing or motorcycle racing. You can also play solo.
+- Choose **Village Cup** for football, bicycle racing or motorcycle racing. You can also play solo. In a Cup race, the bike accelerates automatically. Steer left or right to line up with the gold strips. Pull down or hold **S** to brake, and steer while braking to slide across lanes. Tap **Boost** or press **Space** to accelerate.
 - Pause and select **Photo** to frame a shot. Open **Album** on the home screen to see your collection.
 - Use **Keep my progress** while online to get a recovery code. Keep the code private. Save it before clearing site data or changing devices.
 - Village talk is public. Voice chat is optional and limited to your room. See [Privacy](https://khuntau.dulalkisku0.workers.dev/privacy).

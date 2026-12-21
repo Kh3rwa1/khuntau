@@ -401,6 +401,7 @@ html.touch #joyGhost.show { display: block; }
 .story-on #hideBtn, .story-on #rollBtn, .story-on #grabBtn { display: none; }
 .story-on #actBtn { display: grid; }
 /* the village's second button: a hop, high enough for a garden fence. Phones only: Space on a laptop. */
+#jumpBtn.skidding { background: var(--saffron); outline: 3px solid var(--paste); }
 #jumpBtn { grid-area: roll; width: 74px; height: 74px; background: var(--paste); font-size: 13px; box-shadow: 0 5px 0 #bfb39b; display: none; align-self: end; justify-self: end; }
 html.story-on.touch #jumpBtn { display: grid; } /* story.js hides it ([hidden]) indoors and while your hands are busy */
 /* laptops get the same big button, clickable, with its key on it */

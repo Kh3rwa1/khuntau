@@ -1363,3 +1363,5 @@ ui,Score from either side. Hold G to pack up.,दोनों ओर से ग�
 ui,Return pass · #,वापसी पास · #,
 ui,Bank shot · #,टकराकर गोल · #,
 ui,Goal · #,गोल · #,
+ui,Stick to ride · Brake in a turn to drift,स्टिक से चलाओ · मोड़ पर ब्रेक लगाकर ड्रिफ्ट करो,
+ui,WASD to ride · Space in a turn to drift · E to park,WASD से चलाओ · मोड़ पर Space से ड्रिफ्ट करो · E से उतरो,
