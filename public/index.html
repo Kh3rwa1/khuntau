@@ -2442,7 +2442,7 @@ function accessories(mesh, kind, faceAt, allMeshes) {
     const reach = (verts, c, dir, axis, dh, lat) => { let r = -1; const w = new THREE.Vector3();
       for (const q of verts) { w.subVectors(q, c); const a = w.dot(dir); if (a <= 0) continue; const h = w.dot(axis); if (Math.abs(h) > dh) continue;
         w.addScaledVector(dir, -a).addScaledVector(axis, -h); if (w.length() < lat) r = Math.max(r, a); } return r; };
-    const SEG = 18, top = abd.clone().sub(hips).dot(up) * 0.55, bot = foot.clone().sub(hips).dot(up) + T * 0.07, NR = 12;
+    const SEG = 18, top = abd.clone().sub(hips).dot(up) * 0.61, bot = foot.clone().sub(hips).dot(up) + T * 0.07, NR = 12;
     const ringH = (t) => top + (bot - top) * t, dirAt = (j, d = new THREE.Vector3()) => { const th = j / SEG * Math.PI * 2; return d.copy(right).multiplyScalar(Math.sin(th)).addScaledVector(back, Math.cos(th)); };
     // radius per ring and direction: never narrower than the ring above (cloth hangs), a little flare at the hem
     const R = []; for (let k = 0; k <= NR; k++) { const t = k / NR, c = hips.clone().addScaledVector(up, ringH(t)), row = [];
@@ -2451,11 +2451,26 @@ function accessories(mesh, kind, faceAt, allMeshes) {
       R.push(row); }
     const radius = (t, j) => { const f = t * NR, k = Math.min(NR - 1, Math.floor(f)), u = f - k; return R[k][j] * (1 - u) + R[k + 1][j] * u; };
     const iH = bi('Hips'), iR = bi('UpperLeg.R'), iL = bi('UpperLeg.L');
+    const calfR=bi('LowerLeg.R'), calfL=bi('LowerLeg.L');
+    const knee=at('LowerLeg.L');
+    const hinge=knee ? clamp((knee.sub(hips).dot(up)-top)/(bot-top),.42,.7) : .55;
     const band = (t0, t1, rings) => { const g = new THREE.CylinderGeometry(1, 1, 1, SEG, rings, true), p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), d = new THREE.Vector3();
       for (let i = 0; i < n; i++) { const t = t0 + (t1 - t0) * (0.5 - p.getY(i)), th = Math.atan2(p.getX(i), p.getZ(i)), j = ((Math.round(th / (Math.PI * 2) * SEG) % SEG) + SEG) % SEG;
-        d.copy(right).multiplyScalar(Math.sin(th)).addScaledVector(back, Math.cos(th)); const P = hips.clone().addScaledVector(up, ringH(t)).addScaledVector(d, radius(t, j)); p.setXYZ(i, P.x, P.y, P.z);
-        const s = Math.sin(th), f = Math.min(1, Math.max(0, (t - 0.18) / 0.82)) * 0.8; // the thighs carry the lower skirt
-        si.set([iH, iR, iL, 0], i * 4); sw.set([1 - f, f * (0.5 + 0.5 * s), f * (0.5 - 0.5 * s), 0], i * 4); }
+        d.copy(right).multiplyScalar(Math.sin(th)).addScaledVector(back, Math.cos(th)); const P = hips.clone().addScaledVector(up, ringH(t)).addScaledVector(d, radius(t, j)+T*.022*(1-t)); p.setXYZ(i, P.x, P.y, P.z);
+        // The waist stays on the hips. Either side follows its own bent
+        // knee, with a span of fabric between the legs instead of a rigid
+        // cone. Use the same curve on both sides of the border seam.
+        const r=clamp(.5+1.36*Math.sin(th),0,1), l=1-r;
+        const thigh=THREE.MathUtils.smoothstep(t,.18,hinge);
+        if (t<=hinge || calfR<0 || calfL<0) {
+          si.set([iH,iR,iL,0],i*4);
+          sw.set([1-thigh,r*thigh,l*thigh,0],i*4);
+        } else {
+          const shin=Math.min(1,(t-hinge)/.19);
+          si.set([iR,iL,calfR,calfL],i*4);
+          sw.set([r*(1-shin),l*(1-shin),r*shin,l*shin],i*4);
+        }
+      }
       g.computeVertexNormals(); g.deleteAttribute('uv'); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(g.index.array), 1)); return g; };
     // pallu: a band round the chest, low at the right hip, high over the left shoulder

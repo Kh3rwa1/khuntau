@@ -36,6 +36,30 @@ try {
     const {story,game,player,THREE}=__k, {S,W,fish,strike,today}=story.debug;
     const joint=n=>player.root.getObjectByName(n), vec=()=>new THREE.Vector3();
     const hand=joint('FistR'), neck=joint('Neck'), dt=1/60;
+    // Sample a complete stride on both sari meshes. The two coloured
+    // bands must stay joined even at the extremes of knee flexion.
+    for (const kind of ['woman','worker']) {
+      const actor=__k.crowd.find(c=>c.kind===kind);
+      const main=actor.mats.Sari.part, hem=actor.mats.SariBorder.part;
+      const body=actor.body, {skinIndex,skinWeight}=body.geometry.attributes;
+      const driven=new Set();
+      for (let i=hem.start;i<hem.start+hem.count;i++) for(let j=0;j<4;j++) {
+        if(skinWeight.getComponent(i,j)>.9)
+          driven.add(body.skeleton.bones[skinIndex.getComponent(i,j)].name);
+      }
+      if (!driven.has('LowerLegL') || !driven.has('LowerLegR')) throw Error(kind+' hem does not follow both legs');
+      actor.play('Walk',{fade:0});
+      for(let sample=0;sample<16;sample++) {
+        actor.mixer.update(actor.current.getClip().duration/16);
+        actor.wrap.updateMatrixWorld(true);
+        for (let j=0;j<19;j++) {
+          const fabric=body.getVertexPosition(main.start+main.count-19+j,vec());
+          const trim=body.getVertexPosition(hem.start+j,vec());
+          if (!(fabric.distanceTo(trim)<.0001)) throw Error(kind+' separated hem');
+        }
+      }
+      actor.play('Idle',{fade:0});
+    }
     const step=(n=1)=>{
       for (let i=0;i<n;i++) {
         story.restorePose(); story.update(dt); player.mixer.update(dt); story.riderPose(); story.finishPose(dt);
