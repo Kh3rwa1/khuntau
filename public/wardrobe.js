@@ -166,6 +166,7 @@ export function initWardrobe(C) {
         const last = parts[parts.length - 1]; if (last.name === e.name && last.start + last.count === v) parts[parts.length - 1] = { ...last, count: last.count + m }; else parts.push({ name: e.name, start: v, count: m, color: new THREE.Color(e.color) });
         v += m; eg.dispose(); }
       const A = (arr, size) => new THREE.BufferAttribute(arr, size);
+      g.setAttribute('lid', A(cp('lid', Float32Array, 2), 2));
       g.setAttribute('position', A(pos, 3)); g.setAttribute('normal', A(nor, 3)); g.setAttribute('skinIndex', A(si, 4)); g.setAttribute('skinWeight', A(sw, 4)); g.setAttribute('bp', A(bp, 3)); g.setAttribute('bk', A(bk, 3)); g.setAttribute('color', A(col, 3));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.userData.parts = parts; g.userData.skinBox = B.g.userData.skinBox; g.userData.dressed = true;
       for (const p of parts.slice(B.parts.length)) if (!a.mats[p.name]) { a.mats[p.name] = { part: p }; a.wx.push(p.name); }

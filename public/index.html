@@ -990,7 +990,16 @@ function shade(m, o) {
   m.onBeforeCompile = sh => {
     if (fx.rim) Object.assign(sh.uniforms, rimU);
     if (fx.skin) { Object.assign(sh.uniforms, skinU);
-      sh.vertexShader = 'attribute vec3 bp; attribute vec3 bk; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBp = bp; vBn = normal; vBk = bk;');
+      sh.uniforms.lidTime=surfaces.flow;
+      sh.vertexShader = `attribute vec3 bp, bk; attribute vec2 lid; uniform float lidTime;
+        varying vec3 vBp, vBn, vBk;
+      ` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        vBp = bp; vBn = normal; vBk = bk;
+        if (lid.y>0. && lidTime>0.) {
+          float t=mod(lidTime+lid.y,3.7+lid.y*.32);
+          float blink=smoothstep(0.,.061,t)*(1.-smoothstep(.078,.17,t));
+          transformed.y-=.93*blink*lid.x;
+        }`);
       sh.fragmentShader = `uniform sampler2D skinTex; uniform float skinOn; uniform vec4 skinFace[4]; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk;
       float skinAt(vec2 cell, vec2 uv, vec4 sel) { return dot(texture2D(skinTex, cell + clamp(uv, 0.003, 0.997) * 0.5), sel); }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 n = normalize(vBn); vec3 w = n * n; w *= w; w /= w.x + w.y + w.z;
@@ -1023,7 +1032,7 @@ function shade(m, o) {
       float back = clamp(dot(rimDir, -vd), 0.0, 1.0); outgoingLight += rimCol * fr * (0.3 + 0.7 * back) * smoothstep(-0.35, 0.45, dot(normal, rimDir)); }\n` : '') + '#include <opaque_fragment>');
     paintSurface(sh, fx, surfaces, skyMesh.material.uniforms);
   };
-  m.customProgramCacheKey = () => key; m.needsUpdate = true; return m;
+  m.customProgramCacheKey = () => fx.plant ? key+'|'+fx.plant : key; m.needsUpdate = true; return m;
 }
 // cap the number of pixels drawn: tablets have huge screens at 2x, which is what made them slow
 const MAX_PIX = [0.6e6, 2.2e6, 3.2e6][QUALITY], PR_CAP = [1, 2, 2][QUALITY]; // mid phones near native (1.5 MP at 1.5x looked like a soft video on a 1080p screen)
@@ -1538,7 +1547,7 @@ for (let i = 0; i < 9; i++) {
 }
 // The other villages (routes.js) are built from this village's own parts. worldKit.house builds one house with the builder
 // above and hands its meshes back instead of leaving them here; road, tree and hills are filled in where those are made.
-const worldKit = { flow: surfaces.flow, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
+const worldKit = { flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
   house(x, z, rot, w, d, tiles) { const L = [houseWalls, housePlinth, houseWood, houseTiles, houseRoofs], n = L.map(l => l.length); house(x, z, rot, w, d, tiles); houses.pop();
     const [walls, plinth, wood, tile, thatch] = L.map((l, i) => l.splice(n[i])), g = walls[0].parent; g.updateMatrixWorld(true); g.removeFromParent(); return { walls, vc: plinth.concat(wood), tiles: tile, thatch }; } };
 // village props, all in the houses' shared vertex-coloured mesh (no extra draw calls): worn paths to every door, a hand
@@ -1734,13 +1743,7 @@ const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sh
   const farPlots = paddyFields.plots.map((pl, pi) => [pl, pi]).filter(([pl]) => pl.gold && pl.r0 > 36 && pl.r0 < 50);
   for (let i = 0; i < FAR && farPlots.length; i++) { const [pl, pi] = farPlots[(Math.random() * farPlots.length) | 0], [x, z] = inPlot(pl); tufts.push({ x, z, yaw: rand(0, 6.28), s: rand(1.0, 1.5), sy: rand(1.1, 1.7), plot: pi }); }
   if (tufts.length) { // emissive: a card seen from behind has its normal turned away from the light and came out nearly black from close by
-    const tm = Mat({ map: tuftTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, emissive: 0xffffff, emissiveMap: tuftTex, emissiveIntensity: 0.42 }), tprev = tm.onBeforeCompile, tkey = tm.customProgramCacheKey();
-    tm.onBeforeCompile = sh => { tprev(sh); sh.uniforms.gWind = grassWind; // heavy heads nodding in the wind (the grass's clock); a cut tuft, squashed flat, lies still
-      sh.vertexShader = 'uniform float gWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      #ifdef USE_INSTANCING
-        { float ph = instanceMatrix[3].x * 0.31 + instanceMatrix[3].z * 0.23, up = clamp((length(instanceMatrix[1].xyz) / length(instanceMatrix[0].xyz) - 0.35) * 4.0, 0.0, 1.0), k = position.y * position.y * 1.5 * up; transformed.x += (sin(gWind * 1.25 + ph) * 0.06 + sin(gWind * 2.3 + ph * 1.6) * 0.02) * k; transformed.z += cos(gWind * 1.05 + ph * 0.7) * 0.035 * k; }
-      #endif`); };
-    tm.customProgramCacheKey = () => tkey + '|paddy';
+    const tm = shade(Mat({ map: tuftTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, emissive: 0xffffff, emissiveMap: tuftTex, emissiveIntensity: 0.42 }), {plant:'paddy'});
     const im = new THREE.InstancedMesh(tg, tm, tufts.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
     tufts.forEach((t, i) => { ps.set(t.x, 0.02, t.z); q.setFromAxisAngle(UPV, t.yaw); sc.set(t.s, t.sy, t.s); im.setMatrixAt(i, m4.compose(ps, q, sc)); if (t.x * t.x + t.z * t.z < 48.2 * 48.2) cutWorld.plants.push({ kind: 1, i, x: t.x, z: t.z, yaw: t.yaw, s: t.s, sy: t.sy, plot: t.plot, cut: false }); /* all a sickle can reach from the walkable land (46 m), the next ring's first tufts too */ });
     im.frustumCulled = false; scene.add(im); paddyFields.tufts = im; }
@@ -1849,7 +1852,7 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
     const leafTex = leafCoat.tex || (leafCoat.tex = canvasTex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const x = rand(14, w - 14), y = rand(14, h - 14), a = rand(0, 6.28), l = rand(9, 16), g = 105 + rand(-28, 40) | 0;
         c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = `rgb(${g * 0.62 | 0},${g},${g * 0.36 | 0})`; c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(0, -l * 0.5, l, 0); c.quadraticCurveTo(0, l * 0.5, -l, 0); c.fill();
         c.strokeStyle = 'rgba(30,50,16,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); c.stroke(); c.restore(); } }));
-    const lm = leafCoat.mat || (leafCoat.mat = shade(Mat({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }), { ao: 0 })), card = new THREE.PlaneGeometry(1, 1);
+    const lm = leafCoat.mat || (leafCoat.mat = shade(Mat({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }), { ao: 0, plant:'leaves' })), card = new THREE.PlaneGeometry(1, 1);
     const im = new THREE.InstancedMesh(card, lm, balls.length * per), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), dir = new THREE.Vector3(), ps = new THREE.Vector3(), sc = new THREE.Vector3(), wp = new THREE.Vector3(), col = new THREE.Color(), Z = new THREE.Vector3(0, 0, 1); let n = 0;
     for (const f of balls) { wp.set(f.x, f.y, f.z); const r = f.r;
       for (let k = 0; k < per; k++) { dir.set(rand(-1, 1), rand(-0.35, 1), rand(-1, 1)).normalize(); ps.copy(wp).addScaledVector(dir, r * 0.98); ps.y = wp.y + dir.y * r * 0.86 * 0.98;
@@ -1868,7 +1871,31 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
       p.setXYZ(i, x * b, y * b * 0.86, z * b); const up = n.getY(i), sh = 0.5 + 0.5 * (up * 0.5 + 0.5); /* no per-corner jitter: on big triangles it painted the facets back in */
       col[i * 3] = c.r * sh; col[i * 3 + 1] = c.g * sh; col[i * 3 + 2] = c.b * sh * 0.95; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
-  const trunks = [], leaves = [[], [], []], trunkG = (r0, r1, h, s) => vc(new THREE.CylinderGeometry(r0, r1, h, s).toNonIndexed(), 0x4a3f33);
+  const trunks = [], leaves = [[], [], []];
+  // Tapered forks emerge under the crown. A wider root collar and warm
+  // ridges break up the silhouettes without a new material or a shadow pass.
+  function trunkG(r0,r1,h,s) {
+    if (r0<.1) return vc(new THREE.CylinderGeometry(r0,r1,h,s).toNonIndexed(),0x594132);
+    const g=vc(new THREE.CylinderGeometry(r0,r1,h,s,3).toNonIndexed(),0x594132);
+    const {position:p,color:c}=g.attributes;
+    for (let i=0;i<p.count;i++) {
+      const x=p.getX(i), y=p.getY(i)/h+.5, z=p.getZ(i), a=Math.atan2(z,x);
+      const root=y<.01?1.25+.16*Math.sin(a*3):1;
+      p.setXYZ(i,x*root+.08*y*y,p.getY(i),z*root);
+      const k=(.72+.42*y)*(1+.25*Math.sin(5*a+h));
+      c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k);
+    }
+    const parts=[g];
+    for (let i=0;i<3;i++) {
+      const a=i*2.4+h, len=h*(.52+i*.034);
+      const branch=new THREE.CylinderGeometry(.052,r0*.77,len,4,1,true).toNonIndexed();
+      branch.translate(0,len/2,0).rotateZ(.69+i*.11).rotateY(a).translate(0,h*(.012+i*.053),0);
+      parts.push(vc(branch,0x594132));
+    }
+    const out=mergeGeometries(parts);
+    parts.forEach(part=>part.dispose());
+    return out;
+  }
   worldKit.tree = { mat: treeM, leafG, trunkG };
   for (let i = 0; i < 24; i++) {
     const a = rand(0, Math.PI * 2), r = rand(31, 55), g = new THREE.Group();
@@ -1886,6 +1913,17 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
     g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); scene.add(g); villageProps.push({ x: g.position.x, z: g.position.z, r: 0.6, top: 9, cr: 2.6, cy: h - 0.6 }); } // trunk and canopy: the camera keeps clear of both
   scene.updateMatrixWorld(true);
   leafCoat([].concat(...leaves).map(f => { const v = f.getWorldPosition(new THREE.Vector3()); return { x: v.x, y: v.y, z: v.z, r: f.geometry.parameters.radius }; }));
+  // Smaller uneven tufts at the crown edge, in the existing tree batch.
+  for (const tree of trunks) {
+    const h=tree.position.y*2;
+    for (let i=0;i<7;i++) {
+      const a=i*2.4+h, r=1.65+.63*hash(h,i,5), size=.52+.43*hash(h,i,8);
+      const clump=vc(new THREE.IcosahedronGeometry(size,0).scale(1.26,.74,1),[0x478138,0x739c38,0x548d48][i%3]);
+      const f=new THREE.Mesh(clump,treeM);
+      f.position.set(Math.cos(a)*r,h+.14+hash(h,i,1)*1.24,Math.sin(a)*r);
+      tree.parent.add(f); leaves[i%3].push(f);
+    }
+  }
   bakeStatic(trunks.concat(...leaves));
   surfaces.cover.value = villageCover(THREE, houses, villageProps, sunDir);
 }
@@ -1916,7 +1954,6 @@ const flames = billboards(flameTex, 30, THREE.AdditiveBlending);
 // Grass you can see the blades of: clumps of tapered blades all over the village green (one instanced draw), lighter
 // at the tips and darker at the roots, leaning and swaying in the wind. Kept off the ring, the roads, the yards and
 // the places you play at. Budget phones get a thin scatter; a flat green texture was what made the ground look painted.
-const grassWind = { value: 0 };
 {
   const blade = (h, w, lean, yaw) => { const g = new THREE.BufferGeometry(), c0 = [0.066, 0.12, 0.03], c1 = [0.44, 0.58, 0.145], P = [], Cc = [], seg = 2;
     for (let k = 0; k <= seg; k++) { const t = k / seg, ww = w * (1 - t * 0.85), x = lean * t * t, y = h * t; for (const sd of [-1, 1]) { P.push(sd * ww + x, y, 0); Cc.push(c0[0] + (c1[0] - c0[0]) * t, c0[1] + (c1[1] - c0[1]) * t, c0[2] + (c1[2] - c0[2]) * t); } }
@@ -1924,15 +1961,7 @@ const grassWind = { value: 0 };
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3)); g.setIndex(I); g.rotateY(yaw); return g; };
   const parts = []; for (let k = 0; k < 9; k++) { const b = blade(rand(0.2, 0.46), rand(0.014, 0.024), rand(-0.14, 0.14), rand(0, 6.28)); b.translate(rand(-0.3, 0.3), 0, rand(-0.3, 0.3)); parts.push(b); }
   const clump = mergeGeometries(parts); { const n = clump.attributes.position.count, N = new Float32Array(n * 3); for (let k = 0; k < n; k++) N[k * 3 + 1] = 1; clump.setAttribute('normal', new THREE.BufferAttribute(N, 3)); } /* lit like the ground under them */
-  const m = shade(Mat({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), { ao: 0 }), prev = m.onBeforeCompile, /* the blades carry their own dark roots */ key0 = m.customProgramCacheKey();
-  m.onBeforeCompile = sh => { prev(sh); sh.uniforms.gWind = grassWind;
-    // Both faces of a blade share the upward normal of the grass below it.
-    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n normal *= faceDirection;');
-    sh.vertexShader = 'uniform float gWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-      #ifdef USE_INSTANCING
-        { float ph = instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.27, up = clamp((length(instanceMatrix[1].xyz) / length(instanceMatrix[0].xyz) - 0.35) * 4.0, 0.0, 1.0), k = position.y * position.y * 5.0 * up /* a cut clump (squashed to a fifth of its height) lies still */; transformed.x += (sin(gWind * 1.7 + ph) * 0.07 + sin(gWind * 3.1 + ph * 1.7) * 0.03) * k; transformed.z += cos(gWind * 1.3 + ph * 0.8) * 0.04 * k; }
-      #endif`); };
-  m.customProgramCacheKey = () => key0 + '|grass';
+  const m = shade(Mat({ vertexColors: true, side: THREE.DoubleSide, roughness: 1 }), {ao:0,plant:'grass'});
   const want = [560, 3300, 11000][QUALITY], gA = (g) => 0.35 + (2 * Math.PI / 9) * g, im = new THREE.InstancedMesh(clump, m, want); // 450 / 2600 / 9000 before the land grew to 46 m
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), col = new THREE.Color();
   const clear = (x, z) => { const r = Math.hypot(x, z), a = Math.atan2(z, x); if (r < ARENA_R + 5.2 || nearFarm(x,z)) return false;
@@ -2008,6 +2037,19 @@ function emit(P, pos, o) {
   P.im.setColorAt(i, bbC.set(o.color || 0xffffff)); P.im.instanceColor.needsUpdate = true;
   P.al.array[i] = 1; P.al.needsUpdate = true; P.im.setMatrixAt(i, bbM.compose(u.pos, camera.quaternion, bbS.set(u.size, u.size, 1))); P.im.instanceMatrix.needsUpdate = true;
   P.live++; P.im.visible = true;
+}
+// The hind hooves dig in together at take-off, throwing two fans of
+// earth backwards before the individual galloping footfalls start.
+function pushOff(b) {
+  if (reduceMotion) return;
+  const {x,z}=b.dir;
+  for (const side of [-1,1]) for (const fine of [false,true]) {
+    const lateral=side*(fine ? 1.15 : .55), back=fine ? 1.1 : 1.65;
+    const at=tmpV2.copy(b.pos).addScaledVector(b.dir,-.64);
+    at.x+=side*.23*z; at.z-=side*.23*x; at.y=.09;
+    emit(dustPool,at,{life:fine ? .65 : .48, size:fine ? .21 : .34, grow:fine ? .4 : .87,
+      vel:new THREE.Vector3(z*lateral-x*back,fine ? 1.25 : .73,-x*lateral-z*back),grav:1.9});
+  }
 }
 function updateParticles(dt) {
   for (const P of [dustPool, sparkPool]) {
@@ -2401,7 +2443,7 @@ function accessories(mesh, kind, faceAt, allMeshes) {
     const reach = (verts, c, dir, axis, dh, lat) => { let r = -1; const w = new THREE.Vector3();
       for (const q of verts) { w.subVectors(q, c); const a = w.dot(dir); if (a <= 0) continue; const h = w.dot(axis); if (Math.abs(h) > dh) continue;
         w.addScaledVector(dir, -a).addScaledVector(axis, -h); if (w.length() < lat) r = Math.max(r, a); } return r; };
-    const SEG = 18, top = abd.clone().sub(hips).dot(up) * 0.55, bot = foot.clone().sub(hips).dot(up) + T * 0.07, NR = 12;
+    const SEG = 18, top = abd.clone().sub(hips).dot(up) * 0.61, bot = foot.clone().sub(hips).dot(up) + T * 0.07, NR = 12;
     const ringH = (t) => top + (bot - top) * t, dirAt = (j, d = new THREE.Vector3()) => { const th = j / SEG * Math.PI * 2; return d.copy(right).multiplyScalar(Math.sin(th)).addScaledVector(back, Math.cos(th)); };
     // radius per ring and direction: never narrower than the ring above (cloth hangs), a little flare at the hem
     const R = []; for (let k = 0; k <= NR; k++) { const t = k / NR, c = hips.clone().addScaledVector(up, ringH(t)), row = [];
@@ -2410,11 +2452,26 @@ function accessories(mesh, kind, faceAt, allMeshes) {
       R.push(row); }
     const radius = (t, j) => { const f = t * NR, k = Math.min(NR - 1, Math.floor(f)), u = f - k; return R[k][j] * (1 - u) + R[k + 1][j] * u; };
     const iH = bi('Hips'), iR = bi('UpperLeg.R'), iL = bi('UpperLeg.L');
+    const calfR=bi('LowerLeg.R'), calfL=bi('LowerLeg.L');
+    const knee=at('LowerLeg.L');
+    const hinge=knee ? clamp((knee.sub(hips).dot(up)-top)/(bot-top),.42,.7) : .55;
     const band = (t0, t1, rings) => { const g = new THREE.CylinderGeometry(1, 1, 1, SEG, rings, true), p = g.attributes.position, n = p.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), d = new THREE.Vector3();
       for (let i = 0; i < n; i++) { const t = t0 + (t1 - t0) * (0.5 - p.getY(i)), th = Math.atan2(p.getX(i), p.getZ(i)), j = ((Math.round(th / (Math.PI * 2) * SEG) % SEG) + SEG) % SEG;
-        d.copy(right).multiplyScalar(Math.sin(th)).addScaledVector(back, Math.cos(th)); const P = hips.clone().addScaledVector(up, ringH(t)).addScaledVector(d, radius(t, j)); p.setXYZ(i, P.x, P.y, P.z);
-        const s = Math.sin(th), f = Math.min(1, Math.max(0, (t - 0.18) / 0.82)) * 0.8; // the thighs carry the lower skirt
-        si.set([iH, iR, iL, 0], i * 4); sw.set([1 - f, f * (0.5 + 0.5 * s), f * (0.5 - 0.5 * s), 0], i * 4); }
+        d.copy(right).multiplyScalar(Math.sin(th)).addScaledVector(back, Math.cos(th)); const P = hips.clone().addScaledVector(up, ringH(t)).addScaledVector(d, radius(t, j)+T*.022*(1-t)); p.setXYZ(i, P.x, P.y, P.z);
+        // The waist stays on the hips. Either side follows its own bent
+        // knee, with a span of fabric between the legs instead of a rigid
+        // cone. Use the same curve on both sides of the border seam.
+        const r=clamp(.5+1.36*Math.sin(th),0,1), l=1-r;
+        const thigh=THREE.MathUtils.smoothstep(t,.18,hinge);
+        if (t<=hinge || calfR<0 || calfL<0) {
+          si.set([iH,iR,iL,0],i*4);
+          sw.set([1-thigh,r*thigh,l*thigh,0],i*4);
+        } else {
+          const shin=Math.min(1,(t-hinge)/.19);
+          si.set([iR,iL,calfR,calfL],i*4);
+          sw.set([r*(1-shin),l*(1-shin),r*shin,l*shin],i*4);
+        }
+      }
       g.computeVertexNormals(); g.deleteAttribute('uv'); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(g.index.array), 1)); return g; };
     // pallu: a band round the chest, low at the right hip, high over the left shoulder
@@ -2635,6 +2692,18 @@ function actor(gltf, height, clone) {
     const src = o.geometry, g = new THREE.BufferGeometry();
     for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'bp', 'bk']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
     g.setIndex(src.index); g.setAttribute('color', new THREE.BufferAttribute(src.attributes.color.array.slice(), 3));
+    // Only move the eye vertices. Record their signed distance from the
+    // iris centre in bind space, plus an independent blink phase per actor.
+    const lid=new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2);
+    const face=parts.find(part=>part.name==='Face');
+    if (face && !reduceMotion) {
+      const pos=g.attributes.position, end=face.start+face.count;
+      let lo=Infinity,hi=-Infinity;
+      for (let i=face.start;i<end;i++) { lo=Math.min(lo,pos.getY(i)); hi=Math.max(hi,pos.getY(i)); }
+      const cut=lo+(hi-lo)*.66, centre=lo+(cut-lo)*.44;
+      for (let i=face.start;i<end;i++) if (pos.getY(i)<=cut) lid.setXY(i,pos.getY(i)-centre,.2+(o.id*1.873)%3.4);
+    }
+    g.setAttribute('lid',lid);
     g.userData.skinBox = src.userData.skinBox; g.userData.parts = parts; // so copies made from this one (the player is built from the original) still know their parts
     o.geometry = g; o.material = charMat; a.body = o;
     for (const p of parts) a.mats[p.name] = { part: p };
@@ -3112,7 +3181,7 @@ function onCrowdLoaded() {
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
   import('./routines.js').then(m => { routines = m.initRoutines({ THREE, scene, kit: worldKit, mergeGeometries, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
-  import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx, reduceMotion }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
+  import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx, reduceMotion, wind: surfaces.wind }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
   { let l = null; try { l = localStorage.getItem('khuntau-lang'); if (!l && /^hi\b/i.test(navigator.language || '')) { l = 'hi'; localStorage.setItem('khuntau-lang', l); } } catch (e) {} // before the story loads: it reads the saved language
     loadWords();
     const row = $('langRow'), mark = v => row.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.l === v)); mark(l || 'en');
@@ -4006,7 +4075,7 @@ function updateBull(dt) {
         b.yaw = Math.atan2(b.dir.x, b.dir.z);
         b.speed = lerp(8.5, 13.5, d) * (game.charges < mod().calm ? 0.82 : 1) * temper().speed * (game.coach ? 0.65 : 1); /* being taught: he comes slower, so 'ROLL now!' can be read and obeyed */ b.dist = Math.max(distP + 2.5, 5); b.hitDone = false; b.hoof = 0;
         b.minD = 99; game.charges++;
-        setBull('charge', 3);
+        setBull('charge', 3); pushOff(b);
       }
       break;
     }
@@ -4878,6 +4947,7 @@ function netBull(dt) {
   fwdOf(g.yaw, g.dir);
   if (st !== net.bstate) {
     if (st === 3) bull.play(Math.random() < 0.5 ? 'Idle_HitReact1' : 'Idle_HitReact2', { once: true, fade: 0.08 });
+    if (st === 2) pushOff(g);
     net.bstate = st; g.hitDone = false; g.hoof = 0;
   }
   if (st === 0) bull.play('Idle'); else if (st === 5) bull.play('Walk', { ts: 1.1 });
@@ -5118,6 +5188,8 @@ function quitToMenu() {
   tipTimers.forEach(clearTimeout); tipTimers = []; $('hint').classList.remove('show');
   if (game.villageRun && story && game.mode !== 'story') { gallop(false); story.back(); return; }
   game.storyRun = game.villageRun = false; if (story && story.active()) { story.stop(); story.toMenu(); return; }
+  // Do not carry the last charge's particle batches into a fresh game.
+  updateParticles(Infinity); life?.clearRing();
   game.mode = 'menu'; resetGame(); gallop(false); renderStoryBtn();
   ['overScreen', 'hudScore'].forEach(id => $(id).hidden = true);
   $('startScreen').hidden = false; homeBack(); renderBestLine(); setMusic('intro');
@@ -5299,6 +5371,7 @@ function frame() {
   if (game.mode === 'paused') { if (photo) photo.cam(); draw(); requestAnimationFrame(frame); return; }
   game.t += dt;
   if (bull && player) {
+    story?.restorePose();
     readMove();
     updatePost(dt);
     if (life) { try { life.update(dt); } catch (e) { if (!life.err) { life.err = 1; console.error(e); } } }
@@ -5354,6 +5427,9 @@ function frame() {
     else if (perf.odd) { for (const c of crowd) if (c.wrap.visible && c.root.visible) c.mixer.update(perf.cdt); perf.cdt = 0; } // villagers animate at half rate on phones and tablets
     if (routines) { try { routines.update(dt, inStory); } catch (e) { if (!routines.err) { routines.err = 1; console.error(e); } } } // after the mixers: their arm poses go on top of the clip
     updateDrummers(dt);
+    const outdoors=inStory && !story.debugInside();
+    if (!reduceMotion) surfaces.tick(dt,weather.state,outdoors ? game.p.pos : null);
+    if (inStory) story.finishPose(dt);
     // drums follow the bull's mood
     const s = game.b.state;
     const want = inStory ? 0.05 : game.mode !== 'play' ? 0.05 : s === 'windup' ? 0.85 : s === 'charge' ? 1 : 0.25 + difficulty() * 0.3;
@@ -5362,7 +5438,7 @@ function frame() {
   }
   updateParticles(dt); audioFrame();
   updateCamera(dt); updateFlames(dt);
-  rimU.rimDir.value.copy(sunDir).transformDirection(camera.matrixWorldInverse); grassWind.value = performance.now() / 1000;
+  rimU.rimDir.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
   if (sun.castShadow) { camera.getWorldDirection(tmpV3); tmpV3.y = 0; if (tmpV3.lengthSq() < 1e-4) tmpV3.set(0, 0, -1); tmpV3.normalize(); sunFollow(camera.position.x + tmpV3.x * 13, camera.position.z + tmpV3.z * 13); }
   blobDraw(); draw();
   adaptQuality(clock.elapsedTime); voiceMix(dt);
