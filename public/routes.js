@@ -540,6 +540,12 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   const outdoorFar=C.camera.far;
   const outside=()=>!S.inside && save.ch>=1 && !W.games?.active;
   const onRoad=()=>outside() && area===1 && game.p.pos.z<-32 && Math.hypot(game.p.pos.x,game.p.pos.z)>46.001;
+  function surface(p){
+    if (area!==1) return Math.abs(p.x)<7.6 && Math.abs(p.z-centre(area))<7 ? 'earth' : 'grass';
+    if (p.x>68 && p.x<76 && p.z<=ROAD_Z-5.75 && p.z>=ROAD_Z-23.75) return 'bridge';
+    if (p.z<-32 && nearest(p).d<=3) return 'road';
+    return Math.hypot(p.x,p.z)>19.5 ? 'grass' : 'earth';
+  }
   function roadBound(p){
     if(!outside() || p.z>-32)return false;
     const {s,t,d}=nearest(p);
@@ -744,7 +750,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       }
     }
   }
-  return {labels,action,target,collide,travel,gate,counter,canTravel,roadBound,follow,guide,onRoad,
+  return {labels,action,target,collide,travel,gate,counter,canTravel,roadBound,follow,guide,onRoad,surface,
     get offset(){return centre(area);},
     get away(){return area!==1;},get area(){return area;},
     get built(){return area===1 || scenes.get(area).done;},

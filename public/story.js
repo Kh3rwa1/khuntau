@@ -136,6 +136,8 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    'Stick to ride · Brake in a turn to drift':'स्टिक से चलाओ · मोड़ पर ब्रेक लगाकर ड्रिफ्ट करो',
+    'WASD to ride · Space in a turn to drift · E to park':'WASD से चलाओ · मोड़ पर Space से ड्रिफ्ट करो · E से उतरो',
     'BALL': 'गेंद', 'KICK': 'किक', 'RESET': 'वापस', 'GOAL': 'गोल',
     'Tap to kick, hold to lob': 'किक के लिए दबाएँ, ऊँचा मारने के लिए दबाए रखें',
     'Set a goal, hold to pack up': 'गोल लगाएँ, खेल समेटने के लिए दबाए रखें',
@@ -630,7 +632,7 @@ export function initStory(C) {
 
   function build() {
     if (S.built) return; S.built = true;
-    W.rides = rides(C, S, {collide,homeW,hint,tr});
+    W.rides = rides(C, S, {collide,homeW,hint,tr,road:p=>W.routes?.surface?.(p) || 'earth'});
     W.farm = villageFarm(C,S,tr,DOOR_OUT,[ // the directory in the pause menu shows the way to these too
       { title: 'The khunt', pos: () => KHUNT0, near: 10.4 }, { title: 'The drums', pos: () => W.drumStand, near: 1.9, ok: () => save.ch >= 3 },
       { title: 'Archery contest', pos: () => ARCH, near: 1.7, ok: () => save.ch >= 1 }, { title: 'Fishing', pos: () => FSTAND, near: 1.7, ok: () => save.ch >= 1 },
@@ -1750,7 +1752,7 @@ export function initStory(C) {
     const d=Math.hypot(p.x,p.z);
     if (d>VILLAGE_R) { p.x*=VILLAGE_R/d; p.z*=VILLAGE_R/d; }
   }
-  function collide(p, v = ZERO, step = 0) {
+  function collide(p, v = ZERO, step = 0, tyre = false) {
     if (W.routes?.away) return W.routes.collide(p);
     if (S.inside) {
       const { W: RW, D: RD } = ROOM, I = W.inside, lx = p.x - IN.x, lz = p.z - IN.z;
@@ -1768,8 +1770,8 @@ export function initStory(C) {
     for (const c of dancers) if (c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden)) circ.push([c.wrap.position.x, c.wrap.position.z, 0.35]);
     for (const o of C.props || []) circ.push([o.x, o.z, o.r]); // hand pump, cart, clothesline, trees // hidden dancers (slow phones) don't block
     for (const [cx, cz, r] of circ) pushOut(p, cx, cz, r + 0.32, v, step);
-    fenceBlock(p);
-    const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
+    fenceBlock(p,tyre);
+    const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!tyre && !S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
     p.y = 0;
   }
   // routines.js: the places the village people keep clear of when they go about their day (circles and lanes, in metres)
@@ -1787,16 +1789,16 @@ export function initStory(C) {
   function fences() { if (fenceList) return fenceList; if (!W.gR) return C.fences || [];
     const at = (x, z) => t4.copy(GOHAL).addScaledVector(W.gR, x).addScaledVector(W.gF, z), seg = (x0, z0, x1, z1) => { const a = at(x0, z0), ax = a.x, az = a.z, b = at(x1, z1); return { ax, az, bx: b.x, bz: b.z, h: 99, goda: 1 }; };
     return (fenceList = (C.fences || []).concat([seg(-2.1, -1.7, 2.1, -1.7), seg(-2.1, -1.7, -2.1, 1.7)])); } // the wattle wall and the rail: too tall to jump
-  function fenceBlock(p) {
-    const prev = fenceFrom && Math.hypot(p.x - fenceFrom.x, p.z - fenceFrom.z) < 2.5 ? fenceFrom : null; // further than a step: you were put here, you did not walk
+  function fenceBlock(p,tyre) {
+    const prev = !tyre && fenceFrom && Math.hypot(p.x - fenceFrom.x, p.z - fenceFrom.z) < 2.5 ? fenceFrom : null; // further than a step: you were put here, you did not walk
     for (const f of fences()) { if ((S.jy || 0) > f.h * 0.62) continue; // over it
       const ex = f.bx - f.ax, ez = f.bz - f.az, L2 = ex * ex + ez * ez, L = Math.sqrt(L2), nx = -ez / L, nz = ex / L, side = (p.x - f.ax) * nx + (p.z - f.az) * nz;
       if (prev) { const ps = (prev.x - f.ax) * nx + (prev.z - f.az) * nz;
         if (ps * side < 0) { const k = ps / (ps - side), cx = prev.x + (p.x - prev.x) * k, cz = prev.z + (p.z - prev.z) * k, tc = ((cx - f.ax) * ex + (cz - f.az) * ez) / L2; // where the step met the line
           if (tc > -FENCE_R / L && tc < 1 + FENCE_R / L) { const want = (ps < 0 ? -1 : 1) * (FENCE_R + 0.001); p.x += nx * (want - side); p.z += nz * (want - side); fenceBump(f); continue; } } }
       const t = clamp(((p.x - f.ax) * ex + (p.z - f.az) * ez) / L2, 0, 1), qx = f.ax + ex * t, qz = f.az + ez * t, dx = p.x - qx, dz = p.z - qz, d = Math.hypot(dx, dz);
-      if (d < FENCE_R) { if (d < 1e-4) { p.x = qx + nx * FENCE_R; p.z = qz + nz * FENCE_R; } else { p.x = qx + dx / d * FENCE_R; p.z = qz + dz / d * FENCE_R; } if (d < FENCE_R - 0.02) fenceBump(f); } }
-    (fenceFrom || (fenceFrom = V())).copy(p);
+      if (d < FENCE_R) { if (d < 1e-4) { p.x = qx + nx * FENCE_R; p.z = qz + nz * FENCE_R; } else { p.x = qx + dx / d * FENCE_R; p.z = qz + dz / d * FENCE_R; } if (!tyre && d < FENCE_R - 0.02) fenceBump(f); } }
+    if (!tyre) (fenceFrom || (fenceFrom = V())).copy(p);
   }
   // the first time a garden fence stops you, you are told how to get over it
   function fenceBump(f) { if (f.garden == null || S.fenceTold || S.mode !== 'walk' || S.jy > 0 || S.dlg) return; S.fenceTold = true; hint(C.isTouch ? 'A fence. Tap JUMP to get over it' : 'A fence. Press Space to jump over it', 3200); }

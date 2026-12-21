@@ -89,7 +89,7 @@ export function villageGames($,net,send,name,village,leave,track=()=>{}){
     if(!s)return true;
     const now=performance.now(),id=online?net.id:0;
     const u={x:Math.sign(Math.abs(x)>.18?x:held('KeyD','ArrowRight')-held('KeyA','ArrowLeft')),
-      y:Math.sign(Math.abs(y)>.18?y:held('KeyS','ArrowDown')-held('KeyW','ArrowUp')),fire:pressed!=null||keys.has('Space')};
+      y:Math.sign(Math.abs(y)>(s.event==='football'?.18:.56)?y:held('KeyS','ArrowDown')-held('KeyW','ArrowUp')),fire:pressed!=null||keys.has('Space')};
     if(online){
       if(now-sent>=75){send({t:'controls',...u});sent=now;}
     }else{
@@ -122,7 +122,7 @@ export function villageGames($,net,send,name,village,leave,track=()=>{}){
       $('sportAgain').hidden=online||!final;
     }else{
       set('Fire',foot?'Shoot':'Boost');
-      set('Help',(foot?(i%2?'Teal · Attack ↓':'Orange · Attack ↑')+' · Drag to move. Hold shoot near the ball.':'← Inner · Outer → Follow gold strips. Boost '+Math.round((me?.energy||0)*100)+'%')+(matchMedia('(pointer:fine)').matches?' WASD + Space':''));
+      set('Help',(foot?(i%2?'Teal · Attack ↓':'Orange · Attack ↑')+' · Drag to move. Hold shoot near the ball.':'← Lane → · ↓ Brake · Gold strips · Boost '+Math.round((me?.energy||0)*100)+'%')+(matchMedia('(pointer:fine)').matches?' · WASD + Space':''));
       
       draw(ctx,s,i,reduced.matches);
     }
@@ -194,6 +194,12 @@ function draw(c,s,me,reduced){
       c.rotate(side*.62*Math.sin(2*Math.PI*u)*(1-u));
     }
     if(!foot){
+      if(!reduced) {
+        if(p.slide){
+          for(let j=0;j<3;j++)oval(-18-j*6,Math.sign(p.lateral)*(j*3-2),3-j*.6,2,'#ffd499aa');
+        }
+        c.rotate(-(p.lateral||0)*(p.slide?2.5:1.25));
+      }
       const w=s.event==='moto'?7:4;
       for(const x of [-16,6])box(x,-w/2,10,w,dark);
       box(-11,-3,22,6,col);box(7,-10,3,20,dark);
