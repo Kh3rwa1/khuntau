@@ -20,6 +20,21 @@ try{
   await wait(()=>document.getElementById('deviceReport'));
   await page.evaluate(()=>document.getElementById('quickBtn').click());
   await wait(()=>document.getElementById('deviceReport').textContent.includes('/3600'));
+  const moved=await page.evaluate(async()=>{
+    const {game:g}=window.__k;
+    await new Promise(requestAnimationFrame);
+    g.p.pos.set(0,0,6);g.p.state='free';g.p.boost=0;g.slow=0;
+    g.b.pos.set(0,0,-6);g.b.state='watch';g.b.t=0;g.b.dur=10;
+    const start=g.p.pos.clone();
+    dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW'}));
+    // Hold one frame well past the catch-up cap to imitate a stalled driver.
+    const until=performance.now()+150;
+    while(performance.now()<until){}
+    await new Promise(requestAnimationFrame);
+    dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW'}));
+    return start.distanceTo(g.p.pos);
+  });
+  assert(moved>0.50 && moved<=0.541,'solo ring movement after a stall: '+moved+' m');
   const report=await page.evaluate(()=>{
     document.getElementById('deviceReport').click();
     const text=document.querySelector('#fpsReport pre').textContent;

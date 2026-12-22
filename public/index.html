@@ -5737,7 +5737,10 @@ function frame() {
   if ($('pauseBtn').hidden === showPause) $('pauseBtn').hidden = !showPause;
   const showMic = voiceOk && (game.online || (net.village && !!net.ws)); /* friends walking the village together can talk too */ if ($('micBtn').hidden === showMic) $('micBtn').hidden = !showMic;
   const showFs = fsSupported && !(showPause && innerWidth < 480); if ($('fsBtn').hidden === showFs) $('fsBtn').hidden = !showFs; // phones: it lives in the pause menu
-  const rawDt = Math.min(clock.getDelta(), 0.05);
+  // At 10–20 FPS, dropping everything past 50 ms made grabs take twice as
+  // long. Catch up one extra step in the solo ring. Never replay a long pause.
+  const soloRing = game.mode === 'play' && !game.online && !game.menuOpen && !document.hidden;
+  const rawDt = Math.min(clock.getDelta(), soloRing ? 0.10 : 0.05);
   if (game.slow > 0) game.slow -= rawDt;
   const dt = game.slow > 0 && !game.online ? rawDt * 0.3 : rawDt; // a breath of slow motion on the best moments
   const pausedSky = game.mode === 'paused', skyView = pausedSky ? game.pausedFrom : game.mode;
@@ -5751,7 +5754,14 @@ function frame() {
     if (life) { try { life.update(dt); } catch (e) { if (!life.err) { life.err = 1; console.error(e); } } }
     if (inStory) { try { story.update(dt); } catch (e) { if (!story.err) { story.err = 1; console.error(e); } } } // one bad frame in the village must never freeze the game
     else {
-      updatePlayer(dt); updateBull(dt); coachTick(dt); updatePitha(dt); updateHandi(dt); updateCue();
+      // No collision step above 50 ms. updatePlayer consumes a pressed button
+      // on the first step, while movement stays held until the next input.
+      const steps = dt > 0.05 ? 2 : 1, step = dt / steps;
+      for (let i = 0; i < steps; i++) {
+        updatePlayer(step); updateBull(step); coachTick(step); updatePitha(step); updateHandi(step);
+        if (game.mode !== 'play') break;
+      }
+      updateCue();
       if (game.storyRun && game.mode === 'play' && game.pitha >= 3 && !game.storyWon) { // story finale: three pitha wins the day
         game.storyWon = true; game.slow = 0.5; crowdCheer(1);
         effects.burst('victory',game.p.pos);
