@@ -90,6 +90,14 @@ Browser tests write screenshots under `tests/out/`. The test servers listen on p
 
 Set `LANDSCAPE=1` for the impacts, courtyard, rides and sports UI tests to check the 780 × 390 layout. The [web workflow](../.github/workflows/ci.yml) defines the release checks.
 
+## Stories and shared activities
+
+- `public/after-rain.js` uses the existing family journal, dialogue choices and marker. `meta.afterRain` contains the step and two choices. New props load on demand. See `tests/after-rain.mjs` for all paths and a browser walkthrough.
+- `src/together.js` runs inside one Room. `work` messages carry a command and sequence number. The room checks presence, location, turns, capacity and ownership. Inventory and album contents stay in memory until the room empties or a ring round starts. Shared work never pays into solo saves. Ordinary movement packets retain their existing format.
+- `public/together.js` loads in a shared village. Home visits use four decoration indices. Only the room album’s metadata is broadcast. Viewing one photo requests its fixed 144 × 81 RGB565 image. Keep the maximum of eight. Never send device photos or storage keys.
+- Run `node tests/together.mjs` for state transitions and `node tests/together-ui.mjs` against local Wrangler for the two-player walkthrough. Use separate browser contexts for each save.
+- With `?fps`, read the frame rate, 95th percentile and worst frame interval in milliseconds over each one-second window. Use `node tools/measure.mjs --q low --only load --runs 3` for cold startup. Distinguish Play availability from a ready village and software rendering from a physical phone.
+
 ## Ship web assets
 
 1. Update the precache list and fetch handling in [sw.js](../public/sw.js) when adding a game module. Keep network requests for live game data separate from offline assets.

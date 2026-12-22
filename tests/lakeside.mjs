@@ -100,6 +100,15 @@ try{
   console.log('ok   trails, cave, boat, swimming, both fishing spots, climbing, cart, props, hens and all three rice beds');
   await new Promise(r=>setTimeout(r,1700));
   await page.screenshot({path:'tests/out/lake.jpg'});
+  await ev(()=>{
+    const {game,story}=__k,{S,snapCam}=story.debug;
+    game.p.pos.set(-39,0,-112);story.update(.05);
+    S.act=true;
+    for(let i=0;i<36;i++)story.update(.05);
+    snapCam();
+  });
+  await wait(()=>__k.story.debug.S.label==='DOWN');
+  await page.screenshot({path:'tests/out/lake-perch.jpg'});
   await page.reload({waitUntil:'domcontentloaded'});
   await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
   await page.tap('#startBtn');

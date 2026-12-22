@@ -674,7 +674,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     return {pos:new T.Vector3(s.x+s.dx*at,0,s.z+s.dz*at),text,distance,road:true};
   }
 
-  const canTravel=()=>S.on && !W.outdoors?.busy && save.ch>=1 && !S.inside && !W.rides.current && !S.dlg && !pick.on &&
+  const canTravel=()=>!W.team?.passenger && S.on && !W.outdoors?.busy && save.ch>=1 && !S.inside && !W.rides.current && !S.dlg && !pick.on &&
     !S.rest && !S.dayCard && !S.cut && !(S.jy>0) && S.mode==='walk' && S.lock<=0;
   // A village is built on the first visit and kept (hidden) afterwards: later visits reuse every buffer and texture.
   // The land is there at once; the houses, props, trees and grass follow in small chunks.
@@ -817,7 +817,8 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       }
     }
   }
-  return {labels,action,target,collide,travel,gate,counter,counterAction,canTravel,roadBound,follow,guide,onRoad,surface,
+  return {passenger(id){if([1,3,4].includes(id)&&area!==id){origin=null;switchTo(id);}},
+    labels,action,target,collide,travel,gate,counter,counterAction,canTravel,roadBound,follow,guide,onRoad,surface,
     get houses(){return area===1?C.houses:scenes.get(area).plan.houses;},
     doorGuide,
     support(x,z,base) { return area===4 ? hillSupport(x,z-centre(area),base) : base; },

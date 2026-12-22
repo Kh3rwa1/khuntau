@@ -26,6 +26,7 @@ await page.keyboard.down('KeyW'); await sleep(4000); await page.keyboard.up('Key
 const p1 = await page.evaluate(() => [__k.game.p.pos.x, __k.game.p.pos.z]);
 check(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 1.5, 'slow phone: the player still walks');
 check(/fps · worst .* ms · q\d/.test(await page.$eval('#fpsMeter', e => e.textContent)), '?fps shows a live meter');
+check(/p95 \d+ ms/.test(await page.$eval('#fpsMeter', e => e.textContent)), '?fps includes the 95th percentile frame interval');
 await page.screenshot({ path: 'tests/out/slowphone.jpg', type: 'jpeg', quality: 70 });
 { const e = realErrors(logs); check(!e.length, 'no page errors' + (e.length ? ': ' + e.slice(0, 4).join(' | ') : '')); }
 await finish(browser);

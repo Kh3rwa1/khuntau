@@ -197,7 +197,7 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
     const q=p.pos,near=!S.inside&&!W.routes.away&&q.z<-73&&q.z>-159&&q.x<5;
     if(!near){if(art)art.root.visible=false;return;}
     if(!art)art=build(C);
-    if(!W.rides.current && !mode && S.mode==='walk' && S.jy<=0 && dist(q,lake)<8.55){
+    if(!W.team?.passenger && !W.rides.current && !mode && S.mode==='walk' && S.jy<=0 && dist(q,lake)<8.55){
       start('swim');C.effects.burst('splash',q);
     }
     art.root.visible=true;
