@@ -73,7 +73,8 @@ function scenery(C){
 // after the first outdoor position packet and again after a socket resumes.
 export function initTogether(C,S,W,{tr,hint,enterHouse,leaveHouse,snapCam,net,send,nameOf,photo}){
   const {$,game,THREE:T}=C,p=game.p,ui=document.createElement('dialog');
-  ui.id='teamMenu';ui.setAttribute('aria-labelledby','teamTitle');
+  // All labels use tr() here. Keep names and captions out of the global translator.
+  ui.dataset.own='';ui.id='teamMenu';ui.setAttribute('aria-labelledby','teamTitle');
   ui.innerHTML='<header><h2 id="teamTitle"></h2><button id="teamClose"></button></header><p role="status"></p><main></main>';
   document.body.append(ui);
   const main=ui.querySelector('main'),status=ui.querySelector('p');
@@ -250,10 +251,14 @@ export function initTogether(C,S,W,{tr,hint,enterHouse,leaveHouse,snapCam,net,se
   ui.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();e.stopPropagation();close();}});
   function show(){
     open();clearInterval(timer);
+    // Keep touch targets and keyboard focus stable while a timer runs.
+    const labels=()=>data?['field','pond','party'].map(k=>task(k)[0]).join('|'):'';
+    let previous=labels();
     timer=setInterval(()=>{
       if(!ui.open){clearInterval(timer);return;}
-      if(data && (data.garden.n===2 || data.casts.length || data.celebrate.length || data.party>0))render();
-    },1000);
+      const next=labels();
+      if(previous!==next){previous=next;render();}
+    },500);
   }
   function seated(a){
     const yaw=a.wrap.rotation.y;

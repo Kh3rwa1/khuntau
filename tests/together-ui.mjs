@@ -9,12 +9,14 @@ const errors=[],browser=await puppeteer.launch({protocolTimeout:180000,args:[...
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function phone(name){
   const ctx=await browser.createBrowserContext(),page=await ctx.newPage();
-  await page.setViewport({width:780,height:390,deviceScaleFactor:1,isMobile:true,isLandscape:true,hasTouch:true});
+  const landscape=name==='Asha';
+  await page.setViewport({width:landscape?780:390,height:landscape?390:780,deviceScaleFactor:1,isMobile:true,isLandscape:landscape,hasTouch:true});
   const ev=(...a)=>page.evaluate(...a),wait=(f,...args)=>page.waitForFunction(f,{timeout:100000,polling:100},...args);
   page.on('pageerror',e=>{console.log(e.message);errors.push(e.message);});
   page.on('console',m=>{if(/TypeError|ReferenceError|shader error/i.test(m.text())){errors.push(m.text());console.log(m.text());}});
   await page.evaluateOnNewDocument(n=>{
     localStorage.setItem('khuntau-name',n);
+    if(n==='Biru')localStorage.setItem('khuntau-lang','hi');
     localStorage.setItem('khuntau-seen-tips','1');
     localStorage.setItem('khuntau-story',JSON.stringify({ch:3,kh:1,w:1,painted:[1,1,1],chosen:1,oiled:1,garland:1}));
     if(n==='Asha')localStorage.setItem('khuntau-meta',JSON.stringify({house:{owned:['indigo','flags'],active:['indigo','bare','flags','earth']}}));
@@ -88,6 +90,17 @@ try{
   });
   await b.wait(()=>Math.abs(__k.game.p.pos.x-12)<1);
   await b.shot('passenger');
+  // Sample the road, both village gates and the return home. Only the driver
+  // moves in the test. The passenger must change maps through real snapshots.
+  for(const [x,z,area] of [[-13,-66,1],[0,-407,3],[0,-400,1],[0,-827,4],[0,-780,1],[12,0,1]]){
+    await a.ev((x,z)=>{
+      const {game}=__k,v=debug().W.rides.current;
+      game.p.pos.set(x,0,z);v.mesh.position.copy(game.p.pos);
+    },x,z);
+    await a.wait(area=>debug().W.routes.area===area,area);
+    await b.wait((z,area)=>debug().W.routes.area===area&&Math.abs(__k.game.p.pos.z-z)<2&&debug().W.team.passenger,z,area);
+  }
+  console.log('ok   both players reached River, Hill and home on the motorcycle');
   await b.ev(()=>{debug().S.act=true;});
   await b.wait(()=>!debug().W.team.passenger);
   await a.ev(()=>debug().W.rides.action(__k.game.p.pos).go());
@@ -106,14 +119,14 @@ try{
   await a.click('field');await b.click('field');
   await a.wait(()=>btn('field').textContent.includes('Harvest together'));
   await a.click('field');await a.click('giftrice'+bid);
-  await b.wait(()=>el('teamMenu').textContent.includes('Rice 2'));
+  await b.wait(()=>el('teamMenu').textContent.includes('चावल 2'));
   await b.click('giftflowers'+aid);
   await a.wait(()=>el('teamMenu').textContent.includes('Flowers 2'));
   console.log('ok   cooperative harvest and gifts in both directions');
   await meet(-19.44,-7.1);
   await a.click('pond');await b.click('pond');
   await a.wait(()=>btn('pond').textContent.includes('Pull the net'));
-  await a.click('pond');await b.wait(()=>el('teamMenu').textContent.includes('Fish 1'));
+  await a.click('pond');await b.wait(()=>el('teamMenu').textContent.includes('मछली 1'));
   console.log('ok   group fishing');
   await meet(27,7);
   for(const job of ['shelter','bench']){

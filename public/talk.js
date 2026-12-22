@@ -140,7 +140,7 @@ export function initTalk(C) {
   const countText = () => T.now > 1 ? t('here', T.now) : t('today', Math.max(1, T.today));
   function paint() {
     if (row && (T.on || !row.hidden)) { row.hidden = false; noRow(false); /* a phone that started offline and found a connection gets its row now */ row.style.visibility = T.on ? '' : 'hidden'; if (T.on) { const s = row.querySelector('span'), u = row.querySelector('u'), m = T.newest; s.textContent = '';
-      const dot = el('i', 'talk-dot'); s.append(dot, countText() + ' · ' + (m ? m.n + ': ' + said(m) : t('homeEmpty'))); u.textContent = t('open'); } }
+      const dot = el('i', 'talk-dot'); s.dataset.own = ''; s.append(dot, countText() + ' · ' + (m ? m.n + ': ' + said(m) : t('homeEmpty'))); u.textContent = t('open'); } }
     hud.classList.toggle('new', !!T.newest && T.newest.id > T.seen && !T.newest.me);
     hud.setAttribute('aria-label', t('title')); hud.title = t('title');
     if (T.open) { count.textContent = ''; count.append(el('i'), countText() + (T.now > 1 ? ' · ' + t('today', T.today) : '')); }
@@ -154,8 +154,8 @@ export function initTalk(C) {
     const shown = T.msgs.filter(visible); if (!shown.length) list.append(el('li', 'talk-note', t('empty')));
     for (const m of shown) {
       const li = el('li', m.me ? 'me' : ''), meta2 = el('div', 'talk-meta'); li.dataset.id = m.id;
-      meta2.append(el('b', null, m.n)); if (m.v) meta2.append(el('small', null, m.v)); meta2.append(el('time', null, ago(m.at)));
-      li.append(meta2, el('p', null, said(m)));
+      meta2.append(el('b', 'tk-who', m.n)); if (m.v) meta2.append(el('small', 'tk-who', m.v)); meta2.append(el('time', null, ago(m.at)));
+      li.append(meta2, el('p', 'tk-msg', said(m)));
       if (!m.me) { const more = el('button', 'talk-more', '⋯'); more.type = 'button'; more.setAttribute('aria-label', t('more')); meta2.append(more);
         const act = el('div', 'talk-act'), rep = el('button', null, t('report')), hid = el('button', null, t('hide')); rep.type = hid.type = 'button'; act.hidden = true; act.append(rep, hid); li.append(act);
         more.onclick = () => { act.hidden = !act.hidden; };

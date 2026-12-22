@@ -44,6 +44,11 @@ send(a,'seat');send(b,'board',{to:1});assert.equal(work.passenger(b),a);
 Object.assign(c,{x:a.x,z:a.z});send(c,'board',{to:1});assert(!c.driver);
 a.v=5;work.moved(a,1,2);assert.equal(work.passenger(b).v,5);
 a.ride=0;work.moved(a,5,2);assert(!b.driver);
+// Waking after a quiet connection must not replay a previous action.
+send(a,'share',{home:[1,0,1,0]});
+const lastSeq=a.workSeq;
+work.remove(a);send(a,'sync');assert(a.work&&!a.home);
+send(a,'share',{home:[1,0,1,0],seq:lastSeq});assert(!a.home);
 send(a,'photo',{pixels:'x'});assert(!work.state().album.length);
 for(let i=0;i<10;i++){now+=5200;send(a,'photo',{pixels:shot});}
 assert.equal(work.state().album.length,8);

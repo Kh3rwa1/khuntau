@@ -157,7 +157,17 @@ export class Room extends DurableObject {
   }
   setAway(p, on) {
     if (!!p.away === on) return;
-    p.away = on ? Date.now() : 0; if (on) { this.work?.remove(p); p.voice = false; p.prevRide = null; if (this.bull.target === p.id) this.bull.target = null; }
+    p.away = on ? Date.now() : 0;
+    if (on) {
+      p.resumeWork = !!p.work;
+      this.work?.remove(p);
+      p.voice = false; p.prevRide = null;
+      if (this.bull.target === p.id) this.bull.target = null;
+    } else if (p.resumeWork) {
+      // A suspended tab can resume on the same socket. There is no new
+      // welcome packet to trigger a client sync. Invitations stay closed.
+      this.work?.handle(p, {k:'sync'});
+    }
     this.fixHost(); this.broadcastRoster();
     if (on && this.phase === "play") this.checkEnd();
   }

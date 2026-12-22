@@ -71,7 +71,6 @@ export function together(room){
     p.workBudget--;
     if(m.k==='sync'){
       const first=!p.work;p.work=true;
-      if(first)p.workSeq=0;
       return emit(first?null:p,now);
     }
     if(!p.work || !Number.isSafeInteger(m.seq) || m.seq<1 || m.seq<=(p.workSeq||0))return;
