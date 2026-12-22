@@ -31,6 +31,37 @@ const plans = {
   pump:['Meet at the pump','Listen. Each pot makes a different note. Try tapping out a beat!','We made a tune with the water pots.'],
   stall:['Meet at the market','Look at this tiny seed. Imagine carrying the pumpkin home!','We picked out pumpkin seeds together.']
 };
+const invitations = {
+  watch:'Watch the bull with me?',
+  pump:'Make a tune at the pump?',
+  stall:'Pick seeds together?'
+};
+const answers = {
+  join:'You said you’d come along. I kept a place for you.',
+  later:'Busy last time? We can go another day.',
+  walk:'I liked walking with you. Shall we go again?'
+};
+const remarks = {
+  clothes:'I spotted your new colours across the square!',
+  house:'Your house looks different. Come help me decorate mine sometime!',
+  days:'You kept coming back for the festival. We noticed!',
+  peace:'You went back to make peace. That took courage.',
+  song:'Your grandmother’s song still goes round my head.'
+};
+// Store only bounded, local identifiers. Never save dialogue or live actors.
+function notice(meta,b) {
+  const clothes=(typeof meta.look==='string'?meta.look.slice(0,16):'')+'-'+(meta.shirt|0);
+  const house=Array.isArray(meta.house?.active)?meta.house.active.slice(0,4).join('/').slice(0,64):'';
+  const days=Math.min(5,Math.max(0,meta.days|0));
+  const peace=Object.values(meta.family||{}).some(f=>f?.repaired);
+  const song=meta.family?.gogo?.stage==='done';
+  const changed=(b.clothes!==undefined?b.clothes!==clothes:clothes!=='-0');
+  if (peace && !b.peace) return ['peace',true];
+  if (song && !b.song) return ['song',true];
+  if (days>=3 && days>(b.days||0)) return ['days',days];
+  if (house && house!==b.house) return ['house',house];
+  if (changed) return ['clothes',clothes];
+}
 const known = (table,k) => typeof k==='string' && Object.hasOwn(table,k);
 const valid = i => Number.isInteger(i) && i>=2 && i<cast.length+2;
 const key = i => 'walker'+i;
@@ -50,6 +81,13 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
       heard:known(stories,b?.heard)?b.heard:undefined,
       pal:valid(b?.pal) && b.pal!==i?b.pal:undefined,
       met:known(plans,b?.met)?b.met:undefined,
+      answer:known(answers,b?.answer)?b.answer:undefined,
+      asked:Number.isSafeInteger(b?.asked)?b.asked:undefined,
+      kept:Number.isInteger(b?.kept)?Math.max(0,Math.min(5,b.kept)):0,
+      clothes:typeof b?.clothes==='string'?b.clothes.slice(0,32):undefined,
+      house:typeof b?.house==='string'?b.house.slice(0,64):undefined,
+      days:Number.isInteger(b?.days)?Math.min(5,Math.max(0,b.days)):0,
+      peace:b?.peace===true, song:b?.song===true,
       outing:Number.isSafeInteger(b?.outing)?b.outing:undefined
     };
   }
@@ -86,10 +124,45 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
       }
     }
   }
+  function available(r) {
+    return valid(r.i) && r.c.rt && !r.meet && !r.follow && !r.visit && !r.want &&
+      !r.talk && !r.load && !r.wetMode && !r.rx && (r.st==='go'||r.st==='do') &&
+      !['field','pump','sit'].includes(r.spot?.kind);
+  }
+  function propose(r,now=Date.now()) {
+    if (!available(r) || r.offer) return;
+    const b=read(r.i);
+    if (!b.hearts || r.news || daily({d:b.asked,n:1},now).n ||
+        daily({d:b.outing,n:1},now).n) return;
+    const kind=cast[r.i-2][1];
+    r.offer={kind,left:18};
+    return invitations[kind];
+  }
+  function accompany(r) {
+    if (!available(r) || read(r.i).hearts<3) return false;
+    for (const other of walkers()) other.follow=null;
+    r.follow={replan:0};
+    r.offer=null;
+    r.gr=0;
+    return true;
+  }
+  function respond(r,offer,answer,now=Date.now()) {
+    if (!offer || r.offer!==offer || !known(answers,answer) || !available(r)) return false;
+    const b=read(r.i);
+    if (answer==='walk' && b.hearts<3) return false;
+    const day=daily({d:b.asked,n:1},now);
+    if (day.n || !save(r.i,{...b,answer,asked:day.d})) return false;
+    r.offer=null;
+    if(answer==='walk') return accompany(r);
+    if(answer==='join') invite(r);
+    return true;
+  }
   function greet(r) {
     const b=read(r.i);
     if(r.meet?.waiting)return 'Over here! I saved you a place.';
     if(r.news)return stories[r.news][1];
+    if(r.follow)return 'I’m right here.';
+    if(b.kept>=2)return 'Same place as always? I know the way by heart.';
     if(b.hearts>=5)return 'Johar! I was hoping you’d come by.';
     if(b.hearts>=3)return 'Johar, my friend!';
     return b.last && recollections[b.last];
@@ -98,10 +171,16 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
     if(!valid(r.i))return {who:'Neighbour',finish(){}};
     const i=r.i, b=read(i), what=activity(r), meeting=r.meet?.waiting?r.meet:null;
     const news=r.news, pal=r.pal, first=!b.hearts;
-    const line=meeting ? plans[meeting.kind][1] : news ? stories[news][1] :
-      first ? cast[i-2][2] : b.met && what===b.met ? plans[b.met][2] :
+    const detail=notice(C.meta,b), offer=available(r)?r.offer:null;
+    const remembered=b.answer && daily({d:b.asked,n:1},now).d>b.asked &&
+      !(b.outing>=b.asked) ? answers[b.answer] : null;
+    const remark=detail && remarks[detail[0]];
+    const line=meeting ? plans[meeting.kind][1] : news && !offer ? stories[news][1] :
+      first ? cast[i-2][2] : offer ? invitations[offer.kind] : remark || remembered ||
+      (b.kept>=2 ? 'Same place as always? I know the way by heart.' : null) ||
+      (b.met && what===b.met ? plans[b.met][2] :
       b.saw && (!b.last || what===stories[b.saw][2] || b.last===what) ? stories[b.saw][0] :
-      b.heard ? stories[b.heard][1] : greet(r);
+      b.heard ? stories[b.heard][1] : greet(r));
     function finish() {
       const old=read(i);
       const visit=daily({d:old.day,n:old.hearts?1:0},now);
@@ -111,14 +190,19 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
       if(known(recollections,what))next.last=what;
       if(news)next.heard=news;
       if(valid(pal))next.pal=pal;
-      if(meeting){next.met=meeting.kind;next.outing=outing.d;}
-      if(!save(i,next))return;
+      if(detail && line===remark) next[detail[0]]=detail[1];
+      if(meeting){
+        next.met=meeting.kind;next.outing=outing.d;
+        if(!outing.n)next.kept=Math.min(5,old.kept+1);
+      }
+      if(!save(i,next))return false;
       if(news===r.news)r.news=null;
       if(meeting && meeting===r.meet){r.meet=null;r.tm=Math.min(r.tm,4);}
       if(hearts>old.hearts)pop(meter(hearts),tr(name(i))+' · '+tr(rank(hearts)));
       if(first)hint(tr('Neighbours')+' → '+tr('Around the village'),3500);
     }
-    return {who:name(i),line,finish,meeting:!!meeting};
+    return {who:name(i),line,finish,meeting:!!meeting,offer,
+      canWalk:b.hearts>=3,personal:line===remark || line===remembered};
   }
   function cards(main,add,way,showHearts,refresh) {
     const list=walkers();
@@ -133,10 +217,17 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
       add(row,'small',tr(rank(b.hearts))+' · '+tr(status));
       const pal=r.pal || b.pal;
       if(valid(pal))add(row,'p',tr('Last visit')+' · '+tr(name(pal)));
+      if(b.answer && !(b.outing>=b.asked))add(row,'p',tr(answers[b.answer]));
+      if(b.kept>=2)add(row,'p',tr('Same place as always? I know the way by heart.'));
       if(b.met)add(row,'p',tr(plans[b.met][2]));
       if(b.saw || b.heard || b.last)add(row,'p',tr(b.saw?stories[b.saw][0]:b.heard?stories[b.heard][1]:recollections[b.last]));
       const foot=add(row,'footer','');
+      if(r.follow) {
+        add(foot,'button',tr('End walk')).onclick=()=>{r.follow=null; refresh();};
+        continue;
+      }
       if(free)way(add(foot,'button',tr('Find')), 'walker',r);
+      if(free && b.hearts>=3 && available(r)) way(add(foot,'button',tr('Walk with me')),'walk',r);
       if(r.meet){
         add(foot,'button',tr('Cancel meeting')).onclick=()=>{
           if(r.meet.waiting)r.tm=Math.min(r.tm,4);
@@ -149,10 +240,11 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
     }
   }
   function invite(r) {
-    if(r.meet)return;
+    if(r.meet || r.follow)return;
     const b=read(r.i);
     if(!b.hearts)return;
-    r.meet={kind:cast[r.i-2][1],waiting:false,patience:b.hearts>=3?75:45};
+    r.offer=null;
+    r.meet={kind:cast[r.i-2][1],waiting:false,patience:b.hearts>=3 || b.kept>=2?75:45};
     if(r.st==='do' && !r.visit && !r.load && !r.wetMode && !r.talk && !r.want){
       if(r.spot?.kind===r.meet.kind){
         r.meet.waiting=true;
@@ -161,7 +253,7 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
     }
     hint(r.wetMode?'I’ll come after the rain.':r.load || r.visit?'I’ll finish here and meet you.':plans[r.meet.kind][0],3000);
   }
-  return { remember, witness, exchange, greet, conversation, cards, invite,
+  return { remember, witness, exchange, propose, respond, accompany, greet, conversation, cards, invite,
     name:r=>name(r.i), pal:i=>read(i).pal, favourite:r=>cast[r.i-2]?.[1],
-    stop(){for(const r of walkers()){r.meet=null;r.news=null;r.interest=null;}} };
+    stop(){for(const r of walkers()){r.follow=r.offer=null;r.meet=null;r.news=null;r.interest=null;}} };
 }

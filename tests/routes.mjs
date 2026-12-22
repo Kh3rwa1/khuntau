@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {routeState,nextStop,exchange,nextSceneryStep} from '../public/routes.js';
+import {hillSupport,hillWalk,routeState,nextStop,exchange,nextSceneryStep} from '../public/routes.js';
 const day='2026-12-18';
 assert.deepEqual(routeState({day,3:1,4:1},day),{day,3:1,4:0});
 assert.deepEqual(routeState({day,3:-1,4:'2'},day),{day,3:0,4:0});
@@ -45,3 +45,17 @@ for(const first of ['frame','timer','hidden']){
   assert.equal(steps,1);
 }
 console.log('OK village scenery advances once per step on fast frames, stalled frames and resume');
+
+for (const [x,z,level,west] of [[-1.2,-19,1,false],[-.5,-24,2,false],[-16.5,0,1,true]]) {
+  for(let i=0;i<5;i++){
+    const d=1.35-i*.3;
+    const p={x:x+(west?d:0),y:(level-1)*1.1,z:z+(west?0:d),
+      set(x,y,z){Object.assign(this,{x,y,z});}};
+    hillWalk(p,0);
+    const y=hillSupport(p.x,p.z,p.y);
+    assert(Math.abs(y-((level-1)*1.1+.22*(i+1)))<1e-6);
+    assert(Math.abs(y-p.y-.11)<1e-6);
+  }
+}
+assert.equal(hillSupport(5,-18,0),0);
+console.log('OK soles follow all fifteen treads without moving the controller off its incline');

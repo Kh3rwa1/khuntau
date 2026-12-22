@@ -185,6 +185,24 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    "Watch the bull with me?":"मेरे साथ बैल को देखोगे?",
+    "Make a tune at the pump?":"नल पर धुन बनाएँ?",
+    "Pick seeds together?":"साथ में बीज चुनें?",
+    "You said you’d come along. I kept a place for you.":"तुमने साथ आने को कहा था। मैंने जगह रखी थी।",
+    "Busy last time? We can go another day.":"पिछली बार काम था? किसी और दिन चलेंगे।",
+    "I liked walking with you. Shall we go again?":"साथ घूमकर अच्छा लगा। फिर चलें?",
+    "I spotted your new colours across the square!":"चौक के उस पार से ही तुम्हारे कपड़ों के नए रंग दिख गए!",
+    "Your house looks different. Come help me decorate mine sometime!":"तुम्हारा घर बदला सा लग रहा है। कभी मेरा भी सजाने आना!",
+    "You kept coming back for the festival. We noticed!":"तुम त्योहार पर बार-बार आए। हमने देखा!",
+    "You went back to make peace. That took courage.":"तुम सुलह करने वापस गए। बड़ी हिम्मत की।",
+    "Your grandmother’s song still goes round my head.":"तुम्हारी नानी का गीत अभी तक मन में गूँजता है।",
+    "Same place as always? I know the way by heart.":"वही पुरानी जगह? रास्ता तो मुझे याद हो गया।",
+    "I’m right here.":"मैं यहीं हूँ।",
+    "Walk with me":"मेरे साथ चलो",
+    "End walk":"सैर खत्म करो",
+    "Let’s go":"चलो चलें",
+    "Another day":"किसी और दिन",
+    "Another day, then.":"ठीक है, फिर किसी और दिन।",
     '{a} invites you to the village': '{a} ने तुम्हें गाँव बुलाया है।',
     'A friend': 'एक दोस्त',
     '25 m together ✓': 'साथ में 25 मीटर ✓', 'Both hop on a ride': 'दोस्त भी सवारी करे',
@@ -1062,11 +1080,18 @@ export function initStory(C) {
     W.cup=mesh(new THREE.CylinderGeometry(.113,.074,.14,12),clay,0,0,0,g);
     W.bite=mesh(cakeGeo,cakeMat,0,0,0,g);
     W.cup.visible=W.bite.visible=false;
+    W.carried=mesh(new THREE.CylinderGeometry(.147,.084,.105,10),clay,0,0,0,scene);
+    W.carried.userData.filling=mesh(new THREE.CircleGeometry(.14,10).rotateX(-Math.PI/2),
+      Mat({color:0x72b6cc}),0,.054,0,W.carried);
+    W.carried.visible=false;
     // bandi (grain store wound from straw rope)
     const bx = -2.85, bz = 0.75;
     const binding = Mat({ color: 0xa88a44, roughness: 1 });
     const bandi = mesh(new THREE.SphereGeometry(0.62, 12, 10), straw, bx, 0.7, bz, g); bandi.scale.set(1, 1.15, 1);
     for (let i = 0; i < 6; i++) { const r = mesh(new THREE.TorusGeometry(Math.sqrt(Math.max(0.02, 0.385 - Math.pow((i - 2.5) * 0.2, 2))) * 1.0, 0.03, 5, 16), binding, bx, 0.7 + (i - 2.5) * 0.23, bz, g); r.rotation.x = Math.PI / 2; }
+    // Low wooden seats at the far edge of the rug, in the furniture batch.
+    W.seats=[-1.35,.55];
+    for (const x of W.seats) mesh(new THREE.CylinderGeometry(.205,.225,.21,10),wood,x,.11,1.76,g);
     finishHome(C,g,dz,RW,RD,RH,[wood,straw,binding]);
     g.traverse(o => {
       const fx = o.material?.userData.fx;
@@ -1086,7 +1111,7 @@ export function initStory(C) {
       if (LATER.m) put(LATER.m); else { LATER.on.push(put); later(); } }
     W.inside = {
       box: { x: kx, z: kz, hx: 1.05, hz: 0.6 },
-      circles: [[cx, cz, 0.62], [hx, hz, 0.5], [hx - 0.75, hz + 0.1, 0.36], [px, pz, 0.42], [bx, bz, 0.72]],
+      circles: [...W.seats.map(x=>[x,1.76,.25]),[cx, cz, 0.62], [hx, hz, 0.5], [hx - 0.75, hz + 0.1, 0.36], [px, pz, 0.42], [bx, bz, 0.72]],
       restAt: inW(kx + 0.84, kz), // lying on the khatia: feet at this end, head on the red pillow
       handi: inW(hx, hz), pitha: inW(px, pz), bed: inW(kx, kz), door: inW(RW / 2 - 0.45, dz), spawn: inW(RW / 2 - 1.2, dz), mother: inW(1.75, -1.2), bedSide: inW(kx + 0.2, kz + 1.05),
     };
@@ -2351,7 +2376,7 @@ export function initStory(C) {
       p.vel.copy(mv).setLength(sp); p.yaw = C.turnTo(p.yaw, Math.atan2(mv.x, mv.z), 11, dt);
       // Keep cadence in proportion to speed without changing stick response.
       if (!air) {
-        const run=mag>.55, stride=(run?7.3:2.18)*pl.root.scale.x;
+        const run=mag>(pl.curName==='Run'?.50:.59), stride=(run?7.3:2.18)*pl.root.scale.x;
         pl.play(run?'Run':'Walk',{ts:clamp(sp/stride,.38,run?1.55:1.85)});
       }
       p.pos.addScaledVector(p.vel, dt);
@@ -2742,7 +2767,7 @@ export function initStory(C) {
     riderPose: walkPose,
     restorePose: motion.restore,
     finishPose(dt) {
-      motion.frame(dt,fish,dance,dancers);
+      motion.frame(dt,fish,dance,dancers,mother);
       heldTools();
       if (W.arrowIM && !W.routes.away) archDecor(dt);
     },

@@ -105,6 +105,64 @@ try {
   assert(result.cast>.12 && result.error<.001 && result.pull>.12 && result.nod>.06);
   assert(result.restored && result.ducks);
   assert(result.tamak>.24 && Math.abs(result.other)<.1 && result.tumdak>.24);
+  const anatomy=await page.evaluate(()=>{
+    const {story,player:a,game,THREE:T}=__k, {W,S}=story.debug;
+    story.restorePose();
+    const {lid}=a.body.geometry.attributes;
+    const mouth=a.mats.Mouth.part.start+13, hair=a.mats.Hair.part;
+    const offset=lid.getX(mouth);
+    a.express(.9,.8);
+    const changed=Math.abs(lid.getX(mouth)-offset);
+    a.express();
+    let loose=0;
+    for(let i=hair.start;i<hair.start+hair.count;i++) if (lid.getY(i)<=-2 && lid.getX(i)>0) loose++;
+    a.play('Walk',{fade:0});
+    a.current.time=.43*a.current.getClip().duration;
+    a.play('Run');
+    const phase=a.current.time/a.current.getClip().duration;
+    a.play('Idle',{fade:0});a.mixer.update(.5);
+    // Sample a raised tread on one side, then a continuous grade.
+    const routes=W.routes, hip=a.root.getObjectByName('Hips').parent, foot=a.root.getObjectByName('FootR');
+    const pos=()=>foot.getWorldPosition(new T.Vector3());
+    const base=hip.position.clone(), rotation=foot.quaternion.clone();
+    Object.assign(S,{mode:'walk',dlg:null,brace:null,jy:0,join:0,cut:null,inside:false});
+    a.wrap.position.copy(game.p.pos); a.wrap.rotation.set(0,0,0);
+    const x0=a.wrap.position.x,y0=a.wrap.position.y, at=pos();
+    W.routes={area:4,support:x=>(x-x0)*(at.x-x0)>0?y0+.16:y0};
+    story.finishPose(.016);
+    const lift=pos().y-at.y;
+    story.restorePose();
+    W.routes.support=x=>y0+.23*(x-x0);
+    story.finishPose(.016);
+    const slope=rotation.angleTo(foot.quaternion);
+    story.restorePose();W.routes=routes;
+    return {changed,loose,phase,lift,slope,restored:hip.position.equals(base)&&foot.quaternion.equals(rotation)&&pos().distanceTo(at)<1e-6};
+  });
+  console.log(anatomy);
+  assert(anatomy.changed>.01 && anatomy.loose>0 && Math.abs(anatomy.phase-.56)<1e-6);
+  assert(anatomy.lift>.1 && anatomy.slope>.03 && anatomy.restored);
+  await page.evaluate(()=>__k.story.debug.enterHouse());
+  await page.waitForFunction(()=>__k.story.debug.W.cousins?.length===2,{timeout:60000});
+  const shared=await page.evaluate(()=>{
+    const {story,game,player}=__k, {W,S}=story.debug;
+    const advance=()=>{
+      story.restorePose(); story.update(.025); player.mixer.update(.025);
+      story.riderPose(); story.finishPose(.025);
+    };
+    S.lock=0; S.dlg=null;
+    game.p.pos.copy(W.inside.pitha); game.p.pos.z+=.64;
+    let lo=Infinity,hi=-Infinity;
+    for(let i=0;i<110;i++) {
+      advance();
+      lo=Math.min(lo,W.ball.position.x); hi=Math.max(hi,W.ball.position.x);
+    }
+    if (S.near?.label!=='EAT') throw Error('pitha prompt '+S.near?.label);
+    S.act=true;
+    for(let i=0;i<16;i++)advance();
+    return {pass:hi-lo,portions:W.portions.count,eating:W.portions.visible&&!W.ball.visible};
+  });
+  console.log(shared);
+  assert(shared.pass>.5 && shared.portions===3 && shared.eating);
   assert.deepEqual(errors,[]);
   console.log('ok   cast, bite, pull, duck reaction, clip restoration and independent drum strokes');
 } finally { await browser.close(); }

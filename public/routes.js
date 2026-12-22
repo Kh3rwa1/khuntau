@@ -107,6 +107,17 @@ const STEP=1.1, HX=-16.5, HZ=-19;   // hill: height of a step, where the first o
 // and down here. Outside the stair, keep walkers on their current terrace.
 const northStairs=[[-1.2,HZ,1],[-.5,HZ-5,2]], westStairs=[[HX,0,1]];
 const stairs=[...northStairs,...westStairs];
+// Per-foot support. The controller follows the incline continuously, while
+// the soles land on the five stone tops. Sample just beyond either landing.
+export function hillSupport(x,z,base) {
+  for (const [sx,sz,level] of stairs) {
+    const west=sx===HX, depth=west?x-sx:z-sz, across=west?z-sz:x-sx;
+    if (Math.abs(across)>.85 || depth<-.6 || depth>2.1) continue;
+    const tread=Math.max(0,Math.min(5,Math.ceil((1.5-depth)/.3-1e-6)));
+    return STEP*(level-1+tread/5);
+  }
+  return base;
+}
 export function hillWalk(p,offset){
   let x=Math.max(-20,Math.min(15.8,p.x)),z=Math.max(-27,Math.min(15.8,p.z-offset));
   const west=x<HX+2 && z>HZ+3;
@@ -809,6 +820,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   return {labels,action,target,collide,travel,gate,counter,counterAction,canTravel,roadBound,follow,guide,onRoad,surface,
     get houses(){return area===1?C.houses:scenes.get(area).plan.houses;},
     doorGuide,
+    support(x,z,base) { return area===4 ? hillSupport(x,z-centre(area),base) : base; },
     get offset(){return centre(area);},
     get away(){return area!==1;},get area(){return area;},
     get built(){return area===1 || scenes.get(area).done;},

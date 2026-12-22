@@ -161,7 +161,7 @@ export function initRoutines(C) {
   // conversation with the player, a seated animation or a return to the line.
   function invite(r) {
     if (T < visitDue || r.rx > 0 || r.gr > 0 || I.S.dlg || gatherT || wet) return false;
-    const available = o => o !== r && !o.meet && o.c.rt && o.c.wrap.visible && o.spot &&
+    const available = o => o !== r && !o.follow && !o.offer && !o.meet && o.c.rt && o.c.wrap.visible && o.spot &&
       (o.st === 'go' || o.st === 'do') && !o.visit && !o.load && !o.want && !o.talk &&
       o.rx <= 0 && o.gr <= 0 && (['watch','door','stall'].includes(o.spot.kind) ||
         (o.st === 'go' && ['field','pump'].includes(o.spot.kind)) ||
@@ -241,7 +241,7 @@ export function initRoutines(C) {
     R.length = 0; visitDue = T + 6;
     list.forEach((c, i) => { if (i < KEEP) { c.rt = false; return; }
       const r = c.rtRec || (c.rtRec = { c, path: new Float32Array(WP * 2) });
-      Object.assign(r, { i, meet:null, pal:I.W.errands?.friends.people.pal(i), interest:null, news:null, visit: null, lastHost: false, want: null, load: null, shift: i % 2 ? T + 45 : T, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
+      Object.assign(r, { i, meet:null, offer:null, follow:null, pal:I.W.errands?.friends.people.pal(i), interest:null, news:null, visit: null, lastHost: false, want: null, load: null, shift: i % 2 ? T + 45 : T, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
         stride: STRIDE * c.root.scale.x, acc: rand(0, 1.5), steps: 0, coarse: 0, v: 0, ts: 0, seen: false, greet: -99, gr: 0, rx: 0, rxT: 0, hop: 0, vx: 0, vz: 0, talk: false, wetMode: false, shown: false, base: c.sBase, goalX: 0, goalZ: 0 });
       c.rt = false; R.push(r); });
   }
@@ -253,7 +253,7 @@ export function initRoutines(C) {
     if (r.spot) { if (r.spot.by === r) r.spot.by = null; r.spot = null; }
     r.talk = false;
   }
-  const toLine = (r) => { free(r); r.st = 'line'; r.c.rt = false; r.tm = rand(4, 13); r.wetMode = false; r.gr = 0; r.rx = 0; r.y = 0; };
+  const toLine = (r) => { r.follow=r.offer=null; r.walkingWith=false; free(r); r.st = 'line'; r.c.rt = false; r.tm = rand(4, 13); r.wetMode = false; r.gr = 0; r.rx = 0; r.y = 0; };
   function pickSpot(r, kind) {
     if (kind === 'door' && r.home) return !r.home.by && r.home.no <= T ? r.home : null;
     let best = null, bs = -1; for (const s of spots) { if (s.kind !== kind || s.by || s.no > T) continue; if (kind === 'talk' && s.mate.by == null && !s.first) continue;
@@ -281,6 +281,7 @@ export function initRoutines(C) {
     return '';
   }
   function next(r) {
+    r.offer=null;
     const was = r.spot ? r.spot.kind : r.last; free(r); r.last = was; r.ph = 0; r.wetMode = false;
     if (wet) { const s = pickSpot(r, 'eave'); if (s && go(r, s, BRISK)) { r.wetMode = true; return; } }
     if (!wet && r.meet) {
@@ -317,7 +318,7 @@ export function initRoutines(C) {
     for (let tries = 0; tries < 5; tries++) {
       const kind = chooseActivity(was, Math.random(),favourite);
       const s = kind && pickSpot(r, kind); if (!s || !go(r, s)) continue;
-      if (kind === 'talk' && !s.mate.by) { let m = null; for (const o of R) if (o !== r && !o.meet && o.st === 'do' && !o.wetMode && !o.talk && !o.visit && !o.load && !o.want && o.spot && !['field','pump','sit'].includes(o.spot.kind) && o.c.wrap.visible && (!m || Math.random() < 0.5)) m = o; if (m) { m.tm = Math.min(m.tm, rand(0.5, 2)); m.want = s.mate; } } // somebody to talk to
+      if (kind === 'talk' && !s.mate.by) { let m = null; for (const o of R) if (o !== r && !o.follow && !o.offer && !o.meet && o.st === 'do' && !o.wetMode && !o.talk && !o.visit && !o.load && !o.want && o.spot && !['field','pump','sit'].includes(o.spot.kind) && o.c.wrap.visible && (!m || Math.random() < 0.5)) m = o; if (m) { m.tm = Math.min(m.tm, rand(0.5, 2)); m.want = s.mate; } } // somebody to talk to
       return; }
     r.st = 'do'; r.tm = rand(2, 4); r.spot = null;                                                                 // nowhere to go just now: stand a moment
   }
@@ -343,6 +344,7 @@ export function initRoutines(C) {
     for (const L of [P.hard, doorC]) for (const h of L) { const d1 = Math.hypot(x1 - h[0], z1 - h[1]); if (d1 < h[2] - 0.2 && d1 < Math.hypot(x0 - h[0], z0 - h[1])) return true; }
     for (const l of P.lanes) { const d1 = segD(x1, z1, l[0], l[1], l[2], l[3]); if (d1 < l[4] - 0.2 && d1 < segD(x0, z0, l[0], l[1], l[2], l[3])) return true; } return false; };
   function move(r, dt) {
+    if (r.follow && r.k>=r.n) { r.v=0; anim(r,'Idle'); return; }
     if (r.k >= r.n) { if (r.st === 'toLine') { if (Math.hypot(r.base.x - r.x, r.base.z - r.z) < 0.2) { r.v = 0; anim(r, 'Idle'); r.yaw = turnTo(r.yaw, r.c.sYaw, 6, dt); if (Math.abs(wrapA(r.c.sYaw - r.yaw)) < 0.12) toLine(r); return; } r.path[0] = r.base.x; r.path[1] = r.base.z; r.n = 1; r.k = 0; }
       else if (!r.whole && r.spot) { const s = r.spot; if (!go(r, s, r.sp)) next(r); return; } else { arrive(r); return; } }
     let tx = r.path[r.k * 2], tz = r.path[r.k * 2 + 1], dx = tx - r.x, dz = tz - r.z, d = Math.hypot(dx, dz);
@@ -355,7 +357,8 @@ export function initRoutines(C) {
     if (st > 0 && solid(nx, nz) && !solid(r.x, r.z)) st = 0;                                                       // never into a wall, a fence or a prop
     if (st > 0 && deeper(r.x, r.z, nx, nz)) st = 0;                                                               // turning late at a corner: never deeper into the ring or a kept-clear place
     r.x += fx * st; r.z += fz * st; r.v = st / dt;
-    if (r.v > 0.12) anim(r, 'Walk', r.v / r.stride); else anim(r, 'Idle');
+    if (r.follow && r.v>2.35) anim(r,'Run',r.v/(7.3*r.c.root.scale.x));
+    else if (r.v > 0.12) anim(r, 'Walk', r.v / r.stride); else anim(r, 'Idle');
     if (r.load) setPose(r.c, .54, 1.09, -.54, -1.09, .05, .06);
     // Time from the last real displacement. Fixed sampling windows could count
     // the last stride before a blockage as progress for another whole window.
@@ -364,7 +367,8 @@ export function initRoutines(C) {
     else if ((r.mt += dt) >= 1.5) {
       markProgress(r);
       r.ghost = 4; // squeeze past other people, never the player, a vehicle or the animal
-      if (r.st === 'toLine') {
+      if (r.follow) { r.follow.replan=0; r.k=r.n; }
+      else if (r.st === 'toLine') {
         if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); }
       } else {
         if (r.spot) r.spot.no = T + 40;
@@ -471,7 +475,8 @@ export function initRoutines(C) {
       const m = loads.get(kind);
       const ground = kind === 'water' ? .16 : .1;
       const lift = r.st === 'go' ? 1 : unloading ? clamp(1-(T-r.arrived),0,1) : clamp(1-r.tm,0,1);
-      const bob = !reduceMotion && r.v > .1 ? .018*Math.sin(T*10) : 0;
+      r.loadBeat=T*10;
+      const bob = !reduceMotion && r.v > .1 ? .018*Math.sin(r.loadBeat) : 0;
       anchor.position.set(r.x,ground + (.76-ground)*lift + r.y + bob,r.z);
       anchor.rotation.y = r.yaw;
       anchor.translateZ(.58-.2*lift); anchor.updateMatrix();
@@ -486,11 +491,37 @@ export function initRoutines(C) {
     document.head.appendChild(st); document.body.appendChild(bub); }
   let say = null, sayT = 0; const _v = new THREE.Vector3();
   const quiet = () => { const S = I.S, h = C.$('hint'), d = C.$('dlg'); return S.mode === 'walk' && !S.dlg && !S.dayCard && !S.teachOn && !S.rest && !S.focus && !game.coach && !game.menuOpen && !(h && h.classList.contains('show')) && (!d || d.hidden) && !I.W.rides.current; };
+  // Use the same grid, body avoidance and progress watchdog as a delivery.
+  // One companion at a time. Replan only when the player has moved away
+  // from the last goal. An unreachable player is never a teleport target.
+  function walkTogether(r,p,dt) {
+    const f=r.follow;
+    if (!f.active) {
+      free(r); f.active=true; r.st='go'; r.n=r.k=r.wait=0; markProgress(r);
+    }
+    const distance=Math.hypot(p.x-r.x,p.z-r.z);
+    if (distance<1.65 || I.S.dlg?.speaker===r.c) {
+      r.v=0; r.k=r.n;
+      r.yaw=turnTo(r.yaw,Math.atan2(p.x-r.x,p.z-r.z),5,dt);
+      anim(r,'Idle'); return;
+    }
+    f.replan-=dt;
+    if (f.replan<=0 && (r.k>=r.n || Math.hypot(p.x-f.x,p.z-f.z)>1)) {
+      f.x=p.x; f.z=p.z; f.replan=.55;
+      const x=Math.sin(game.p.yaw), z=Math.cos(game.p.yaw);
+      const side=(r.x-p.x)*z-(r.z-p.z)*x>0?1:-1;
+      if (!plan(r,p.x+side*z*1.04-x*.88,p.z-side*x*1.04-z*.88) &&
+          !plan(r,p.x,p.z)) r.k=r.n;
+    }
+    r.sp=clamp(1.4+(distance-1.65)*1.55,1.4,5.55);
+    move(r,dt);
+  }
   function greet(r) {
     if (say || r.visit || T - lastGreet < dbg.cool || T - r.greet < 60 || r.rx > 0 || r.st === 'toLine' || (r.spot && r.spot.kind === 'sit' && r.ph > 0)) return;
     const p = game.p.pos, d = Math.hypot(p.x - r.x, p.z - r.z); if (d > 2.4 || d < 0.7 || !quiet()) return;
-    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = I.W.errands?.friends.people.greet(r) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
-    lastGreet = T; r.greet = T; r.gr = 2.3; say = r; sayT = 2.3; bub.textContent = tr ? tr(line) : line; bub.hidden = false; dbg.said = line; dbg.greets = (dbg.greets || 0) + 1;
+    const invitation=!wet && !gatherT && I.W.errands?.friends.people.propose(r);
+    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = invitation || I.W.errands?.friends.people.greet(r) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
+    lastGreet = T; r.greet = T; r.gr = invitation ? 6 : 2.3; say = r; sayT = invitation ? 4 : 2.3; bub.textContent = tr ? tr(line) : line; bub.hidden = false; dbg.said = line; dbg.greets = (dbg.greets || 0) + 1;
     const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6);
   }
   function bubble(dt) { if (!say) return; sayT -= dt; const ok = sayT > 0 && say.seen && quiet();
@@ -531,6 +562,9 @@ export function initRoutines(C) {
       if (r.st === 'line') { r.x = c.wrap.position.x; r.z = c.wrap.position.z; r.yaw = c.wrap.rotation.y; r.shown = false;
         if (!gather && I.dance.energy < 0.05 && !(S.sat > 0)) { r.tm -= dt; if (r.tm <= 0) { c.rt = true; r.y = 0; next(r); r.ghost = 2.5; /* stepping out of the line, shoulder to shoulder */ if (r.st !== 'go') toLine(r); } } continue; }
       const mine = r.slot >= 0 ? r.slot : 47; dynR[mine] = -9;                                                                           // not an obstacle to myself
+      if (r.offer && (wet || gather || ride || (!S.dlg && (r.offer.left-=dt)<=0))) r.offer=null;
+      if (r.follow && (gather || wet || ride || Math.hypot(p.x,p.z)>HALF)) r.follow=null;
+      if (!r.follow && r.walkingWith) { r.walkingWith=false; next(r); }
       if (gather && r.st !== 'toLine') { free(r); if (!r.seen && !dbg.all) { r.x = r.base.x; r.z = r.base.z; toLine(r); c.wrap.position.copy(r.base); dynR[mine] = 0.35; continue; } if (r.st !== 'go') markProgress(r); r.st = 'toLine'; r.sp = BRISK; r.rx = 0; r.gr = 0; if (!plan(r, r.base.x, r.base.z)) { r.n = 0; r.k = 0; } }
       else if (!gather && r.st === 'toLine') next(r);
       else if (wet && !r.wetMode && r.st !== 'toLine' && T > (r.wetT || 0)) { r.wetT = T + 4; next(r); }
@@ -538,7 +572,10 @@ export function initRoutines(C) {
       r.budgetHidden = cap === 0;
       if (r.budgetHidden) r.seen = false;
       r.shown = r.seen; if (c.rt && !r.seen && c.root.visible && !dbg.all) c.root.visible = false;
-      if (!r.seen) unseen(r, dt);
+      if (r.follow) {
+        r.walkingWith=true;
+        walkTogether(r,p,dt);
+      } else if (!r.seen) unseen(r, dt);
       else { r.steps++; if (r.st === 'line') { dynR[mine] = 0.35; continue; }
         if (S.dlg?.speaker === c) r.gr = 0.45; // stay and face the player for the whole conversation
         if (!vehicle(r, dt, ride)) { if (r.gr > 0) { r.gr -= dt; r.v = 0; r.yaw = turnTo(r.yaw, Math.atan2(p.x - r.x, p.z - r.z), 6, dt); if (!(r.spot && r.spot.kind === 'sit' && r.ph > 0)) { anim(r, 'Idle'); setPose(c, 2.25, 0.55 + 0.3 * Math.sin(T * 11), 0, 0, 0, 0); } }
@@ -553,7 +590,13 @@ export function initRoutines(C) {
   function update(dt, inStory) {
     const st = C.story(); I = st && st.routine;
     const on = !!(inStory && I && I.W.gR && I.S.on && I.dancers.length > KEEP), out = on && !I.S.inside && !(I.W.routes && I.W.routes.away);
-    if (!out) supplies(false);
+    if (!out) {
+      supplies(false);
+      for (const r of R) {
+        r.offer=null;
+        if (I?.W.routes?.away) r.follow=null;
+      }
+    }
     if (!on) { if (active) { active = false; for (const r of R) toLine(r); say = null; bub.hidden = true; } return; }
     if (!out) { if (say) { say = null; bub.hidden = true; } return; }                                              // indoors or in another village: everybody waits as they are
     if (!active || R.length !== I.dancers.length - KEEP || (R[0] && R[0].c !== I.dancers[KEEP]) || (R[0] && R[0].base !== R[0].c.sBase)) {
