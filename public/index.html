@@ -5734,7 +5734,7 @@ if (/[?&]fps\b/.test(location.search)) {
   const gaps=[];
   let n = 0, t0 = performance.now(), worst = 0, last = t0;
   (function tick(t) { n++; gaps.push(t-last); worst = Math.max(worst, t - last); last = t;
-    if (t - t0 >= 1000) { const fps = n * 1000 / (t - t0); gaps.sort((a,b)=>a-b); const p95=gaps[Math.ceil(n*.95)-1]; gaps.length=0; m.textContent = `${fps.toFixed(0)} fps · p95 ${p95.toFixed(0)} · worst ${worst.toFixed(0)} ms · q${perf.stage}${perf.thin ? ' thin' : ''} · ${renderer.info.render.calls} calls`; m.style.color = fps >= 45 ? '#9dff9a' : fps >= 28 ? '#ffd36b' : '#ff7a6b'; n = 0; worst = 0; t0 = t; }
+    if (t - t0 >= 1000) { const fps = n * 1000 / (t - t0); gaps.sort((a,b)=>a-b); const p95=gaps[Math.ceil(n*.95)-1]; gaps.length=0; m.textContent = `${fps.toFixed(0)} fps · worst ${worst.toFixed(0)} ms · q${perf.stage}${perf.thin ? ' thin' : ''} · ${renderer.info.render.calls} calls · p95 ${p95.toFixed(0)} ms`; m.style.color = fps >= 45 ? '#9dff9a' : fps >= 28 ? '#ffd36b' : '#ff7a6b'; n = 0; worst = 0; t0 = t; }
     requestAnimationFrame(tick); })(t0);
 }
 function applyStage(n) {
