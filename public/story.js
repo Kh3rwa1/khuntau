@@ -6,7 +6,7 @@ function later() { // one request group; if it fails, once more under another ad
   const q = LATER.tries++ ? '?again' : '', get = f => import('./' + f + q);
   const optional = file => get(file).catch(e => { console.error(e); return null; });
   return LATER.p = Promise.all([get('routes.js'), optional('gatherings.js'), get('house.js'),
-    optional('errands.js'), optional('livestock.js'), optional('visits.js')])
+    optional('errands.js'), optional('livestock.js'), optional('visits.js'), optional('seasons.js')])
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
 import { follow, ease, lens, conversationShot } from './director.js';
@@ -99,7 +99,8 @@ export function initStory(C) {
     const ok = d === 1 ? !!save.oiled : d === 2 ? !!save.alpana : d === 3 ? save.ch >= 5 : d === 4 ? !!td.jale : !!td.fish; if (!ok) return;
     F.on = dateKey(); if (d === 5) F.fin = 1; persist(); S.objKey = ''; if (C.track) C.track('fest.' + d); C.markPlayedToday(); if (C.festDone) C.festDone(d);
     S.keep = { d, at: now() + (d === 3 ? 6.5 : 2.6) + 4.4 }; /* after the banner: the day's painting, yours to keep and share (album.js) */
-    setTimeout(() => { if (!S.on) return; C.crowdCheer(0.8); if (d === 5) { C.addXp(100, 'Sohrai complete'); banner(tr('Sohrai complete!'), tr('You lived all five days. Johar!'), 'ᱥᱚᱦᱨᱟᱭ'); setTimeout(() => pop('+100 XP', tr('Sohrai complete')), 2600); }
+    setTimeout(() => { if (!S.on) return; C.crowdCheer(0.8); if (d === 5) { C.addXp(100, 'Sohrai complete'); banner(tr('Sohrai complete!'), tr('You lived all five days. Johar!'), 'ᱥᱚᱦᱨᱟᱭ'); setTimeout(() => pop('+100 XP', tr('Sohrai complete')), 2600);
+        setTimeout(() => { if(S.on && W.year?.active() && !C.meta.after) toast('Open After Sohrai at your farm', 5500); }, 11000); }
       else { C.addXp(20, 'Sohrai day done'); banner(tr('Day ' + d + ' done: ' + FEST[d - 1][0]), tr('Day ' + (d + 1) + ' (' + FEST[d][0] + ') opens tomorrow'), OLD[d - 1]); } }, d === 3 ? 6500 : 2600); }
   // A free world: nothing is locked. But do a thing on the wrong day and the Majhi or a village elder tells you off first
   // (once a day per thing), then lets you get on with it. Only the right day's part moves the festival on.
@@ -1114,9 +1115,13 @@ export function initStory(C) {
       if (fx && !fx.outside && !fx.room) C.kit.shade(o.material,{room:true});
     });
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
-    { const put = ([r, f, h, errands, l, visits]) => {
+    { const put = ([r, f, h, errands, l, visits, seasons]) => {
         if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W });
         if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
+        if(seasons && l && !W.year){
+          Object.assign(HI,seasons.HI);
+          W.year=seasons.homestead(C,W,tr,()=>F.fin);
+        }
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         W.outdoors = outdoors(C,S,W,tr,fishStart,ripple);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
@@ -1486,6 +1491,14 @@ export function initStory(C) {
   function showFace(who) { const f = faces[FACE[who]], el = $('dlgFace'); $('dlgBox').classList.toggle('has-face', !!f); el.hidden = !f;
     if (f) { el.style.backgroundImage = `url(art/${f.file})`; el.dataset.who = FACE[who]; } }
   function showLine() { const d = S.dlg, l = d.lines[d.i];
+    const clips=C.audio.clips;
+    if(clips?.catalog.size){
+      clips.stop();
+      for(const key of Object.keys(T_EN)){
+        const i=T[key]?.indexOf?.(l)??-1;
+        if(i>=0){clips.play('voice.'+key+'.'+i);break;}
+      }
+    }
     // Only cast a local speaker. Gogo can also be heard from the yard,
     // and the Majhi speaks over the dancing and the end of the round.
     const face=FACE[l[0]];
@@ -1502,7 +1515,7 @@ export function initStory(C) {
       button.textContent = (C.isTouch ? '' : (index + 1) + ' · ') + label;
       button.onclick = () => {
         if (S.dlg !== d) return;
-        S.dlg = null; $('dlg').hidden = true;
+        C.audio.clips?.stop(); S.dlg = null; $('dlg').hidden = true;
         if (d.then?.() !== false) choose();
       };
       replies.append(button);
@@ -1511,7 +1524,7 @@ export function initStory(C) {
   function nextLine() {
     const d = S.dlg; if (!d || now() - d.t < 0.25) return;
     if (++d.i < d.lines.length) { showLine(); return; }
-    S.dlg = null; $('dlg').hidden = true;
+    C.audio.clips?.stop(); S.dlg = null; $('dlg').hidden = true;
     if (d.then) d.then();
   }
   $('dlg').addEventListener('pointerdown', (e) => {
@@ -2116,6 +2129,7 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
+    C.audio.clips?.stop();
     if (pendingDay) { pendingDay = null; F.seen = 0; persist(); }
     dismissDay?.(true);
     if (cine.shot) cinemaEnd();
@@ -2196,10 +2210,10 @@ export function initStory(C) {
     if (W.routes?.away) return W.routes.collide(p);
     if (S.inside) {
       const { W: RW, D: RD } = ROOM, I = W.inside, lx = p.x - IN.x, lz = p.z - IN.z;
-      let x = clamp(lx, -RW / 2 + 0.4, RW / 2 - 0.4), z = clamp(lz, -RD / 2 + 0.4, RD / 2 - 0.25);
+      let x = clamp(lx, -RW / 2 + 0.4, RW / 2 - 0.4), z = clamp(lz, -RD / 2 + 0.4, RD / 2 - 0.25 + (W.extension||0));
       const b = I.box, dx = x - b.x, dz = z - b.z;
       if (Math.abs(dx) < b.hx + 0.3 && Math.abs(dz) < b.hz + 0.3) { if (b.hx + 0.3 - Math.abs(dx) < b.hz + 0.3 - Math.abs(dz)) x = b.x + Math.sign(dx || 1) * (b.hx + 0.3); else z = b.z + Math.sign(dz || 1) * (b.hz + 0.3); }
-      const circ = I.circles.concat([[mother.wrap.position.x - IN.x, mother.wrap.position.z - IN.z, 0.35]]);
+      const circ = I.circles.concat(W.furnishings||[],[[mother.wrap.position.x - IN.x, mother.wrap.position.z - IN.z, 0.35]]);
       const q = t4.set(x, 0, z);
       for (const [cx, cz, r] of circ) pushOut(q, cx, cz, r + 0.3, v, step);
       p.set(IN.x + q.x, IN.y, IN.z + q.z); return;
@@ -2499,7 +2513,7 @@ export function initStory(C) {
         if (Math.random() < dt * 0.03 && sf.gate('rooster', 40)) amb('rooster', rand(0.4, 0.8));
         const pv = sf.near(POND, 9); if (pv > 0) { if (Math.random() < dt * 0.3) amb('lap', pv); if (Math.random() < dt * 0.1 && sf.gate('frog', 5)) amb('frog', pv); } }
       { const v = sf.near(POND, 11); if (v > 0 && Math.random() < dt * 0.18) sf.quack(v); }
-      { const v = sf.near(AKHRA, 13); if (v > 0 && Math.random() < dt * 0.5 && sf.gate('chatter', 0.8)) { sf.chatter(v * 0.8); if (Math.random() < 0.1) sf.laugh(v * 0.7); } } /* the dancers and elders at the akhra talk among themselves */
+      { const v = sf.near(AKHRA, 13); if (v > 0 && Math.random() < dt * 0.5 && sf.gate('chatter', 0.8)) { sf.chatter(v * 0.8,AKHRA); if (Math.random() < 0.1) sf.laugh(v * 0.7); } } /* the dancers and elders at the akhra talk among themselves */
       for (const o of C.props || []) if (o.top === 0.6) { const v = sf.near(o, 4); if (v > 0 && sf.gate('crackle', 0.45)) { sf.crackle(v); break; } } }
     { const td = today(); W.jale.forEach((sp, i) => { sp.visible = !S.inside && save.ch >= 1 && !td.jv[i]; if (sp.visible) sp.scale.setScalar(1 + Math.sin(tn * 3 + i) * 0.15); }); }
     dance.energy = Math.max(0, dance.energy - dt * (S.mode === 'drum' ? 0.42 : 0.7));
@@ -2598,9 +2612,9 @@ export function initStory(C) {
         camPos.set(x, origin.y + (portrait ? 5.4 : 4.3), portrait ? 8.8 : 7.7);
         t3.set(x, origin.y + .84, -.52); return;
       }
-      const lx = p.x - IN.x;
-      camPos.set(IN.x + lx * (portrait ? 0.8 : 0.45), IN.y + (portrait ? 5.0 : 4.3), IN.z + ROOM.D / 2 + (portrait ? 5.4 : 4.9));
-      t3.set(IN.x + lx * (portrait ? 0.9 : 0.6), IN.y + 0.9, IN.z - 0.9); return;
+      const lx = p.x - IN.x, deck=Math.min(W.extension||0,Math.max(0,p.z-IN.z-.9));
+      camPos.set(IN.x + lx * (portrait ? 0.8 : 0.45), IN.y + (portrait ? 5.0 : 4.3), IN.z + ROOM.D / 2 + deck + (portrait ? 5.4 : 4.9));
+      t3.set(IN.x + lx * (portrait ? 0.9 : 0.6), IN.y + 0.9, IN.z - 0.9 + deck*1.43); return;
     }
     const drumming = S.mode === 'drum';
     // a third-person camera you can swing (yaw), tilt (pitch) and zoom: lower and closer by default than the old high
