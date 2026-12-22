@@ -47,6 +47,8 @@ const data=()=>ev(()=>JSON.parse(localStorage.getItem('khuntau-meta')));
 try{
   await page.setViewport({width:780,height:390,isMobile:true,hasTouch:true,isLandscape:true});
   await page.evaluateOnNewDocument(hi=>{
+    const start=Date.now(), winter=Date.parse('2026-12-22T08:00:00Z'), clock=Date.now;
+    Date.now=()=>winter+clock()-start;
     localStorage.setItem('khuntau-seen-tips','1');
     if(hi)localStorage.setItem('khuntau-lang','hi');
     localStorage.setItem('khuntau-story',JSON.stringify({ch:3,painted:[1,1,1],chosen:1,oiled:1,garland:1}));
@@ -90,7 +92,7 @@ try{
   await ev(()=>Storage.prototype.setItem=window.saveFn);
   await tap('#gatherDone');await completed();assert.equal(await coins(),22);
   const meta=await data();
-  assert.deepEqual(meta.gatherings,{stamps:['baha','karam','tusu'],paper:[0,1,2]});
+  assert.deepEqual(meta.gatherings,{stamps:['baha','karam','tusu'],paper:[0,1,2],ribbons:1});
   assert.equal(meta.routes[3],1);assert.equal(meta.house.owned[0],'indigo');assert.equal(meta.farm.stock[0],2);
   console.log('OK Tusu undo, failed storage, stamps and existing saves');
   await page.reload({waitUntil:'domcontentloaded'});await start();

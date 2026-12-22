@@ -1,3 +1,4 @@
+import {weekAt,seasonIndex} from './season-cycle.js';
 // Shared by the Lambert and Standard materials, including a mid-game quality change.
 // A small periodic noise tile supplies patches of grass, leaf clusters and two slopes
 // for water. Use a private seed so painting the world never advances the game RNG.
@@ -30,10 +31,8 @@ export function surfaceKit(T) {
   tile.needsUpdate = true;
   const flow={value:0}, wind={value:new T.Vector4(1,0,.7,0)};
   const track={value:new T.Vector4(9999,9999,9999,9999)}, steps={value:Array.from({length:6},()=>new T.Vector4(0,0,0,0))};
-  // A continuous offline calendar. Gold stubble in winter, sun-bleached
-  // leaves before the rains and fresh green through the monsoon.
-  const climate={value:new T.Vector4()}, palette=[.82,.5,.32,.64,.95,.41,0,0,.08,.28,.6,.92];
-  let next=0, checkMonth=0;
+  const climate={value:new T.Vector4()}; // xy cloud drift, z wetness, w village season
+  let next=0;
   function landStep(foot,yaw) {
     steps.value[next].set(foot.x,foot.z,yaw,1);
     next=(next+1)%steps.value.length;
@@ -47,11 +46,7 @@ export function surfaceKit(T) {
     const a=Math.atan2(w.y,w.x)+k*Math.atan2(Math.sin(heading),Math.cos(heading));
     w.set(Math.cos(a),Math.sin(a),w.z+k*(Math.min(1.8,.38+speed*.19+wet*.62)-w.z),wet);
     const sky=climate.value;
-    if (Date.now()>=checkMonth) {
-      const d=new Date(), m=d.getMonth();
-      sky.w=palette[m]+(palette[(m+1)%12]-palette[m])*(d.getDate()-1)/new Date(d.getFullYear(),m+1,0).getDate();
-      checkMonth=d.setHours(24,0,0,0);
-    }
+    sky.w=seasonIndex(weekAt());
     sky.x+=dt*w.x*w.z*.015; sky.y+=dt*w.y*w.z*.015;
     sky.z=weather.wet??wet;
     const t=track.value;
@@ -155,7 +150,22 @@ const sheen = `
   }
 `;
 const season = `
-  outgoingLight*=mix(vec3(.77,1.08,.92),vec3(1.64,.94,.61),climate.w);
+  // Cool sage, parched grass, rain-green leaves, ripe gold.
+  outgoingLight*=climate.w<.5 ? vec3(.95,1.03,1.48) :
+    climate.w<1.5 ? vec3(1.66,.85,.61) :
+    climate.w<2.5 ? vec3(.6,1.16,.84) : vec3(1.92,1.09,.46);
+`;
+// Standing water in monsoon paddies, dry stubble after the rains. Keep the
+// field atlas and the sickle's cut/uncut texture coordinates untouched.
+const paddies = `
+  if(climate.w>1.5 && climate.w<2.5) {
+    float low=smoothstep(.34,.67,terrain.g*.68+seed*.32);
+    vec3 reflection=vec3(.18,.37,.42)*(1.-.87*skyCycle.x)*shade;
+    outgoingLight=mix(outgoingLight*vec3(.57,1.18,.75),reflection,.19+.53*low);
+  } else {
+    outgoingLight*=climate.w<.5 ? vec3(.95,1.,1.32) :
+      climate.w<1.5 ? vec3(1.03,.82,.7) : vec3(1.28,1.09,.66);
+  }
 `;
 const grass = `
   outgoingLight *= mix(vec3(.43,1.03,1.36),vec3(1.55,1.23,.87),dry);
@@ -186,6 +196,9 @@ function foliage(sh,fx,u) {
   const setup=blades ? `
     float up=clamp((length(instanceMatrix[1].xyz) / length(instanceMatrix[0].xyz)-.35)*4.,0.,1.);
     float tip=clamp(position.y*position.y*${fx.plant==='grass'?'5.':'1.5'},0.,1.)*up;
+    // Only upright stems grow. Leave fallen grass and cut sheaves alone.
+    float height=climate.w<.5 ? .82 : climate.w<1.5 ? .62 : climate.w<2.5 ? 1.23 : 1.04;
+    transformed.y*=mix(1.,height,up);
     vec2 at=instanceMatrix[3].xz;
   ` : fx.plant==='bank' ? `
     vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;
@@ -216,7 +229,7 @@ function foliage(sh,fx,u) {
       transformed.y*=1.-press*.5*up;
     }
   ` : '';
-  sh.vertexShader='uniform float gWind; uniform vec4 breeze, track, steps[6];\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  sh.vertexShader='uniform vec4 climate; uniform float gWind; uniform vec4 breeze, track, steps[6];\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   {
     ${setup}
     float ph=dot(at,breeze.xy);
@@ -252,7 +265,8 @@ export function paintSurface(sh, fx, u, sky) {
     Object.assign(sh.uniforms,{cover:u.cover,flow:u.flow,breeze:u.wind,track:u.track,steps:u.steps});
     declarations += 'uniform float flow; uniform vec4 breeze,track,steps[6];\n';
     declarations += 'uniform sampler2D cover;\n';
-    body = land + (fx.land==='grass' ? grass+season : sheen)+drifting;
+    const ground=fx.land==='grass'?grass+season:fx.land==='field'?paddies+sheen:sheen;
+    body=land+ground+drifting;
   }
   if (fx.crown) body = crown+drifting;
   if (fx.hills) body = hills;

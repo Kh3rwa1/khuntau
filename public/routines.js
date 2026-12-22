@@ -6,6 +6,7 @@
 // eave when it rains, step aside for a bicycle or motorcycle, greet you now and then, and go back to the dance line when
 // somebody comes to drum. Loaded with import() after the villagers, like life.js; gets what it needs as one object C.
 // Everyday life only: nothing here is a custom or a ritual.
+import { seasonAt } from './season-cycle.js';
 import { marketShift } from './economy.js';
 
 export function initRoutines(C) {
@@ -269,13 +270,15 @@ export function initRoutines(C) {
     r.spot = s; s.by = r; r.st = 'go'; r.sp = sp; r.wait = 0; r.goalX = s.x; r.goalZ = s.z; return true; }
   // Select the activity first. Availability and walking routes are handled in next.
   function chooseActivity(was, roll, favourite) {
-    const weights = PART[part()];
+    // Weather, appointments and deliveries have already had first choice.
+    const weights = PART[part()], activity = seasonAt().activity;
+    const weight = k => weights[k] * (activity[k] || 1) * (k === favourite ? 3 : 1);
     let total = 0;
-    for (const k in weights) if (k !== was && (k !== 'talk' || R.length > 1)) total += weights[k] * (k === favourite ? 3 : 1);
+    for (const k in weights) if (k !== was && (k !== 'talk' || R.length > 1)) total += weight(k);
     let x = roll * total;
     for (const k in weights) {
-      if (k === was || (k === 'talk' && R.length < 2)) continue;
-      x -= weights[k] * (k === favourite ? 3 : 1);
+      if (!weights[k] || k === was || (k === 'talk' && R.length < 2)) continue;
+      x -= weight(k);
       if (x <= 0) return k;
     }
     return '';
@@ -485,7 +488,9 @@ export function initRoutines(C) {
   }
 
   /* ---------- greeting ---------- */
-  const LINES = { any: ['Johar!', 'Have you eaten?', 'Going to the khunt?', 'Mind the chickens!'], morning: ['Up early today!'], afternoon: ['The sun is strong today.'], evening: ['The paddy is good this year.'], wet: ['Come in under the eave!'] };
+  const LINES = { any: ['Johar!', 'Have you eaten?', 'Going to the khunt?', 'Mind the chickens!'], morning: ['Up early today!'], afternoon: ['The sun is strong today.'], evening: ['The paddy is good this year.'], wet: ['Come in under the eave!'],
+    winter:['Let’s talk in the winter sun.'], summer:['Have you filled your water pot?'],
+    monsoon:['Time to plant the paddy!'], harvest:['Come see the new grain at the stall!'] };
   const bub = document.createElement('div'); bub.id = 'villSay'; bub.hidden = true; bub.setAttribute('aria-live', 'off');
   { const st = document.createElement('style'); st.textContent = '#villSay{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-100%);max-width:min(64vw,260px);box-sizing:border-box;padding:6px 11px 7px;border-radius:13px;background:rgba(246,238,221,.96);color:#24130c;font:600 14px/1.3 var(--font-ui,sans-serif);box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#villSay[hidden]{display:none}';
     document.head.appendChild(st); document.body.appendChild(bub); }
@@ -520,7 +525,10 @@ export function initRoutines(C) {
     if (say || r.visit || T - lastGreet < dbg.cool || T - r.greet < 60 || r.rx > 0 || r.st === 'toLine' || (r.spot && r.spot.kind === 'sit' && r.ph > 0)) return;
     const p = game.p.pos, d = Math.hypot(p.x - r.x, p.z - r.z); if (d > 2.4 || d < 0.7 || !quiet()) return;
     const invitation=!wet && !gatherT && I.W.errands?.friends.people.propose(r);
-    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet : LINES.any.concat(LINES[part()]), line = invitation || I.W.errands?.friends.people.greet(r) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
+    const season=seasonAt(), local=season.activity[r.spot?.kind] && part()!=='evening';
+    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet :
+      local && Math.random()<.5 ? LINES[season.id] : LINES.any.concat(LINES[part()]);
+    const line = invitation || I.W.errands?.friends.people.greet(r) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
     lastGreet = T; r.greet = T; r.gr = invitation ? 6 : 2.3; say = r; sayT = invitation ? 4 : 2.3; bub.textContent = tr ? tr(line) : line; bub.hidden = false; dbg.said = line; dbg.greets = (dbg.greets || 0) + 1;
     const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6);
   }

@@ -1,3 +1,4 @@
+import {seasonAt} from './season-cycle.js';
 // One Sohrai sky cycle lasts six minutes. This clock never advances festival days.
 export const skies = ['Auto','Daylight','Rain','Thunderstorm','Night','Live · nearby','Live · Dumka'];
 const areas = new Map([['Live · nearby','nearby'],['Live · Dumka','dumka']]);
@@ -70,17 +71,35 @@ export function liveWeather(notify, get = fetch, clock = () => Date.now()/1000) 
   return { update, get status(){return status;} };
 }
 const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x);};
-export function forecast(seconds,mode='Auto',reduced=false){
+export function forecast(seconds,mode='Auto',reduced=false,season=seasonAt().id){
   const t=seconds%360;
   const band=(a,b,c,d)=>ease((t-a)/(b-a))*(1-ease((t-c)/(d-c)));
   const auto=mode==='Auto';
   const night=auto?band(121,185,260,324):Number(mode==='Night');
   const dusk=auto?band(105,145,150,180)+band(263,294,299,338):0;
-  const storm=auto?band(73,84,103,112):Number(mode==='Thunderstorm');
-  const rain=auto?band(42,65,110,131):Number(mode==='Rain'||storm>0);
+  // Only the simulated sky has a seasonal forecast. The market and
+  // village events read the same heat and rain as the player sees.
+  let storm=Number(mode==='Thunderstorm'),rain=Number(mode==='Rain'||storm>0);
+  let fog=0,windX=1.6,windZ=0,temp=null;
+  if(auto)switch(season){
+    case 'winter':
+      fog=.84*(band(282,320,360,361)+1-ease(t/55));
+      temp=20-10*night;windX=.65;break;
+    case 'summer':
+      temp=36-11*night;windX=3.4;windZ=1.2;
+      rain=.55*band(89,97,103,116);break;
+    case 'monsoon':
+      temp=28-5*night;windX=-2.8;windZ=1.8;
+      rain=band(20,54,116,147)+.68*band(225,242,278,306);
+      storm=band(73,84,103,112);break;
+    case 'harvest':
+      temp=26-8*night;windZ=-1.1;
+      rain=.32*band(48,56,65,78);break;
+  }
   const age=(seconds+10)%13;
   const flash=reduced?0:storm*ease(age/.09)*(1-ease((age-.09)/.66));
-  return {night,dusk,storm,rain,flash,age};
+  return {night,dusk,storm,rain,flash,age,cloud:Math.max(rain,.42*fog),fog,windX,windZ,temp,
+    snow:0,hour:null,label:null};
 }
 
 // env (optional, from index.html): { sunDir, wet: () => [ground materials], houses, flames, ringR }.
@@ -324,7 +343,6 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
     // Never start a simulated shower while waiting for the first report.
     const fallback=live.status==='Unavailable · Auto'?'Auto':'Daylight';
     const w=forecast(t,!active?'Daylight':local?fallback:mode,reduced);
-    Object.assign(w,{cloud:w.rain,snow:0,fog:0,windX:1.6,windZ:0,hour:null,label:null,temp:null});
     if(reading){
       Object.assign(w,reading);
       // Ease changes in the report. Never let a previous storm or a simulated

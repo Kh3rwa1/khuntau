@@ -29,10 +29,13 @@ Use `/?debug&q=low` locally for the browser test hooks and the low graphics tier
 | Crops, market prices, purchases and travel | [farm.js](../public/farm.js), [economy.js](../public/economy.js), [house.js](../public/house.js), [routes.js](../public/routes.js) |
 | Neighbouring homes, workshops and shop interiors | [visits.js](../public/visits.js), [rooms.js](../public/rooms.js), [interior.js](../public/interior.js) |
 | Village events and market decorations | [events.js](../public/events.js), [event-art.js](../public/event-art.js) |
+| Village calendar, illustrations and seasonal landscape | [season-cycle.js](../public/season-cycle.js), [almanac.js](../public/almanac.js), [surfaces.js](../public/surfaces.js), [seasons.js](../public/seasons.js) |
 | Festival activities | [gatherings.js](../public/gatherings.js) |
 | Chat, photos and album | [talk.js](../public/talk.js), [photo.js](../public/photo.js), [album.js](../public/album.js) |
 | WebSockets, rooms, scores and recovery codes | [src/worker.js](../src/worker.js), [wrangler.jsonc](../wrangler.jsonc) |
 | Offline web and packaged Android game | [sw.js](../public/sw.js), [asset manifest tool](../tools/files-manifest.mjs), [android](../android) |
+
+The village year uses `weekAt` from `season-cycle.js` for the Monday boundary in India. It shares the existing weekly contest clock. The order of `cycle` fixes ribbon bits and the indices used by the vegetation shaders. A festival completion saves its ribbon and any harvest-week progress alongside the stamp and farm balance. Crop deadlines are calculated at planting time. The browser test moves its own clock across four weeks without changing the host clock.
 
 Live weather uses the Worker route `GET /api/weather?area=dumka` or `?area=nearby`. For a manual integration check run Wrangler and select Dumka in the village. Nearby needs Cloudflare geolocation metadata. A local emulator may assign a test location. Static serving has no weather endpoint. Tests supply weather fixtures and exercise the fallback without external access. The free [Open-Meteo API](https://open-meteo.com/en/terms) is for non-commercial use with attribution and request limits. Review those terms before changing distribution or scale.
 
@@ -69,6 +72,7 @@ Browser tests write screenshots under `tests/out/`. The test servers listen on p
 
 | Focus | Command | Server |
 | --- | --- | --- |
+| Four-week cycle, farm rollover, festival rewards and calendar on a phone | `node tests/season-cycle.mjs && node tests/season-cycle-ui.mjs` | Static |
 | Live reports, sky and fallback | `node tests/weather.mjs && node tests/live-weather.mjs && node tests/weather-ui.mjs` | Static |
 | Villager deliveries, visits and movement | `node tests/neighbours.mjs && node tests/routines.mjs` | Static |
 | Market prices, buyer milestones and villager trades | `node tests/market.mjs && node tests/neighbours.mjs` | None |

@@ -7,8 +7,8 @@ for(const mode of skies)for(let t=0;t<360;t+=.25){
   assert.equal(forecast(t,mode,true).flash,0);
 }
 assert.equal(forecast(0).rain,0);
-assert.equal(forecast(70).rain,1);
-assert(forecast(94.1).flash>.9);
+assert.equal(forecast(70,'Auto',false,'monsoon').rain,1);
+assert(forecast(94.1,'Auto',false,'monsoon').flash>.9);
 assert.equal(forecast(230).night,1);
 assert.equal(forecast(360).night,0);
 assert.equal(forecast(230,'Daylight').night,0);

@@ -28,6 +28,23 @@ Each of the five animals has three stamps to earn in regular solo rounds. Grab a
 - Open **Pause → Things to do → Today** in the village. Tap a row with an arrow for directions or travel. If the marker is already on, the game resumes with that marker in place.
 - Open **Wardrobe** from the home screen or pause menu. Try a braid or swept hair, turn the model and check the outfit in a different pose. Choices stay on this device and friends see your look in a room.
 
+## The village year
+
+Each season lasts one real week and turns at the start of Monday in India. The four-week cycle runs offline. From the farm, tap the season above your plots. Outdoors on foot, open **Pause → Things to do** and tap **Calendar** beside Festivals. Tap a week to preview it. The current week lets you start its featured games from the directory.
+
+| Season | Around the village | Faster crops | Festival ribbon |
+| --- | --- | --- | --- |
+| Winter | Morning mist, pale grass, yellow flowers and more conversations in the sun | Pumpkin | Decorate a Tusu tower |
+| Summer | Short dry grass, red flowers, hot winds and more trips to the pump | Maize | Follow the Baha trail |
+| Monsoon | Green paddy, standing water, storms and neighbours visiting doorsteps between showers | Paddy | Echo the Karam rhythm |
+| Harvest | Golden fields, tied sheaves and more villagers working the fields and stalls | All three | Finish all three games in the same harvest week |
+
+Seeds marked **★** take 20% less time to grow. You can plant any crop in any season. A crop keeps the harvest time it had when the week changed. After Sohrai, the extra yield and expanded fields favour pumpkin, maize, paddy and paddy respectively.
+
+Choose **Pause → Weather → Auto** for seasonal skies. Heat and rain affect demand at the market, and rain waters plots. Fixed skies and live reports still work. Trees, field borders, market awnings and festival decorations change with the village year under any sky.
+
+A ribbon hangs beside your plots once earned. You can earn one by replaying a game you already stamped. The featured weeks are game challenges. They leave the five-day Sohrai story and the real festival calendar separate.
+
 ## Weather in the village
 
 Open **Pause → Weather** for two live skies. **Live · nearby** uses a rough area estimated from your internet connection. Mobile networks and VPNs can put you in a different area. **Live · Dumka** follows Dumka, Jharkhand, wherever you play. Neither needs GPS. The pause card shows the conditions, temperature in Celsius and source.
@@ -36,7 +53,7 @@ The game checks [Open-Meteo](https://open-meteo.com/) every 15 minutes while the
 
 If a check fails, **Last report** means the game is using a recent reading. After an hour without fresh data, or if no report is available, **Auto** runs the six-minute sky cycle until the service recovers. Choosing any fixed sky or Auto stops live checks. The game starts in daylight and every bull round stays in daylight.
 
-In **Auto**, watch the amber sunset and the lighter dawn on the opposite horizon. Wind moves cloud shadows over the ground. Showers leave pools on the roads and darker footprints in mud. Grass springs back after you pass. The vegetation follows the month on your device, from dry-season gold to monsoon green.
+In **Auto**, watch the amber sunset and the lighter dawn on the opposite horizon. Wind moves cloud shadows over the ground. Showers leave pools on the roads and darker footprints in mud. Grass springs back after you pass.
 
 ## Lakeside farm
 
