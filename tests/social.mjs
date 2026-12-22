@@ -322,14 +322,30 @@ check((await Promise.all([A, B, C].map(P => P.until(() => __k.game.mode === 'pla
 check(await B.ev(() => !__k.game.menuOpen && document.getElementById('tdSheet').hidden), 'the host starting the round closes a guest’s open objective sheet');
 for (const P of [A, B, C]) await P.ev(() => { window.__safe = setInterval(() => { const g = __k.game; if (g.mode === 'play') g.p.invuln = 999; }, 100); });
 const cid = await C.me();
-await C.ev(() => { window.__g = setInterval(() => { const g = __k.game; if (g.mode !== 'play' || g.score >= 1) return clearInterval(window.__g); g.p.state = 'free'; g.p.pos.set(0, 0, 1.2); __k.netSend({ t: 'p', x: 0, z: 1.2, yaw: 0, a: 'Idle', st: 'free' }); __k.netSend({ t: 'grab' }); }, 250); });
-check(await C.until(() => __k.game.score >= 1, 30000), 'the third friend snatches a pitha');
-const before = await C.ev(() => ({ score: __k.game.score, lives: __k.game.lives }));
-await C.ev(() => __k.net.ws.close());
-check(await C.until((id) => __k.net.ws && __k.net.ws.readyState === 1 && __k.net.id === id, 20000, cid), 'their connection drops in the round and comes back as the same player');
-await sleep(800);
+// Position and grab are ordered on one socket. Repeating the grab while the
+// browser waits for its score can collect a second pitha after the 1.1 s refill.
+await C.ev(() => {
+  const p = __k.game.p;
+  p.state = 'free';
+  p.pos.set(0, 0, 1.2);
+  __k.netSend({ t: 'p', x: 0, z: 1.2, yaw: 0, a: 'Idle', st: 'free' });
+  __k.netSend({ t: 'grab' });
+});
+check(await C.until(() => __k.game.score === 1, 30000), 'the third friend snatches a pitha');
+const before = await C.ev(() => {
+  const { score, lives } = __k.game;
+  __k.net.ws.close();
+  return { score, lives };
+});
+// connect() clears snaps. Wait for the room to send this player's in-round
+// row on the new connection before comparing, even on a slow renderer.
+check(await C.until(id => {
+  const { ws, snaps, phase, id: me } = __k.net;
+  return ws?.readyState === 1 && me === id && phase === 'play' &&
+    snaps.at(-1)?.ps.some(row => row[0] === id && row[8] === 1);
+}, 20000, cid), 'their connection drops in the round and comes back as the same player');
 { const now = await C.ev(() => ({ score: __k.game.score, lives: __k.game.lives, mode: __k.game.mode, spect: __k.game.spectator, state: __k.game.p.state }));
-  check(now.mode === 'play' && !now.spect && now.state !== 'dead' && now.score === before.score && now.lives === before.lives, `still playing the same round with the pitha and the lamps (${JSON.stringify(before)} -> ${JSON.stringify(now)})`); }
+  check(now.mode === 'play' && !now.spect && now.state !== 'dead' && before.score === 1 && now.score === before.score && now.lives === before.lives, `still playing the same round with the pitha and the lamps (${JSON.stringify(before)} -> ${JSON.stringify(now)})`); }
 // the host leaves in the middle of the round
 await A.tap('#pauseBtn'); await A.tap('#quitBtn');
 check(await B.until(() => __k.net.host === __k.net.id && __k.net.roster.length === 2 && __k.game.mode === 'play' && __k.net.phase === 'play', 10000), 'the host leaves in the round: the round goes on and the next friend is the host');
