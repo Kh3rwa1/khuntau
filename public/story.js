@@ -2322,6 +2322,7 @@ export function initStory(C) {
       p.set(IN.x + q.x, IN.y, IN.z + q.z); return;
     }
     if (W.outdoors?.bound(p,tyre || !!W.rides.current)) { p.y=0; return; }
+    const requestedX = p.x, requestedZ = p.z;
     houseBounds(p);
     // Keep resolution order, without allocating an array per prop per frame.
     pushOut(p,POND.x,POND.z,3+.32,v,step);
@@ -2338,7 +2339,7 @@ export function initStory(C) {
     for(const c of dancers)if(c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden))
       pushOut(p,c.wrap.position.x,c.wrap.position.z,.35+.32,v,step);
     for(const o of C.props)pushOut(p,o.x,o.z,o.r+.32,v,step);
-    fenceBlock(p,tyre);
+    fenceBlock(p, tyre, requestedX, requestedZ);
     const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!tyre && !S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
     p.y = 0;
   }
@@ -2353,12 +2354,20 @@ export function initStory(C) {
   // back wall and side rail). You get into a garden by jumping its fence: while you are high enough the fence is not
   // there. The step from where you stood to where you are is tested against each line, because on a slow frame a
   // step is longer than a fence is thick; then you are kept half a body off the rails and round the end posts.
-  const FENCE_R = 0.34; let fenceList = null, fenceFrom = null;
+  const FENCE_R = 0.34, STEP_LIMIT = 2.5;
+  let fenceList = null, fenceFrom = null, lastRequestedX, lastRequestedZ;
   function fences() { if (fenceList) return fenceList; if (!W.gR) return C.fences || [];
     const at = (x, z) => t4.copy(GOHAL).addScaledVector(W.gR, x).addScaledVector(W.gF, z), seg = (x0, z0, x1, z1) => { const a = at(x0, z0), ax = a.x, az = a.z, b = at(x1, z1); return { ax, az, bx: b.x, bz: b.z, h: 99, goda: 1 }; };
     return (fenceList = (C.fences || []).concat([seg(-2.1, -1.7, 2.1, -1.7), seg(-2.1, -1.7, -2.1, 1.7)])); } // the wattle wall and the rail: too tall to jump
-  function fenceBlock(p,tyre) {
-    const prev = !tyre && fenceFrom && Math.hypot(p.x - fenceFrom.x, p.z - fenceFrom.z) < 2.5 ? fenceFrom : null; // further than a step: you were put here, you did not walk
+  function fenceBlock(p, tyre, requestedX, requestedZ) {
+    const beforeX = p.x, beforeZ = p.z;
+    // A villager can push either end of a short step far enough to look like a teleport.
+    // Check the intended movement too, but sweep from the actual last position.
+    const prev = !tyre && fenceFrom && (
+      Math.hypot(p.x - fenceFrom.x, p.z - fenceFrom.z) < STEP_LIMIT ||
+      Math.hypot(requestedX - fenceFrom.x, requestedZ - fenceFrom.z) < STEP_LIMIT ||
+      Math.hypot(requestedX - lastRequestedX, requestedZ - lastRequestedZ) < STEP_LIMIT
+    ) ? fenceFrom : null;
     for (const f of fences()) { if ((S.jy || 0) > f.h * 0.62) continue; // over it
       const ex = f.bx - f.ax, ez = f.bz - f.az, L2 = ex * ex + ez * ez, L = Math.sqrt(L2), nx = -ez / L, nz = ex / L, side = (p.x - f.ax) * nx + (p.z - f.az) * nz;
       if (prev) { const ps = (prev.x - f.ax) * nx + (prev.z - f.az) * nz;
@@ -2366,7 +2375,13 @@ export function initStory(C) {
           if (tc > -FENCE_R / L && tc < 1 + FENCE_R / L) { const want = (ps < 0 ? -1 : 1) * (FENCE_R + 0.001); p.x += nx * (want - side); p.z += nz * (want - side); fenceBump(f); continue; } } }
       const t = clamp(((p.x - f.ax) * ex + (p.z - f.az) * ez) / L2, 0, 1), qx = f.ax + ex * t, qz = f.az + ez * t, dx = p.x - qx, dz = p.z - qz, d = Math.hypot(dx, dz);
       if (d < FENCE_R) { if (d < 1e-4) { p.x = qx + nx * FENCE_R; p.z = qz + nz * FENCE_R; } else { p.x = qx + dx / d * FENCE_R; p.z = qz + dz / d * FENCE_R; } if (!tyre && d < FENCE_R - 0.02) fenceBump(f); } }
-    if (!tyre) (fenceFrom || (fenceFrom = V())).copy(p);
+    if (!tyre) {
+      (fenceFrom || (fenceFrom = V())).copy(p);
+      // A blocked step must not leave a starting point on the far side.
+      const blocked = p.x !== beforeX || p.z !== beforeZ;
+      lastRequestedX = blocked ? p.x : requestedX;
+      lastRequestedZ = blocked ? p.z : requestedZ;
+    }
   }
   // the first time a garden fence stops you, you are told how to get over it
   function fenceBump(f) { if (f.garden == null || S.fenceTold || S.mode !== 'walk' || S.jy > 0 || S.dlg) return; S.fenceTold = true; hint(C.isTouch ? 'A fence. Tap JUMP to get over it' : 'A fence. Press Space to jump over it', 3200); }

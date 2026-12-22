@@ -59,6 +59,22 @@ async function boot({ w = 390, h = 780, touch = true, q = 'low', lang = 'en' } =
       return out; });
     check(res.every(v => v < -0.2), `a 2.2 m step in one frame is put back outside (${res.join(' ')})`); }
 
+  // A neighbour pushes the starting point back to -1.13 m. The same step now looks 2.73 m long.
+  { const [start, end, relocated] = await ev(() => {
+      const { story, game } = __k, s = __gardens()[0].segs[0], p = game.p.pos;
+      const at = m => ({ x: s.mx + s.nx * m, z: s.mz + s.nz * m });
+      const move = m => { const { x, z } = at(m); p.set(x, 0, z); story.debug.collide(p); return __side(s, p); };
+      const crowd = story.routine.dancers;
+      const saved = crowd.splice(0, crowd.length, { wrap: { visible: true, position: at(-0.46) } });
+      try {
+        const start = move(-0.6), end = move(1.6);
+        move(-1.8);
+        return [start, end, move(1.6)];
+      } finally { crowd.splice(0, crowd.length, ...saved); }
+    });
+    check(start < -0.9 && end < -0.2, `a neighbour pushing you back still leaves the fence solid (${start.toFixed(2)} to ${end.toFixed(2)} m)`);
+    check(relocated > 0.3, 'a genuine 3.4 m relocation across the fence is still allowed'); }
+
   // 3. The JUMP button: there in the village, a real tap lifts you, no second jump in the air
   check(await ev(() => { const b = document.getElementById('jumpBtn'), r = b.getBoundingClientRect(), a = document.getElementById('actBtn').getBoundingClientRect(); return !b.hidden && r.width > 60 && r.right <= innerWidth && r.bottom <= innerHeight && (r.right <= a.left || r.bottom <= a.top) && b.textContent === 'JUMP'; }), 'JUMP is on the screen beside the action button, covering nothing');
   await place(0, 14, 0);
