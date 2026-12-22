@@ -58,4 +58,3 @@ export function savedVillages({tr,join}){
   }
   return {close,show(invite){pending=valid(invite)?invite:null;forget=null;render();dlg.showModal();dlg.scrollTop=0;}};
 }
-

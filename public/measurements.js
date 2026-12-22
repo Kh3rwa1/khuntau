@@ -6,11 +6,11 @@ export function fullDays(days,now=Date.now()){
   let born=0,back=0,cohorts=0,shared=0,cards=0;
   for(const d of dates){
     const next=iso(Date.parse(d)+86400000);
-    if(days[d]['u.new']>0 && next<today && days[next]?.['u.day']>0){
+    if(days[d]['u.new']>0 && days[d]['u.day']>=days[d]['u.new'] && next<today && days[next]?.['u.day']>0){
       const r=days[next]['u.back']||0;
-      if(r<=days[d]['u.new']){born+=days[d]['u.new'];back+=r;cohorts++;}
+      if(r<=days[d]['u.new'] && r<=days[next]['u.day']){born+=days[d]['u.new'];back+=r;cohorts++;}
     }
-    if(days[d]['keep.eligible']>0){
+    if(days[d]['keep.eligible']>0 && (days[d]['keep.sent']||0)<=days[d]['keep.eligible']){
       shared+=days[d]['keep.sent']||0;
       cards+=days[d]['keep.eligible'];
     }
@@ -23,7 +23,7 @@ export function frameReport(values){
   const sorted=Array.from(values).sort((a,b)=>a-b);
   const ms=sorted.reduce((a,b)=>a+b,0);
   return {frames:values.length,seconds:+(ms/1000).toFixed(1),fps:+(1000*values.length/ms).toFixed(1),
-    p95_ms:+sorted[Math.ceil(values.length*.95)-1].toFixed(1),worst_ms:+sorted.at(-1).toFixed(1),
+    p95_ms:+sorted[Math.ceil(values.length*.95)-1].toFixed(1),worst_ms:+sorted[sorted.length-1].toFixed(1),
     stalls_over_100ms:sorted.filter(t=>t>100).length};
 }
 
@@ -64,4 +64,3 @@ export function measureDevice({game,where,tr,quality,ready}){
   }
   requestAnimationFrame(tick);
 }
-

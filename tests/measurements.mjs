@@ -11,10 +11,15 @@ const counts={
   '2026-05-01':{'u.day':13,'u.back':3,'keep.sent':4,'keep.eligible':8}
 };
 assert.deepEqual(fullDays(counts,now),{cohorts:2,back:3,born:16,cards:10,shared:2});
+const missingOrInconsistent={
+  '2026-04-24':{'u.new':9},
+  '2026-04-25':{'u.day':2,'u.back':1,'u.new':2,'keep.eligible':1,'keep.sent':2},
+  '2026-04-26':{'u.day':1,'u.back':2}
+};
+assert.deepEqual(fullDays(missingOrInconsistent,now),{cohorts:0,back:0,born:0,cards:0,shared:0});
 assert.deepEqual(fullDays({},now),{cohorts:0,back:0,born:0,cards:0,shared:0});
 const times=[620,...Array(19).fill(20)];
 assert.deepEqual(frameReport(times),{frames:20,seconds:1,fps:20,p95_ms:20,worst_ms:620,stalls_over_100ms:1});
 assert.equal(times[0],620);
 assert.equal(frameReport([]),null);
 console.log('ok   Indian date boundaries, missing dates, full cohorts, fresh shares, p95 and spikes');
-

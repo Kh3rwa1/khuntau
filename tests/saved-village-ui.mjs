@@ -53,4 +53,3 @@ try{
   assert.deepEqual(errors,[]);
   console.log('ok   Hindi private invitation, Back, hidden listing, reload and removing an earlier photo');
 }finally{await browser.close();}
-

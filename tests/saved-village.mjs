@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {credentials,villageBook} from '../src/kept-village.js';
 import {DatabaseSync} from 'node:sqlite';
+import {together} from '../src/together.js';
 
 // A cold Durable Object must be able to reopen the same database. Use real
 // SQLite here to advance the expiry clock without a month-long test.
@@ -24,8 +25,20 @@ import {DatabaseSync} from 'node:sqlite';
   assert.equal(reopened.buildings()[0].stage,2);
   assert(alarm-Date.now()>29*86400000);
   assert(!reopened.expire(alarm-1));
-  assert(reopened.expire(alarm));
+  // A connection outliving the alarm cannot see a photo that just expired.
+  const p={id:1,v:1,member:'owner'},messages=[];
+  const work=together({book:reopened,players:new Map([[1,p]]),send:(_,m)=>messages.push(m)});
+  work.handle(p,{k:'sync'},alarm-1);
+  const id=messages.at(-1).album[0].id;
+  work.handle(p,{k:'view',seq:1,id},alarm);
+  assert.equal(messages.at(-1).jobs.shelter.n,0);
+  assert.equal(messages.at(-1).album.length,0);
+  assert(!messages.some(m=>m.t==='picture'));
   assert.equal(reopened.photos().length+reopened.buildings().length,0);
+  assert(!reopened.expire(alarm+1));
+  reopened.build('bench',1,'owner');
+  assert(reopened.expire(alarm));
+  assert.equal(reopened.buildings().length,0);
   db.close();
   console.log('ok   SQLite reopen, eight-photo limit and scheduled expiry');
 }
@@ -83,4 +96,3 @@ try {
   const isolated=await join(other,random());assert.equal(isolated.work.jobs.bench.n,0);
   console.log('ok   saved villages survive rounds and empty rooms, enforce turns, isolate invitations and preserve photo ownership');
 }finally{await leaveAll();}
-

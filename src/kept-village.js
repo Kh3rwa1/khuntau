@@ -12,48 +12,50 @@ export function villageBook(ctx) {
   sql.exec('CREATE TABLE IF NOT EXISTS building (id TEXT PRIMARY KEY, stage INTEGER, author TEXT, at INTEGER)');
   sql.exec('CREATE TABLE IF NOT EXISTS album (id INTEGER PRIMARY KEY AUTOINCREMENT, author TEXT, caption TEXT, pixels TEXT, at INTEGER)');
   sql.exec('CREATE TABLE IF NOT EXISTS lifetime (slot INTEGER PRIMARY KEY, changed INTEGER)');
-  const lastWrite=()=>sql.exec('SELECT changed FROM lifetime WHERE slot=1').toArray()[0]?.changed;
+  // One instance serves a single Durable Object. A local deadline lets an open
+  // room check expiry before reading or extending a book even if its alarm is late.
+  let last=sql.exec('SELECT changed FROM lifetime WHERE slot=1').toArray()[0]?.changed;
   function expire(now=Date.now()){
-    const last=lastWrite();
-    if(last==null)return false;
-    if(last+lifetime>now){return false;}
+    if(last==null || last+lifetime>now)return false;
     storage.transactionSync(()=>{
       sql.exec('DELETE FROM album');
       sql.exec('DELETE FROM building');
       sql.exec('DELETE FROM lifetime');
     });
+    last=undefined;
     return true;
   }
   function alarm(){
-    const last=lastWrite();
     if(last!=null)ctx.waitUntil(storage.setAlarm(last+lifetime));
   }
-  function changed(){
-    sql.exec('INSERT OR REPLACE INTO lifetime VALUES(1,?)',Date.now());
+  function change(write){
+    const now=Date.now();
+    const result=storage.transactionSync(()=>{
+      const value=write(now);
+      sql.exec('INSERT OR REPLACE INTO lifetime VALUES(1,?)',now);
+      return value;
+    });
+    last=now;
     alarm();
+    return result;
   }
   expire();
   return {
     buildings:()=>sql.exec('SELECT id,stage,author FROM building').toArray(),
     photos:()=>sql.exec('SELECT id,author,caption,pixels FROM album ORDER BY id DESC LIMIT 8').toArray(),
     build(id,stage,author) {
-      sql.exec('INSERT OR REPLACE INTO building VALUES(?,?,?,?)',id,stage,author,Date.now());
-      changed();
+      change(now=>{sql.exec('INSERT OR REPLACE INTO building VALUES(?,?,?,?)',id,stage,author,now);});
     },
     add(author,caption,pixels) {
-      const id=storage.transactionSync(()=>{
-        const {id}=sql.exec('INSERT INTO album(author,caption,pixels,at) VALUES(?,?,?,?) RETURNING id',author,caption,pixels,Date.now()).one();
+      return change(now=>{
+        const {id}=sql.exec('INSERT INTO album(author,caption,pixels,at) VALUES(?,?,?,?) RETURNING id',author,caption,pixels,now).one();
         sql.exec('DELETE FROM album WHERE id NOT IN (SELECT id FROM album ORDER BY id DESC LIMIT 8)');
         return id;
       });
-      changed();
-      return id;
     },
     remove(id,author) {
-      sql.exec('DELETE FROM album WHERE id=? AND author=?',id,author);
-      changed();
+      change(()=>{sql.exec('DELETE FROM album WHERE id=? AND author=?',id,author);});
     },
     expire,alarm
   };
 }
-

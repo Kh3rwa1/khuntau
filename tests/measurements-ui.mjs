@@ -28,10 +28,10 @@ try{
   });
   assert(report.ring.frames>=1&&report.ring.worst_ms>=report.ring.p95_ms&&report.village===null);
   assert(report.play_ms>0&&report.village_ms>=report.play_ms);
+  assert(await page.evaluate(()=>['first','new','uday','cohort-v1','did0'].every(key=>localStorage.getItem('khuntau-'+key)===null)));
   await page.goto('http://127.0.0.1:8791/stats.html',{waitUntil:'domcontentloaded'});
   await wait(()=>document.getElementById('funnel').textContent.includes('2 / 8'));
   assert(await page.evaluate(()=>document.getElementById('funnel').textContent.includes('1 / 10')));
   assert.deepEqual(events,[]);assert.deepEqual(errors,[]);
   console.log('ok   device report, Back, no analytics, complete-day rates and share denominators');
 }finally{await browser.close();}
-

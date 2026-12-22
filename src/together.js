@@ -17,6 +17,7 @@ export function together(room){
   let garden={n:0},casts=[],celebrate=[],party=0,album=[],serial=0;
   const book=room.book,authors={};
   if(book){
+    book.expire();
     album=book.photos();
     for(const {id,stage,author} of book.buildings()){
       jobs[id].n=stage;authors[id]=author;
@@ -34,6 +35,7 @@ export function together(room){
         seat:!!p.seat,driver:p.driver,ride:p.ride||0}))};
   }
   function emit(to,now=Date.now(),note){
+    if(book?.expire(now))return expired();
     const view=state(now);
     for(const q of to?[to]:players())if(q.work){
       const result={...view,bag:stock(q),note};
@@ -89,6 +91,7 @@ export function together(room){
     p.workAt=now;
     if(p.workBudget<1)return;
     p.workBudget--;
+    if(book?.expire(now))expired();
     if(m.k==='sync'){
       const first=!p.work;p.work=true;
       return emit(first?null:p,now);
