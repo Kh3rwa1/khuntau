@@ -75,6 +75,11 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
   check(card.w === 1080 && card.h === 1350 && card.painted && card.kb > 60 && card.kb < 900, `the card is a 1080x1350 picture of the day's painting (${card.kb} KB)`);
   await page.tap('#albView .btn'); await until(() => !!window.__shared, 8000);
   const sh = await ev(() => window.__shared || {});
+  await ev(()=>window.dispatchEvent(new Event('online')));
+  check(await until(()=>(window.__beacons||[]).some(b=>b.includes('"keep.sent"')),8000),'native sharing the fresh card records a completion');
+  await ev(()=>{navigator.share=async()=>{throw new DOMException('Cancelled','AbortError');};});
+  await page.tap('#albView .btn');
+  check(await until(()=>{window.dispatchEvent(new Event('online'));return (window.__beacons||[]).some(b=>b.includes('"keep.cancel"'));},8000),'cancelling a share has its own event');
   check(sh.files && sh.files.length === 1 && sh.files[0].name === 'sohrai-day1.jpg' && sh.files[0].type === 'image/jpeg' && sh.files[0].size > 60000, 'Share hands the phone the picture');
   check(/Um Hilok/.test(sh.text) && /day 1 of Sohrai/.test(sh.text) && /\/\?k=1$/.test(sh.text), `with words and a link that says where it came from (${(sh.text || '').slice(-70)})`);
   await page.tap('#albView .linkbtn'); await sleep(300);
@@ -138,7 +143,7 @@ for (const [w, h, tag] of [[780, 390, 'landscape'], [1280, 720, 'laptop'], [360,
 
 { // ---- someone opens a shared card's link: it is counted ----
   const P = await open({ query: 'debug&fest&q=low&k=3', save: {} });
-  await P.ev(() => dispatchEvent(new Event('pagehide'))); // the beacon's body is read asynchronously: wait for it, a slow runner took more than 400 ms (CI, 15 Dec)
+  await P.ev(() => dispatchEvent(new Event('online'))); // the beacon's body is read asynchronously: wait for it, a slow runner took more than 400 ms (CI, 15 Dec)
   check(await P.until(() => (window.__beacons || []).some(b => /\/api\/ev/.test(b) && /"keep\.open"/.test(b)), 8000), 'a visit through a shared card is counted (keep.open)');
   await P.ctx.close();
 }

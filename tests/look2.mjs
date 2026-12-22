@@ -100,7 +100,17 @@ await clear(); await ev(() => { for (let i = 0; i < 6; i++) __k.soundscape.sfx.c
 // steps: earth on the square, grass outside it (walked with the key a laptop player holds)
 const walk = async (want, not) => { await clear(); await page.keyboard.down('w'); const ok = await heard(want, 60000); await page.keyboard.up('w'); const log = await ev(() => window.__sfxLog.slice());
   return ok && log.includes('step') && !not.some(n => log.includes(n)); };
-await stand(0, 26, 0); check(await walk('stepGrass', ['stepWet']), 'walking on the grass outside the square: a step and the grass');
+// The houses and trees move between seeds. A blocked runner makes no heel contacts.
+// Walk toward the square from beyond the gardens, leaving room for a full stride.
+const grassX = await ev(() => {
+  const clear = (x, p, r) => Math.hypot(p.x - x, p.z - Math.max(37, Math.min(42, p.z))) > r + 0.8;
+  return [0, 3, -3, 6, -6, 9, -9, 12, -12].find(x =>
+    __k.villageProps.every(p => clear(x, p, p.r)) &&
+    __k.story.routine.dancers.every(c => !c.wrap.visible || clear(x, c.wrap.position, 0.35)));
+});
+if (grassX === undefined) throw new Error('No clear stretch for the grass footstep check');
+await stand(grassX, 42, 0);
+check(await walk('stepGrass', ['stepWet']), 'walking on the grass outside the square: a step and the grass');
 await stand(3, 8, 0); await clear(); await page.keyboard.down('w'); await heard('step'); await frames(30); await page.keyboard.up('w');
 check(await ev(() => window.__sfxLog.includes('step') && !window.__sfxLog.includes('stepGrass') && !window.__sfxLog.includes('stepWet')), 'walking on the ring\'s earth: a plain step');
 

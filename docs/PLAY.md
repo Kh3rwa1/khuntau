@@ -162,6 +162,8 @@ Open **Pause → Things to do → Neighbours → Family stories** in solo play a
 
 Choose an answer to save a step. Closing the dialogue leaves the choice open. You can stop following the marker and resume from the same card after a reload. The ending stays in the journal. These characters and events are fictional.
 
+On a later day, reopen **Family stories → After the rain**. There are three more visits, one per day. You can take as long as you like between them. Mina and Dumni remember your choices. Choose the calf or the yard dog for the drawing, hang it at the repaired stall, then keep Gogo’s page in your journal. Earlier saves with an ending can start the first visit right away.
+
 ### Village events
 
 Go outside and open **Pause → Things to do → Village events**. Once you have met Gogo, Dumni or Maino, or read your first notice, an event starts automatically when you visit the home village each day. Look for the matching painted sign above the produce stall. Choose **Trade → Village events** there to join.
@@ -257,4 +259,12 @@ Walk in the village together, then choose **Pause → Together**. Every player n
 - **Build.** Take turns fitting supports, boards and finishing pieces for a shelter and a bench near the field. You can see each step in the village.
 - **Room album.** **Share game photo** sends the current game view to everyone in the room. Open a name to see the photo. You can remove your own photos. The album keeps the latest eight.
 
-The basket, building projects and album belong to this room. They clear when everyone leaves or a ring round starts. They do not change your solo inventory.
+In a regular room the basket, projects and album clear when everyone leaves or a ring round starts. Your solo inventory stays separate.
+
+### Saved villages
+
+Choose **Play with friends → Saved villages → Start a saved village**. Use **Copy link** in the lobby to invite friends you trust. The village stays off the public list. Anyone who has the link can join and see the album. A friend opens the link and accepts the invitation before joining.
+
+Choose **Walk in the village together** and use **Pause → Together** as usual. Building progress and the last eight shared game photos, including player names, stay available for 30 days after the most recent building step, photo addition or photo removal. Just visiting does not extend that time. Each building step needs a different participant from the last one. Baskets, crops in progress, house invitations and passenger seats reset.
+
+To return, open **Saved villages** on the same browser and select the entry with the matching four characters. Those characters identify the entry on your device. You need the full link to invite someone. Remove your photos before clearing browser storage or choosing **Forget on this device**. Forgetting removes your local invitation and the ability to remove your old photos. The project and the other players’ access continue until expiry.

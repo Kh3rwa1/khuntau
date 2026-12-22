@@ -15,7 +15,12 @@ async function open(w, h, { save = null, lang = '', url = '/?debug&q=low', nav =
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = []; page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
   if (nav) await page.evaluateOnNewDocument(nav => Object.defineProperty(navigator, 'language', { get: () => nav }), nav); // the phone's own language
-  await page.evaluateOnNewDocument((save, lang) => { addEventListener('DOMContentLoaded', () => { window.__first = ['startBtn', 'tagLine', 'quickBtn'].map(id => document.getElementById(id).textContent); // what the page says before the game is up
+  await page.evaluateOnNewDocument((save, lang) => {
+    // The inline translation has run at interactive. Preloaded models can
+    // already have enabled Play by DOMContentLoaded, after the module runs.
+    document.addEventListener('readystatechange', () => {
+      if (document.readyState !== 'interactive') return;
+      window.__first = ['startBtn', 'tagLine', 'quickBtn'].map(id => document.getElementById(id).textContent);
       const b = document.getElementById('startBtn'); window.__said = [b.textContent]; new MutationObserver(() => { if (window.__said.at(-1) !== b.textContent) window.__said.push(b.textContent); }).observe(b, { childList: true, characterData: true, subtree: true }); }); // and every word the main button ever shows
     if (localStorage.getItem('khuntau-seen-tips')) return; localStorage.setItem('khuntau-seen-tips', '1');
     if (save) { localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-best', '14'); } if (lang) localStorage.setItem('khuntau-lang', lang); }, save, lang);

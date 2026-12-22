@@ -31,7 +31,7 @@ const WIN = ['win.lt60', 'win.60_120', 'win.120_300', 'win.gt300'];
 
 { // a new phone, its first day
   const P = await phone(); let s = await P.sent();
-  check(has(s, 'open', 'open.new', 'u.day') && none(s, 'u.d1', 'u.d1p', 'u.d3', 'u.d7', 'did', 'did.d0', ...WIN), 'a new phone: counted as come today, nothing done yet (' + s.join(' ') + ')');
+  check(has(s, 'open', 'open.new', 'u.day', 'u.new') && none(s, 'u.d1', 'u.d1p', 'u.d3', 'u.d7', 'did', 'did.d0', ...WIN), 'a new phone: counted as come today, nothing done yet (' + s.join(' ') + ')');
   await P.round(); s = await P.sent();
   check(has(s, 'round_end', 'did', 'did.d0', 'win.lt60'), 'its first finished round: did, did.d0 and the time from PLAY (' + s.filter(k => /did|win/.test(k)).join(' ') + ')');
   check(s.filter(k => WIN.includes(k)).length === 1 && s.filter(k => k === 'did').length === 1, 'each of them once');
@@ -40,8 +40,8 @@ const WIN = ['win.lt60', 'win.60_120', 'win.120_300', 'win.gt300'];
   await P.round(); s = await P.sent();
   check(has(s, 'did') && none(s, 'did.d0', ...WIN), 'a second round that day: did for the visit, no second first-day count');
   // the next day
-  await P.set({ 'khuntau-first': ist(-1), 'khuntau-new': ist(-1), 'khuntau-uday': ist(-1) }); await P.load(); s = await P.sent();
-  check(has(s, 'u.day', 'u.d1', 'u.d1p', 'ret.d1'), 'the next day: came back, and had played on the first day (' + s.join(' ') + ')');
+  await P.set({ 'khuntau-first': ist(-1), 'khuntau-new': ist(-1), 'khuntau-uday': ist(-1), 'khuntau-cohort-v1':ist(-1) }); await P.load(); s = await P.sent();
+  check(has(s, 'u.day', 'u.d1', 'u.d1p', 'ret.d1', 'u.back'), 'the next day: came back, and had played on the first day (' + s.join(' ') + ')');
   await P.load(); const s2 = await P.sent(); await P.load(); const s3 = await P.sent();
   check(has(s2, 'ret.d1') && has(s3, 'ret.d1') && none(s2, 'u.day', 'u.d1', 'u.d1p') && none(s3, 'u.day', 'u.d1', 'u.d1p'), 'two more loads that day: the old ret.d1 counts each, u.d1 does not');
   await P.round(); s = await P.sent(); check(has(s, 'did') && none(s, 'did.d0', ...WIN), 'a round on the second day is not a first-day win');

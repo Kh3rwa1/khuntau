@@ -258,6 +258,34 @@ export function initStory(C) {
     "View photo": "फ़ोटो देखो",
     "Remove photo": "फ़ोटो हटाओ",
     "Your childhood friend Mina has come home.": "तुम्हारी बचपन की दोस्त मीना घर लौट आई है।",
+    "Saved villages": "सहेजे गए गाँव",
+    "Private village": "निजी गाँव",
+    "People with the link can join. Keep the link private.": "लिंक से कोई भी जुड़ सकता है। इसे निजी रखो।",
+    "The buildings and latest eight photos with player names stay for 30 days after the last change. Baskets reset.": "आखिरी बदलाव के बाद इमारतें और खिलाड़ियों के नाम वाली पिछली आठ तस्वीरें 30 दिन तक रहेंगी। टोकरियाँ फिर से खाली होंगी।",
+    "Use the same browser to remove your photos.": "अपनी तस्वीरें हटाने के लिए इसी ब्राउज़र का इस्तेमाल करो।",
+    "Accept private invitation": "निजी न्योता स्वीकार करो",
+    "Return to village": "गाँव में लौटो",
+    "Remove your photos first. Forgetting this village also loses your removal key.": "पहले अपनी तस्वीरें हटा लो। गाँव भुलाने पर उन्हें हटाने की कुंजी भी खो जाएगी।",
+    "Forget on this device": "इस डिवाइस से हटाओ",
+    "Forget": "भुलाओ",
+    "Start a saved village": "नया गाँव बनाकर सहेजो",
+    "Buildings and photos stay for 30 days after the last change. Gifts reset.": "आखिरी बदलाव के बाद इमारतें और तस्वीरें 30 दिन तक रहेंगी। तोहफ़े सहेजे नहीं जाएँगे।",
+    "Share your name and game view with everyone who has the link. Only eight photos are kept.": "लिंक वाले सभी लोगों को अपना नाम और खेल की तस्वीर दिखाओ। सिर्फ़ आठ तस्वीरें रखी जाएँगी।",
+    "Take a pencil to the field": "खेत में पेंसिल ले जाओ",
+    "I brought the six letters. Let’s put a drawing in the seventh. Who should I draw?": "मैं छह चिट्ठियाँ लाई हूँ। सातवीं में एक चित्र रखें? किसका चित्र बनाऊँ?",
+    "You kept my seat. I saved the first page for you. Who should we draw?": "तुमने मेरी जगह रखी थी। मैंने पहला पन्ना तुम्हारे लिए रखा है। किसका चित्र बनाएँ?",
+    "Maino’s calf": "माइनो का बछड़ा",
+    "The yard dog": "आँगन का कुत्ता",
+    "Bring the drawing to the stall": "चित्र दुकान पर ले जाओ",
+    "We stayed open that first evening because of you. There’s still room on the wall for this.": "तुम्हारी वजह से उस शाम दुकान खुली रही। दीवार पर इसके लिए भी जगह है।",
+    "I was angry about losing a morning. Then Gogo came with a drawing of my stall. Can I hang yours beside it?": "एक सुबह बेकार गई तो मुझे गुस्सा आया था। फिर गोगो मेरी दुकान का चित्र लेकर आईं। तुम्हारा चित्र उसके पास टाँग दूँ?",
+    "Hang the drawing": "चित्र टाँगो",
+    "See the new page with Gogo": "गोगो के साथ नया पन्ना देखो",
+    "I drew your dog under the bench. Mina added a second tail. She said one couldn’t wag fast enough.": "मैंने बेंच के नीचे तुम्हारा कुत्ता बनाया। मीना ने एक और पूँछ बना दी। बोली, एक पूँछ इतनी तेज़ नहीं हिल सकती।",
+    "Maino says I drew the calf too small. She’s right. That calf has grown since the night you found her.": "माइनो कहती है मैंने बछड़ा बहुत छोटा बनाया है। सही कहती है। जिस रात तुम उसे ढूँढ़कर लाए थे, तब से वह बड़ा हो गया है।",
+    "Keep the drawing": "चित्र रख लो",
+    "Come back tomorrow for another page.": "अगला पन्ना देखने कल लौटना।",
+    "Frame report": "फ़्रेम रिपोर्ट",
     "Mina": "मीना",
     "After the rain": "बारिश के बाद",
     "Stop guiding": "रास्ता दिखाना बंद करो",
@@ -1917,7 +1945,10 @@ export function initStory(C) {
     m.position.set(STEP_OUT.x, 0.03, STEP_OUT.z); scene.add(m); return (W.alpana = m); }
   function drawAlpana() { const pl = C.player(); pl.play('PickUp', { once: true, fade: 0.1, ts: 0.8 }); S.lock = 2.2; C.sfx.brush(); setTimeout(() => C.sfx.brush(), 900);
     const m = alpanaMesh(); m.visible = true; W.alpanaT = 0; /* painted in over two seconds (see the frame update) */
-    setTimeout(() => { save.alpana = 1; persist(); pop('Alpana drawn', 'White rice paste before the door'); festCheck(); }, 2100); }
+    // The save timer uses real time. A slow phone can still be partway through
+    // the fade when the day ends, so finish the drawing with the reward.
+    setTimeout(() => { W.alpanaT = null; m.material.opacity = 1;
+      save.alpana = 1; persist(); pop('Alpana drawn', 'White rice paste before the door'); festCheck(); }, 2100); }
   function putGarland() {
     S.lock = 1.1; motion.begin('garland',S.lock,game.b.pos);
     setTimeout(() => {
@@ -2341,6 +2372,7 @@ export function initStory(C) {
       p.set(IN.x + q.x, IN.y, IN.z + q.z); return;
     }
     if (W.outdoors?.bound(p,tyre || !!W.rides.current)) { p.y=0; return; }
+    const requestedX = p.x, requestedZ = p.z;
     houseBounds(p);
     // Keep resolution order, without allocating an array per prop per frame.
     pushOut(p,POND.x,POND.z,3+.32,v,step);
@@ -2357,7 +2389,7 @@ export function initStory(C) {
     for(const c of dancers)if(c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden))
       pushOut(p,c.wrap.position.x,c.wrap.position.z,.35+.32,v,step);
     for(const o of C.props)pushOut(p,o.x,o.z,o.r+.32,v,step);
-    fenceBlock(p,tyre);
+    fenceBlock(p, tyre, requestedX, requestedZ);
     const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!tyre && !S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
     p.y = 0;
   }
@@ -2372,12 +2404,20 @@ export function initStory(C) {
   // back wall and side rail). You get into a garden by jumping its fence: while you are high enough the fence is not
   // there. The step from where you stood to where you are is tested against each line, because on a slow frame a
   // step is longer than a fence is thick; then you are kept half a body off the rails and round the end posts.
-  const FENCE_R = 0.34; let fenceList = null, fenceFrom = null;
+  const FENCE_R = 0.34, STEP_LIMIT = 2.5;
+  let fenceList = null, fenceFrom = null, lastRequestedX, lastRequestedZ;
   function fences() { if (fenceList) return fenceList; if (!W.gR) return C.fences || [];
     const at = (x, z) => t4.copy(GOHAL).addScaledVector(W.gR, x).addScaledVector(W.gF, z), seg = (x0, z0, x1, z1) => { const a = at(x0, z0), ax = a.x, az = a.z, b = at(x1, z1); return { ax, az, bx: b.x, bz: b.z, h: 99, goda: 1 }; };
     return (fenceList = (C.fences || []).concat([seg(-2.1, -1.7, 2.1, -1.7), seg(-2.1, -1.7, -2.1, 1.7)])); } // the wattle wall and the rail: too tall to jump
-  function fenceBlock(p,tyre) {
-    const prev = !tyre && fenceFrom && Math.hypot(p.x - fenceFrom.x, p.z - fenceFrom.z) < 2.5 ? fenceFrom : null; // further than a step: you were put here, you did not walk
+  function fenceBlock(p, tyre, requestedX, requestedZ) {
+    const beforeX = p.x, beforeZ = p.z;
+    // A villager can push either end of a short step far enough to look like a teleport.
+    // Check the intended movement too, but sweep from the actual last position.
+    const prev = !tyre && fenceFrom && (
+      Math.hypot(p.x - fenceFrom.x, p.z - fenceFrom.z) < STEP_LIMIT ||
+      Math.hypot(requestedX - fenceFrom.x, requestedZ - fenceFrom.z) < STEP_LIMIT ||
+      Math.hypot(requestedX - lastRequestedX, requestedZ - lastRequestedZ) < STEP_LIMIT
+    ) ? fenceFrom : null;
     for (const f of fences()) { if ((S.jy || 0) > f.h * 0.62) continue; // over it
       const ex = f.bx - f.ax, ez = f.bz - f.az, L2 = ex * ex + ez * ez, L = Math.sqrt(L2), nx = -ez / L, nz = ex / L, side = (p.x - f.ax) * nx + (p.z - f.az) * nz;
       if (prev) { const ps = (prev.x - f.ax) * nx + (prev.z - f.az) * nz;
@@ -2385,7 +2425,13 @@ export function initStory(C) {
           if (tc > -FENCE_R / L && tc < 1 + FENCE_R / L) { const want = (ps < 0 ? -1 : 1) * (FENCE_R + 0.001); p.x += nx * (want - side); p.z += nz * (want - side); fenceBump(f); continue; } } }
       const t = clamp(((p.x - f.ax) * ex + (p.z - f.az) * ez) / L2, 0, 1), qx = f.ax + ex * t, qz = f.az + ez * t, dx = p.x - qx, dz = p.z - qz, d = Math.hypot(dx, dz);
       if (d < FENCE_R) { if (d < 1e-4) { p.x = qx + nx * FENCE_R; p.z = qz + nz * FENCE_R; } else { p.x = qx + dx / d * FENCE_R; p.z = qz + dz / d * FENCE_R; } if (!tyre && d < FENCE_R - 0.02) fenceBump(f); } }
-    if (!tyre) (fenceFrom || (fenceFrom = V())).copy(p);
+    if (!tyre) {
+      (fenceFrom || (fenceFrom = V())).copy(p);
+      // A blocked step must not leave a starting point on the far side.
+      const blocked = p.x !== beforeX || p.z !== beforeZ;
+      lastRequestedX = blocked ? p.x : requestedX;
+      lastRequestedZ = blocked ? p.z : requestedZ;
+    }
   }
   // the first time a garden fence stops you, you are told how to get over it
   function fenceBump(f) { if (f.garden == null || S.fenceTold || S.mode !== 'walk' || S.jy > 0 || S.dlg) return; S.fenceTold = true; hint(C.isTouch ? 'A fence. Tap JUMP to get over it' : 'A fence. Press Space to jump over it', 3200); }
