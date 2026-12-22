@@ -2211,6 +2211,7 @@ function initAudio() {
     const g = ctx.createGain(); g.gain.value = 0; ctx.createMediaElementSource(el).connect(g); g.connect(audio.master); el._g = g;
   }
   loadSamples();
+  import('./recordings.js').then(m=>{audio.clips=m.install(audio);}).catch(()=>{});
   const len = ctx.sampleRate; const b = ctx.createBuffer(1, len, ctx.sampleRate); const d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   audio.noise = b; audio.next = ctx.currentTime + 0.1;
@@ -2272,12 +2273,12 @@ function loadSamples() {
   for (const n of SFX_FILES) loadBuf(n);
   setTimeout(() => { for (const n of REAL_FILES) loadBuf(n); }, 3500); /* the everyday sounds' recordings: after the first rush, the synthesized ones cover until then */
   { const late = () => { if ($('startBtn').dataset.village !== 'ready') return setTimeout(late, 1500); /* the sound of each place (river, hill, farm, night, rain) and what you walk on: after the village is up */
-      import('./soundscape.js').then(m => { const sc = m.initSoundscape({ audio, sfx, game, tone, noise, scene, market, weather: weather.state, story: () => story }); if (window.__k) window.__k.soundscape = sc; }).catch(e => console.error(e)); }; setTimeout(late, 4200); } /* the everyday sounds' recordings: after the first rush, the synthesized ones cover until then */
+      import('./soundscape.js').then(m => { const sc = m.initSoundscape({ audio, sfx, game, tone, noise, scene, camera, floor:()=>meta.house?.active?.[3], market, weather: weather.state, story: () => story }); if (window.__k) window.__k.soundscape = sc; }).catch(e => console.error(e)); }; setTimeout(late, 4200); } /* the everyday sounds' recordings: after the first rush, the synthesized ones cover until then */
 }
-function play(name, { vol = 1, rate = 1, when = 0 } = {}) {
+function play(name, { vol = 1, rate = 1, when = 0, output = audio.sfxBus } = {}) {
   const b = audio.buf[name]; if (!b || !audio.ctx || audio.muted) return !!b;
   const s = audio.ctx.createBufferSource(); s.buffer = b; s.playbackRate.value = rate;
-  const g = audio.ctx.createGain(); g.gain.value = vol; s.connect(g); g.connect(audio.sfxBus);
+  const g = audio.ctx.createGain(); g.gain.value = vol; s.connect(g); g.connect(output);
   s.start(audio.ctx.currentTime + when); return true;
 }
 let gallopSrc = null;
@@ -2300,9 +2301,9 @@ addEventListener('pointerdown', firstGesture, { once: true });
 addEventListener('keydown', firstGesture, { once: true });
 
 const sfx = {
-  dhamsa: (t) => { tone(t, 'sine', 95, 42, 0.5, 0.9, audio.drumBus); noise(t, 0.08, 0.25, 'lowpass', 400, 1, audio.drumBus); },
-  madalHi: (t) => { tone(t, 'triangle', 340, 250, 0.12, 0.28, audio.drumBus); noise(t, 0.05, 0.15, 'bandpass', 2400, 3, audio.drumBus); },
-  madalLo: (t) => { tone(t, 'sine', 170, 105, 0.3, 0.45, audio.drumBus); },
+  dhamsa: (t) => { if(audio.clips?.play('dhamsa',t))return; tone(t, 'sine', 95, 42, 0.5, 0.9, audio.drumBus); noise(t, 0.08, 0.25, 'lowpass', 400, 1, audio.drumBus); },
+  madalHi: (t) => { if(audio.clips?.play('madalHi',t))return; tone(t, 'triangle', 340, 250, 0.12, 0.28, audio.drumBus); noise(t, 0.05, 0.15, 'bandpass', 2400, 3, audio.drumBus); },
+  madalLo: (t) => { if(audio.clips?.play('madalLo',t))return; tone(t, 'sine', 170, 105, 0.3, 0.45, audio.drumBus); },
   // referee-style pea whistle: a bright tone with the fast trill of the pea, plus breath
   whistle: (blasts = 1, vol = 0.32) => {
     if (!audio.ctx || audio.muted) return; const c = audio.ctx;
@@ -2331,11 +2332,11 @@ const sfx = {
    animals, the bow, water, fire, a bell, wind, and a whoomp when time slows. Each is short, quiet and rate-limited. */
 const SB = () => audio.microBus || audio.sfxBus, AT = () => (audio.ctx && !audio.muted ? audio.ctx.currentTime : -1), lastSfx = {};
 const gate = (k, gap) => { const n = performance.now(); if (n - (lastSfx[k] || 0) < gap * 1000) return false; lastSfx[k] = n; return true; };
-function voiced(t, type, f0, f1, dur, vol, ff, q = 1, vib = 0, vibHz = 6, attack = 0.02) { // an oscillator through a band-pass, with optional vibrato
+function voiced(t, type, f0, f1, dur, vol, ff, q = 1, vib = 0, vibHz = 6, attack = 0.02, output = SB()) { // an oscillator through a band-pass, with optional vibrato
   const c = audio.ctx, o = c.createOscillator(), bp = c.createBiquadFilter(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
   if (vib) { const l = c.createOscillator(), d = c.createGain(); l.frequency.value = vibHz; d.gain.value = vib; l.connect(d); d.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
   bp.type = 'bandpass'; bp.frequency.value = ff; bp.Q.value = q; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(bp); bp.connect(g); g.connect(SB()); o.start(t); o.stop(t + dur + 0.05); }
+  o.connect(bp); bp.connect(g); g.connect(output); o.start(t); o.stop(t + dur + 0.05); }
 function sweep(t, dur, vol, f0, f1, q = 1, attack = 0.05) { // filtered noise whose colour slides
   const c = audio.ctx, sn = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); sn.buffer = audio.noise; f.type = 'bandpass'; f.Q.value = q;
   f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -2378,11 +2379,11 @@ Object.assign(sfx, {
   crackle(v = 1) { const t = AT(); if (t < 0) return; for (let i = 0; i < 5; i++) noise(t + rand(0, 0.4), rand(0.008, 0.02), 0.07 * v, 'highpass', 3500, 1, SB()); },
   clapHand(v = 1) { const t = AT(); if (t < 0) return; for (let i = 0; i < 3; i++) noise(t + i * 0.008, 0.018, 0.16 * v * (1 - i * 0.25), 'bandpass', 1300 + i * 300, 1.2, SB()); }, /* a palm clap: three quick bright noise bursts */
   chop(v = 1) { const t = AT(); if (t < 0) return; noise(t, 0.025, 0.22 * v, 'bandpass', 2300, 2.5, SB()); tone(t, 'triangle', 640, 420, 0.05, 0.08 * v, SB()); noise(t + 0.01, 0.05, 0.08 * v, 'bandpass', 900, 3, SB()); }, /* a sharp woody thock: no low boom, it read as a drum */
-  chatter(v = 1) { const t = AT(); if (t < 0) return; /* people talking: a few short spoken syllables, each with its own pitch fall and mouth shape (two formants), from one of a few voices, with a breath of consonant noise. Not sung: no held notes. */
+  chatter(v = 1, source) { const t = AT(); if (t < 0) return; const bus=audio.spatial?.(source)||SB(); /* people talking: a few short spoken syllables, each with its own pitch fall and mouth shape (two formants), from one of a few voices, with a breath of consonant noise. Not sung: no held notes. */
     const f0 = [112, 128, 176, 205, 228][(Math.random() * 5) | 0], n = 3 + (Math.random() * 4 | 0); let at = t;
     for (let i = 0; i < n; i++) { const d = rand(0.07, 0.15), a = f0 * rand(0.92, 1.22), F1 = rand(420, 820), F2 = rand(1100, 2100);
-      voiced(at, 'sawtooth', a, a * rand(0.82, 0.96), d, 0.05 * v, F1, 4, 0, 6, 0.015); voiced(at, 'sawtooth', a, a * rand(0.82, 0.96), d, 0.022 * v, F2, 6, 0, 6, 0.015);
-      if (Math.random() < 0.5) noise(at, 0.045, 0.02 * v, 'bandpass', rand(2500, 4200), 2, SB()); /* not 0.03 s: that length is the drum's beat click, and drum.mjs tells clicks by it */ at += d + rand(0.02, 0.09) + (Math.random() < 0.2 ? rand(0.1, 0.25) : 0); } },
+      voiced(at, 'sawtooth', a, a * rand(0.82, 0.96), d, 0.05 * v, F1, 4, 0, 6, 0.015, bus); voiced(at, 'sawtooth', a, a * rand(0.82, 0.96), d, 0.022 * v, F2, 6, 0, 6, 0.015, bus);
+      if (Math.random() < 0.5) noise(at, 0.045, 0.02 * v, 'bandpass', rand(2500, 4200), 2, bus); /* not 0.03 s: that length is the drum's beat click, and drum.mjs tells clicks by it */ at += d + rand(0.02, 0.09) + (Math.random() < 0.2 ? rand(0.1, 0.25) : 0); } },
   cough(v = 1, hi = false) { const t = AT(); if (t < 0) return; /* a caught-out cough, two barks; hi = her. Loud on purpose: it is the punchline */
     for (let i = 0; i < 2; i++) { const d = i * 0.26, k = i ? 0.75 : 1; noise(t + d, 0.13, 0.5 * v * k, 'bandpass', hi ? 1700 : 1100, 0.8, SB()); sweep(t + d, 0.17, 0.4 * v * k, hi ? 2600 : 1800, hi ? 900 : 500, 1, 0.008); voiced(t + d, 'sawtooth', hi ? 290 : 160, hi ? 200 : 105, 0.13, 0.16 * v * k, hi ? 1100 : 650, 1.5, 0, 6, 0.006); } },
   laugh(v = 1) { const t = AT(); if (t < 0) return; const f = rand(190, 280); for (let i = 0; i < 4; i++) voiced(t + i * 0.13, 'sawtooth', f * (1 - i * 0.05), f * 0.8, 0.09, 0.045 * v * (1 - i * 0.15), 900, 3, 0, 6, 0.01); }, /* a short laugh in a crowd */
@@ -2438,7 +2439,8 @@ for (const k of Object.keys(REAL)) { const syn = sfx[k]; if (!syn) continue;
     if (k === 'munch' || k === 'gulp') { n = Math.min(3, typeof a[0] === 'number' ? a[0] : 3); v = 1; gap = k === 'munch' ? 0.34 : 0.42; } /* these take a count, not a loudness */
     const file = k === 'step' ? 'r-step' + (1 + (stepN = (stepN + 1 + (Math.random() < 0.2 ? 1 : 0)) % STEPS)) : 'r-' + k;
     if (!audio.buf[file]) return syn(...a);
-    for (let i = 0; i < n; i++) play(file, { vol: vol * v, rate: rate * (1 + (i ? rand(-0.06, 0.06) : 0)), when: i * gap }); }; }
+    const output=a[1]?.isVector3?audio.spatial?.(a[1]):undefined;
+    for (let i = 0; i < n; i++) play(file, { output, vol: vol * v, rate: rate * (1 + (i ? rand(-0.06, 0.06) : 0)), when: i * gap }); }; }
 function runDrums() {
   if (!audio.ctx || audio.muted) return;
   const c = audio.ctx, bpm = lerp(96, 168, audio.intensity), stepDur = 60 / bpm / 2;
@@ -4700,7 +4702,7 @@ function marketPeople(dt, v) {
       if (a.tm < 0) { const r = Math.random();
         if (r < 0.2 && !buying && !a.carry) { a.st = 'toTable'; a.goal = [T[0] + (p.x - T[0]) * 0.38, T[1] + (p.z - T[1]) * 0.38]; }
         else if (r < 0.42) { const ang = rand(0, 6.28), dd = rand(0.55, 0.9); a.st = 'shuffle'; a.goal = [a.home.x + Math.cos(ang) * dd * 0.6, a.home.z + Math.sin(ang) * dd * 0.6]; }
-        else { const o = market.people[(Math.random() * market.people.length) | 0]; a.look = o !== a && Math.random() < 0.6 ? [o.wrap.position.x, o.wrap.position.z] : null; a.tm = rand(3, 7); if (v > 0 && Math.random() < 0.5) sfx.chatter(v * 0.8); } } }
+        else { const o = market.people[(Math.random() * market.people.length) | 0]; a.look = o !== a && Math.random() < 0.6 ? [o.wrap.position.x, o.wrap.position.z] : null; a.tm = rand(3, 7); if (v > 0 && Math.random() < 0.5) sfx.chatter(v * 0.8,a.wrap.position); } } }
     else if (a.st === 'shuffle') { if (walkTo(a.goal[0], a.goal[1], 0.85)) { a.st = 'stand'; a.tm = rand(4, 9); } }
     else if (a.st === 'toTable') { if (walkTo(a.goal[0], a.goal[1], 0.95)) { a.st = 'take'; a.tm = 1.6; } }
     else if (a.st === 'take') { face(T[0], T[1], 4); if (a.curName !== 'Idle') a.play('Idle', { fade: 0.3 }); if (a.tm < 0) { a.st = 'back'; a.carry = 9; } }
@@ -4708,7 +4710,7 @@ function marketPeople(dt, v) {
     // arms: reaching across the table, or holding the leaf parcel at the chest
     const reach = a.st === 'take' ? Math.sin(clamp((1.6 - a.tm) / 1.6, 0, 1) * Math.PI) : 0, hold = Math.min(1, a.carry / 1.5) * (1 - reach);
     poseFrame(a, [['Abdomen', 'x', 0.25 * reach], ['UpperArmR', 'z', 1.15 * reach + 0.55 * hold], ['LowerArmR', 'z', 0.2 * reach + 1.35 * hold], ['UpperArmL', 'z', -0.5 * hold], ['LowerArmL', 'z', -1.2 * hold]]); }
-  if (v > 0 && Math.random() < dt * 1.2 && gate('chatter', 0.6)) sfx.chatter(v * 0.7);
+  if (v > 0 && Math.random() < dt * 1.2 && gate('chatter', 0.6)) sfx.chatter(v * 0.7,{x:T[0],z:T[1]});
 }
 function audioFrame() {
   if (!audio.ctx) return; const c = audio.ctx, slow = game.slow > 0 && !game.online;
@@ -4717,7 +4719,7 @@ function audioFrame() {
   if (audio.wind) { const inside = game.mode === 'story' && story && story.debug && story.debug.S.inside; audio.wind.gain.setTargetAtTime(game.mode === 'story' ? (inside ? 0.008 : 0.045) : 0.018, c.currentTime, 0.6); audio.windF.frequency.setTargetAtTime(380 + Math.sin(game.t * 0.3) * 120, c.currentTime, 0.6); }
   if (garland.visible && game.b.state === 'charge' && game.mode !== 'story' && gate('clink', 0.26)) sfx.clink(0.8);
   // the ring's crowd talks among itself between the big moments (louder as the bull winds up), with a laugh now and then
-  if (game.mode === 'play' && crowd.length && Math.random() < (game.b.state === 'windup' ? 0.05 : 0.02) && gate('chatter', 0.7)) { sfx.chatter(0.7); if (Math.random() < 0.12) sfx.laugh(0.7); }
+  if (game.mode === 'play' && crowd.length && Math.random() < (game.b.state === 'windup' ? 0.05 : 0.02) && gate('chatter', 0.7)) { sfx.chatter(0.7,crowd[Math.floor(game.t)%crowd.length]?.wrap.position); if (Math.random() < 0.12) sfx.laugh(0.7); }
 }
 // ring camera control: drag the free right side of the screen (not the stick, not a button) to look around, pinch or
 // mouse-wheel to zoom. The village has its own (story.js), with the same feel.

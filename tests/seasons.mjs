@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import {readYear,change,commit,weekAt,preferred,rank,scenery} from '../public/seasons.js';
+import {readFarm} from '../public/farm.js';
+import {readLive} from '../public/livestock.js';
+import {surface,bearing} from '../public/soundscape.js';
+import {eligible,player} from '../public/recordings.js';
+const monday=Date.parse('2026-12-21T00:00:00+05:30'), week=7*86400000;
+assert.equal(weekAt(monday-1)+1,weekAt(monday));
+assert.equal(new Set([0,1,2].map(i=>preferred(readYear(null,monday+week*i)))).size,3);
+let now=monday,y=readYear(null,now),f=readFarm({stock:[45,8,4],coins:660},now);
+let h=readLive({coop:1,hens:1,eggs:5},now);
+function move(op,i=0,ok=true){
+  const before=JSON.stringify([y,f,h]), result=change(y,f,h,op,i,now);
+  assert.equal(!!result,ok,op);
+  assert.equal(JSON.stringify([y,f,h]),before);
+  if(ok)({y,f,h}=result);
+}
+move('craft',0,false);move('room');move('craft');move('craft',0,false);move('craft',2,false);
+move('room');move('room',0,false);move('craft',1);move('craft',2);
+assert.equal(y.craft,7);
+move('field');move('reap',0,false);move('field');move('field');move('field',0,false);
+move('shop');move('list');move('collect',0,false);move('list',0,false);move('shop');move('premium',3);
+move('shop',0,false);move('rooster');move('breed');move('breed',0,false);move('hatch',0,false);
+const coins=f.coins;
+now+=60000;move('collect');move('collect',0,false);move('collect',1,false);
+assert.equal(f.coins,coins+9);
+now+=120000;move('collect',1);
+assert.equal(f.coins,coins+31);
+now+=120000;move('hatch');move('hatch',0,false);assert.equal(h.hens,2);
+now+=300000;
+const n=f.stock[preferred(y)];move('reap');assert.equal(f.stock[preferred(y)],n+6);
+move('reap',0,false);
+if(rank(y)!==1){move('list');now+=60000;move('collect');}
+assert.equal(rank(y),1);move('award');move('award',0,false);
+assert.equal(readYear(y,monday-100).won,true);
+assert.equal(readYear(y,monday-week*3).won,true);
+const next=readYear(y,monday+week);
+assert.equal(next.score,0);assert.equal(next.won,false);assert.equal(next.medals,1);
+assert.equal(next.land,3);assert.equal(next.shop,2);assert.equal(next.room,2);
+assert.equal(readYear({land:99,room:-1,craft:7,shop:1,orders:[{kind:99,end:999}]}).orders[0],null);
+assert.ok(!change(null,readFarm({}),readLive({}),'room'));
+const meta={farm:f,live:h,after:y}, before=JSON.stringify(meta);
+assert.equal(commit({meta,saveMeta:()=>false},change(y,f,h,'list',0,now),f,h),false);
+assert.equal(JSON.stringify(meta),before);
+for(const market of [true,false]){
+  let count=0;scenery(y,market,(...args)=>{assert.ok(args.every(Number.isFinite));count++;});assert.ok(count>0&&count<=64);
+}
+const p={x:0,z:0,y:0};
+assert.equal(surface(1,p,'grass',false),'grass');
+assert.equal(surface(1,p,'grass',true),'wet');
+assert.equal(surface(1,p,'bridge',true),'wood');
+assert.equal(surface(2,{z:3},null,false),'wood');
+assert.equal(surface(2,p,null,false,'painted'),'stone');
+assert.equal(surface(4,{...p,y:1},'grass',true),'stone');
+const q={x:0,y:0,z:0,w:1}, at=x=>bearing(p,{x,z:0},q);
+assert.ok(at(5).pan>0 && at(-5).pan<0 && at(5).gain>at(11).gain);
+assert.equal(at(0).pan,0);assert.ok(bearing(p,{x:5,z:0},{...q,y:1,w:0}).pan<0);
+const clip={cue:'voice.wake.0',file:'example.mp3',language:'sat',credit:'fixture',review:'fixture',permission:'fixture'};
+assert.ok(!eligible(clip)&&!eligible({...clip,cue:'dhamsa',review:''}));
+assert.ok(eligible({...clip,speakerConsent:true})&&eligible({...clip,cue:'dhamsa'}));
+assert.equal(player({ctx:{currentTime:0}}).play('dhamsa'),false);
+console.log('Seasons, flock, trading, weekly rollover, saves, terrain, stereo and clip approvals passed.');

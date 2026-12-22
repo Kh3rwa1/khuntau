@@ -19,11 +19,67 @@ function bed(audio,type,freq,q=1,out=audio.sfxBus){
   return {src,f,g,set(v,tc=.4){g.gain.setTargetAtTime(v,c.currentTime,tc);},stop(){try{src.stop();}catch(e){}g.disconnect();}};
 }
 
+// Project onto camera right. A turn reverses stereo even when the player
+// stands still. Use a short pool so simultaneous speakers keep their bearing.
+export function bearing(listener,source,q){
+  const dx=source.x-listener.x,dz=source.z-listener.z;
+  const distance=Math.hypot(dx,dz);
+  return {pan:.9*(dx*(1-2*(q.y*q.y+q.z*q.z))+dz*2*(q.x*q.z-q.w*q.y))/Math.max(1,distance),
+    gain:1/(1+.009*distance*distance)};
+}
+export function surface(area,p,route,wet,floor){
+  if(area===2)return p.z>2.8?'wood':floor==='painted'||floor==='clay'?'stone':'earth';
+  if(route==='bridge')return 'wood';
+  if(area===4 && p.y>.01)return 'stone';
+  if(wet)return 'wet';
+  return route==='grass'?'grass':'earth';
+}
+
 export function initSoundscape(C){
   const {audio,sfx,game,tone,noise}=C, U=C.scene.userData;
   const SB=()=>audio.microBus||audio.sfxBus, live=()=>audio.ctx && !audio.muted && audio.noise;
   const state={area:0,water:0,gust:0,crickets:0,night:0,rain:0,surface:'',beds:[]};
   let water,gust,crick,last=0;
+  const channels=[],ctx=audio.ctx;
+  const air=ctx.createBiquadFilter(), outdoors=ctx.createGain();
+  air.type='lowpass';air.frequency.value=18000;
+  air.connect(outdoors);outdoors.connect(SB());
+  const echo=ctx.createDelay(.1),room=ctx.createGain();
+  echo.delayTime.value=.042;room.gain.value=0;
+  SB().connect(echo);echo.connect(room);room.connect(audio.sfxBus);
+  function spatial(source){
+    if(!source||!C.camera||!ctx.createStereoPanner)return SB();
+    let c=channels.find(o=>o.until<=ctx.currentTime);
+    if(!c){
+      if(channels.length===6)return air;
+      const node=ctx.createStereoPanner(),gain=ctx.createGain();
+      node.connect(gain);gain.connect(air);channels.push(c={node,gain});
+    }
+    c.source=source;c.until=ctx.currentTime+1.6;
+    locate(c,true);
+    return c.node;
+  }
+  function locate(c,start){
+    const {pan,gain}=bearing(game.p.pos,c.source,C.camera.quaternion);
+    state.pan=pan;
+    for(const [param,v] of [[c.node.pan,pan],[c.gain.gain,gain]]){
+      if(start)param.cancelScheduledValues(ctx.currentTime).setValueAtTime(v,ctx.currentTime);
+      else param.setTargetAtTime(v,ctx.currentTime,.08);
+    }
+  }
+  audio.spatial=spatial;
+  const visits=new Map();
+  function approach(name,pos,r,now){
+    if(!pos)return;
+    const d=Math.hypot(pos.x-game.p.pos.x,pos.z-game.p.pos.z);
+    let memory=visits.get(name);
+    if(!memory)visits.set(name,memory={near:false,next:0});
+    if(d>r+2)memory.near=false;
+    if(d>r||memory.near||now<memory.next)return;
+    memory.near=true;memory.next=now+11000;
+    state.animal=name;
+    sfx[name]?.(.42+.45*(1-d/r),pos);
+  }
   // --- new small sounds, in the same shape as the game's own (short, quiet, through the small-sounds bus)
   const voiced=(t,type,f0,f1,dur,vol,ff,q=2)=>{
     const c=audio.ctx,o=c.createOscillator(),bp=c.createBiquadFilter(),g=c.createGain();
@@ -51,22 +107,30 @@ export function initSoundscape(C){
   const hush=()=>{const w=W();return w.active?(1-(w.night||0))*(1-(w.rain||0)):1;};   // 1 by day, 0 at night or in rain
   wrap('chirp',(f,v=1)=>{const k=hush();if(k>.08)f(v*k);});
   wrap('rooster',(f,v=1)=>{if(hush()>.5)f(v);});
-  wrap('cluck',(f,v=1)=>{f(v*(.4+.6*hush()));});
+  wrap('cluck',(f,v=1,pos)=>{f(v*(.4+.6*hush()),pos);});
   wrap('cicada',(f,v=1)=>{const w=W();f(v*(w.active?(1+.5*(w.night||0))*(1-.7*(w.rain||0)):1));});
-  function ground(){   // what is under your feet: '' (earth), 'grass' or 'wet'
-    if(game.mode!=='story')return '';
-    const a=C.story()?.area?.()||1, p=game.p.pos, w=W();
-    if(a===2)return '';
-    if(w.active && (w.wet||0)>.4)return 'wet';
-    if(a===1)return Math.hypot(p.x,p.z)>19.5?'grass':'';
-    const z=p.z-(U.lampsAt?.z0||0);
-    return Math.abs(p.x)<7.6 && Math.abs(z-.6)<6.6 || Math.abs(p.x)<1.1?'':'grass';
+  function ground(){
+    if(game.mode!=='story')return 'earth';
+    const s=C.story(),a=s?.area()||1,p=game.p.pos,w=W();
+    const route=s?.routine.W.routes?.surface?.(p);
+    return surface(a,p,route,w.active && w.wet>.4,C.floor?.());
   }
   wrap('step',(f,v=1,soft=false)=>{
-    f(v,soft);
-    if(soft || !live())return;
     const s=state.surface=ground();
-    if(s==='wet'){log('stepWet');made.squelch(v);}else if(s==='grass'){log('stepGrass');made.swish(v);}
+    f(v*(s==='earth'?1:.68),soft);
+    if(!live())return;
+    const t=ctx.currentTime;
+    if(s==='wet'){log('stepWet');made.squelch(v);}
+    else if(s==='grass'){log('stepGrass');made.swish(v);}
+    else if(s==='wood'){
+      log('stepWood');tone(t,'sine',218,128,.115,.13*v,SB());
+      tone(t+.011,'triangle',471,332,.062,.041*v,SB());
+      noise(t,.043,.05*v,'bandpass',890,1.6,SB());
+    }else if(s==='stone'){
+      log('stepStone');noise(t,.038,.099*v,'highpass',2170,.85,SB());
+      tone(t,'sine',1240,830,.047,.055*v,SB());
+      noise(t+.036,.025,.045*v,'bandpass',3520,1.7,SB());
+    }
   });
   // --- beds and the things heard now and then. A slow tick is enough: these are surroundings, not events.
   const hear=(k,v)=>{if(sfx[k])sfx[k](v);};
@@ -77,6 +141,20 @@ export function initSoundscape(C){
     const story=C.story(), on=live() && game.mode==='story' && !!story, a=on?story.area():0, w=W();
     const night=on && w.active?w.night||0:0, rain=on && w.active?w.rain||0:0, out=on && a!==2;
     Object.assign(state,{area:a,night,rain});
+    const inside=a===2;
+    if(state.inside!==inside){
+      state.inside=inside;
+      air.frequency.setTargetAtTime(inside?970:18000,ctx.currentTime,.17);
+      outdoors.gain.setTargetAtTime(inside ? .2:1,ctx.currentTime,.18);
+      room.gain.setTargetAtTime(inside ? .125:0,ctx.currentTime,.12);
+    }
+    for(const c of channels)if(c.until>ctx.currentTime)locate(c,false);
+    if(a===1){
+      const world=story.routine.W;
+      approach('quack',world.water?.position,5.8,now);
+      if(world.stock?.state?.().hens)approach('cluck',world.stock.site,4.5,now);
+      approach('cowbell',world.gStand,4.4,now);
+    }else for(const v of visits.values())v.near=false;
     // the river: a steady run of water, louder at the bank
     const d=a===3 && U.waterDist?U.waterDist(game.p.pos.x,game.p.pos.z):99, wv=a===3?.05*clamp(1-d/15,.16,1):0;
     if(wv>0 && !water){water=bed(audio,'bandpass',850,.5);water.hi=bed(audio,'highpass',3200,.6);state.beds.push('river');}
@@ -112,7 +190,7 @@ export function initSoundscape(C){
     }
     // far village life, wherever there are houses: an axe, voices, the pump's handle, somebody laughing
     if(once(.03,dt,'farChop',13)){log('farChop');for(let i=0;i<3;i++)setTimeout(()=>live() && sfx.chop?.(.2),i*620);}
-    if(once(.03,dt,'farTalk',11))hear('chatter',.22);
+    if(once(.03,dt,'farTalk',11))sfx.chatter(.22,a===1?story.routine.W.drumStand:story.routine.W.routes?.counter);
     if(once(.012,dt,'farLaugh',28))hear('laugh',.25);
     if(a===3){
       const near=clamp(1-d/9,0,1);
@@ -138,7 +216,7 @@ export function initSoundscape(C){
     }
   }
   const timer=setInterval(tick,250);
-  return {state,tick,sfx,stop(){clearInterval(timer);for(const b of [water,water?.hi,gust])b?.stop();}};
+  return {state,tick,sfx,stop(){clearInterval(timer);delete audio.spatial;SB().disconnect(echo);room.disconnect();outdoors.disconnect();for(const b of [water,water?.hi,gust])b?.stop();}};
 }
 
 // The rides. rides.js calls mount(v) when you get on, drive(v, throttle, braking, dt) every frame you ride and
