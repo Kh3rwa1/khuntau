@@ -126,6 +126,12 @@ Do the promised activity after agreeing to it. Return on the next local calendar
 
 Each celebration adds a cloth patch below the window by your bed. The design remembers which promise you made. Each household gives one patch, and all three stories can progress at once.
 
+### After the Rain
+
+Open **Pause → Things to do → Neighbours → Family stories** in solo play and choose **Follow the story**. The marker leads to Mina, a childhood friend who has come home after a storm. Talk to Gogo, find Maino’s calf at the pond and help Dumni reopen the market. Two decisions change the order of repairs and which of four endings you see.
+
+Choose an answer to save a step. Closing the dialogue leaves the choice open. You can stop following the marker and resume from the same card after a reload. The ending stays in the journal. These characters and events are fictional.
+
 ### Village events
 
 Go outside and open **Pause → Things to do → Village events**. Once you have met Gogo, Dumni or Maino, or read your first notice, an event starts automatically when you visit the home village each day. Look for the matching painted sign above the produce stall. Choose **Trade → Village events** there to join.
@@ -209,3 +215,16 @@ The Android app opens in landscape and supports either side up. Installed web ap
 - Pause and select **Photo** to frame a shot. Open **Album** on the home screen to see your collection.
 - Use **Keep my progress** while online to get a recovery code. Keep the code private. Save it before clearing site data or changing devices. Restoring a code keeps the higher of the two best scores. The restored profile replaces the current profile, so keep its code first.
 - Village talk is public. Voice chat is optional and limited to your room. See [Privacy](https://khuntau.dulalkisku0.workers.dev/privacy).
+
+### Together in a friends’ room
+
+Walk in the village together, then choose **Pause → Together**. Every player needs the updated game. Close the panel and resume to walk again. **Show the way** points to an activity. At the marker, use **HELP** or open Together again.
+
+- **Visit a house.** Choose **Open my house** to show its current decoration. A friend on foot outside in the home village can choose **Visit** beside your name. Walk around and choose **Go outside** to leave. Guests cannot edit the room. Close and reopen your house to share a changed design.
+- **Grow and give.** One person sows rice at the shared field. A second waters it. After ten seconds both growers must be there for either to harvest. Each gets one portion. Stand next to a friend to give a flower, rice or fish from your room basket.
+- **Ride together.** Mount the motorcycle, stop near your friend and select **Offer passenger seat**. They choose **Ride with** while on foot. The driver steers. The passenger can get off, and the driver can close the seat.
+- **Fish and celebrate.** Cast together at the pond. When everyone’s line has been in for two seconds, one person pulls the net. Casts expire in twenty seconds. Near the shared shelter, two players can join a dance within thirty seconds of each other.
+- **Build.** Take turns fitting supports, boards and finishing pieces for a shelter and a bench near the field. You can see each step in the village.
+- **Room album.** **Share game photo** sends the current game view to everyone in the room. Open a name to see the photo. You can remove your own photos. The album keeps the latest eight.
+
+The basket, building projects and album belong to this room. They clear when everyone leaves or a ring round starts. They do not change your solo inventory.
