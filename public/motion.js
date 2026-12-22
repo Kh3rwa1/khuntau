@@ -281,12 +281,16 @@ export function villageMotion(C,S,W) {
       const syllable=.5+.5*Math.sin(25*t+.9*Math.sin(11*t));
       const length=Math.min(4,(dlg.lines?.[dlg.i]?.[1]?.length||24)/15);
       mouth=damp(mouth,t<length && t%.94<.77 ? syllable : 0,26,dt);
-      speaker.express?.(.56, mouth);
+      const accent=pulse(t%.94,.19,.54);
+      speaker.express?.(.38+.38*accent, mouth, .12*accent);
     }
     const pain=S.brace || S.jy>0, sleeping=S.rest && S.rest.t>=0;
     smile=damp(smile,sleeping?0:pain?-.8:S.join || S.sat>0?1:speaker ? .45:task?.kind==='eat' ? .6:0,8,dt);
     const bite=task?.kind==='eat'?pulse(task.t,.46,.7):0;
-    a.express?.(smile,bite,sleeping?ease(S.rest.t*3):S.brace ? .6:0);
+    const exert=W.outdoors?.mode==='swim' || a.curName==='Run';
+    const breath=exert ? .17+.13*Math.sin(clock*6) : 0;
+    a.express?.(smile,Math.max(bite,breath),sleeping?ease(S.rest.t*3):S.brace ? .6:
+      Math.max(0,smile)*.16+(C.weather.rain||0)*.15);
     for (const c of dancers) {
       const r=c.rtRec;
       if (c===speaker || !c.root.visible || !c.wrap.visible) continue;
@@ -376,8 +380,9 @@ export function villageMotion(C,S,W) {
   function frame(dt,fish,dance,dancers,mother) {
     const a=C.player(), p=game.p, dlg=S.dlg;
     const free=S.mode==='walk' && !W.rides.current && !S.rest && !S.join && !dlg;
-    if (free) footfalls(a); else lastClip=null;
+    if (free && !W.outdoors?.active) footfalls(a); else lastClip=null;
     if (C.reduceMotion) {
+      W.outdoors?.pose(a,bend,reach);
       if (S.inside && !W.cousins) household(0,mother);
       if (S.mode==='fish') W.rodPitch=fish.st==='wait'||fish.st==='bite' ? .42:1;
       return;
@@ -388,6 +393,7 @@ export function villageMotion(C,S,W) {
     if (line!==dlg || index!==dlg?.i) { line=dlg; index=dlg?.i; speech=0; }
     speech+=dt;
     expressions(a,dlg,dt,dancers);
+    if (W.outdoors?.active && W.outdoors.pose(a,bend,reach)) return;
     household(dt,mother);
     if (S.rest && S.rest.t>=0) {
       const breath=Math.sin(S.rest.t*1.9);
@@ -439,6 +445,7 @@ export function villageMotion(C,S,W) {
     bend(a,'Neck',-.09*push-.025*breath+.14*shelter,.32*bank+.82*gaze+anticipate,-.09*shift+.11*bank);
     bend(a,'LowerArmR',0,0,.09+.085*breath-.24*push);
     bend(a,'LowerArmL',0,0,-.09-.085*breath+.24*push);
+    if (W.outdoors?.pose(a,bend,reach)) return;
     const load=W.errands?.carrying;
     if (load && !dlg && !S.inside && !W.routes.away && W.carried) {
       const y=.83+.018*Math.sin(clock*9)*moving;

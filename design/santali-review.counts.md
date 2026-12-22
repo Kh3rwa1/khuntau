@@ -3,8 +3,8 @@
 | Story: dialogue | 42 | 0 | 321 |
 | Story: objectives | 6 | 0 | 25 |
 | Ring, pause card, How to play (index.html) | 180 | 0 | 907 |
-| Village and story (story.js) | 396 | 0 | 2077 |
-| Farm and market | 48 | 0 | 178 |
+| Village and story (story.js) | 440 | 0 | 2199 |
+| Farm and market | 49 | 0 | 181 |
 | Village errands | 65 | 0 | 393 |
 | Photo mode | 11 | 0 | 66 |
 | Village events | 55 | 0 | 421 |
@@ -37,4 +37,4 @@
 | Wardrobe: colour names | 11 | 0 | 13 |
 | Lines written where they are used (share texts, cards, hints) | 3 | 0 | 43 |
 | The language button (its own name for Santali) | 1 | 0 | 1 |
-| **All** | **1738** | **0** | **9320** |
+| **All** | **1783** | **0** | **9445** |

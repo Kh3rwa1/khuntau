@@ -44,7 +44,7 @@ function country(C){
     }else dirt(-.9,len+.9);
     for(let t=5;t<len;t+=7+rand()*8){
       const side=(rand()<.5?-1:1)*(9+rand()*7),a=x+t*dx+side*dz,b=z+t*dz-side*dx;
-      if(b>-105||Math.abs(b-ROAD_Z)<42||b<-786||nearest({x:a,z:b}).d<8)continue;
+      if((a<-18 && b>-136 && b<-89)||b>-105||Math.abs(b-ROAD_Z)<42||b<-786||nearest({x:a,z:b}).d<8)continue;
       const h=3+rand()*4;
       groves.push(C.kit.tree.trunkG(.14,.32,h,6).translate(a,h/2,b));
       for(let k=0;k<3;k++)groves.push(C.kit.tree.leafG(1.6+rand(),k).translate(a+rand()*2-1,h+rand(),b+rand()*2-1));
@@ -674,7 +674,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     return {pos:new T.Vector3(s.x+s.dx*at,0,s.z+s.dz*at),text,distance,road:true};
   }
 
-  const canTravel=()=>!W.team?.passenger && S.on && save.ch>=1 && !S.inside && !W.rides.current && !S.dlg && !pick.on &&
+  const canTravel=()=>!W.team?.passenger && S.on && !W.outdoors?.busy && save.ch>=1 && !S.inside && !W.rides.current && !S.dlg && !pick.on &&
     !S.rest && !S.dayCard && !S.cut && !(S.jy>0) && S.mode==='walk' && S.lock<=0;
   // A village is built on the first visit and kept (hidden) afterwards: later visits reuse every buffer and texture.
   // The land is there at once; the houses, props, trees and grass follow in small chunks.

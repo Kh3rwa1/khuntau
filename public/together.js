@@ -191,7 +191,7 @@ export function initTogether(C,S,W,{tr,hint,enterHouse,leaveHouse,snapCam,net,se
     function heading(text){element('h3',tr(text));}
     if(!me()){element('p',tr('Connecting to friends…'));return;}
     const others=data.people.filter(r=>r.id!==net.id);
-    const foot=!S.inside&&!W.rides.current&&!me().driver && S.mode==='walk' && !S.dlg && !W.games.active;
+    const foot=!S.inside&&!W.outdoors?.busy&&!W.rides.current&&!me().driver && S.mode==='walk' && !S.dlg && !W.games.active;
     const local=foot&&!W.routes.away&&!W.routes.onRoad?.();
     const bag=Object.keys(names).map(k=>tr(names[k])+' '+data.bag[k]).join(' · ');
     element('p',tr('Room basket')+' · '+bag);

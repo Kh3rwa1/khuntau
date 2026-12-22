@@ -30,7 +30,10 @@ export function surfaceKit(T) {
   tile.needsUpdate = true;
   const flow={value:0}, wind={value:new T.Vector4(1,0,.7,0)};
   const track={value:new T.Vector4(9999,9999,9999,9999)}, steps={value:Array.from({length:6},()=>new T.Vector4(0,0,0,0))};
-  let next=0;
+  // A continuous offline calendar. Gold stubble in winter, sun-bleached
+  // leaves before the rains and fresh green through the monsoon.
+  const climate={value:new T.Vector4()}, palette=[.82,.5,.32,.64,.95,.41,0,0,.08,.28,.6,.92];
+  let next=0, checkMonth=0;
   function landStep(foot,yaw) {
     steps.value[next].set(foot.x,foot.z,yaw,1);
     next=(next+1)%steps.value.length;
@@ -43,6 +46,14 @@ export function surfaceKit(T) {
     const heading=Math.atan2(z,x)-Math.atan2(w.y,w.x);
     const a=Math.atan2(w.y,w.x)+k*Math.atan2(Math.sin(heading),Math.cos(heading));
     w.set(Math.cos(a),Math.sin(a),w.z+k*(Math.min(1.8,.38+speed*.19+wet*.62)-w.z),wet);
+    const sky=climate.value;
+    if (Date.now()>=checkMonth) {
+      const d=new Date(), m=d.getMonth();
+      sky.w=palette[m]+(palette[(m+1)%12]-palette[m])*(d.getDate()-1)/new Date(d.getFullYear(),m+1,0).getDate();
+      checkMonth=d.setHours(24,0,0,0);
+    }
+    sky.x+=dt*w.x*w.z*.015; sky.y+=dt*w.y*w.z*.015;
+    sky.z=weather.wet??wet;
     const t=track.value;
     if (p) {
       if (Math.hypot(p.x-t.x,p.z-t.y)>1.1 || t.x>5000) t.set(p.x,p.z,p.x,p.z);
@@ -50,9 +61,9 @@ export function surfaceKit(T) {
       const follow=1-Math.exp(-5*dt);
       t.z+=follow*(p.x-t.z); t.w+=follow*(p.z-t.w);
     } else t.set(9999,9999,9999,9999);
-    for (const mark of steps.value) mark.w=p?Math.max(0,mark.w-dt/(1.9+wet*1.8)):0;
+    for (const mark of steps.value) mark.w=p?Math.max(0,mark.w-dt/(1.9+sky.z*6)):0;
   }
-  return { grain: {value:tile}, cover: {value:null}, flow, wind, track, steps, tick, landStep };
+  return { grain: {value:tile}, cover: {value:null}, flow, wind, track, steps, climate, tick, landStep };
 }
 
 // One static contact map instead of another shadow pass. The outer white margin
@@ -119,17 +130,39 @@ const land = `
       if (stepAt.w>0. && dot(d,d)<.08) {
         vec2 dir=vec2(sin(stepAt.z),cos(stepAt.z));
         vec2 sole=vec2(dot(d,vec2(dir.y,-dir.x)),dot(d,dir)-.047)*vec2(11.,6.2);
-        float printMask=1.-smoothstep(.48,1.15,dot(sole,sole)+.29*seed);
-        outgoingLight*=1.-printMask*stepAt.w*(.32+.3*breeze.w);
+        vec2 heel=(sole+vec2(0.,.64))*vec2(1.38,2.45);
+        vec2 toe=(sole-vec2(0.,.34))*vec2(1.,1.42);
+        float edge=min(dot(heel,heel),dot(toe,toe))+.21*seed;
+        float mud=(1.-smoothstep(.58,1.1,edge))*(.32+.48*climate.z);
+        outgoingLight*=1.-mud*stepAt.w;
       }
     }
   }
+`;
+// World space keeps the penumbra continuous across trees and road tiles.
+const drifting = `
+  float bank=texture2D(grain,vPlace.xz*.008-climate.xy).r;
+  float dim=smoothstep(.38,.68,bank)*(.22+.16*skyCycle.z)*(1.-skyCycle.x);
+  outgoingLight*=1.-dim*vec3(1.,.86,.52);
+`;
+const sheen = `
+  if (climate.z>.02) {
+    float pools=smoothstep(.48,.57,terrain.g*.74+seed*.26)*smoothstep(.28,.82,climate.z);
+    float edge=1.-clamp(normalize(cameraPosition-vPlace).y,0.,1.);
+    outgoingLight*=1.-.29*climate.z;
+    vec3 reflection=mix(vec3(.39,.62,.82),vec3(.95,.46,.24),skyCycle.y);
+    outgoingLight=mix(outgoingLight,reflection*(1.-.87*skyCycle.x),pools*(.16+.53*edge*edge));
+  }
+`;
+const season = `
+  outgoingLight*=mix(vec3(.77,1.08,.92),vec3(1.64,.94,.61),climate.w);
 `;
 const grass = `
   outgoingLight *= mix(vec3(.43,1.03,1.36),vec3(1.55,1.23,.87),dry);
 `;
 const crown = `
   if (vPlace.y>1.6 && diffuseColor.g > diffuseColor.r) {
+    ${season}
     vec3 leaf = texture2D(grain,(vPlace.xz + vPlace.y*vec2(.57,1.))*.22).rgb;
     vec3 fleck = texture2D(grain,vec2(vPlace.x-vPlace.z,vPlace.y)*.53).rgb;
     float light = smoothstep(.31,.68,dot(leaf+fleck,vec3(.14,.15,.21)));
@@ -147,7 +180,7 @@ const hills = `
 // shade() so the phone's Standard -> Lambert switch retains the motion.
 function foliage(sh,fx,u) {
   const blades=fx.plant==='grass'||fx.plant==='paddy';
-  Object.assign(sh.uniforms,{gWind:u.flow,breeze:u.wind,track:u.track});
+  Object.assign(sh.uniforms,{gWind:u.flow,breeze:u.wind,track:u.track,steps:u.steps});
   if (fx.plant==='grass') sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_begin>',
     '#include <normal_fragment_begin>\n normal *= faceDirection;');
   const setup=blades ? `
@@ -173,11 +206,17 @@ function foliage(sh,fx,u) {
       float lag=clamp(dot(d,tail)/max(.01,dot(tail,tail)),0.,1.);
       d-=lag*tail;
       float press=(1.-smoothstep(.1,.92,length(d)))*(1.-.52*lag);
+      for(int i=0;i<6;i++) {
+        vec2 foot=at-steps[i].xy;
+        float bend=(1.-smoothstep(.015,.16,dot(foot,foot)))*steps[i].w;
+        press=max(press,bend);
+        offset+=foot*bend*.48;
+      }
       offset+=press*(d*.58-tail*.11);
       transformed.y*=1.-press*.5*up;
     }
   ` : '';
-  sh.vertexShader='uniform float gWind; uniform vec4 breeze, track;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  sh.vertexShader='uniform float gWind; uniform vec4 breeze, track, steps[6];\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   {
     ${setup}
     float ph=dot(at,breeze.xy);
@@ -197,20 +236,25 @@ function foliage(sh,fx,u) {
 
 export function paintSurface(sh, fx, u, sky) {
   if (fx.plant || fx.crown) foliage(sh,fx,u);
-  if (!(fx.land || fx.crown || fx.hills || fx.water || fx.room || fx.rim || fx.outside)) return;
+  if (!(fx.land || fx.plant || fx.crown || fx.hills || fx.water || fx.room || fx.rim || fx.outside)) return;
   sh.uniforms.skyCycle = sky.skyCycle;
   let declarations = 'uniform vec4 skyCycle;\n', body = '';
   if (fx.land || fx.crown || fx.water) {
     sh.uniforms.grain = u.grain;
     declarations += 'uniform sampler2D grain;\n';
   }
+  if (fx.land || fx.plant || fx.crown) {
+    sh.uniforms.climate=u.climate;
+    declarations+='uniform vec4 climate;\n';
+  }
+  if (fx.plant) body=season;
   if (fx.land) {
     Object.assign(sh.uniforms,{cover:u.cover,flow:u.flow,breeze:u.wind,track:u.track,steps:u.steps});
     declarations += 'uniform float flow; uniform vec4 breeze,track,steps[6];\n';
     declarations += 'uniform sampler2D cover;\n';
-    body = land + (fx.land==='grass' ? grass : '');
+    body = land + (fx.land==='grass' ? grass+season : sheen)+drifting;
   }
-  if (fx.crown) body = crown;
+  if (fx.crown) body = crown+drifting;
   if (fx.hills) body = hills;
   if (fx.outside) body = outside;
   if (fx.room || fx.rim) body = room;

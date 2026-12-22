@@ -36,6 +36,19 @@ The game checks [Open-Meteo](https://open-meteo.com/) every 15 minutes while the
 
 If a check fails, **Last report** means the game is using a recent reading. After an hour without fresh data, or if no report is available, **Auto** runs the six-minute sky cycle until the service recovers. Choosing any fixed sky or Auto stops live checks. The game starts in daylight and every bull round stays in daylight.
 
+In **Auto**, watch the amber sunset and the lighter dawn on the opposite horizon. Wind moves cloud shadows over the ground. Showers leave pools on the roads and darker footprints in mud. Grass springs back after you pass. The vegetation follows the month on your device, from dry-season gold to monsoon green.
+
+## Lakeside farm
+
+After leaving the house, open **Pause → Things to do → Lakeside farm**. Follow the north road towards River village. Turn left at the red arrow, then follow the track through the hedge. Use the orange button or **E** at each activity.
+
+- Walk into the lake to swim. Steer towards the bank to get out. Choose **Row** near the boat and **Exit** to step ashore or swim. Look for baskets marking two fishing spots.
+- Climb the sal tree or the ladder on the house. Choose **Down** to return. Ride the bullock cart around the clearing and choose **Stop** to get off.
+- Carry a pot, a basket or a bundle to a clear patch of ground, then face where you want to place it.
+- Catch a roaming chick and visit the pen behind the rice beds. Feed it twice, 30 seconds apart. A grown hen gives eggs worth two coins after 30 seconds and every minute after collection.
+- Build at the red flag. The first rice bed is free. The next two cost four and eight coins. Sow rice and return in a minute to harvest three coins per bed. The beds, flock, placed objects and discoveries stay in your save.
+- Look for another way through the hedge and a spring under the rocks. Each new discovery pays two coins once.
+
 ## Home and farm
 
 Open **Pause → Things to do** to see activities and destinations. Choose a local activity for directions. Tap it again in the list to clear the marker.
