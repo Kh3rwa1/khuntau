@@ -185,6 +185,57 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    "Together": "साथ में",
+    "Shared field": "साझा खेत",
+    "Fish together": "साथ मछली पकड़ो",
+    "Build a shelter": "छप्पर बनाओ",
+    "Build a bench": "बेंच बनाओ",
+    "Village celebration": "गाँव का जश्न",
+    "Rice": "चावल",
+    "Fish": "मछली",
+    "The celebration has started!": "जश्न शुरू हो गया!",
+    "Check your distance and whose turn it is.": "देखो कितनी दूरी है और किसकी बारी है।",
+    "Sow rice": "धान बोओ",
+    "A friend must water": "कोई दोस्त पानी दे",
+    "Water the rice": "धान को पानी दो",
+    "Growing · wait ten seconds": "बढ़ रहा है · दस सेकंड रुको",
+    "Harvest together": "साथ फसल काटो",
+    "Waiting for both growers": "दोनों किसानों का इंतज़ार है",
+    "A friend takes the next turn": "अब किसी दोस्त की बारी है",
+    "Lay the supports": "सहारे लगाओ",
+    "Fit the boards": "पटरे लगाओ",
+    "Finish building": "निर्माण पूरा करो",
+    "Cast together": "साथ जाल डालो",
+    "A friend must cast too": "दोस्त भी जाल डाले",
+    "Wait for a bite": "मछली फँसने तक रुको",
+    "Pull the net": "जाल खींचो",
+    "Dancing together": "साथ नाच रहे हैं",
+    "Waiting for a friend": "दोस्त का इंतज़ार है",
+    "Join the dance": "नाच में शामिल हो",
+    "EXIT": "उतरो",
+    "BACK": "वापस",
+    "HELP": "मदद करो",
+    "Connecting to friends…": "दोस्तों से जुड़ रहे हैं…",
+    "Room basket": "कमरे की टोकरी",
+    "Shared projects, gifts and photos last for this room only.": "साझा काम, उपहार और फ़ोटो इसी कमरे तक रहेंगे।",
+    "Invite a friend to walk in this room.": "कमरे में साथ घूमने के लिए दोस्त को बुलाओ।",
+    "Home and motorcycle": "घर और मोटरसाइकिल",
+    "Close my house": "मेरा घर बंद करो",
+    "Open my house": "मेरा घर खोलो",
+    "Close passenger seat": "पीछे की सीट बंद करो",
+    "Offer passenger seat": "पीछे की सीट दो",
+    "Park beside a friend while on the motorcycle to offer a seat.": "मोटरसाइकिल पर बैठे हुए दोस्त के पास रुककर सीट दो।",
+    "Ride with": "साथ बैठो",
+    "Work and play": "काम और खेल",
+    "Meet outside on foot in the home village.": "अपने गाँव में बाहर पैदल मिलो।",
+    "Show the way": "रास्ता दिखाओ",
+    "Give a gift": "उपहार दो",
+    "Stand together on foot. Both growers must be at the field to harvest.": "पास में पैदल खड़े हो। कटाई के लिए दोनों किसान खेत पर हों।",
+    "Room album": "कमरे की ऐल्बम",
+    "Share the game view with everyone in this room. The latest eight photos are kept.": "खेल का दृश्य कमरे के सभी लोगों को दिखाओ। आखिरी आठ फ़ोटो रहेंगी।",
+    "Share game photo": "खेल की फ़ोटो साझा करो",
+    "View photo": "फ़ोटो देखो",
+    "Remove photo": "फ़ोटो हटाओ",
     "Your childhood friend Mina has come home.": "तुम्हारी बचपन की दोस्त मीना घर लौट आई है।",
     "Mina": "मीना",
     "After the rain": "बारिश के बाद",
@@ -1655,6 +1706,9 @@ export function initStory(C) {
   }
 
   function interactions() {
+    const shared=W.team?.interact();
+    if(shared)return shared;
+    if(S.inside && W.team?.guest)return {label:'GO OUT',text:'Go outside',go:leaveHouse};
     if (W.visits?.active) return W.visits.action();
     if (W.games.active) return W.games.action();
     if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.visits?.entrance(game.p.pos) || W.rides.action(game.p.pos);
@@ -1711,14 +1765,16 @@ export function initStory(C) {
   }
 
   function enterHouse() {
-    C.sfx.door(); fade(() => { S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.spawn); game.p.yaw = -Math.PI / 2; snapCam();
+    const visiting=W.team?.guest;
+    C.sfx.door(); fade(() => { if(!S.on || (visiting && W.team?.guest!==visiting))return; S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.spawn); game.p.yaw = -Math.PI / 2; snapCam();
       // Keep the first win across sessions, even if the player quits here.
-      if (save.bringHome === 1 && save.done && !S.dlg) {
+      if (!W.team?.guest && save.bringHome === 1 && save.done && !S.dlg) {
         say(T.homecoming, () => { delete save.bringHome; persist(); }, 'homecoming');
       }
     });
   }
   function leaveHouse() {
+    W.team?.guestExit();
     C.sfx.door(); fade(() => { S.inside = false; W.room.visible = false; game.p.pos.copy(STEP_OUT); game.p.yaw = H.rot; S.camYaw = H.rot; snapCam(); });
     if (!save.kh) { save.kh = 1; persist(); if (C.track) C.track('fm.out'); /* once: the game they came for is in the middle of the village */
       setTimeout(() => { if (S.on && !S.dlg && !S.inside) hint('The bull waits at the khunt in the middle of the village. Go there any time to play a round.', 6000); }, 1500); }
@@ -2139,6 +2195,7 @@ export function initStory(C) {
     dismissDay?.(true);
     if (cine.shot) cinemaEnd();
     lens(camera,baseFov());
+    W.team?.stop();
     motion.reset();
     W.kickabout?.reset();
     if (S.brace) bracePose(0);
@@ -2387,6 +2444,7 @@ export function initStory(C) {
     if (S.brace) S.brace.t += dt;
     { const n = performance.now(); if (S.lastNow) S.gap = Math.max(Math.min(1.5, (n - S.lastNow) / 1000), (S.gap || 0) * 0.985); S.lastNow = n; } /* real frame gap, decaying: the drum's click look-ahead grows with it */
     const p = game.p, pl = C.player(), bull = C.bull(), tn = now();
+    W.team?.update(dt);
     S.lock -= dt; S.tipsy = Math.max(0, S.tipsy - dt); S.boost -= dt; S.bullReact -= dt; S.sat -= dt;
     const free = S.mode === 'walk' && !S.dlg && !pick.on && S.lock <= 0;
     if (S.welcomeAt && tn >= S.welcomeAt && free && !S.dayCard && !cine.shot && !S.keep && !game.menuOpen && !$('hint').classList.contains('show')) {
@@ -2409,7 +2467,7 @@ export function initStory(C) {
     const mv = t3.set(0, 0, 0).addScaledVector(camF, -input.y).addScaledVector(camR, input.x); let mag = Math.min(mv.length(), 1);
     if (!free) mag = 0;
     // a hop, high enough to clear a garden fence (JUMP on a phone, Space on a laptop)
-    { const can = free && !S.inside && !S.rest; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
+    { const can = free && !S.inside && !S.rest && !W.team?.passenger; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
       if (S.jumpAsk && !W.rides.current) { S.jumpAsk = false; if (can && !(S.jy > 0)) { S.jy = 0.001; S.jvy = JUMP_V; pl.play('Jump', { once: true, fade: 0.06, ts: 1.3 }); if (C.sfx.hop) C.sfx.hop(); if (C.track) C.track('jump'); } }
       if (S.jy > 0) {
         S.jy += (S.jvy - .5 * JUMP_G * dt) * dt;
@@ -2424,9 +2482,10 @@ export function initStory(C) {
     const air = S.jy > 0;
     W.errands?.rain?.update(dt);
     W.farm.update(); W.errands?.growth.update(W.routes.away); W.errands?.events.update(W.routes.away); W.stock.update(dt, !S.inside && !W.routes.away);
-    W.house.update(S.inside && !W.visits?.active && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
+    W.house.update(S.inside && !W.team?.guest && !W.visits?.active && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
     W.rides.show(!S.inside);
-    if (W.rides.current) W.rides.drive(dt,free);
+    if (W.team?.passenger) { mag=0; pl.play('Idle'); }
+    else if (W.rides.current) W.rides.drive(dt,free);
     else if (mag > 0.08) {
       const sp = (S.inside ? 3.4 : 5.4) * mag * (S.boost > 0 ? 1.15 : 1);
       p.vel.copy(mv).setLength(sp); p.yaw = C.turnTo(p.yaw, Math.atan2(mv.x, mv.z), 11, dt);
@@ -2437,7 +2496,7 @@ export function initStory(C) {
       }
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
-    if (!W.rides.current) {
+    if (!W.rides.current && !W.team?.passenger) {
       const x = p.pos.x, z = p.pos.z;
       collide(p.pos, p.vel, dt);
       // Use only the lost forward speed. Sliding past a person or holding
@@ -2591,7 +2650,7 @@ export function initStory(C) {
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
     const visitTarget = W.visits?.target();
-    const farmTarget = visitTarget || W.errands?.rain?.target() || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
+    const farmTarget = visitTarget || W.team?.target() || W.errands?.rain?.target() || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
     if (visitTarget || (farmTarget && !S.inside)) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
@@ -2817,6 +2876,7 @@ export function initStory(C) {
 
   setTimeout(later, 0); // the village is ready when initStory returns: now the three late files may come
   return {
+    team:(init,options)=>W.team??=init(C,S,W,{tr,hint,enterHouse,leaveHouse,snapCam,...options}),
     ridePacket: () => W.rides?.packet() || {},
     peerBike: (r,...args) => W.rides?.sync(r,...args),
     dropBike: r => W.rides?.drop(r),
@@ -2824,6 +2884,7 @@ export function initStory(C) {
     restorePose: motion.restore,
     finishPose(dt) {
       motion.frame(dt,fish,dance,dancers,mother);
+      W.team?.pose();
       heldTools();
       if (W.arrowIM && !W.routes.away) archDecor(dt);
     },
@@ -2833,7 +2894,7 @@ export function initStory(C) {
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
     roadOffset: () => S.inside ? 0 : W.routes?.offset || 0,
     onRoad: () => !!W.routes?.onRoad?.(),
-    panelBack: () => { if (dismissDay) { dismissDay(); return true; } if (W.visits?.close() || W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (dismissDay) { dismissDay(); return true; } if (W.team?.close() || W.visits?.close() || W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on || W.routes?.away) return;

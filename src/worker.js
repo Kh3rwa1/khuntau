@@ -1,3 +1,4 @@
+import { together } from './together.js';
 import { weatherReport } from './weather.js';
 import {startSports,inputFor,sportsTick} from '../public/sports.js';
 import { impact } from "../public/impacts.js";
@@ -156,7 +157,7 @@ export class Room extends DurableObject {
   }
   setAway(p, on) {
     if (!!p.away === on) return;
-    p.away = on ? Date.now() : 0; if (on) { p.voice = false; p.prevRide = null; if (this.bull.target === p.id) this.bull.target = null; }
+    p.away = on ? Date.now() : 0; if (on) { this.work?.remove(p); p.voice = false; p.prevRide = null; if (this.bull.target === p.id) this.bull.target = null; }
     this.fixHost(); this.broadcastRoster();
     if (on && this.phase === "play") this.checkEnd();
   }
@@ -203,6 +204,7 @@ export class Room extends DurableObject {
   leave(p) {
     if (!this.players.has(p.id)) return;
     this.players.delete(p.id);
+    this.work?.remove(p,true);
     if(this.games){
       this.controls.delete(p.id);
       const gone=this.games.players.find(r=>r.id===p.id);
@@ -213,11 +215,12 @@ export class Room extends DurableObject {
     if (this.bull.target === p.id) this.bull.target = null;
     this.broadcastRoster();
     if (this.phase === "play" && this.players.size) this.checkEnd(); // the last one standing left: end the round for everyone
-    if (this.players.size === 0) { clearInterval(this.timer); this.timer = null; this.phase = "lobby"; this.resetRound(); this.open = true; this.presence = crypto.randomUUID(); this.co = null; this.report(); }
+    if (this.players.size === 0) { clearInterval(this.timer); this.timer = null; this.phase = "lobby"; this.resetRound(); this.open = true; this.presence = crypto.randomUUID(); this.co = null; this.work=null; this.report(); }
   }
 
   onMessage(p, raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }
+    if(!m || typeof m!=='object')return;
     p.seen = Date.now();
     if (p.away && !p.gone) this.setAway(p, false); // it was only quiet (a frozen tab): it is back on the same connection
     if (m.t === 'bye') { p.bye = true; return; } // leaving on purpose: no waiting for this player
@@ -245,9 +248,13 @@ export class Room extends DurableObject {
         p.name = String(m.name || "").replace(/[^\p{L}\p{N} ._-]/gu, "").trim().slice(0, 14) || p.name;
         this.broadcastRoster();
         break;
-      case "p":
+      case 'work':
+        if(this.phase!=='play' && p.v && raw.length<=32000)(this.work??=together(this)).handle(p,m);
+        break;
+      case "p": {
+        const oldArea=p.v,oldRide=p.ride;
         p.lastP = Date.now();
-        if (typeof m.x === "number" && typeof m.z === "number") {
+        if (Number.isFinite(m.x) && Number.isFinite(m.z)) {
           p.v = this.phase === "play" || ![1,2,3,4,5].includes(m.v) ? 0 : m.v;
           const ride = [1,3,4,5].includes(p.v) && (m.ride === 1 || m.ride === 2) ? m.ride : 0;
           if (p.ride !== ride) p.prevRide = null;
@@ -257,10 +264,11 @@ export class Room extends DurableObject {
           const lim = p.v === 5 ? 860 : p.v >= 3 ? 24 : p.v ? VILLAGE_R : ARENA_R, r = Math.hypot(m.x, m.z), k = r > lim ? lim / r : 1;
           p.x = m.x * k; p.z = m.z * k;
         }
-        if (typeof m.yaw === "number") p.yaw = m.yaw;
+        this.work?.moved(p,oldArea,oldRide);
+        if (Number.isFinite(m.yaw)) p.yaw = m.yaw;
         if (ANIMS.has(m.a)) p.a = m.a;
         if (typeof m.st === "string") p.st = m.st.slice(0, 8);
-        break;
+        break; }
       case "open": if (p.id === this.hostId) { this.open = !!m.on; this.broadcastRoster(); } break;
       case "admit": if (p.id === this.hostId) this.answerKnock(m.kid | 0, !!m.ok, "no"); break;
       case "me": { // who this player is on the daily board, and the shirt they unlocked
@@ -352,6 +360,10 @@ export class Room extends DurableObject {
     this.broadcastRoster();
   }
   startRound() {
+    this.work=null;
+    for(const p of this.players.values()){
+      p.seat=p.work=false;p.home=p.bag=null;p.driver=p.visiting=0;
+    }
     this.resetRound(); this.phase = "play";
     let i = 0; const n = this.players.size;
     for (const p of this.players.values()) {
@@ -548,7 +560,10 @@ export class Room extends DurableObject {
       t: "s", ts: Date.now() - (this.t0 || (this.t0 = Date.now())), ph: this.phase, h: this.phase === "play" && this.handi && this.handi.on ? [this.handi.x, this.handi.z] : 0, tl: Math.max(0, Math.ceil(this.timeLeft)), pr: this.pithaReady ? 1 : 0, d: +this.difficulty().toFixed(2),
       b: [+b.x.toFixed(2), +b.z.toFixed(2), +b.yaw.toFixed(3), st, b.target || 0, b.speed, b.charge || 0],
       metres: this.teamRide(Date.now()),
-      ps: [...this.players.values()].filter(p => !p.away).map(p => [p.id, +p.x.toFixed(2), +p.z.toFixed(2), +p.yaw.toFixed(2), p.a, p.lives, p.score, p.alive ? 1 : 0, p.inRound ? 1 : 0, p.v || 0, ...(p.ride && p.v && p.v !== 2 ? [p.ride,p.speed,p.lean] : [])]),
+      ps: [...this.players.values()].filter(p => !p.away).map(p => {
+        const d=p.driver && this.work?.passenger(p) || p;
+        return [p.id, +d.x.toFixed(2), +d.z.toFixed(2), +d.yaw.toFixed(2), p.a, p.lives, p.score, p.alive ? 1 : 0, p.inRound ? 1 : 0, d.v || 0, ...(p.ride && p.v && p.v !== 2 ? [p.ride,p.speed,p.lean] : [])];
+      }),
     });
   }
 

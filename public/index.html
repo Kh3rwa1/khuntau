@@ -194,6 +194,25 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #dirBox button:not(.btn):focus-visible { outline: 2px solid var(--saffron); outline-offset: 1px; }
 #dirBox button[hidden] { display: none; }
 #dirBox #interiorGuide { padding: 3px 6px; min-height: 40px; font-size: 13px; line-height: 1.2; }
+#teamMenu {box-sizing:border-box;margin:auto;border-radius:18px;width:min(94vw,526px);max-height:90dvh;padding:0 16px 18px;overflow:auto;touch-action:pan-y;pointer-events:auto;background:#123a33;border:1px solid #e5b369;color:#fff4da;text-align:left;font:650 15px/1.32 var(--font-ui)}
+#teamMenu::backdrop {background:#071d19bf}
+#teamMenu header {display:flex;position:sticky;top:0;align-items:center;justify-content:space-between;background:#123a33;border-bottom:1px solid #fce5ae44;padding:8px 0;z-index:2}
+#teamMenu :is(h2,h3,p) {margin:0}
+#teamMenu h2 {font:800 26px/1.15 var(--font-ui);text-shadow:none;letter-spacing:0}
+#teamMenu [role="status"]:not(:empty) {padding:6px;color:#ffe2a9}
+#teamMenu button:focus-visible {outline:2px solid #ffc854}
+#teamMenu main button[data-work="photo"] {background:#ffdd91;color:#2b201a}
+#teamMenu main small {font-size:14px;line-height:1.35}
+#teamMenu main button:last-child:nth-child(odd) {grid-column:1/-1}
+#teamMenu :is(h2,h3), #teamMenu button span {color:#ffd17c}
+#teamMenu h3 {margin-top:10px}
+#teamMenu main {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding-top:12px}
+#teamMenu main :not(button) {grid-column:1/-1}
+#teamMenu button {min-height:44px;cursor:pointer;border-radius:12px;border:1px solid #ffebbf59;background:#ebffd810;color:inherit;font:750 15px/1.25 var(--font-ui);text-align:left;overflow-wrap:anywhere;padding:9px 12px}
+#teamMenu button span {display:block;font-weight:600;font-size:13px;margin-top:3px}
+#teamMenu button:is(:hover,:focus-visible) {border-color:#ffc854;background:#ffc8541c}
+#teamMenu button:disabled {opacity:.67;cursor:default}
+#teamMenu canvas {width:100%;height:auto;border-radius:10px}
 #visitList { box-sizing: border-box; width: min(410px,94vw); max-height: 88dvh; margin: auto; overflow: auto; touch-action: pan-y; pointer-events: auto; padding: 0 16px 16px; color: #fff4d5; background: #183d32; border: 1px solid #dba660; border-radius: 20px; font: 600 14px/1.32 var(--font-ui); }
 #visitList::backdrop { background: #081914b8; }
 #visitList header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding-top: 8px; color: #ffce70; background: #183d32; font-size: 19px; }
@@ -924,7 +943,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <button class="btn ghost small" id="seenBtn" type="button" hidden></button>
         <button class="btn ghost small" id="wardBtn" type="button" hidden>Wardrobe</button>
       </div>
-      <div class="pc-two" id="pcInv"><button class="btn ghost small" id="dirBtn" type="button" hidden>Things to do</button><button class="btn ghost small" id="pcInviteBtn" type="button" hidden>Invite a friend</button></div>
+      <div class="pc-two" id="pcInv"><button class="btn ghost small" id="dirBtn" type="button" hidden>Things to do</button><button class="btn ghost small" id="teamBtn" type="button" hidden></button><button class="btn ghost small" id="pcInviteBtn" type="button" hidden>Invite a friend</button></div>
       <button class="linkbtn" id="howBtn" type="button">How to play</button>
       <ul class="seenlist" id="howList" hidden></ul>
       <ul class="seenlist" id="seenList" hidden></ul>
@@ -4834,6 +4853,27 @@ function roomLink() { const n = myName(); return location.origin + location.path
 let social = null, socialP = null; const SL = s => social ? social.t(s) : s;
 function loadSocial() { return socialP = socialP || import('./social.js').then(m => social = m.initSocial({ $, refreshGoals: () => todayList?.refreshGoals(), net, netSend, game, toast, hint, track, meta, saveMeta, addXp, myName, roomLink, connect, closePause, istDay, isTouch, story: () => story, villageRoom, enterSharedVillage })).catch(e => { socialP = null; throw e; }); }
 function villageRoom() { if (net.ws || !story || game.mode !== 'story') return false; let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; track('room.create'); track('village.shared'); net.village = true; connect(c); return true; } // a room opened from inside the village: you stay where you are
+let team, teamLoading, teamRetry=0;
+function roomPhoto(encode){
+  const c=document.createElement('canvas'),src=renderer.domElement;
+  c.width=144;c.height=81;
+  const ctx=c.getContext('2d'),k=Math.min(c.width/src.width,c.height/src.height);
+  draw();
+  const w=src.width*k,h=src.height*k;
+  ctx.drawImage(src,(144-w)/2,(81-h)/2,w,h);
+  return encode(ctx.getImageData(0,0,144,81).data);
+}
+function loadTeam(){
+  if(!teamLoading)teamLoading=import('./together.js').then(m=>{
+    team=story.team(m.initTogether,{net,send:netSend,nameOf,photo:roomPhoto});
+    if(net.village)team.sync();
+    return team;
+  }).catch(e=>{teamLoading=null;teamRetry=Date.now()+30000;throw e;});
+  return teamLoading;
+}
+$('teamBtn').onclick=()=>loadTeam().then(t=>{
+  if(game.menuOpen && net.village){t.sync();t.open();}
+},()=>toast(SL('Could not load. Try again.'),2000));
 function netSend(m) { if (net.ws && net.ws.readyState === 1) net.ws.send(JSON.stringify(m)); }
 function nameOf(id) { const r = net.roster.find(p => p.id === id); return r ? r.name : 'Someone'; }
 
@@ -4853,7 +4893,7 @@ function netDrop(ws) {
   if (net.ws !== ws) return;
   ws.onclose = ws.onmessage = ws.onerror = null; try { ws.close(); } catch (e) {}
   cup?.close(); net.ws = null; net.snaps = [];
-  if (net.village) { clearBikes(); for (const r of net.remotes.values()) r.a.wrap.visible = false; }
+  if (net.village) { team?.stop(); clearBikes(); for (const r of net.remotes.values()) r.a.wrap.visible = false; }
   const now = performance.now(); if (net.downAt === undefined) net.downAt = now;
   if (!net.wantClose && now - net.downAt < (net.village ? 120000 : 60000)) {
     net.retries++; if (net.retries <= 2 || net.retries % 5 === 0) toast(SL('Reconnecting…'), 1200);
@@ -5023,6 +5063,7 @@ function onNet(m) {
       }
       break;
     }
+    case 'work': case 'picture': case 'received': team?.receive(m); break;
     case 'rtc': onRtc(m.from, m.d); break;
     case 'knock': case 'knockGone': onKnock(m); break;
     case 'ev': onNetEvent(m); break;
@@ -5113,7 +5154,7 @@ $('hostStartBtn').addEventListener('click', () => netSend({ t: 'start' }));
 function enterSharedVillage() { if (!story || !net.ws) return; playTap(); net.village = true; game.online = false; /* the village runs on the solo paths; the room stays connected */
   ['lobbyScreen', 'overScreen', 'board', 'timerChip'].forEach(id => $(id).hidden = true); track('village.shared'); initAudio(); game.storyRun = game.villageRun = false; story.start();
   setTimeout(() => { if (net.village) hint(L(net.roster.length > 1 ? 'Your friends are in the village with you.' : 'Friends who join the room appear here.'), 2600); }, 2500); }
-function leaveSharedVillage() { if (!net.village) return; clearBikes(); net.village = false; netSend({ t: 'p', x: 0, z: 8, yaw: 0, a: 'Idle', st: 'free', v: 0 }); }
+function leaveSharedVillage() { if (!net.village) return; team?.stop(); clearBikes(); net.village = false; netSend({ t: 'p', x: 0, z: 8, yaw: 0, a: 'Idle', st: 'free', v: 0 }); }
 $('walkBtn').addEventListener('click', enterSharedVillage);
 $('pcInviteBtn').addEventListener('click', () => { loadSocial().then(s => s.invite(), () => toast('Could not load. Try again.', 2200)); });
 $('friendsBtn').addEventListener('click', () => { loadSocial().then(s => s.recent(), () => {}); });
@@ -5215,15 +5256,17 @@ function netFrame(dt) {
       // Never interpolate a player across a change of village.
       const B = next && next[9] === A?.[9] ? next : A;
       if (r.away || !A) { if (r.bike) story.dropBike(r); r.a.wrap.visible = false; if (r.impact) peerToss(r, roomTime()); continue; }
-      r.a.wrap.visible = inVil ? A[9] !== 2 && A[9] === (story.onRoad()?5:story.area()) : net.village ? false : game.mode === 'play' ? A[8] === 1 : !(A[9] > 0); /* in the village: friends who are out in it too (not indoors); in the lobby: those not in the village */
+      r.a.wrap.visible = inVil ? (A[9]===2 ? !!team?.sameHouse(id) : A[9] === (story.onRoad()?5:story.area())) : net.village ? false : game.mode === 'play' ? A[8] === 1 : !(A[9] > 0); /* in the village: friends who are out in it too (not indoors); in the lobby: those not in the village */
       if (r.a.hide) r.a.hide.visible = !inVil; if (!r.a.wrap.visible) { if (r.bike) story.dropBike(r); if (r.impact) peerToss(r, roomTime()); continue; }
       r.a.wrap.position.set(lerp(B[1], A[1], smp.k), A[4] === 'Victory' && A[1] === B[1] && A[2] === B[2] ? Math.abs(Math.sin(performance.now() / 111)) * 0.18 : 0, lerp(B[2], A[2], smp.k) + (inVil ? story.roadOffset() : 0));
+      if(inVil && A[9]===2)r.a.wrap.position.y=game.p.pos.y;
       r.a.wrap.rotation.y = lerpAng(B[3], A[3], smp.k);
       if (A[4] !== r.anim && A[4] === 'SwordSlash') r.a.flap = 0.9;
       flapHide(r.a, dt);
       if (A[4] !== r.anim) { r.anim = A[4]; r.a.play(A[4], { once: REMOTE_ONE_SHOT.has(A[4]), fade: 0.1, ts: A[4] === 'Roll' ? 1.5 : A[4] === 'Jump' ? 1.15 : 1 }); }
       r.a.mixer.update(dt);
       if (inVil && (A[10] || r.bike)) story.peerBike(r,A[10],A[11]||0,A[12]||0,dt);
+      if (inVil)team?.peer(r.a,id);
       if (r.impact) peerToss(r, roomTime());
       // don't walk through other players
       if (game.mode === 'play' && game.p.state !== 'dead') {
@@ -5240,6 +5283,10 @@ function netFrame(dt) {
     net.sendT = inVil ? 0.1 : 0.066;
     const p = game.p, ins = inVil && story.debugInside && story.debugInside();
     netSend({ t: 'p', ...(inVil && !ins ? story.ridePacket() : {}), x: +p.pos.x.toFixed(2), z: +(p.pos.z-(inVil ? story.roadOffset() : 0)).toFixed(2), yaw: +p.yaw.toFixed(2), a: player.curName || 'Idle', st: p.state, v: inVil ? (story.onRoad()?5:story.area()) : 0 });
+    if(inVil && net.ws?.readyState===1){
+      if(team)team.sync();
+      else if(!teamLoading && Date.now()>teamRetry)loadTeam().catch(()=>{});
+    }
   }
 }
 setInterval(() => { if (net.ws) netSend({ t: 'ping', c: Date.now() }); }, 5000);
@@ -5454,6 +5501,8 @@ function pauseText() {
   $('skyMode').value = SET.sky; skyText();
   $('pauseTitle').textContent = T2('Paused'); $('resumeBtn').textContent = T2('Resume'); $('pauseNote').textContent = T2('Online rounds keep going while this menu is open.');
   $('setLookL').textContent = T2('Look speed'); $('setSndL').textContent = T2('Sound'); $('setMusL').textContent = T2('Music'); $('setLangL').textContent = T2('Language'); $('setFsL').textContent = T2('Full screen');
+  $('teamBtn').hidden=!(net.village && game.pausedFrom==='story' && net.ws);
+  $('teamBtn').textContent=story?.tr('Together')||'Together';
   $('pcInviteBtn').hidden = !(game.pausedFrom === 'story' || (net.village && game.mode === 'story')) || !navigator.onLine; $('pcInviteBtn').textContent = story?.lang?.() === 'hi' ? 'दोस्त को बुलाओ' : 'Invite a friend'; pcRow('pcInv'); $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
   $('howList').innerHTML = ''; for (const l of HOW[game.pausedFrom === 'story' ? 'village' : 'ring'][isTouch ? 'touch' : 'keys']) { const li = document.createElement('li'); li.textContent = T2(l); $('howList').appendChild(li); } }
 $('setLook').addEventListener('input', e => { SET.look = clamp(Math.round(Math.pow(2.5, +e.target.value / 10) * 20) / 20, 0.4, 2.5); /* 40% to 250%, 100% in the middle of the track, in steps of 5% */ setPaint(); saveSet(); track('set.look'); });
@@ -5502,6 +5551,7 @@ window.__appBack = () => { if (story?.panelBack()) return true; if (photo && pho
   return false; };
 addEventListener('keydown', e => {
   if (e.code !== 'Escape' && e.code !== 'KeyP') return;
+  if(team?.close()){e.preventDefault();return;}
   if (document.activeElement?.tagName === 'INPUT' && document.activeElement.type !== 'range') return;
   if (photo && photo.isOpen()) { photo.back(); return; }
   if (wardrobe && wardrobe.isOpen()) { if (e.code === 'Escape') wardrobe.close(); return; }
