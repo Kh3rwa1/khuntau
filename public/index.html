@@ -57,7 +57,7 @@
   try { uiScale();
     var q = location.search, P = new URLSearchParams(q), get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, json = function (k) { try { return JSON.parse(get(k) || '{}') || {}; } catch (e) { return {}; } };
     var off = navigator.onLine === false, meta = json('khuntau-meta'), F = json('khuntau-story').fest, t = new Date(), today = t.getFullYear() + '-' + (t.getMonth() + 1) + '-' + t.getDate(), beat = parseInt(P.get('beat'), 10), push = false;
-    try { push = !window.SohraiApp && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && Notification.permission !== 'denied'; } catch (e) {}
+    try { push = window.SohraiApp ? !!window.SohraiApp.remindPlan && !meta.noRem : 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && Notification.permission !== 'denied'; } catch (e) {}
     hold('album', true);                                             // the album row, until album.js shows it; given back only if album.js cannot load
     hold('best', +get('khuntau-best') > 0);                          // "Best 14 · Bull Tamer" (renderBestLine)
     hold('chal', beat > 0 && beat < 1000 || P.get('src') === 'inv'); // a challenge link or an invitation (today.js): its line shows, the quick-round link does not
@@ -3516,7 +3516,7 @@ function onCrowdLoaded() {
     market.couple = { boy, girl, x: cx, z: cz, tan, out: [Math.cos(ang), Math.sin(ang)], k: 0, away: 9, seenBy: false }; }
   import('./talk.js').then(m => { talk = m.initTalk({ $, meta, game, track, sfx, spot: talkSpot, story: () => story, project: toScreen, named: n => { if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; } }); }).catch(e => console.error(e)); // village talk
   lookLate = true; lookSync(); // a saved look is put on now, after PLAY is ready: nothing of the wardrobe loads before that
-  import('./album.js').then(m => { album = m.initAlbum({ $, track, story: () => story, pause: () => openPause(), tr: s => T2(s), ring: () => ANIMALS.map(q => ({ id: q.id, name: q.name, ...recordFor(q.id) })), canCard: () => !!todayList, card: (k, a) => todayList && todayList.card(k, a), cardOpen: () => !!(todayList && todayList.isOpen()) }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
+  import('./album.js').then(m => { album = m.initAlbum({ canRemind: () => canRemind(), remind: () => turnOnReminders(), $, track, story: () => story, pause: () => openPause(), tr: s => T2(s), ring: () => ANIMALS.map(q => ({ id: q.id, name: q.name, ...recordFor(q.id) })), canCard: () => !!todayList, card: (k, a) => todayList && todayList.card(k, a), cardOpen: () => !!(todayList && todayList.isOpen()) }); }).catch(e => { console.error(e); homeHold('album', false); /* no album: its row's room goes back */ }); // the album: festival day cards, things seen
   // Today can load first. Keep its optional economy imports behind village startup.
   let villageReady;
   const afterVillage = new Promise(resolve => { villageReady = resolve; });
@@ -3539,7 +3539,7 @@ function onCrowdLoaded() {
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
           if (net.host === net.id) { leaveSharedVillage(); showLobby(); netSend({ t: 'start' }); } else { leaveSharedVillage(); showLobby(); toast('Waiting for the host to start', 1800); } return; }
         track('play'); track('play.khunt'); game.storyRun = false; game.villageRun = true; game.online = false; game.mod = buildMod(src); startGame(); },
-      festDone: async (d) => { try { const r = await fetch('/api/fest', { method: 'POST', body: JSON.stringify({ pid: meta.pid, d }) }); if (!r.ok) return; const j = await r.json();
+      festDone: async (d) => { leaveNote(); try { const r = await fetch('/api/fest', { method: 'POST', body: JSON.stringify({ pid: meta.pid, d }) }); if (!r.ok) return; const j = await r.json();
           if (j.n > 1 && meta.vil) setTimeout(() => toast(L(j.n + ' from your village kept the festival today'), 2800), 5200); loadVillages(); } catch (e) {} }, /* the village's festival count */
       welcome: () => todayList?.welcome(),
       social: (k, n) => { if (net.village && net.ws) loadSocial().then(s => s.did(k, n), () => {}); }, // routes.js and the story tell social.js what was done (a delivery, a thing found)
@@ -3701,7 +3701,7 @@ addEventListener('pagehide', flushEv); addEventListener('online', flushEv); /* s
   try { if ((performance.getEntriesByType('navigation')[0] || {}).type === 'reload') track('open.reload'); } catch (e) {}
   addEventListener('pointerdown', e => { const h = $('startScreen'); if (!h || h.hidden || !h.contains(e.target)) return; track('home.tap');
     const b = e.target.closest && e.target.closest('button, a, [role="button"], select, input'); if (b && b.id !== 'startBtn' && b.id !== 'quickBtn' && !b.closest('#langRow')) track('home.other'); }, true);
-  if (q.has('beat')) track('open.challenge'); if (q.has('k')) track('keep.open'); /* came from a shared festival card */ if (q.has('room')) track('open.room'); if (q.get('src') === 'app') track('open.app'); if (q.get('src') === 'wa') track('open.wa'); if (q.get('src') === 'photo') track('open.photo'); if (q.get('src') === 'card') track('open.card'); /* the link under a shared stamp or album card (today.js) */ if (q.get('src') === 'inv') track('open.inv'); /* an invitation (today.js) */ /* came through the link sent with a photo (photo.js) */ /* came through the link under a WhatsApp poster (promo/posters) */
+  if (q.has('beat')) track('open.challenge'); if (q.has('k')) track('keep.open'); /* came from a shared festival card */ if (q.has('room')) track('open.room'); if (q.get('src') === 'app' || window.SohraiApp && q.get('src') === 'rem') track('open.app'); if (q.get('src') === 'rem') track('open.rem'); /* tapped the evening reminder */ if (q.get('src') === 'wa') track('open.wa'); if (q.get('src') === 'photo') track('open.photo'); if (q.get('src') === 'card') track('open.card'); /* the link under a shared stamp or album card (today.js) */ if (q.get('src') === 'inv') track('open.inv'); /* an invitation (today.js) */ /* came through the link sent with a photo (photo.js) */ /* came through the link under a WhatsApp poster (promo/posters) */
 }
 // Measurement and test visits must not consume a returning phone's daily count.
 if (!NO_COUNT) {
@@ -3939,7 +3939,21 @@ $('restoreBtn').addEventListener('click', async () => { const code = $('restoreI
 // daily reminder (web push). Phones only allow it after a tap, and iPhones only once the game is on the home screen.
 // inside the Android app (a WebView) there is no navigator.share: hand the text to the app's own share sheet
 if (window.SohraiApp && !navigator.share) navigator.share = d => { try { window.SohraiApp.share([d && d.text, d && d.url].filter(Boolean).join(' ')); } catch (e) {} return Promise.resolve(); };
-const pushOK = !window.SohraiApp && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+// The evening reminder. Browser: web push (the Worker wakes sw.js, which shows the line this page left for that day). Android app: Remind.java keeps
+// the plan on the phone and needs no network. Until 22 Dec the app had none at all, and most players are in the app.
+const appRem = !!(window.SohraiApp && window.SohraiApp.remindPlan), pushOK = appRem || !window.SohraiApp && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const noteNo = () => appRem ? !!meta.noRem : Notification.permission === 'denied';
+if (meta.push && pushOK && (appRem ? !window.SohraiApp.remindOn() : Notification.permission !== 'granted')) { meta.push = 0; saveMeta(); } // switched off in the phone's settings, or a save brought over from another phone
+// What waits on the coming evenings (6 pm India time), in the player's language: the festival day that is open then, and what the bull is like that day.
+// Always from tomorrow (who is here today is not called back today), further and further apart, and after the eighth day silence: a nag gets the game removed.
+function remindPlan() {
+  const r = story?.remindDay?.(); if (!r) return []; const t0 = Date.parse(istDay() + 'T12:30:00Z');
+  return [1, 2, 3, 5, 8].map((off, i) => { const rule = T2(DAY_RULES[r.fin ? (r.d0 + off) % 5 + 1 : r.n][1]), fest = !r.fin && i % 2 === 0;
+    return { day: istDay(off), at: t0 + off * 864e5, title: fest ? r.title : 'Sohrai', text: fest ? r.task : rule }; }); }
+function leaveNote() { if (!meta.push || !pushOK) return; const p = remindPlan(); if (!p.length) return;
+  try { if (appRem) window.SohraiApp.remindPlan(JSON.stringify(p)); else caches.open('sohrai-note').then(c => c.put('/note', new Response(JSON.stringify(p)))).catch(() => {}); } catch (e) {} }
+addEventListener('visibilitychange', () => { if (document.hidden) leaveNote(); });
+window.__remOpen = () => track('open.rem');
 // the offline copy (about 7 MB) is fetched only after the game is up, so it never competes with the first load
 const registerSW = () => { if (!window.SohraiApp && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); };
 // The Android app carries the game's files itself. A service worker there would load pages from the network behind its
@@ -3954,20 +3968,25 @@ function netState() {
   else { refreshRemind(); loadBoard(); if (typeof loadRooms === 'function') loadRooms(); }
 }
 addEventListener('online', netState); addEventListener('offline', netState);
-function refreshRemind() { const show = pushOK && !meta.push && Notification.permission !== 'denied' && navigator.onLine !== false; $('remindBtn').hidden = !show; homeHold('remind', show); $('remindBtn2').hidden = !show || meta.lastDay !== istDay(); }
+function refreshRemind() { const show = canRemind(); $('remindBtn').hidden = !show; homeHold('remind', show); $('remindBtn2').hidden = !show || meta.lastDay !== istDay(); }
+const canRemind = () => pushOK && !meta.push && !noteNo() && (appRem || navigator.onLine !== false);
 async function turnOnReminders() {
+  track('rem.ask');
+  if (appRem) { const ok = await new Promise(res => { window.__appRemind = res; window.SohraiApp.remind(); });
+    if (ok) { meta.push = 1; track('rem.on'); } else { meta.noRem = 1; track('rem.no'); } saveMeta(); leaveNote(); refreshRemind();
+    toast(ok ? 'Done. One reminder each evening, only if you have not played' : 'Reminders stay off', 2400); return ok; }
   try {
-    if (await Notification.requestPermission() !== 'granted') { toast('Reminders stay off', 1400); refreshRemind(); return; }
+    if (await Notification.requestPermission() !== 'granted') { track('rem.no'); toast('Reminders stay off', 1400); refreshRemind(); return; }
     const reg = await navigator.serviceWorker.ready, key = (await (await fetch('/api/push/key')).json()).key;
     const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
     const r = await fetch('/api/push/sub', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ pid: meta.pid, endpoint: sub.endpoint }) });
     if (r.status === 429) { toast('Too many requests from your network right now. Try again in a minute.', 2400); refreshRemind(); return; }
-    if (!r.ok) throw new Error('sub'); meta.push = 1; saveMeta(); toast('Done. One reminder each evening, only if you have not played', 2400);
+    if (!r.ok) throw new Error('sub'); meta.push = 1; saveMeta(); track('rem.on'); leaveNote(); toast('Done. One reminder each evening, only if you have not played', 2400);
   } catch (e) { toast('Could not turn on reminders on this browser', 1800); }
-  refreshRemind();
+  refreshRemind(); return !!meta.push;
 }
-$('remindBtn').addEventListener('click', turnOnReminders); $('remindBtn2').addEventListener('click', turnOnReminders);
+$('remindBtn').addEventListener('click', () => turnOnReminders()); $('remindBtn2').addEventListener('click', () => turnOnReminders());
 renderToday(); loadBoard(); refreshRemind();
 
 /* ---------- open rooms on the home screen: see who is playing, ask to join, the host decides ---------- */

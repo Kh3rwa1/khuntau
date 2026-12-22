@@ -13,7 +13,7 @@ export function initAlbum(C) {
       sub: n => `Day ${n} of Sohrai, the Santal harvest festival`, subAll: 'Sohrai, the Santal harvest festival', free: 'Play free:',
       text: (day, n, link) => `I kept ${day}, day ${n} of Sohrai, the Santal harvest festival. Come and keep it in your village too: ${link}`,
       textAll: link => `I kept all five days of Sohrai, the Santal harvest festival. Johar! Come and keep it too: ${link}`,
-      saved: 'Card saved. Attach it to your WhatsApp message.', line: (a, b) => `Album: ${a} of ${b}`, open: 'Open', five: 'all five days',
+      saved: 'Card saved. Attach it to your WhatsApp message.', line: (a, b) => `Album: ${a} of ${b}`, open: 'Open', remind: 'Remind me tomorrow evening', five: 'all five days',
       khunt: 'Stamps at the khunt', best: n => `Best ${n}`, nobest: 'Not played yet', shareAll: 'Share my album', now: (a, b) => `${a} of ${b} in your album` },
     hi: { album: 'एल्बम', of: (a, b) => `${b} में से ${a}`, days: 'सोहराय के पाँच दिन', seen: 'गाँव में देखा', day: n => 'दिन ' + n, notyet: 'अभी बाकी है',
       fin: 'सोहराय पूरा', finClue: 'पाँचों दिन मनाओ', share: 'शेयर करो', go: 'आगे बढ़ो', close: 'बंद करो', added: 'तुम्हारे एल्बम में जुड़ गया', inAlbum: 'तुम्हारे एल्बम में',
@@ -21,7 +21,7 @@ export function initAlbum(C) {
       sub: n => `सोहराय का दिन ${n} · संताल फसल पर्व`, subAll: 'सोहराय · संताल फसल पर्व', free: 'मुफ़्त खेलो:',
       text: (day, n, link) => `मैंने ${day} मनाया, सोहराय का दिन ${n}। तुम भी अपने गाँव में मनाओ: ${link}`,
       textAll: link => `मैंने सोहराय के पाँचों दिन मनाए। जोहार! तुम भी मनाओ: ${link}`,
-      saved: 'कार्ड सेव हो गया। इसे अपने WhatsApp संदेश में जोड़ो।', line: (a, b) => `एल्बम: ${b} में से ${a}`, open: 'खोलो', five: 'पाँचों दिन',
+      saved: 'कार्ड सेव हो गया। इसे अपने WhatsApp संदेश में जोड़ो।', line: (a, b) => `एल्बम: ${b} में से ${a}`, open: 'खोलो', remind: 'कल शाम याद दिलाओ', five: 'पाँचों दिन',
       khunt: 'खूँटे की मोहरें', best: n => `सबसे अच्छा ${n}`, nobest: 'अभी नहीं खेला', shareAll: 'मेरा एल्बम शेयर करो', now: (a, b) => `तुम्हारे एल्बम में ${b} में से ${a}` },
   };
   const lang = () => {
@@ -65,8 +65,11 @@ export function initAlbum(C) {
 #albView .albv-pic.sq { width: min(78vw, 56vh, 380px); aspect-ratio: 1; background-size: ${COLS * 100}% ${ROWS * 100}%; }
 #albView b { font: 400 clamp(20px, 5.6vw, 28px) var(--font-display); color: var(--text); max-width: min(92vw, 460px); }
 #albView p { margin: 0; max-width: min(92vw, 460px); font-weight: 700; font-size: 14px; opacity: .85; min-height: 1em; }
+#albView .albv-tom { display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 800; font-size: 14px; line-height: 1.2; max-width: 280px; } #albView .albv-tom i { flex: none; width: 52px; height: 65px; border-radius: 8px; border: 2px solid #eaa2a6; background: center / cover no-repeat; } #albView [hidden], #albView p:empty { display: none; }
+#albRemind { font-size: 16px; padding: 11px 18px; white-space: nowrap; } #albView.ask .albv-btns { gap: 8px; } #albView.ask .albv-two { display: flex; gap: 18px; align-items: center; } .albv-two { display: grid; justify-items: center; gap: 4px; }
+@media (orientation: portrait) { #albView.ask .albv-pic { width: min(80vw, calc(50vh * .8), 420px); } }
 #albView .albv-btns { display: grid; gap: 4px; justify-items: center; }
-@media (orientation: landscape) and (max-height: 520px) { #albView { grid-template-columns: auto minmax(180px, 300px); column-gap: 18px; } #albView .albv-pic { grid-row: 1 / span 5; width: auto; height: min(86vh, 380px); } #albView .albv-pic.sq { height: min(80vh, 320px); width: auto; } }
+@media (orientation: landscape) and (max-height: 520px) { #albView.ask { row-gap: 4px; } #albView { grid-template-columns: auto minmax(180px, 300px); column-gap: 18px; } #albView .albv-pic { grid-row: 1 / span 5; width: auto; height: min(86vh, 380px); } #albView .albv-pic.sq { height: min(80vh, 320px); width: auto; } }
 .alb-ring { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
 .alb-an { display: grid; gap: 3px; padding: 8px 10px; border-radius: 10px; background: rgba(214, 104, 24, .07); border: 1px solid rgba(190, 92, 24, .22); text-align: left; min-width: 0; }
 .alb-an b { font-size: 13px; font-weight: 800; line-height: 1.15; } .alb-an small { font-size: 11px; opacity: .62; }
@@ -87,8 +90,8 @@ export function initAlbum(C) {
   const hRing = el('h3'), gRing = el('div', 'alb-ring'), bAll = el('button', 'btn ghost small alb-share'); bAll.type = 'button'; bAll.id = 'albShareAll'; bAll.hidden = true;
   top.append(h2, cnt, x); inner.append(top, hDays, gDays, hFinds, gFinds, hRing, gRing, bAll); root.appendChild(inner); doc.body.appendChild(root);
   const view = el('div'); view.id = 'albView'; view.hidden = true; view.setAttribute('role', 'dialog'); view.setAttribute('aria-modal', 'true');
-  const vHead = el('em'), vImg = el('img', 'albv-pic'), vSq = el('i', 'albv-pic sq'), vTitle = el('b'), vSub = el('p'), vBtns = el('div', 'albv-btns'), vShare = el('button', 'btn'), vClose = el('button', 'linkbtn'), vNote = el('p', 'fine');
-  vImg.alt = ''; vShare.type = vClose.type = 'button'; vBtns.append(vShare, vClose); view.append(vHead, vImg, vSq, vTitle, vSub, vBtns, vNote); doc.body.appendChild(view);
+  const vHead = el('em'), vImg = el('img', 'albv-pic'), vSq = el('i', 'albv-pic sq'), vTitle = el('b'), vSub = el('p'), vBtns = el('div', 'albv-btns'), vTom = el('div', 'albv-tom'), vRem = el('button', 'btn'), vShare = el('button', 'btn'), vClose = el('button', 'linkbtn'), vNote = el('p', 'fine');
+  vImg.alt = ''; vShare.type = vClose.type = 'button'; vRem.type = 'button'; vRem.id = 'albRemind'; vShare.id = 'albShare'; vRem.hidden = vTom.hidden = true; const vTwo = el('div', 'albv-two'); vTwo.append(vShare, vClose); vBtns.append(vTom, vRem, vTwo); view.append(vHead, vImg, vSq, vTitle, vSub, vBtns, vNote); doc.body.appendChild(view);
   const stampEl = el('button'); stampEl.id = 'albStamp'; stampEl.type = 'button'; stampEl.hidden = true; const sPic = el('i'), sTxt = el('div'), sName = el('b'), sSub = el('small'); sTxt.append(sName, sSub); stampEl.append(sPic, sTxt); doc.body.appendChild(stampEl);
 
   const A = { open: false, view: null, fresh: null, urls: {}, stampT: 0 };
@@ -139,11 +142,16 @@ export function initAlbum(C) {
   }
   async function show(kind, n, fresh) { // kind: 'day' | 'fin' | 'find'
     const d = data(); A.view = { kind, n, fresh: !!fresh }; vNote.textContent = ''; { const c = count(); vHead.textContent = fresh ? t('added') : ''; if (fresh) vNote.textContent = t('now')(c.have, c.all); /* what the album holds now: the day just kept is one of sixteen */ } vClose.textContent = fresh ? t('go') : t('close'); vShare.textContent = t('share');
+    vTom.hidden = vRem.hidden = true; view.classList.remove('ask');
     if (kind === 'find') { const i = d.sights.findIndex(q => q.id === n), q = d.sights[i]; if (!q) { A.view = null; return; } vImg.hidden = true; vSq.hidden = false; vSq.style.backgroundImage = `url(${FINDS})`; vSq.style.backgroundPosition = cell(i);
       vTitle.textContent = q.name; vSub.textContent = t('seen') + ' · ' + d.sights.filter(s => s.seen).length + '/' + d.sights.length; vShare.hidden = true; view.hidden = false; vClose.focus({ preventScroll: true }); return; }
     vSq.hidden = true; vImg.hidden = false; vShare.hidden = false; vImg.removeAttribute('src'); vImg.style.backgroundImage = `url(${kind === 'fin' ? 'art/complete.webp' : `art/day${n}.webp`})`;
     vTitle.textContent = kind === 'fin' ? t('fin') : t('day')(n) + ': ' + d.days[n - 1].name; vSub.textContent = kind === 'fin' ? '' : (fresh && d.days[n - 1].next) || d.days[n - 1].task || '';
-    view.hidden = false; vShare.focus({ preventScroll: true }); C.track(fresh ? 'keep.show' : 'album.view'); if(fresh)C.track('keep.eligible');
+    // just kept: what opens tomorrow, with its painting, and the offer to be called back for it. The one moment the question makes sense by itself.
+    const ask = fresh && !!(C.canRemind && C.canRemind()), next = fresh && kind === 'day' && n < 5; vTom.hidden = !next; vRem.hidden = !ask; vShare.className = ask ? 'btn ghost small' : 'btn'; view.classList.toggle('ask', !!ask);
+    if (next) { const p = el('i'); p.style.backgroundImage = `url(art/day${n + 1}.webp)`; vTom.replaceChildren(p, el('span', '', d.days[n - 1].next)); vSub.textContent = ''; }
+    if (ask) { vRem.textContent = t('remind'); C.track('rem.show'); }
+    view.hidden = false; (ask ? vRem : vShare).focus({ preventScroll: true }); C.track(fresh ? 'keep.show' : 'album.view'); if(fresh)C.track('keep.eligible');
     const card = await compose(kind, n).catch(() => null); if (card && A.view && A.view.kind === kind && A.view.n === n) vImg.src = card.url; }
   function closeView() { if (!A.view) return; const v = A.view; A.view = null; view.hidden = true; if (A.open) paint(); refresh(); if (v.fresh && C.resume) C.resume(); }
   async function share() { const v = A.view; if (!v || v.kind === 'find') return; C.track('keep.share'); const d = data(), link = location.origin + '/?k=' + (v.kind === 'fin' ? 'all' : v.n);
@@ -164,6 +172,7 @@ export function initAlbum(C) {
 
   for (const e of [root, view, stampEl]) e.addEventListener('pointerdown', ev => ev.stopPropagation()); // or a drag here swings the camera behind
   x.addEventListener('click', close); vClose.addEventListener('click', closeView); vShare.addEventListener('click', share);
+  vRem.addEventListener('click', async () => { vRem.disabled = true; await C.remind(); vRem.disabled = false; vRem.hidden = true; vShare.className = 'btn'; });
   view.addEventListener('click', e => { if (e.target === view) closeView(); });
   stampEl.addEventListener('click', () => { stampEl.classList.remove('show'); stampEl.hidden = true; if (C.pause) C.pause(); open('stamp'); });
   root.addEventListener('click', e => { const b = e.target.closest('.alb-card'); if (!b || b.disabled) return; if (b.dataset.id) show('find', b.dataset.id); else if (b.dataset.d === 'fin') show('fin', 5); else show('day', +b.dataset.d); });

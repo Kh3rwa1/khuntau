@@ -618,7 +618,7 @@ const DISTRICTS = new Set(["Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "E
   "Bankura", "Birbhum", "Purulia", "Jhargram", "Paschim Medinipur", "Paschim Bardhaman", "Purba Bardhaman", "Dakshin Dinajpur", "Uttar Dinajpur", "Malda", "Hooghly", "Murshidabad",
   "Mayurbhanj", "Balasore", "Keonjhar", "Sundargarh", "Banka", "Bhagalpur", "Jamui", "Katihar", "Purnia", "Kokrajhar", "Chirang", "Udalguri", "Sonitpur"]);
 // the only step names the counter accepts (anything else is dropped)
-const EV_KEY = /^(drum\.(start|retry|taught|fail|low|win|quit)|look\.(open|set|man|woman|locked|pose)|keep\.(show|share|open|native|cancel|fallback|eligible|sent)|album\.(open|view)|fm\.(free|walk|out)|coach\.(1|2|3|4|done|hit)|lang\.(en|hi|sat)|talk\.(open|say|quick|report|spot|bubble)|jump|cup\.(open|football|cycle|moto|all)|farm\.(open|market|plant|harvest|sell|buy|expand|water)|stock\.(open|hello|collect|feed|water|build|hen|sell|order|tool|cart)|house\.(open|set)|go\.(river|hill)|route\.(collect|deliver)|gather\.(baha|karam|tusu|done)|ride\.(cycle|moto)|yard\.(bowl|pump|goat)|sky\.set|cut\.(grass|paddy|load)|set\.(look|snd|mus)|how\.open|photo\.(open|shot|share)|mercy|leave|temper|help|found|duet|village\.shared|rebuke|stage\.[2-5]|fest\.[1-5]|open|open\.(challenge|room|app|wa|photo|new|return|reload|bg)|tap\.play|play\.wait|home\.(tap|other|more)|dir\.(open|way|all)|fail\.story|ret\.(d1|d2_3|d7)|ready\.(lt3|3_6|6_10|10_20|gt20)|play|play\.(khunt|quick|link|first)|village|story|round_end|score\.(0|1_4|5_14|15_29|30p)|share\.(score|room)|room\.(create|join|ask)|online\.play|ch\.[1-5]|daily\.(arch|fish|jale|drum)|vil\.(set|tab|ask)|share\.vil|u\.(day|d1|d1p|d3|d7|new|back)|did|did\.d0|soc\.(invite|link|go|again|re|lost|host|follow|away|point|deliver|river|hill)|win\.(lt60|60_120|120_300|gt300)|mark\.(pitha|dodge|combo|all|book)|today\.(open|home|dir)|dir\.next|card\.(ring|album|share)|inv\.(share|copy)|open\.(card|inv)|album\.ring)$/;
+const EV_KEY = /^(drum\.(start|retry|taught|fail|low|win|quit)|look\.(open|set|man|woman|locked|pose)|keep\.(show|share|open|native|cancel|fallback|eligible|sent)|album\.(open|view)|fm\.(free|walk|out)|coach\.(1|2|3|4|done|hit)|lang\.(en|hi|sat)|talk\.(open|say|quick|report|spot|bubble)|jump|cup\.(open|football|cycle|moto|all)|farm\.(open|market|plant|harvest|sell|buy|expand|water)|stock\.(open|hello|collect|feed|water|build|hen|sell|order|tool|cart)|house\.(open|set)|go\.(river|hill)|route\.(collect|deliver)|gather\.(baha|karam|tusu|done)|ride\.(cycle|moto)|yard\.(bowl|pump|goat)|sky\.set|cut\.(grass|paddy|load)|set\.(look|snd|mus)|how\.open|photo\.(open|shot|share)|mercy|leave|temper|help|found|duet|village\.shared|rebuke|stage\.[2-5]|fest\.[1-5]|open|open\.(challenge|room|app|wa|photo|new|return|reload|bg)|tap\.play|play\.wait|home\.(tap|other|more)|dir\.(open|way|all)|fail\.story|ret\.(d1|d2_3|d7)|ready\.(lt3|3_6|6_10|10_20|gt20)|play|play\.(khunt|quick|link|first)|village|story|round_end|score\.(0|1_4|5_14|15_29|30p)|share\.(score|room)|room\.(create|join|ask)|online\.play|ch\.[1-5]|daily\.(arch|fish|jale|drum)|vil\.(set|tab|ask)|share\.vil|u\.(day|d1|d1p|d3|d7|new|back)|did|did\.d0|soc\.(invite|link|go|again|re|lost|host|follow|away|point|deliver|river|hill)|win\.(lt60|60_120|120_300|gt300)|mark\.(pitha|dodge|combo|all|book)|today\.(open|home|dir)|dir\.next|card\.(ring|album|share)|inv\.(share|copy)|open\.(card|inv)|album\.ring|rem\.(show|ask|on|no)|open\.rem)$/;
 const okPid = (v) => typeof v === "string" && /^[a-z0-9]{10,24}$/.test(v);
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
@@ -684,13 +684,14 @@ export class Board extends DurableObject {
   // a player's public tag: the same for all their messages, cannot be turned back into their id
   async chatTag(pid) { this._tags ||= new Map(); let v = this._tags.get(pid); if (!v) { v = (await this.sign("chat." + pid)).slice(0, 10); if (this._tags.size > 4000) this._tags.clear(); this._tags.set(pid, v); } return v; }
   // who is in the game right now (in memory: a restart empties the count for half a minute) and how many came today
-  presence(tag) {
+  presence(tag, pid) {
     const t = Date.now(), day = istDay(), sql = this.ctx.storage.sql; this.seen ||= new Map();
     const was = this.seen.get(tag); if (!was || was.day !== day) { const fresh = sql.exec("INSERT OR IGNORE INTO here (day, tag) VALUES (?, ?) RETURNING 1", day, tag).toArray().length; this._today = null;
       // the day's count of players is kept with the step counts (12 Dec): the `here` rows are deleted after two days, and '100 players a day for a week' needs the history. No client can send this name (not in EV_KEY).
       // It is the count of the rows, not a running +1: whatever was missed (players who came before this code went live that day) is put right by the next arrival.
       // A count of phones with the game open and the talk reachable (CHAT_ON), not of people: the same person in the browser and in the app is two.
       if (fresh) sql.exec("INSERT INTO stats (day, k, n) SELECT ?, 'here', COUNT(*) FROM here WHERE day = ? ON CONFLICT(day, k) DO UPDATE SET n = excluded.n", day, day); }
+    if (!was || was.day !== day) sql.exec("UPDATE subs SET played = ? WHERE pid = ?", day, pid); // here today, scored or not: no reminder this evening
     this.seen.set(tag, { t, day });
     if (this.seen.size > 3000) for (const [k, v] of this.seen) if (t - v.t > 300000) this.seen.delete(k);
     let now = 0; for (const v of this.seen.values()) if (t - v.t < 75000) now++;
@@ -810,7 +811,7 @@ export class Board extends DurableObject {
       if (!okPid(pid)) return new Response("bad pid", { status: 400 });
       if (this.flood("ch" + ip, 300)) return new Response("slow down", { status: 429 });
       if (!CHAT_ON) return request.method === "POST" ? this.json({ err: "off" }, 403) : this.json({ on: 0, now: 0, today: 0, last: 0, msgs: [] });
-      const tag = await this.chatTag(pid), t = Date.now(), who = this.presence(tag);
+      const tag = await this.chatTag(pid), t = Date.now(), who = this.presence(tag, pid);
       if (path === "/api/here") { const p = this.chatRows(tag, 0, 5).pop() || null; return this.json({ on: 1, ...who, last: p ? p.id : 0, p }); }
       if (path === "/api/chat" && request.method !== "POST") return this.json({ on: 1, ...who, msgs: this.chatRows(tag, clamp(parseInt(url.searchParams.get("after"), 10) || 0, 0, 1e12)) });
       if (path === "/api/chat") {
@@ -950,10 +951,11 @@ export class Board extends DurableObject {
     const sig = b64u(new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, v.key, new TextEncoder().encode(head))));
     return `vapid t=${head}.${sig}, k=${v.pub}`;
   }
-  // sends in small batches so it stays inside the free plan's limits; players who already played today are skipped
+  // sends in small batches so it stays inside the free plan's limits; players who were here today are skipped, and one who stays
+  // away is called on the first, second, third, fifth and eighth evening only (the same evenings the page has written lines for)
   async alarm() {
     const sql = this.ctx.storage.sql, day = istDay();
-    const batch = sql.exec("SELECT endpoint FROM subs WHERE sent != ? AND played != ? LIMIT 40", day, day).toArray();
+    const batch = sql.exec("SELECT endpoint FROM subs WHERE sent != ? AND played IN (?, ?, ?, ?, ?) LIMIT 40", day, istDay(-1), istDay(-2), istDay(-3), istDay(-5), istDay(-8)).toArray();
     for (const { endpoint } of batch) {
       sql.exec("UPDATE subs SET sent = ? WHERE endpoint = ?", day, endpoint);
       try {

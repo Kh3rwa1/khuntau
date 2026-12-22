@@ -66,19 +66,19 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
   check(!(await P.shown('#albView')), 'the card does not jump in over the banner');
   check(await until(() => { const v = document.getElementById('albView'); return v && !v.hidden; }, 14000), 'then the day\'s card comes up by itself');
   await until(() => document.querySelector('#albView img').src.startsWith('blob:'), 15000);
-  const kv = await ev(() => ({ head: document.querySelector('#albView em').textContent, title: document.querySelector('#albView b').textContent, sub: document.querySelector('#albView p').textContent, share: document.querySelector('#albView .btn').textContent, go: document.querySelector('#albView .linkbtn').textContent }));
+  const kv = await ev(() => ({ head: document.querySelector('#albView em').textContent, title: document.querySelector('#albView b').textContent, sub: (document.querySelector('#albView p').textContent || document.querySelector('#albView .albv-tom').textContent), share: document.querySelector('#albShare').textContent, go: document.querySelector('#albView .linkbtn').textContent }));
   check(/Added to your album/.test(kv.head) && /Day 1: Um Hilok/.test(kv.title) && /Day 2 \(Dakay Din\) opens tomorrow/.test(kv.sub) && kv.share === 'Share' && kv.go === 'Continue', `it says what it is and what opens tomorrow (${kv.title} / ${kv.sub})`);
-  check(await P.inside('#albView img') && await P.inside('#albView .btn') && await P.inside('#albView .linkbtn'), 'card, Share and Continue all fit on the phone');
+  check(await P.inside('#albView img') && await P.inside('#albShare') && await P.inside('#albView .linkbtn'), 'card, Share and Continue all fit on the phone');
   await sleep(400); await page.screenshot({ path: 'tests/out/album-kept-day1.jpg', type: 'jpeg', quality: 80 });
   const card = await ev(async () => { const c = await __k.album.compose('day', 1), bm = await createImageBitmap(c.blob); const r = new FileReader(), url = await new Promise(res => { r.onload = () => res(r.result); r.readAsDataURL(c.blob); }); return { w: bm.width, h: bm.height, painted: c.painted, kb: Math.round(c.blob.size / 1024), url }; });
   fs.writeFileSync('tests/out/album-card-day1.jpg', Buffer.from(card.url.split(',')[1], 'base64'));
   check(card.w === 1080 && card.h === 1350 && card.painted && card.kb > 60 && card.kb < 900, `the card is a 1080x1350 picture of the day's painting (${card.kb} KB)`);
-  await page.tap('#albView .btn'); await until(() => !!window.__shared, 8000);
+  await page.tap('#albShare'); await until(() => !!window.__shared, 8000);
   const sh = await ev(() => window.__shared || {});
   await ev(()=>window.dispatchEvent(new Event('online')));
   check(await until(()=>(window.__beacons||[]).some(b=>b.includes('"keep.sent"')),8000),'native sharing the fresh card records a completion');
   await ev(()=>{navigator.share=async()=>{throw new DOMException('Cancelled','AbortError');};});
-  await page.tap('#albView .btn');
+  await page.tap('#albShare');
   check(await until(()=>{window.dispatchEvent(new Event('online'));return (window.__beacons||[]).some(b=>b.includes('"keep.cancel"'));},8000),'cancelling a share has its own event');
   check(sh.files && sh.files.length === 1 && sh.files[0].name === 'sohrai-day1.jpg' && sh.files[0].type === 'image/jpeg' && sh.files[0].size > 60000, 'Share hands the phone the picture');
   check(/Um Hilok/.test(sh.text) && /day 1 of Sohrai/.test(sh.text) && /\/\?k=1$/.test(sh.text), `with words and a link that says where it came from (${(sh.text || '').slice(-70)})`);
@@ -93,10 +93,10 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
   check(await P.shown('#album') && await ev(() => /2 of 16/.test(document.querySelector('#album .alb-top span').textContent) && !document.querySelector('#album .alb-day').classList.contains('no') && /day1\.webp/.test(getComputedStyle(document.querySelector('#album .alb-day i')).backgroundImage)), 'it opens the album: Um Hilok is in it, 2 of 16');
   await page.screenshot({ path: 'tests/out/album-two.jpg', type: 'jpeg', quality: 78 });
   await ev(() => document.querySelector('#album .alb-day').click()); await until(() => document.querySelector('#albView img').src.startsWith('blob:'), 15000);
-  check(await ev(() => document.querySelector('#albView em').textContent === '' && document.querySelector('#albView .linkbtn').textContent === 'Close' && !document.querySelector('#albView .btn').hidden), 'a kept day opens again from the album, with Share');
+  check(await ev(() => document.querySelector('#albView em').textContent === '' && document.querySelector('#albView .linkbtn').textContent === 'Close' && !document.querySelector('#albShare').hidden), 'a kept day opens again from the album, with Share');
   await page.keyboard.press('Escape'); await sleep(200); check(!(await P.shown('#albView')) && await P.shown('#album'), 'Escape closes the card first, the album stays');
   await ev(() => document.querySelector('#album .alb-find:not(.no)').click()); await sleep(300);
-  check(await P.shown('#albView .albv-pic.sq') && await ev(() => document.querySelector('#albView .btn').hidden && /tortoise/i.test(document.querySelector('#albView b').textContent)) && await P.inside('#albView .albv-pic.sq'), 'a stamp opens large, with its name');
+  check(await P.shown('#albView .albv-pic.sq') && await ev(() => document.querySelector('#albShare').hidden && /tortoise/i.test(document.querySelector('#albView b').textContent)) && await P.inside('#albView .albv-pic.sq'), 'a stamp opens large, with its name');
   await page.screenshot({ path: 'tests/out/album-find.jpg', type: 'jpeg', quality: 78 });
   await page.tap('#albView .linkbtn'); await page.tap('#album .alb-x'); await ev(() => document.getElementById('quitBtn').click()); await until(() => __k.game.mode === 'menu', 8000);
   check(await ev(() => /Album: 2 of 16/.test(document.getElementById('albumBtn').textContent)), 'back on the home screen the row has counted both');
@@ -116,7 +116,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
   const card = await ev(async () => { const c = await __k.album.compose('fin', 5), bm = await createImageBitmap(c.blob); const r = new FileReader(), url = await new Promise(res => { r.onload = () => res(r.result); r.readAsDataURL(c.blob); }); return { w: bm.width, h: bm.height, painted: c.painted, url }; });
   fs.writeFileSync('tests/out/album-card-complete-hi.jpg', Buffer.from(card.url.split(',')[1], 'base64'));
   check(card.w === 1080 && card.h === 1350 && card.painted, 'the keepsake card is drawn on its painting');
-  await page.tap('#albView .btn'); await until(() => !!window.__shared, 8000); const sh = await ev(() => window.__shared || {});
+  await page.tap('#albShare'); await until(() => !!window.__shared, 8000); const sh = await ev(() => window.__shared || {});
   check(sh.files && sh.files[0] && sh.files[0].name === 'sohrai-complete.jpg' && /पाँचों दिन/.test(sh.text) && /\/\?k=all$/.test(sh.text), 'shared in Hindi, with the link');
   await page.tap('#albView .linkbtn'); await sleep(300);
   await page.keyboard.press('Escape'); await until(() => !document.getElementById('pauseScreen').hidden, 5000); await ev(() => document.getElementById('seenBtn').click()); await sleep(300);
@@ -134,7 +134,7 @@ for (const [w, h, tag] of [[780, 390, 'landscape'], [1280, 720, 'laptop'], [360,
   check(g.wide && g.in && g.n === 16 && g.min >= 84, `${tag}: sixteen cards, none off the side, none tiny (narrowest ${g.min} px)`);
   await page.screenshot({ path: `tests/out/album-${tag.replace(' ', '-')}.jpg`, type: 'jpeg', quality: 78 });
   await ev(() => document.querySelectorAll('#album .alb-day')[1].click()); await until(() => document.querySelector('#albView img').src.startsWith('blob:'), 15000);
-  check(await P.inside('#albView img') && await P.inside('#albView .btn') && await P.inside('#albView .linkbtn'), `${tag}: the card, Share and Close fit the screen`);
+  check(await P.inside('#albView img') && await P.inside('#albShare') && await P.inside('#albView .linkbtn'), `${tag}: the card, Share and Close fit the screen`);
   await page.screenshot({ path: `tests/out/album-${tag.replace(' ', '-')}-card.jpg`, type: 'jpeg', quality: 78 });
   if (w > 1000) { await page.keyboard.press('Enter'); await sleep(200); await page.keyboard.press('Escape'); await sleep(150); await page.keyboard.press('Escape'); await sleep(250);
     check(!(await P.shown('#album')) && await ev(() => __k.game.mode === 'menu'), 'laptop: Enter over the album does not start the game; Escape twice closes card and album'); }

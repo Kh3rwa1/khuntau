@@ -86,6 +86,21 @@ adb logcat -d -s SohraiJS:V AndroidRuntime:E > out/logcat-ota-2-applied.txt
 adb logcat -d --pid=$(adb shell pidof com.skyward.ascent) | tail -n 300 > out/logcat-ota-2-full.txt || true
 adb shell run-as com.skyward.ascent ls -laR files/ota > out/ota-files.txt 2>&1 || true
 cat out/logcat-ota-1-download.txt out/logcat-ota-2-applied.txt
+# The evening reminder: permission given, the page writes its plan when the reminder is on, the first line comes 20 s later (testRun only)
+# with the network still off and the app closed by the Home button; then the notification's text and a tap on nothing else.
+adb shell pm grant com.skyward.ascent android.permission.POST_NOTIFICATIONS
+adb shell am force-stop com.skyward.ascent
+adb logcat -c
+adb shell am start -W -n com.skyward.ascent/.MainActivity --es remindtest 1
+sleep 60
+adb shell input keyevent KEYCODE_HOME
+sleep 90
+adb shell cmd statusbar expand-notifications; sleep 3
+adb exec-out screencap -p > out/9-reminder.png
+adb shell dumpsys notification --noredact | grep -A40 "pkg=com.skyward.ascent" | grep -m3 "android.title\|android.text" > out/reminder.txt || true
+adb logcat -d -s SohraiJS:V AndroidRuntime:E | grep -i "remind\|FATAL" >> out/reminder.txt || true
+cat out/reminder.txt
+adb shell cmd statusbar collapse
 adb shell dumpsys webviewupdate | grep -i "current webview package" > out/webview.txt || true
 wc -l out/logcat.txt
 

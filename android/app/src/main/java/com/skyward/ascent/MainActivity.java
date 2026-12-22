@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     static final String START = "https://" + HOST + "/?src=app";
     boolean testRun; // a debug build started by CI's emulator test
     static final String TAG = "SohraiJS";
-    static final int MIC = 7;
+    static final int MIC = 7, NOTES = 8;
 
     WebView web;
     View splash;
@@ -145,13 +145,16 @@ public class MainActivity extends Activity {
         if (state != null && web.restoreState(state) != null) return;
         Uri link = getIntent() == null ? null : getIntent().getData();
         // CI's emulator is not a player: its launches were counted as visits on the live site (two of four opens on 12 Dec). `&test` tells the page to count nothing
-        web.loadUrl(link != null && HOST.equals(link.getHost()) ? link.toString() : START + (testRun ? "&test" : ""));
+        String at = link != null && HOST.equals(link.getHost()) ? link.toString() : START;
+        web.loadUrl(testRun ? at + (at.contains("?") ? "&test" : "?test") : at);
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         Uri link = intent.getData();
+        // the reminder was tapped while the game is still running: come forward, never restart a round
+        if (link != null && HOST.equals(link.getHost()) && "rem".equals(link.getQueryParameter("src"))) { web.evaluateJavascript("window.__remOpen && __remOpen()", null); return; }
         if (link != null && HOST.equals(link.getHost())) web.loadUrl(link.toString());
     }
 
@@ -249,6 +252,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
         super.onRequestPermissionsResult(code, perms, results);
+        if (code == NOTES) reminded();
         if (code != MIC || pendingMic == null) return;
         PermissionRequest r = pendingMic;
         pendingMic = null;
@@ -258,7 +262,35 @@ public class MainActivity extends Activity {
     }
 
     /** What the page can ask the app to do. */
+    /** Tells the page whether reminders can be shown now. */
+    void reminded() {
+        web.evaluateJavascript("window.__appRemind && __appRemind(" + Remind.allowed(this) + ")", null);
+    }
+
     class Bridge {
+        /** The evening reminder (Remind): ask once for permission (Android 13+), answer through __appRemind(true|false). */
+        @JavascriptInterface
+        public void remind() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33 && !Remind.allowed(MainActivity.this)) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTES);
+                else reminded();
+            });
+        }
+
+        @JavascriptInterface
+        public boolean remindOn() { return Remind.allowed(MainActivity.this); }
+
+        /** What waits on the coming evenings; "[]" turns the reminder off. */
+        @JavascriptInterface
+        public void remindPlan(String json) {
+            Remind.plan(MainActivity.this, json);
+            // CI only: the plan's first line, 20 seconds from now
+            if (testRun && getIntent() != null && getIntent().hasExtra("remindtest")) try {
+                org.json.JSONArray a = new org.json.JSONArray(json); a.getJSONObject(0).put("at", System.currentTimeMillis() + 20000);
+                Remind.plan(MainActivity.this, a.toString()); Log.i(TAG, "reminder test " + a);
+            } catch (Exception e) { Log.w(TAG, "reminder test: " + e); }
+        }
+
         /** The page calls this when the Play button is live. */
         @JavascriptInterface
         public void ready() {
