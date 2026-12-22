@@ -34,11 +34,13 @@
 <main>
   <h1>Sohrai numbers</h1>
   <p class="sub">Anonymous counts, one per visit per step (India time); the last columns, from 12 Dec, are one per phone. <select id="range"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></p>
+  <p class="note">Return and fresh-card rates use complete days in India time. Only consecutive dates with device counts qualify. A phone is a proxy for a player. Offline plays may be missing. A resolved share means the operating system accepted it. Delivery is unknown.</p>
   <div class="funnel" id="funnel"></div>
   <div class="wrap"><table id="tbl"></table></div>
   <p class="note">Ready = seconds from opening the link until PLAY works. Return = came back on a later day (d1 = the next day). Challenge = opened a "beat my score" link. Counts start on the day this page went live. From 21 Nov the home PLAY opens the village; "Rounds started" counts scored ring rounds (from the khunt, the quick link or a challenge link).</p>
 </main>
-<script>
+<script type="module">
+import {fullDays} from './measurements.js';
 const COLS = [
   ['open', 'Visits'], ['open.new', 'New'], ['open.return', 'Return'], ['ret.d1', 'Back d1'], ['ret.d7', 'Back d7'],
   ['ready.lt3', 'Ready <3s'], ['ready.3_6', '3-6s'], ['ready.6_10', '6-10s'], ['ready.10_20', '10-20s'], ['ready.gt20', '>20s'],
@@ -51,7 +53,7 @@ const COLS = [
   ['here', 'Players today'], ['u.day', 'Phones today'], ['did', 'Visits that finished something'], ['did.d0', 'New phones that did'], ['u.d1', 'Phones back d1'], ['u.d1p', 'of them had played'], ['u.d3', 'd3'], ['u.d7', 'd7'],
   ['win.lt60', 'First win <60s'], ['win.60_120', '1-2 min'], ['win.120_300', '2-5 min'], ['win.gt300', '>5 min'],
   // coming back and telling others (19 Dec, today.js): the list, the cards, the invitation, the links opened
-  ['fest.1', 'Kept day 1'], ['fest.2', 'day 2'], ['fest.3', 'day 3'], ['fest.4', 'day 4'], ['fest.5', 'day 5'], ['keep.show', 'Day card shown'], ['keep.share', 'Day card shared'], ['keep.open', 'Day card link opened'],
+  ['fest.1', 'Kept day 1'], ['fest.2', 'day 2'], ['fest.3', 'day 3'], ['fest.4', 'day 4'], ['fest.5', 'day 5'], ['keep.show', 'Day card shown'], ['keep.share', 'Day card tapped'], ['keep.native','Native share resolved'], ['keep.cancel','Cancelled'], ['keep.fallback','Fallback opened'], ['keep.eligible','Day completed with card'], ['keep.sent','Fresh card shared'], ['u.new','New devices in cohort'], ['u.back','Cohort devices back next day'], ['keep.open', 'Day card link opened'],
   ['today.open', 'Today list opened'], ['today.home', 'from home'], ['today.dir', 'from pause menu'], ['dir.open', 'Things to do opened'], ['dir.next', 'Took the suggestion'],
   ['mark.pitha', 'Stamp: pitha'], ['mark.dodge', 'dodge'], ['mark.combo', 'combo'], ['mark.all', 'All 3 with an animal'], ['mark.book', 'All 15'],
   ['album.open', 'Album opened'], ['album.ring', 'with ring stamps'], ['card.ring', 'Stamp card shown'], ['card.album', 'Album card shown'], ['card.share', 'Card shared'], ['open.card', 'Card link opened'],
@@ -63,16 +65,16 @@ async function load() {
   let d = {}; try { d = (await (await fetch('/api/stats?days=' + days)).json()).days || {}; } catch (e) {}
   const dates = Object.keys(d).sort().reverse(), sum = k => dates.reduce((a, day) => a + (d[day][k] || 0), 0);
   const ud = dates.filter(day => d[day]['u.day']), sumOn = (ds, k) => ds.reduce((a, day) => a + (d[day][k] || 0), 0); // newest first
+  const {born,back,cohorts,shared,cards}=fullDays(d);
   const steps = [
     ['Visits', sum('open'), null, ''],
     ['Started a round', sum('play'), pct(sum('play'), sum('open')), 'of visits'],
     ['Finished a round', sum('round_end'), pct(sum('round_end'), sum('play')), 'of rounds started'],
     ['Shared a score', sum('share.score'), pct(sum('share.score'), sum('round_end')), 'of finished rounds'],
     ['Challenge links opened', sum('open.challenge'), pct(sum('open.challenge'), sum('share.score')), 'per share'],
-    // phones, once each (u.d1), since 12 Dec; before that only page loads were counted (ret.d1: five loads the day after = 5)
-    // only over the days that have the new counts; a phone back on day N+1 is set against the new phones of day N
-    ud.length > 1 ? ['Came back next day', sumOn(ud.slice(0, -1), 'u.d1'), pct(sumOn(ud.slice(0, -1), 'u.d1'), sumOn(ud.slice(1), 'open.new')), 'of new phones'] : ['Loads the day after', sum('ret.d1'), pct(sum('ret.d1'), sum('open.new')), 'of new players (loads, not people)'],
-    ['Finished a round or a story step', sumOn(ud, 'did'), pct(sumOn(ud, 'did'), sumOn(ud, 'open')), 'of visits since 12 Dec'],
+    ['Next-day return · '+cohorts+' cohorts', born ? back+' / '+born : 'Unknown',pct(back,born),'of new devices'],
+    ['Fresh card shared',cards ? shared+' / '+cards : 'Unknown',pct(shared,cards),'of finishing visits'],
+    ['Finished an activity', sumOn(ud, 'did'), pct(sumOn(ud, 'did'), sumOn(ud, 'open')), 'of visits since 12 Dec'],
     ['First win within a minute', sum('win.lt60'), pct(sum('win.lt60'), sum('win.lt60') + sum('win.60_120') + sum('win.120_300') + sum('win.gt300')), 'of new phones that won'],
     ['Ready in under 6 s', sum('ready.lt3') + sum('ready.3_6'), pct(sum('ready.lt3') + sum('ready.3_6'), sum('open')), 'of visits'],
   ];

@@ -222,7 +222,8 @@ export function villageMotion(C,S,W) {
     const dist=a.wrap.position.distanceTo(game.p.pos);
     if (dist>5 || !a.wrap.visible) return;
     const beat=pulse(speech,.34,1.1), reply=pulse(speech-.56,.19,.54);
-    const nod=.14*beat-.065*pulse(speech-.34,.2,.62)+.03*Math.sin(clock*4);
+    const feeling=S.dlg.feeling??0;
+    const nod=.14*beat-.065*pulse(speech-.34,.2,.62)+.03*Math.sin(clock*4)-.16*feeling*ease(speech/.42);
     bend(a,'Torso',.07*beat, .12*beat);
     bend(a,'Neck',nod,Math.max(-.72,Math.min(.72,look(a,game.p.pos))),.06*beat);
     if (S.dlg.subject==='homecoming') {
@@ -266,7 +267,7 @@ export function villageMotion(C,S,W) {
     }
     lastClip=a.current; lastPhase=phase;
   }
-  let talking, smile=0, mouth=0;
+  let talking, smile=0, mouth=0, expression=0;
   function expressions(a,dlg,dt,dancers) {
     const speaker=dlg?.speaker, t=speech;
     if (W.lastMealActor && (W.lastMealActor===speaker || !S.inside || W.visits?.active)) {
@@ -274,7 +275,7 @@ export function villageMotion(C,S,W) {
       W.lastMealActor=null;
     }
     if (talking && talking!==speaker) talking.express?.();
-    if (speaker!==talking) mouth=0;
+    if (speaker!==talking) mouth=expression=0;
     talking=speaker;
     // A short phrase, a breath, then a pause for the player to read.
     if (speaker) {
@@ -282,10 +283,13 @@ export function villageMotion(C,S,W) {
       const length=Math.min(4,(dlg.lines?.[dlg.i]?.[1]?.length||24)/15);
       mouth=damp(mouth,t<length && t%.94<.77 ? syllable : 0,26,dt);
       const accent=pulse(t%.94,.19,.54);
-      speaker.express?.(.38+.38*accent, mouth, .12*accent);
+      const mood=dlg.feeling??.38;
+      expression=damp(expression,mood,8,dt);
+      const emphasis=t<length?accent:0;
+      speaker.express?.(Math.max(-1,Math.min(1,expression+(mood<0?-.12:.22)*emphasis)),mouth,.12*emphasis);
     }
     const pain=S.brace || S.jy>0, sleeping=S.rest && S.rest.t>=0;
-    smile=damp(smile,sleeping?0:pain?-.8:S.join || S.sat>0?1:speaker ? .45:task?.kind==='eat' ? .6:0,8,dt);
+    smile=damp(smile,sleeping?0:pain?-.8:S.join || S.sat>0?1:dlg?.feeling!==undefined?dlg.feeling*.58:speaker ? .45:task?.kind==='eat' ? .6:0,8,dt);
     const bite=task?.kind==='eat'?pulse(task.t,.46,.7):0;
     const exert=W.outdoors?.mode==='swim' || a.curName==='Run';
     const breath=exert ? .17+.13*Math.sin(clock*6) : 0;
