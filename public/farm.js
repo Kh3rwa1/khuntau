@@ -95,7 +95,7 @@ export function ghostGuard(ui){
 export const stage=(p,now)=>now>=p.end?3:Math.min(2,Math.max(0,2-Math.floor((p.end-now)/(crops[p.kind].seconds*1000/3))));
 // The beds and produce counter each share one instanced draw, only near the player.
 function scenery(C,pos,market){
-  const T=C.THREE,mesh=new T.InstancedMesh(new T.BoxGeometry(),C.Mat({roughness:1}),market?240:560);
+  const T=C.THREE,mesh=new T.InstancedMesh(new T.BoxGeometry(),C.Mat({roughness:1}),market?304:640);
   const m=new T.Object3D(),colour=new T.Color();
   mesh.position.copy(pos);mesh.rotation.y=market?C.market.rot:Math.atan2(-pos.x,-pos.z);
   mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;C.scene.add(mesh);
@@ -104,7 +104,7 @@ function scenery(C,pos,market){
     m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.z=tilt;m.updateMatrix();
     mesh.setMatrixAt(n,m.matrix);mesh.setColorAt(n++,colour.setHex(col));
   }
-  function paint(f,now,baskets=false){
+  function paint(f,now,baskets,extras){
     n=0;
     if(market){
       for(const x of [-1.38,1.38])box(x,1.22,-.75,.095,2.44,.095,0x704025);
@@ -177,6 +177,7 @@ function scenery(C,pos,market){
       }
       mesh.userData.ready=ready;
     }
+    for(const x of extras)x.art?.(market,box);
     mesh.count=n;mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
   }
   return {mesh,paint};
@@ -246,6 +247,14 @@ export function villageFarm(C,S,tr,door,more=[]){
     #farmPanel .marketCard .quote{font-size:13px}
     #farmPanel .saleBtns button{padding:6px;font-size:13px}
   }
+  #farmPanel #yearTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+  #farmPanel #yearOpen{background:linear-gradient(115deg,#ffde94,#efac53);width:100%;margin:0 0 12px}
+  #farmPanel #yearBack{width:100%;margin-top:10px}
+  #farmPanel #yearTabs~section{display:flex;gap:8px;background:#ffffff09;padding:12px;border:1px solid #dba66048;border-radius:14px;margin:8px 0}
+  #farmPanel #yearTabs~section small{display:block;width:100%;font-size:14px;line-height:1.45}
+  #farmPanel .yearMe,#farmPanel .yearTeam{background:#122e27;padding:7px 12px;border-radius:8px}
+  #farmPanel .yearMe{background:#ffce70;color:#15342a}
+  #farmPanel #yearTabs button.secondary{background:#315649;color:#fff4d5}
   </style><div class="farmTop"><header><h2></h2><b></b></header><output aria-live="polite"></output></div><p></p><main></main><footer></footer>`;
   document.body.append(ui);
   let site=0,route=null,next=0,stamp='',timer=0;
@@ -259,7 +268,7 @@ export function villageFarm(C,S,tr,door,more=[]){
   // transaction in this tab write an older player balance over that save.
   let otherTab=false;
   addEventListener('storage',e=>{if(e.key==='khuntau-meta'||e.key===null)otherTab=true;});
-  function paintMarket(){art[1].paint(f,Date.now(),baskets);}
+  function paintMarket(){art[1].paint(f,Date.now(),baskets,extras);}
   function setBaskets(on){
     if(baskets!==on){baskets=on;paintMarket();}
   }
@@ -373,10 +382,18 @@ export function villageFarm(C,S,tr,door,more=[]){
     for(const key of Object.keys(f))if(!(key in before))delete f[key];
     Object.assign(f,before);
   }
+  const bonus=k=>extras.reduce((n,x)=>n+(x.bonus?.(k)||0),0);
   function act(op,i,k){
     const before=JSON.parse(JSON.stringify(f));
     if(!trade(f,op,i,k,Date.now(),wanted))return;
-    if(!save()){restore(before);el('output').textContent=tr('Could not save. Try again.');return;}
+    const year=C.meta.after;
+    if(op==='harvest'){
+      const kind=before.plots[i].kind;
+      f.stock[kind]+=bonus(kind);
+      if(f.stock[kind]>1e9){restore(before);return;}
+      for(const x of extras)x.harvest?.(f.stock[kind]-before.stock[kind]);
+    }
+    if(!save()){C.meta.after=year;restore(before);el('output').textContent=tr('Could not save. Try again.');return;}
     C.sfx.thud?.(.45);C.track?.('farm.'+(op==='sellOne'?'sell':op));
     const delta=f.coins-before.coins;
     el('output').textContent=delta?(delta>0?'+':'')+delta+' '+tr('coins'):tr(op==='harvest'?'Stored in your basket':op==='water'?'Watered':'Planted');
@@ -397,6 +414,7 @@ export function villageFarm(C,S,tr,door,more=[]){
       const row=document.createElement('section'),b=document.createElement('b');b.textContent=title;
       row.append(b);main.append(row);return row;
     };
+    for(const x of extras)if(x.render?.({main,site,section,button,render,el}))return;
     if(site){
       for(const x of extras)x.notice?.(main,button);
       marketRows(main);
@@ -409,7 +427,7 @@ export function villageFarm(C,S,tr,door,more=[]){
         if(!p){
           crops.forEach((c,k)=>button(row,tr(c.name)+(k?' × '+f.seeds[k]:' · '+tr('Free'))+' · '+Math.round(growMs(f,k)/1000)+' '+tr('sec'),()=>act('plant',i,k),'plant'+i+'-'+k,!!k&&!f.seeds[k]));
         }else if(now>=p.end){
-          button(row,tr('Harvest')+'  +'+(crops[p.kind].yield+(f.tools&4?1:0)),()=>act('harvest',i),'harvest'+i);
+          button(row,tr('Harvest')+'  +'+(crops[p.kind].yield+(f.tools&4?1:0)+bonus(p.kind)),()=>act('harvest',i),'harvest'+i);
         }else{
           const t=document.createElement('small');t.dataset.plot=i;row.append(t);
           button(row,tr(p.wet?'Watered':'Water'),()=>act('water',i),'water'+i,p.wet);
@@ -424,6 +442,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     countdown();
   }
   function countdown(){
+    for(const x of extras)x.tick?.(ui,render);
     for(const t of ui.querySelectorAll('[data-plot]')){
       const left=Math.ceil((f.plots[t.dataset.plot].end-Date.now())/1000);
       if(left<=0){render();return;}
@@ -437,6 +456,7 @@ export function villageFarm(C,S,tr,door,more=[]){
   function open(i){
     if(ui.open)return;
     settleMarket(Date.now());wanted=demand(C.weather);
+    for(const x of extras)x.reset?.();
     S.mode='farm';site=i;route=null;C.track?.(i?'farm.market':'farm.open');
     el('h2').textContent=tr(titles[i]);el('output').textContent='';
     const foot=el('footer');foot.replaceChildren();
@@ -467,7 +487,8 @@ export function villageFarm(C,S,tr,door,more=[]){
     // a clock set back while the game is open: no crop waits longer than its own growing time
     for(const q of f.plots)if(q&&q.end>now+crops[q.kind].seconds*1000)q.end=now+crops[q.kind].seconds*1000;
     const key=f.tools+'|'+f.plots.map(p=>p?p.kind+':'+p.wet+':'+stage(p,now):'-').join(',');
-    if(key!==stamp){art[0].paint(f,now);stamp=key;}
+    const view=key+'|'+extras.map(x=>x.artKey?.(now)).join();
+    if(view!==stamp){art[0].paint(f,now,false,extras);stamp=view;}
   }
   paintMarket();
   function changeBalance(delta){
@@ -479,7 +500,7 @@ export function villageFarm(C,S,tr,door,more=[]){
   }
   return {sites,action,update,sheaves,labels,close,ui,visitMarket,setBaskets,paintMarket,
     // livestock.js: the farm's own state (coins, basket), rows in the two panels, a repaint after a change, the way to a place
-    state:()=>f,extend:x=>{extras.push(x);if(ui.open)render();},redraw:()=>{stamp='';if(ui.open)render();},way:i=>{route=i;C.track?.('dir.way');},
+    state:()=>f,extend:x=>{extras.push(x);if(x.art){stamp='';paintMarket();}if(ui.open)render();},redraw:()=>{stamp='';if(ui.open)render();},way:i=>{route=i;C.track?.('dir.way');},
     // Moving destinations can change as the player picks up a supply or finishes a job.
     addPlace(place){
       const i=places.push(place)-1;

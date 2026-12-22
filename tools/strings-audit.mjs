@@ -29,6 +29,7 @@ export function collect() { const out = []; // { screen, where, en, hi, src }
   const home = en => { const q = [`'${en.replace(/'/g, "\\'")}'`, `"${en}"`, `'${en.replace(/#/g, "' +")}`]; for (const [src, n] of MODS) if (q.some(x => src.includes(x))) return n; return 'Village and story (story.js)'; };
   for (const en in HI) out.push({ screen: home(en), where: 'ui', en, hi: HI[en], src: 'story.js HI' });
   { const L = obj(read('public/livestock.js'), 'export const HI={'); for (const en in L) { if (HI[en] == null) HI[en] = L[en]; out.push({ screen: 'Hens, orders, farm tools (livestock.js)', where: 'ui', en, hi: L[en], src: 'livestock.js HI' }); } }
+  { const L = obj(read('public/seasons.js'), 'export const HI={'); for (const en in L) { if (HI[en] == null) HI[en] = L[en]; out.push({ screen: 'After Sohrai (seasons.js)', where: 'ui', en, hi: L[en], src: 'seasons.js HI' }); } }
   for (const [en, hi] of TAILS)
     out.push({ screen: 'Festival reminders', where: 'ui', en, hi, src: 'story.js TAILS' });
   const words = read('public/words.js'), W = obj(words, 'const HI = {'); let sec = 'Home screen';
@@ -54,7 +55,7 @@ export function collect() { const out = []; // { screen, where, en, hi, src }
   { const L = obj(read('public/social.js'), 'const HI = {'); for (const en in L) out.push({ screen: 'Friends: invite, rejoin, host (social.js)', where: 'ui', en, hi: L[en], src: 'social.js HI' }); }
   pairs('public/wardrobe.js', 'const STR = {', 'Wardrobe'); pairs('public/wardrobe.js', 'const CN = {', 'Wardrobe: colour names');
   // lines written as  hi ? 'हिन्दी' : 'English'  where they are used (share cards, photo frame, a few hints)
-  for (const f of ['public/index.html', 'public/story.js', 'public/photo.js', 'public/album.js', 'public/rides.js', 'public/routes.js', 'public/gatherings.js', 'public/farm.js', 'public/house.js', 'public/livestock.js', 'public/wardrobe.js', 'public/today.js', 'public/social.js']) { const s = read(f);
+  for (const f of ['public/index.html', 'public/story.js', 'public/photo.js', 'public/album.js', 'public/rides.js', 'public/routes.js', 'public/gatherings.js', 'public/farm.js', 'public/house.js', 'public/livestock.js', 'public/seasons.js', 'public/wardrobe.js', 'public/today.js', 'public/social.js']) { const s = read(f);
     for (const m of s.matchAll(/\?\s*(['`])((?:(?!\1)[^\\\n]|\\.)*[\u0900-\u097F](?:(?!\1)[^\\\n]|\\.)*)\1\s*:\s*(['`])((?:(?!\3)[^\\\n]|\\.)*[A-Za-z]{3}(?:(?!\3)[^\\\n]|\\.)*)\3/g))
       if (!/[\u0900-\u097F]/.test(m[4])) out.push({ screen: 'Lines written where they are used (share texts, cards, hints)', where: 'ui', en: m[4].replace(/\\'/g, "'"), hi: m[2].replace(/\\'/g, "'"), src: f.split('/').pop() + ' inline', inline: true }); }
   out.push({ screen: 'The language button (its own name for Santali)', where: 'ui', en: 'Santali', hi: 'संताली', src: 'story.js langName' }); // story.js: SAT['Santali'] names the language on the button

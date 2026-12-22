@@ -391,7 +391,7 @@ export function villageStock(C,S,W,tr,{words,toast}){
       });
       if(y.ord.done.every(Boolean)){const s=document.createElement('small');s.textContent=tr('Tomorrow brings new orders.');row.append(s);} }
     { const row=section(tr('For the farm'));
-      const full=y.hens>=TUNE.HENS[y.coop],price=TUNE.HEN[Math.min(y.hens,MAXH-1)];
+      const full=y.hens+(W.year?.active()&&C.meta.after?.hatch?1:0)>=TUNE.HENS[y.coop],price=TUNE.HEN[Math.min(y.hens,MAXH-1)];
       if(y.hens<MAXH){
         if(!y.hens||full){const s=document.createElement('small');s.textContent=tr(y.hens?'No room: build a bigger shelter':'Meet your hen first');row.append(s);}
         button(row,tr('Buy a hen')+'  −'+price,()=>act('hen')&&C.sfx.cluck?.(.8),'buyHen',!y.hens||full||f.coins<price);
