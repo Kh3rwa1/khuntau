@@ -68,11 +68,22 @@ try{
   await a.click('home');
   await b.click('visit'+aid);
   await b.wait(()=>debug().S.inside && debug().W.team.guest && !__k.game.menuOpen);
+  // Wait until the door transition finishes. Check the actual visible meshes
+  // separately from the guest's save, then put both players in the same room.
+  await b.wait(()=>debug().S.lock<=0 && Number(getComputedStyle(el('fade')).opacity)===0);
+  assert(await b.ev(()=>['Home indigo','Home flags'].every(n=>debug().W.room.getObjectByName(n)?.visible)));
+  await a.resume();
+  await a.ev(()=>debug().enterHouse());
+  await a.wait(id=>debug().S.inside && __k.net.remotes.get(id)?.a.wrap.visible,bid);
+  await b.wait(id=>__k.net.remotes.get(id)?.a.wrap.visible,aid);
   await b.shot('house');
   assert(await b.ev(()=>el('decorateBtn').hidden && !JSON.parse(localStorage.getItem('khuntau-meta')).house));
   await b.ev(()=>debug().leaveHouse());
   await b.wait(()=>!debug().S.inside&&!debug().W.team.guest&&debug().S.lock<=0);
-  console.log('ok   read-only visit and return home');
+  assert(await b.ev(()=>['Home indigo','Home flags'].every(n=>!debug().W.room.getObjectByName(n)?.visible)));
+  await a.ev(()=>debug().leaveHouse());
+  await a.wait(()=>!debug().S.inside&&debug().S.lock<=0);
+  console.log('ok   host and visitor see each other, borrowed decorations and read-only return home');
   await a.resume();
   await a.ev(()=>{
     const {W}=debug(),v=W.rides.fleet[1];
