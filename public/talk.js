@@ -28,45 +28,45 @@ const CSS = `
 #talkHud { position: fixed; z-index: 5; top: calc(58px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); }
 #talkHud[hidden] { display: none; }
 #talkHud.new::after { content: ""; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #ffb347; border: 2px solid #24130c; }
-#talk { position: fixed; inset: 0; z-index: 12; background: rgba(10, 6, 4, .5); display: flex; align-items: flex-end; justify-content: center; }
+#talk { position: fixed; inset: 0; z-index: 12; background: rgba(255, 248, 228, .94); display: flex; align-items: flex-end; justify-content: center; }
 #talk[hidden], #talkToast[hidden], #talkBubble[hidden] { display: none; }
 .talk-sheet { width: min(560px, 100%); max-height: min(78vh, 640px); display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; margin-bottom: var(--kb, 0px); padding: 12px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-  background: #24130c; color: var(--paste, #f6eedd); border: 1px solid rgba(255, 179, 71, .4); border-bottom: 0; border-radius: 18px 18px 0 0; font-family: var(--font-ui, sans-serif); -webkit-user-select: text; user-select: text; }
+  background: #fff8e4; color: var(--text); border: 1px solid rgba(255, 179, 71, .4); border-bottom: 0; border-radius: 18px 18px 0 0; font-family: var(--font-ui, sans-serif); -webkit-user-select: text; user-select: text; }
 @media (min-width: 900px) and (min-height: 600px) { #talk { align-items: center; } .talk-sheet { border-bottom: 1px solid rgba(255, 179, 71, .4); border-radius: 18px; } }
 .talk-head { display: flex; align-items: baseline; gap: 10px; }
-.talk-head b { font-family: var(--font-display, inherit); font-size: 22px; color: #ffb347; line-height: 1; }
+.talk-head b { font-family: var(--font-display, inherit); font-size: 22px; color: #a63608; line-height: 1; }
 .talk-count { flex: 1; font-size: 13px; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .talk-x { all: unset; cursor: pointer; width: 34px; height: 34px; margin: -6px -6px -6px 0; display: grid; place-items: center; font-size: 24px; line-height: 1; border-radius: 10px; }
 .talk-list { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 90px; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 8px; }
-.talk-list li { background: rgba(246, 238, 221, .07); border-radius: 12px; padding: 6px 10px 7px; }
+.talk-list li { background: rgba(214, 104, 24, .08); border-radius: 12px; padding: 6px 10px 7px; }
 .talk-list li.me { background: rgba(255, 179, 71, .16); align-self: flex-end; max-width: 92%; }
 .talk-list li.talk-note { background: none; padding: 0 2px; font-size: 12.5px; opacity: .7; } /* not .note: that is the drum game's falling note */
 .talk-meta { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; }
-.talk-meta b { color: #ffb347; font-size: 14px; }
+.talk-meta b { color: #a63608; font-size: 14px; }
 .talk-meta small { opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .talk-meta time { margin-left: auto; opacity: .6; white-space: nowrap; }
 .talk-more { all: unset; cursor: pointer; padding: 0 4px; font-size: 18px; line-height: 1; opacity: .7; }
 .talk-list p { margin: 2px 0 0; font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; }
 .talk-act { display: flex; gap: 14px; margin-top: 6px; }
-.talk-act button { all: unset; cursor: pointer; font-size: 13px; color: #ffb347; text-decoration: underline; text-underline-offset: 3px; }
+.talk-act button { all: unset; cursor: pointer; font-size: 13px; color: #a63608; text-decoration: underline; text-underline-offset: 3px; }
 .talk-quick { display: flex; gap: 8px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; flex: none; padding-bottom: 2px; }
 .talk-quick::-webkit-scrollbar { display: none; }
 .talk-quick button { all: unset; cursor: pointer; flex: none; font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255, 179, 71, .5); white-space: nowrap; }
-.talk-err { font-size: 13.5px; color: #ffb347; min-height: 1.2em; }
+.talk-err { font-size: 13.5px; color: #a63608; min-height: 1.2em; }
 .talk-err.quiet { color: inherit; opacity: .7; font-size: 12.5px; line-height: 1.3; }
 .talk-form { display: flex; gap: 8px; flex: none; }
-.talk-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: inherit; background: rgba(246, 238, 221, .1); border: 1px solid rgba(246, 238, 221, .22); border-radius: 12px; padding: 9px 12px; outline: none; }
+.talk-form input { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: inherit; background: rgba(214, 104, 24, .11); border: 1px solid rgba(190, 92, 24, .31); border-radius: 12px; padding: 9px 12px; outline: none; }
 .talk-form input.talk-name { flex: 0 0 34%; }
 .talk-form input:focus { border-color: #ffb347; }
 .talk-form button { all: unset; cursor: pointer; flex: none; padding: 9px 16px; border-radius: 12px; background: #ffb347; color: #24130c; font-weight: 800; font-size: 15px; }
 .talk-form button[disabled] { opacity: .5; }
 @media (max-height: 460px) { .talk-sheet { max-height: 96vh; gap: 5px; padding-top: 8px; } .talk-head b { font-size: 18px; } .talk-list { min-height: 56px; } }
 #talkToast, #talkBubble { position: fixed; z-index: 6; max-width: min(72vw, 340px); box-sizing: border-box; padding: 7px 12px 8px; border-radius: 14px; background: rgba(246, 238, 221, .96); color: #24130c; font: 600 14.5px/1.3 var(--font-ui, sans-serif);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, .4); cursor: pointer; overflow-wrap: anywhere; opacity: 0; transition: opacity .3s; }
+  box-shadow: 0 6px 18px rgba(150, 72, 12, .2); cursor: pointer; overflow-wrap: anywhere; opacity: 0; transition: opacity .3s; }
 #talkToast.show, #talkBubble.show { opacity: 1; }
 #talkToast { top: calc(58px + env(safe-area-inset-top, 0px)); left: calc(12px + env(safe-area-inset-left, 0px)); }
 #talkBubble { left: 0; top: 0; transform: translate(-50%, -100%); }
-#talkBubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-top-color: rgba(246, 238, 221, .96); border-bottom: 0; }
+#talkBubble::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-top-color: #be5c18; border-bottom: 0; }
 #talkToast b, #talkBubble b { color: #9a3d1c; }
 #talkToast small, #talkBubble small { opacity: .65; font-weight: 500; }
 @media (prefers-reduced-motion: reduce) { #talkToast, #talkBubble { transition: none; } }

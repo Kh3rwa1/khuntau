@@ -87,13 +87,13 @@ const card = (ev) => ev(() => { const c = document.querySelector('.pcard').getBo
   await page.tap('#photoShot'); check(await until(() => !document.getElementById('photoPrev').hidden && document.getElementById('photoImg').naturalWidth > 0, 15000), 'photo: the shutter brings the picture up');
   const shot = await ev(async () => { const s = __k.photo.state.shot, img = document.getElementById('photoImg'), c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
     const px = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3), near = (p, q, t = 26) => p.every((v, i) => Math.abs(v - q[i]) <= t);
-    // the photo is a picture of the game (not one flat colour), the band is charcoal, the foot red ochre
+    // the photo is a picture of the game (not one flat colour), the band is marigold, the foot vermilion (22 Dec)
     const samp = []; for (let i = 0; i < 40; i++) samp.push(px(40 + i * 25, 200 + (i * 37) % 900)); const mean = [0, 1, 2].map(j => samp.reduce((a, p) => a + p[j], 0) / samp.length), spread = samp.reduce((a, p) => a + Math.abs(p[0] - mean[0]) + Math.abs(p[1] - mean[1]) + Math.abs(p[2] - mean[2]), 0) / samp.length;
     const buf = await s.blob.arrayBuffer(); let bin = ''; const u = new Uint8Array(buf); for (let i = 0; i < u.length; i += 8192) bin += String.fromCharCode(...u.subarray(i, i + 8192));
-    return { w: c.width, h: c.height, kb: Math.round(s.blob.size / 1024), spread: Math.round(spread), band: near(px(700, 1350 - 174 + 60), [43, 39, 36]), foot: near(px(540, 1344), [162, 58, 34]), b64: btoa(bin), share: document.getElementById('photoShare').textContent, again: document.getElementById('photoAgain').textContent }; });
+    return { w: c.width, h: c.height, kb: Math.round(s.blob.size / 1024), spread: Math.round(spread), band: near(px(700, 1350 - 174 + 60), [255, 193, 69]), foot: near(px(540, 1344), [226, 70, 31]), b64: btoa(bin), share: document.getElementById('photoShare').textContent, again: document.getElementById('photoAgain').textContent }; });
   fs.writeFileSync('tests/out/set-photo-card.jpg', Buffer.from(shot.b64, 'base64'));
   check(shot.w === 1080 && shot.h === 1350 && shot.kb > 40 && shot.kb < 900, `photo: a 1080 x 1350 picture, ${shot.kb} KB`);
-  check(shot.spread > 12 && shot.band && shot.foot, `photo: the game is in it (colour spread ${shot.spread}), framed with the charcoal band and the red ochre foot of a Santal wall`);
+  check(shot.spread > 12 && shot.band && shot.foot, `photo: the game is in it (colour spread ${shot.spread}), framed with the marigold band and the vermilion foot`);
   check(/Share|Save/.test(shot.share) && shot.again === 'Another', `photo: Share or Save, and Another ('${shot.share}', '${shot.again}')`);
   await page.screenshot({ path: 'tests/out/set-photo-preview.jpg', type: 'jpeg', quality: 78 });
   // Android back / Escape: first the picture, then photo mode, then the menu is back; Resume plays on

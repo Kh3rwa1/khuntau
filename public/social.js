@@ -37,11 +37,11 @@ export function initSocial(C) {
   const css = document.createElement('style');
   css.textContent = '#socWho{position:fixed;z-index:4;left:12px;top:calc(64px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:4px;align-items:flex-start;max-width:calc(100vw - 96px);pointer-events:none}' +
     '#socWho.low{top:calc(104px + env(safe-area-inset-top,0px))}' +
-    '#socWho button{font:inherit;font-size:13px;line-height:18px;height:28px;padding:4px 10px;border:0;border-radius:14px;background:rgba(30,22,18,.78);color:#fff6de;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;pointer-events:auto}' +
-    '#socWho button.go{background:rgba(120,52,20,.9)}#socWho button:disabled{opacity:.85}' +
+    '#socWho button{font:inherit;font-size:13px;line-height:18px;height:28px;padding:4px 10px;border:0;border-radius:14px;background:rgba(255, 248, 228, .94);color:#4a1f0c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;pointer-events:auto}' +
+    '#socWho button.go{background:rgba(174, 62, 10, .9)}#socWho button:disabled{opacity:.85}' +
     'html.gathering #socWho{display:none}' +
     '#socRecent{display:grid;gap:6px;margin-top:2px}#socRecent b{font-size:12px;line-height:16px;height:16px;opacity:.8;font-weight:600}' +
-    '#socRecent button{font:inherit;font-size:14px;line-height:20px;height:36px;padding:0 12px;border-radius:12px;border:1px solid rgba(246,238,221,.35);background:transparent;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
+    '#socRecent button{font:inherit;font-size:14px;line-height:20px;height:36px;padding:0 12px;border-radius:12px;border:1px solid rgba(190, 92, 24, .49);background:transparent;color:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}';
   document.head.appendChild(css);
   const who = document.createElement('div'); who.id = 'socWho'; who.hidden = true; document.body.appendChild(who);
 

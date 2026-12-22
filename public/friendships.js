@@ -192,25 +192,25 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, events
       ui.setAttribute('aria-labelledby', 'friendTitle');
       ui.innerHTML = `<style>
         #friendBook{margin:auto;width:min(405px,94vw);max-height:92dvh;box-sizing:border-box;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;pointer-events:auto;
-          border:2px solid #eab663;border-radius:21px;background:#2a160e;color:#fff2d5;padding:0 14px 14px;font:600 15px/1.35 var(--font-ui)}
-        #friendBook::backdrop{background:#0c0806b3}
+          border:2px solid #eab663;border-radius:21px;background:#fff1d0;color:#4a1f0c;padding:0 14px 14px;font:600 15px/1.35 var(--font-ui)}
+        #friendBook::backdrop{background:rgba(255, 205, 96, .55)}
         #friendBook header,#friendBook h3,#friendBook footer{display:flex;gap:8px;align-items:center;justify-content:space-between}
-        #friendBook header{position:sticky;top:0;background:#2a160e;padding:10px 0}
+        #friendBook header{position:sticky;top:0;background:#fff1d0;padding:10px 0}
         #friendBook h2,#friendBook h3{margin:0;text-shadow:none;font:400 23px var(--font-display)}
-        #friendBook section{margin-top:10px;background:#3a2218;color:#fff2d5;padding:11px 13px;border-radius:15px}
-        #friendBook h3 span{color:#ff9a76;font:700 20px sans-serif;letter-spacing:2px}
-        #friendBook small{font-size:14px;color:#e5cfae}
+        #friendBook section{margin-top:10px;background:#fff1d0;color:#4a1f0c;padding:11px 13px;border-radius:15px}
+        #friendBook h3 span{color:#a63608;font:700 20px sans-serif;letter-spacing:2px}
+        #friendBook small{font-size:14px;color:#4a1f0c}
         #friendBook p{margin:5px 0}
         #friendBook button{min-height:42px;padding:7px 14px;border:0;border-radius:12px;cursor:pointer;font:700 15px var(--font-ui);color:#2a160e;background:#ffd179}
         #friendBook footer{margin-top:8px;flex-wrap:wrap}
         #friendBook footer button{flex:auto}
-        #friendBook footer button:last-child{background:#5a3423;color:white}
-        #friendBook nav{display:grid;grid-template-columns:1fr 1fr;background:#1d0e08;border-radius:13px;padding:3px;gap:3px}
-        #friendBook nav button{font-size:14px;min-width:0;min-height:46px;overflow-wrap:anywhere;line-height:1.15;flex:1;background:transparent;color:#ffedc4;padding:6px 4px}
+        #friendBook footer button:last-child{background:#ffe7b8;color:#4a1f0c}
+        #friendBook nav{display:grid;grid-template-columns:1fr 1fr;background:#fff8e4;border-radius:13px;padding:3px;gap:3px}
+        #friendBook nav button{font-size:14px;min-width:0;min-height:46px;overflow-wrap:anywhere;line-height:1.15;flex:1;background:transparent;color:#4a1f0c;padding:6px 4px}
         #friendBook nav button[aria-pressed=true]{background:#ffd179;color:#2a160e}
         #friendBook section[data-family] h3{font:800 19px/1.2 var(--font-ui);margin-bottom:5px}
         #friendBook section[data-family] canvas{width:54px;height:54px;float:right;border-radius:10px;margin:0 0 6px 9px;transform:rotate(3deg)}
-        #friendBook section[data-family] strong{color:#ffb980;display:block;margin-top:6px;clear:both}
+        #friendBook section[data-family] strong{color:#a63608;display:block;margin-top:6px;clear:both}
         #friendBook section[data-family] small{display:block}
         #friendBook section[data-site] h3{font:800 18px var(--font-ui)}
         #friendBook section[data-site] h3 span{font:800 15px var(--font-ui);letter-spacing:0;white-space:nowrap}

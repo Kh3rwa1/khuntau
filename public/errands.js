@@ -284,8 +284,8 @@ function weighingGame(S, tr, C, paid, complete, rupi) {
   ui.setAttribute('aria-labelledby', 'scaleTitle');
   ui.innerHTML = `<style>
     #scalePanel{width:min(384px,94vw);max-height:94dvh;box-sizing:border-box;overflow:auto;margin:auto;padding:16px;border-radius:20px;border:2px solid #eebb66;
-      background:#2a160e;color:#fff4d9;font:600 16px/1.35 var(--font-ui);pointer-events:auto;touch-action:pan-y;text-align:center}
-    #scalePanel::backdrop{background:#0c0806b3}
+      background:#fff1d0;color:#4a1f0c;font:600 16px/1.35 var(--font-ui);pointer-events:auto;touch-action:pan-y;text-align:center}
+    #scalePanel::backdrop{background:rgba(255, 205, 96, .55)}
     #scalePanel header,#scalePanel footer,#scalePanel nav{display:flex;align-items:center;justify-content:space-between;gap:7px}
     #scalePanel h2{margin:0;font:400 23px var(--font-display);text-shadow:none}
     #scalePanel header b{white-space:nowrap}
@@ -293,11 +293,11 @@ function weighingGame(S, tr, C, paid, complete, rupi) {
     #scalePanel button{flex:1;min-height:46px;padding:6px 2px;border-radius:12px;cursor:pointer;font:700 16px var(--font-ui);color:#2a160e;background:#fff4d9;border:2px solid transparent}
     #scalePanel button[aria-pressed=true]{background:#ffcc68;border-color:white;box-shadow:inset 0 -4px #b37128}
     #scalePanel footer{margin-top:12px}
-    #scalePanel footer button:first-child{background:transparent;border:1px solid #f8ddb4;color:#fff4d9}
+    #scalePanel footer button:first-child{background:transparent;border:1px solid #f8ddb4;color:#4a1f0c}
     #scalePanel footer button:last-child{background:#ffcc68;flex:1.6}
     #scalePanel button:disabled{opacity:.5;cursor:default}
-    #scalePanel #talkRupi{width:100%;margin-top:9px;background:#4b2e20;color:#fff4d9}
-    #scalePanel output{display:block;color:#ffda8a;margin:4px 0 10px}
+    #scalePanel #talkRupi{width:100%;margin-top:9px;background:#ffe7b8;color:#4a1f0c}
+    #scalePanel output{display:block;color:#a63608;margin:4px 0 10px}
     @media(max-height:420px){#scalePanel{padding:10px 15px}#scalePanel footer{margin-top:8px}}
     @media(prefers-reduced-motion:no-preference){#scalePanel g,#scaleBeam{transition:transform .2s ease-out}}
   </style>

@@ -173,31 +173,31 @@ export function initToday(C) {
   /* ---------- styles and DOM ---------- */
   const css = el('style'); css.textContent = `
 #missions.td-home { cursor: pointer; border-radius: 8px; } #missions.td-home:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
-#tdSheet, #tdCard { position: fixed; inset: 0; z-index: 22; background: rgba(13, 7, 4, .96); overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box;
+#tdSheet, #tdCard { position: fixed; inset: 0; z-index: 22; background: rgba(255, 248, 228, .96); overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; box-sizing: border-box;
   padding: calc(12px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); }
 #tdSheet[hidden], #tdCard[hidden] { display: none; }
 .td-in { width: min(560px, 100%); margin: 0 auto; display: grid; gap: 10px; }
 .td-top { display: flex; align-items: center; gap: 10px; }
-.td-top h2 { margin: 0 auto 0 0; font: 400 clamp(26px, 7vw, 34px) var(--font-display); color: var(--saffron); text-shadow: 0 2px 0 #7a2a14; }
-.td-x { all: unset; cursor: pointer; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: rgba(246, 238, 221, .12); font-size: 22px; font-weight: 800; }
+.td-top h2 { margin: 0 auto 0 0; font: 400 clamp(26px, 7vw, 34px) var(--font-display); color: var(--title); text-shadow: 0 1px 0 #fff; }
+.td-x { all: unset; cursor: pointer; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 12px; background: rgba(214, 104, 24, .13); font-size: 22px; font-weight: 800; }
 .td-x:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
-.td-in h3 { margin: 6px 0 0; font: 800 13px/18px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: #ffce70; text-align: left; }
-.td-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 12px; background: rgba(246, 238, 221, .07); border: 1px solid rgba(246, 238, 221, .14); text-align: left; font: 800 14px/19px var(--font-ui); color: var(--paste); }
+.td-in h3 { margin: 6px 0 0; font: 800 13px/18px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; color: #a63608; text-align: left; }
+.td-row { display: flex; align-items: baseline; gap: 10px; padding: 7px 10px; border-radius: 12px; background: rgba(214, 104, 24, .08); border: 1px solid rgba(190, 92, 24, .2); text-align: left; font: 800 14px/19px var(--font-ui); color: var(--text); }
 .td-row > span { min-width: 0; flex: 1; overflow-wrap: anywhere; } .td-row small { display: block; font: 600 12px/16px var(--font-ui); opacity: .72; }
-.td-row > b { flex: none; font: 800 13px/19px var(--font-ui); color: #ffc45d; white-space: nowrap; }
+.td-row > b { flex: none; font: 800 13px/19px var(--font-ui); color: #a63608; white-space: nowrap; }
 button.td-row { cursor: pointer; min-height: 44px; align-items: center; border-color: rgba(255,179,71,.55); }
-button.td-row::after { content: '→'; color: var(--saffron); }
+button.td-row::after { content: '→'; color: var(--title); }
 button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
-.td-row.done { opacity: .62; } .td-row.done > b { color: #9fd49a; }
+.td-row.done { opacity: .62; } .td-row.done > b { color: #4a1f0c; }
 .td-foot { display: grid; gap: 8px; justify-items: center; margin-top: 8px; } .td-foot .fine { margin: 0; }
 @media (orientation: landscape) and (max-height: 520px) { .td-in { width: min(760px, 100%); grid-template-columns: 1fr 1fr; column-gap: 14px; align-items: start; } .td-top, .td-foot { grid-column: 1 / -1; } .td-col { display: grid; gap: 8px; align-content: start; } }
 .td-col { display: grid; gap: 8px; align-content: start; }
 #tdCard { z-index: 23; display: grid; place-items: center; align-content: center; gap: 10px; text-align: center; }
-#tdCard img { width: min(86vw, calc(62vh * .8), 420px); aspect-ratio: .8; border-radius: 14px; border: 2px solid #eaa2a6; background: #2c2e30; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); display: block; object-fit: cover; }
+#tdCard img { width: min(86vw, calc(62vh * .8), 420px); aspect-ratio: .8; border-radius: 14px; border: 2px solid #eaa2a6; background: #ffe7b8; box-shadow: 0 10px 40px rgba(150, 72, 12, .3); display: block; object-fit: cover; }
 #tdCard .td-btns { display: grid; gap: 4px; justify-items: center; } #tdCard .fine { margin: 0; min-height: 1em; max-width: min(92vw, 460px); }
 @media (orientation: landscape) and (max-height: 520px) { #tdCard { grid-template-columns: auto minmax(180px, 300px); column-gap: 18px; } #tdCard img { grid-row: 1 / span 3; width: auto; height: min(86vh, 380px); } }
-#dirBox button.td-next { border-color: var(--saffron); } #dirBox button[data-p]::before { content: attr(data-p); float: right; margin-left: 8px; font: 800 11px/18px var(--font-ui); color: #ffc45d; }
-#dirBox button[data-p="✓"]::before { color: #9fd49a; }
+#dirBox button.td-next { border-color: var(--saffron); } #dirBox button[data-p]::before { content: attr(data-p); float: right; margin-left: 8px; font: 800 11px/18px var(--font-ui); color: #a63608; }
+#dirBox button[data-p="✓"]::before { color: #4a1f0c; }
 #dirTop { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; } #dirTop .btn { margin: 0; min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; line-height: 20px; padding: 8px 14px; } #dirTop .btn[hidden] { display: none; }
 #markShare { all: unset; cursor: pointer; font: 800 13px/1.2 var(--font-ui); color: var(--ink, #2a140a); background: var(--saffron); border-radius: 999px; padding: 5px 12px; } #markShare[hidden] { display: none; } #markShare:focus-visible { outline: 2px solid var(--paste); outline-offset: 2px; }
 `; doc.head.appendChild(css);
@@ -265,7 +265,7 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
     const c = doc.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
     try { await Promise.all([doc.fonts.load('96px "Rubik Dirt"'), doc.fonts.load('800 40px "Baloo 2"'), doc.fonts.load('600 40px "Noto Sans Ol Chiki"', 'ᱥᱚᱦᱨᱟᱭ')]); } catch (e) {}
     const fit = (text, font, size, max) => { do { g.font = font.replace('#', size); if (g.measureText(text).width <= max) break; size -= 4; } while (size > 24); };
-    const title = (text, y, size) => { fit(text, hi ? '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif' : '#px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif', size, W - 120); g.fillStyle = '#7a2a14'; g.fillText(text, W / 2, y + 7); g.fillStyle = '#f6eedd'; g.fillText(text, W / 2, y); };
+    const title = (text, y, size) => { fit(text, hi ? '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif' : '#px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif', size, W - 120); g.fillStyle = kind === 'ring' ? '#7a2a14' : '#fff'; g.fillText(text, W / 2, y + 7); g.fillStyle = kind === 'ring' ? '#f6eedd' : '#cb2b05'; g.fillText(text, W / 2, y); };
     g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let painted = true;
     if (kind === 'ring') { // the Khuntau painted on a Santal house wall (the score card's painting): title on the plain wall, the stamps under the painted strip
       const r = S.ring.find(q => q.id === arg) || S.cur, art = await load('art/card.webp'); painted = !!art;
@@ -281,13 +281,13 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
         g.font = '800 34px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = on ? '#ffdb88' : 'rgba(246,238,221,.6)'; g.fillText(tr(C.marks[i][0]), cx, cy + R + 46); });
       const line = t('ringLine')(who(), tr(r.name)); fit(line, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', 54, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1206);
       g.font = '800 38px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('ringBest')(r.best), W / 2, 1258);
-    } else { // the album as it stands: the day paintings kept, the keepsake, the stamps of the things seen, on the wall's charcoal band
-      g.fillStyle = '#2c2e30'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#eaa2a6'; for (const y of [22, H - 22]) for (let x = 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 30, y < 100 ? 0 : Math.PI, y < 100 ? Math.PI : 2 * Math.PI); g.fill(); }
-      g.fillStyle = '#f6eedd'; for (const y of [30, H - 30]) for (let x = 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
-      g.fillStyle = '#ffb347'; g.font = '600 42px "Noto Sans Ol Chiki", sans-serif'; g.fillText('ᱥᱚᱦᱨᱟᱭ', W / 2, 128); title(t('albTitle'), 236, hi ? 100 : 108);
-      const empty = (x, y, w, h, ch) => { rr(g, x, y, w, h, 14); g.setLineDash([12, 10]); g.lineWidth = 3; g.strokeStyle = 'rgba(246,238,221,.3)'; g.stroke(); g.setLineDash([]); g.font = '64px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = 'rgba(246,238,221,.28)'; g.fillText(ch, x + w / 2, y + h / 2 + 22); };
-      const frame = (x, y, w, h) => { rr(g, x, y, w, h, 14); g.lineWidth = 4; g.strokeStyle = '#eaa2a6'; g.stroke(); };
+    } else { // the album as it stands: the day paintings kept, the keepsake, the stamps of the things seen, on the sunny paper
+      { const sun = g.createLinearGradient(0, 0, 0, H); sun.addColorStop(0, '#ffcf57'); sun.addColorStop(.35, '#fff3cf'); sun.addColorStop(1, '#ffd3df'); g.fillStyle = sun; g.fillRect(0, 0, W, H); }
+      g.fillStyle = '#ff7fa6'; for (const y of [22, H - 22]) for (let x = 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 30, y < 100 ? 0 : Math.PI, y < 100 ? Math.PI : 2 * Math.PI); g.fill(); }
+      g.fillStyle = '#ffffff'; for (const y of [30, H - 30]) for (let x = 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
+      g.fillStyle = '#a63608'; g.font = '600 42px "Noto Sans Ol Chiki", sans-serif'; g.fillText('ᱥᱚᱦᱨᱟᱭ', W / 2, 128); title(t('albTitle'), 236, hi ? 100 : 108);
+      const empty = (x, y, w, h, ch) => { rr(g, x, y, w, h, 14); g.setLineDash([12, 10]); g.lineWidth = 3; g.strokeStyle = 'rgba(166,54,8,.4)'; g.stroke(); g.setLineDash([]); g.font = '64px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = 'rgba(166,54,8,.4)'; g.fillText(ch, x + w / 2, y + h / 2 + 22); };
+      const frame = (x, y, w, h) => { rr(g, x, y, w, h, 14); g.lineWidth = 4; g.strokeStyle = '#ff7fa6'; g.stroke(); };
       const dw = 152, dh = 190, dg = 18, dx = (W - 6 * dw - 5 * dg) / 2, dy = 296; let bad = 0;
       const arts = await Promise.all([...S.a.days.map(q => q.done ? load(`art/day${q.n}.webp`) : null), S.a.fin ? load('art/complete.webp') : null]);
       for (let i = 0; i < 6; i++) { const x = dx + i * (dw + dg), on = i < 5 ? S.a.days[i] && S.a.days[i].done : S.a.fin;
@@ -296,10 +296,10 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
       S.a.sights.forEach((q, i) => { const x = fx + (i % 5) * (fw + fg), y = fy + Math.floor(i / 5) * (fw + fg);
         if (q.seen && sheetImg) { const cw = sheetImg.width / 5, chh = sheetImg.height / 2; g.save(); rr(g, x, y, fw, fw, 14); g.clip(); g.drawImage(sheetImg, (i % 5) * cw, Math.floor(i / 5) * chh, cw, chh, x, y, fw, fw); g.restore(); frame(x, y, fw, fw); } else empty(x, y, fw, fw, '?'); });
       painted = !bad;
-      const line = t('albLine')(who(), S.have, S.all); fit(line, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', 64, W - 110); g.fillStyle = '#ffb347'; g.fillText(line, W / 2, 1030);
-      g.font = '800 40px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = '#f6eedd'; g.fillText(t('albKhunt')(S.stamps), W / 2, 1104);
+      const line = t('albLine')(who(), S.have, S.all); fit(line, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', 64, W - 110); g.fillStyle = '#a63608'; g.fillText(line, W / 2, 1030);
+      g.font = '800 40px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = '#4a1f0c'; g.fillText(t('albKhunt')(S.stamps), W / 2, 1104);
     }
-    g.font = '700 32px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = 'rgba(246,238,221,.9)'; g.fillText(t('free') + ' ' + location.host, W / 2, kind === 'ring' ? 1300 : 1222);
+    g.font = '700 32px "Baloo 2", "Noto Sans Ol Chiki", sans-serif'; g.fillStyle = kind === 'ring' ? 'rgba(246,238,221,.9)' : '#4a1f0c'; g.fillText(t('free') + ' ' + location.host, W / 2, kind === 'ring' ? 1300 : 1222);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)); return (A.urls[key] = { blob, url: URL.createObjectURL(blob), painted });
   }
   async function showCard(kind, arg) { A.card = { kind, arg }; cNote.textContent = ''; cShare.textContent = t('share'); cClose.textContent = t('close'); cImg.removeAttribute('src'); card.hidden = false; cShare.focus({ preventScroll: true }); C.track('card.' + kind);

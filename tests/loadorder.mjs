@@ -57,7 +57,7 @@ const playReady = () => !document.getElementById('startBtn').disabled, villageRe
 
 { // a tap before anything is ready brings the music; PLAY tapped early waits, is counted, and opens the village by itself
   // Keep the import pending through the actual click, even on fast runners.
-  const P = await phone({ holdStory: true });
+  const P = await phone({ holdStory: true, save: { ch: 1, w: 1, kh: 1 } }); // someone who has been in the village: a new player's PLAY opens the ring (newstart.mjs)
   check(await P.until(playReady), 'PLAY is enabled while story.js is held');
   await P.page.tap('#startBtn');
   P.release();

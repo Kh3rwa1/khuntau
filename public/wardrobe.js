@@ -338,28 +338,28 @@ export function initWardrobe(C) {
 
   /* ---------- the screen ---------- */
   const css = el('style'); css.textContent = `
-#wardrobe { position: fixed; inset: 0; z-index: 20; background: #1c120b; display: grid; grid-template-rows: 42% 58%; touch-action: none; overscroll-behavior: contain; color: var(--paste, #f6eedd); font-family: var(--font-ui); }
+#wardrobe { position: fixed; inset: 0; z-index: 20; background: #fff8e4; display: grid; grid-template-rows: 42% 58%; touch-action: none; overscroll-behavior: contain; color: var(--text); font-family: var(--font-ui); }
 #wardrobe[hidden] { display: none; }
 .wd-stage { position: relative; min-height: 0; cursor: grab; touch-action: none; }
 .wd-stage:active { cursor: grabbing; }
 .wd-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.wd-tip { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 12px; font-weight: 700; opacity: .7; pointer-events: none; text-shadow: 0 1px 2px #000; }
+.wd-tip { position: absolute; left: 0; right: 0; bottom: 8px; margin: 0 auto; width: fit-content; max-width: 94%; box-sizing: border-box; padding: 2px 10px; border-radius: 10px; background: #fffaebf2; text-align: center; font-size: 12px; font-weight: 700; pointer-events: none; }
 .wd-pose { position: absolute; right: max(10px, env(safe-area-inset-right, 0px)); top: calc(10px + env(safe-area-inset-top, 0px)); }
-.wd-chip, .wd-pose, .wd-done { font: 800 14px var(--font-ui); color: inherit; background: rgba(246, 238, 221, .12); border: 1.5px solid rgba(246, 238, 221, .35); border-radius: 12px; min-height: 40px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
-.wd-pose { background: rgba(20, 12, 8, .6); }
-.wd-panel { min-height: 0; display: grid; grid-template-rows: auto auto 1fr auto; background: #2c2e30; border-top: 3px solid #eaa2a6; box-shadow: 0 -6px 24px rgba(0, 0, 0, .5); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.wd-chip, .wd-pose, .wd-done { font: 800 14px var(--font-ui); color: inherit; background: rgba(214, 104, 24, .13); border: 1.5px solid rgba(190, 92, 24, .49); border-radius: 12px; min-height: 40px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+.wd-pose { background: rgba(255, 248, 228, .94); }
+.wd-panel { min-height: 0; display: grid; grid-template-rows: auto auto 1fr auto; background: linear-gradient(#fffaf0, #ffefc6); border-top: 3px solid #ff7fa6; box-shadow: 0 -6px 24px rgba(150, 72, 12, .25); padding-bottom: env(safe-area-inset-bottom, 0px); }
 .wd-head { display: flex; align-items: center; gap: 10px; padding: 8px max(12px, env(safe-area-inset-left, 0px)) 6px; }
-.wd-head h2 { margin: 0; font: 400 24px var(--font-display); color: var(--saffron, #ffb347); line-height: 30px; white-space: nowrap; }
+.wd-head h2 { margin: 0; font: 400 24px var(--font-display); color: var(--title); line-height: 30px; white-space: nowrap; }
 .wd-head span { margin-right: auto; font-size: 12px; font-weight: 700; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .wd-done { background: var(--saffron, #ffb347); color: #2a1408; border-color: transparent; padding: 0 18px; }
 .wd-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 12px 8px; }
-.wd-tabs button { font: 800 13px var(--font-ui); color: inherit; background: none; border: 0; border-bottom: 3px solid rgba(246, 238, 221, .18); min-height: 38px; padding: 0 2px; cursor: pointer; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wd-tabs button { font: 800 13px var(--font-ui); color: inherit; background: none; border: 0; border-bottom: 3px solid rgba(190, 92, 24, .25); min-height: 38px; padding: 0 2px; cursor: pointer; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wd-tabs button.on { border-color: var(--saffron, #ffb347); opacity: 1; }
 .wd-list { overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 2px 12px 8px; display: grid; gap: 10px; align-content: start; }
 .wd-row { display: grid; gap: 5px; } .wd-row > b { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
 .wd-opts { display: flex; flex-wrap: wrap; gap: 8px; }
-.wd-sw { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(246, 238, 221, .4); padding: 0; cursor: pointer; position: relative; flex: none; }
-.wd-sw.none { background: none; } .wd-sw.none::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 2px solid rgba(246, 238, 221, .7); transform: rotate(-45deg); }
+.wd-sw { width: 40px; height: 40px; border-radius: 50%; border: 2px solid rgba(190, 92, 24, .56); padding: 0; cursor: pointer; position: relative; flex: none; }
+.wd-sw.none { background: none; } .wd-sw.none::before { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 2px solid rgba(190, 92, 24, .98); transform: rotate(-45deg); }
 .wd-sw::after { content: ""; position: absolute; inset: -4px; } /* a finger gets 44 px (tests/a11y.mjs) */
 .wd-sw.on, .wd-chip.on { border-color: var(--saffron, #ffb347); box-shadow: 0 0 0 2px var(--saffron, #ffb347); }
 .wd-chip.on { background: rgba(255, 179, 71, .22); }
@@ -367,7 +367,7 @@ export function initWardrobe(C) {
 .wd-chip { position: relative; }
 .wd-sw:focus-visible, .wd-chip:focus-visible, .wd-done:focus-visible, .wd-pose:focus-visible, .wd-tabs button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .wd-note { min-height: 34px; line-height: 17px; font-size: 13px; font-weight: 700; padding: 4px 12px 8px; opacity: .9; display: flex; align-items: center; }
-.wd-note.warn { color: var(--saffron, #ffb347); }
+.wd-note.warn { color: var(--title); }
 @media (orientation: landscape), (min-width: 700px) {
   #wardrobe { grid-template-rows: 100%; grid-template-columns: 1fr min(56%, 520px); }
   .wd-panel { border-top: 0; border-left: 3px solid #eaa2a6; padding-right: env(safe-area-inset-right, 0px); }
@@ -430,7 +430,7 @@ export function initWardrobe(C) {
   let studio = null;
   function makeStudio() { const s = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
     s.add(new THREE.HemisphereLight(0xdfe6f2, 0xa07a52, 2.1)); const sun = new THREE.DirectionalLight(0xffe2bd, 3.6); sun.position.set(2.2, 3.4, 4); s.add(sun); const back = new THREE.DirectionalLight(0xffc890, 1.4); back.position.set(-3, 2.5, -4); s.add(back);
-    const bg = doc.createElement('canvas'); bg.width = 4; bg.height = 128; const x = bg.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#3a2a20'); gr.addColorStop(0.74, '#7a5238'); gr.addColorStop(0.79, '#4a3020'); gr.addColorStop(1, '#2a1a10'); x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
+    const bg = doc.createElement('canvas'); bg.width = 4; bg.height = 128; const x = bg.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, '#8fdcff'); gr.addColorStop(0.74, '#fff0b8'); gr.addColorStop(0.79, '#ffc75f'); gr.addColorStop(1, '#ff9f43'); x.fillStyle = gr; x.fillRect(0, 0, 4, 128);
     const tex = new THREE.CanvasTexture(bg); tex.colorSpace = THREE.SRGBColorSpace; s.background = tex;
     const disc = new THREE.Mesh(new THREE.CircleGeometry(0.42, 28), new THREE.MeshBasicMaterial({ color: 0x1c110a, transparent: true, opacity: 0.55 })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.01; s.add(disc);
     return { s, cam }; }

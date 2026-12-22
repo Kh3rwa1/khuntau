@@ -51,7 +51,7 @@ const CASES = [ // name, size, slow, options
   ['challenge-phone', 'phone', true, { url: '/?q=low&beat=14&from=Gouri', want: { challenge: 1, quickBtn: 0 } }],
   ['room-link-laptop', 'laptop', true, { url: '/?q=low&room=ABCD', want: { onlineBox: 1 } }],
   ['offline-phone', 'phone', true, { before: "Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false })", want: { friendsBtn: 0, boardBtn: 0, talkBtn: 0 } }],
-  ['early-tap-phone', 'phone', true, { tap: true }],
+  ['early-tap-phone', 'phone', true, { tap: true, before: "localStorage.setItem('khuntau-story', JSON.stringify({ ch: 1, w: 1, kh: 1 }))" }],
   // a new phone whose player taps More the moment it is on screen, long before the game's script is in: the rows it brings in are watched while everything loads
   ['more-early-phone', 'phone', true, { open: true }], ['more-early-small', 'small', true, { open: true }],
   // an open room arrives 3 s after it was asked for. On a phone it comes in under "Play with friends": only the two small links under it may move

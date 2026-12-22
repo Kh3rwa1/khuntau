@@ -9,21 +9,21 @@ export function initPhoto(C) {
 html.photo-on body > *:not(#stage):not(#photoUi):not(#photoPrev) { visibility: hidden !important; }
 #photoUi { position: fixed; inset: 0; z-index: 30; touch-action: none; cursor: grab; }
 #photoUi .pf { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); width: var(--pw); pointer-events: none; }
-#photoUi .pf-win { height: var(--ph); box-shadow: 0 0 0 200vmax rgba(8, 5, 4, .7); outline: 3px solid #f6eedd; }
-#photoUi .pf-band { position: relative; height: var(--pb); background: radial-gradient(circle at 50% 0, #e58fa3 46%, transparent 49%) 0 0 / calc(var(--pb) * .3) calc(var(--pb) * .15) repeat-x, #2b2724; border-bottom: calc(var(--pb) * .14) solid #a23a22; outline: 3px solid #f6eedd; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 calc(var(--pb) * .23) calc(var(--pb) * .05); box-sizing: border-box; color: #f6eedd; white-space: nowrap; overflow: hidden; }
-#photoUi .pf-band b { display: block; font: 400 calc(var(--pb) * .4)/1 "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif; text-shadow: 0 2px 0 #b5462a; }
-#photoUi .pf-band i { display: block; font: 600 calc(var(--pb) * .19)/1.1 "Noto Sans Ol Chiki", sans-serif; color: #ffb347; font-style: normal; }
+#photoUi .pf-win { height: var(--ph); box-shadow: 0 0 0 200vmax rgba(255, 219, 130, .82); outline: 3px solid #f6eedd; }
+#photoUi .pf-band { position: relative; height: var(--pb); background: radial-gradient(circle at 50% 0, #ff7fa6 46%, transparent 49%) 0 0 / calc(var(--pb) * .3) calc(var(--pb) * .15) repeat-x, #ffc145; color: #4a1f0c; border-bottom: calc(var(--pb) * .14) solid #e2461f; outline: 3px solid #f6eedd; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 calc(var(--pb) * .23) calc(var(--pb) * .05); box-sizing: border-box; white-space: nowrap; overflow: hidden; }
+#photoUi .pf-band b { display: block; font: 400 calc(var(--pb) * .4)/1 "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif; color: #a82306; text-shadow: 0 2px 0 #fff; }
+#photoUi .pf-band i { display: block; font: 600 calc(var(--pb) * .19)/1.1 "Noto Sans Ol Chiki", sans-serif; color: #7a1d05; font-style: normal; }
 #photoUi .pf-band u { font: 800 calc(var(--pb) * .15)/1 "Baloo 2", "Noto Sans Ol Chiki", sans-serif; text-decoration: none; opacity: .9; padding-bottom: calc(var(--pb) * .12); }
-#photoUi .pf-tip { position: absolute; left: 0; right: 0; top: calc(14px + env(safe-area-inset-top, 0px)); text-align: center; font: 700 14px/20px "Baloo 2", system-ui, sans-serif; color: #f6eedd; text-shadow: 0 1px 4px #000; pointer-events: none; transition: opacity .6s; margin: 0; padding: 0 12px; }
+#photoUi .pf-tip { position: absolute; left: 0; right: 0; top: calc(14px + env(safe-area-inset-top, 0px)); text-align: center; font: 700 14px/20px "Baloo 2", system-ui, sans-serif; color: #4a1f0c; text-shadow: 0 1px 4px #fff; pointer-events: none; transition: opacity .6s; margin: 0; padding: 0 12px; }
 #photoUi .pf-bar { position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 18px; pointer-events: none; }
 #photoUi .pf-bar button { pointer-events: auto; cursor: pointer; }
-#photoBack { justify-self: start; font: 800 15px/20px "Baloo 2", system-ui, sans-serif; color: #f6eedd; background: rgba(20, 10, 6, .62); border: 1px solid rgba(246, 238, 221, .3); border-radius: 999px; padding: 10px 18px; }
-#photoShot { width: 68px; height: 68px; border-radius: 50%; border: 5px solid #f6eedd; background: #ffb347; box-shadow: 0 0 0 3px rgba(20, 10, 6, .6), 0 6px 16px rgba(0, 0, 0, .5); }
+#photoBack { justify-self: start; font: 800 15px/20px "Baloo 2", system-ui, sans-serif; color: #4a1f0c; background: #fffaeb; border: 1px solid rgba(246, 238, 221, .3); border-radius: 999px; padding: 10px 18px; }
+#photoShot { width: 68px; height: 68px; border-radius: 50%; border: 5px solid #f6eedd; background: #ffb347; box-shadow: 0 0 0 3px #e2461f, 0 6px 16px rgba(150, 72, 12, .4); }
 #photoShot:active { transform: scale(.93); }
 #photoUi .pf-flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .35s; }
-#photoPrev { z-index: 31; background: rgba(12, 8, 6, .86); }
+#photoPrev { z-index: 31; background: rgba(255, 219, 130, .9); }
 #photoPrev .card { gap: 12px; width: min(420px, 100%); }
-#photoPrev img { display: block; max-width: 100%; max-height: calc(100vh - 210px); max-height: calc(100dvh - 210px); border-radius: 10px; box-shadow: 0 12px 36px rgba(0, 0, 0, .6); background: #2b2724; }
+#photoPrev img { display: block; max-width: 100%; max-height: calc(100vh - 210px); max-height: calc(100dvh - 210px); border-radius: 10px; box-shadow: 0 12px 36px rgba(150, 72, 12, .35); background: #ffc145; }
 #photoPrev .pp-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 #photoPrev .btn { min-width: 0; padding: 12px 22px; font-size: 17px; }
 #photoPrev .fine { min-height: 18px; opacity: .8; }
@@ -72,20 +72,20 @@ html.photo-on body > *:not(#stage):not(#photoUi):not(#photoPrev) { visibility: h
   async function compose() { const s = shape(), cv = renderer.domElement, win = q('.pf-win').getBoundingClientRect(), kx = cv.width / cv.clientWidth, ky = cv.height / cv.clientHeight;
     place(); draw(); // the frame just drawn is still in the canvas for the copy below (the same trick as the score card's)
     const c = doc.createElement('canvas'); c.width = s.W; c.height = s.H; const g = c.getContext('2d'), ph = s.H - s.B;
-    g.fillStyle = '#2b2724'; g.fillRect(0, 0, s.W, s.H); g.imageSmoothingQuality = 'high';
+    g.fillStyle = '#ffc145'; g.fillRect(0, 0, s.W, s.H); g.imageSmoothingQuality = 'high';
     g.drawImage(cv, win.left * kx, win.top * ky, win.width * kx, win.height * ky, 0, 0, s.W, ph);
     try { await Promise.all([doc.fonts.load('72px "Rubik Dirt"'), doc.fonts.load('800 30px "Baloo 2"'), doc.fonts.load('600 40px "Noto Sans Ol Chiki"', 'ᱥᱚᱦᱨᱟᱭ')]); } catch (e) {}
-    const y0 = ph, B = s.B; g.fillStyle = '#2b2724'; g.fillRect(0, y0, s.W, B);
-    g.fillStyle = '#e58fa3'; const r = B * 0.14, step = B * 0.3; for (let x = step / 2; x < s.W + step; x += step) { g.beginPath(); g.arc(x, y0, r, 0, Math.PI); g.fill(); } // the scalloped edge of the black band
+    const y0 = ph, B = s.B; g.fillStyle = '#ffc145'; g.fillRect(0, y0, s.W, B);
+    g.fillStyle = '#ff7fa6'; const r = B * 0.14, step = B * 0.3; for (let x = step / 2; x < s.W + step; x += step) { g.beginPath(); g.arc(x, y0, r, 0, Math.PI); g.fill(); } // the scalloped edge of the band
     g.strokeStyle = '#f6eedd'; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= s.W; x += 6) { const y = y0 + r + 9 + Math.sin(x / step * Math.PI * 2) * 3; x ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); // the white wave under it
-    g.fillStyle = '#a23a22'; g.fillRect(0, s.H - B * 0.14, s.W, B * 0.14); // red ochre at the foot
+    g.fillStyle = '#e2461f'; g.fillRect(0, s.H - B * 0.14, s.W, B * 0.14); // red ochre at the foot
     // the name on the left (Ol Chiki above it, as on the home screen), where to play on the right, shrunk to the room that is left
     g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-    g.font = `600 ${Math.round(B * 0.19)}px "Noto Sans Ol Chiki", sans-serif`; g.fillStyle = '#ffb347'; g.fillText('ᱥᱚᱦᱨᱟᱭ', 42, y0 + B * 0.42);
-    g.font = `${Math.round(B * 0.4)}px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif`; const baseY = y0 + B * 0.8; g.fillStyle = '#b5462a'; g.fillText('Sohrai', 40, baseY + 4); g.fillStyle = '#f6eedd'; g.fillText('Sohrai', 40, baseY);
+    g.font = `600 ${Math.round(B * 0.19)}px "Noto Sans Ol Chiki", sans-serif`; g.fillStyle = '#7a1d05'; g.fillText('ᱥᱚᱦᱨᱟᱭ', 42, y0 + B * 0.42);
+    g.font = `${Math.round(B * 0.4)}px "Rubik Dirt", "Baloo 2", "Noto Sans Ol Chiki", sans-serif`; const baseY = y0 + B * 0.8; g.fillStyle = '#fff'; g.fillText('Sohrai', 40, baseY + 4); g.fillStyle = '#a82306'; g.fillText('Sohrai', 40, baseY);
     const left = 40 + g.measureText('Sohrai').width + 36, room = s.W - 40 - left, fit = (t, font, size) => { do { g.font = font.replace('#', size); if (g.measureText(t).width <= room) break; size -= 2; } while (size > 14); };
-    g.textAlign = 'right'; fit(location.host, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', Math.round(B * 0.2)); g.fillStyle = '#f6eedd'; g.fillText(location.host, s.W - 40, y0 + B * 0.55);
-    const tag = tr('A free game about the Santal harvest festival'); fit(tag, '700 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', Math.round(B * 0.155)); g.fillStyle = 'rgba(246,238,221,.78)'; g.fillText(tag, s.W - 40, y0 + B * 0.77);
+    g.textAlign = 'right'; fit(location.host, '800 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', Math.round(B * 0.2)); g.fillStyle = '#4a1f0c'; g.fillText(location.host, s.W - 40, y0 + B * 0.55);
+    const tag = tr('A free game about the Santal harvest festival'); fit(tag, '700 #px "Baloo 2", "Noto Sans Ol Chiki", sans-serif', Math.round(B * 0.155)); g.fillStyle = '#4a1f0c'; g.fillText(tag, s.W - 40, y0 + B * 0.77);
     const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9)); return { blob, url: URL.createObjectURL(blob), w: s.W, h: s.H }; }
   async function shoot() { if (!P.on || P.busy) return; P.busy = true; try { if (C.click) C.click(); flash.style.transition = 'none'; flash.style.opacity = 0.85; const shot = await compose(); requestAnimationFrame(() => { flash.style.transition = ''; flash.style.opacity = 0; });
       if (P.shot) URL.revokeObjectURL(P.shot.url); P.shot = shot; $('photoImg').src = shot.url; $('photoNote').textContent = ''; text(); prev.hidden = false; track('photo.shot'); } catch (e) { console.error(e); flash.style.opacity = 0; } P.busy = false; }

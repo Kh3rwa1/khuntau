@@ -1198,7 +1198,7 @@ export function initStory(C) {
     mesh(new THREE.PlaneGeometry(RW, RH), wallM, 0, RH / 2, -RD / 2, g);
     mesh(new THREE.PlaneGeometry(RD, RH).rotateY(Math.PI / 2), wallM, -RW / 2, RH / 2, 0, g);
     mesh(new THREE.PlaneGeometry(RD, RH).rotateY(-Math.PI / 2), wallM, RW / 2, RH / 2, 0, g);
-    mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0x271a20, side: THREE.BackSide, fog: false }), 0, 8, 0, g);
+    mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0xffdf9e, side: THREE.BackSide, fog: false }), 0, 8, 0, g);
     // doorway of light on the right wall
     const dz = 1.15;
     const dglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xffe2a8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); W.dglow = dglow; dglow.scale.set(2.45, 2.6, 1); dglow.position.set(RW / 2 - 0.3, 1.0, dz); g.add(dglow);

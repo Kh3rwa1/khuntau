@@ -34,14 +34,14 @@ export function initAlbum(C) {
   const who = () => { let n = ''; try { n = (localStorage.getItem('khuntau-name') || '').trim(); } catch (e) {} return n.slice(0, 14); };
 
   const css = el('style'); css.textContent = `
-#album { position: fixed; inset: 0; z-index: 20; background: #120a06; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+#album { position: fixed; inset: 0; z-index: 20; background: #fff8e4; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   padding: calc(12px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) calc(24px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px)); box-sizing: border-box; }
 #album[hidden], #albView[hidden], #albStamp[hidden] { display: none; }
 .alb-in { width: min(720px, 100%); margin: 0 auto; display: grid; gap: 12px; }
-.alb-top { display: flex; align-items: center; gap: 10px; position: sticky; top: calc(-12px - env(safe-area-inset-top, 0px)); padding: calc(10px + env(safe-area-inset-top, 0px)) 0 8px; margin-top: calc(-10px - env(safe-area-inset-top, 0px)); background: #120a06; z-index: 1; }
-.alb-top h2 { margin: 0; font: 400 clamp(26px, 7vw, 34px) var(--font-display); color: var(--saffron); text-shadow: 0 2px 0 #7a2a14; }
+.alb-top { display: flex; align-items: center; gap: 10px; position: sticky; top: calc(-12px - env(safe-area-inset-top, 0px)); padding: calc(10px + env(safe-area-inset-top, 0px)) 0 8px; margin-top: calc(-10px - env(safe-area-inset-top, 0px)); background: #fff8e4; z-index: 1; }
+.alb-top h2 { margin: 0; font: 400 clamp(26px, 7vw, 34px) var(--font-display); color: var(--title); text-shadow: 0 1px 0 #fff; }
 .alb-top span { font-weight: 800; font-size: 14px; opacity: .8; margin-right: auto; padding-top: 6px; }
-.alb-x { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: rgba(246, 238, 221, .12); font-size: 22px; font-weight: 800; }
+.alb-x { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: rgba(214, 104, 24, .13); font-size: 22px; font-weight: 800; }
 .alb-x:focus-visible, .alb-card:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
 #album h3 { margin: 4px 0 0; font: 800 15px var(--font-ui); letter-spacing: .08em; text-transform: uppercase; opacity: .85; display: flex; justify-content: space-between; }
 .alb-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -49,32 +49,32 @@ export function initAlbum(C) {
 @media (min-width: 700px) { .alb-days { grid-template-columns: repeat(6, 1fr); } .alb-finds { grid-template-columns: repeat(5, 1fr); } }
 @media (orientation: landscape) and (max-height: 520px) { .alb-days { grid-template-columns: repeat(6, 1fr); } .alb-finds { grid-template-columns: repeat(5, 1fr); } }
 .alb-card { all: unset; cursor: pointer; display: grid; gap: 4px; text-align: center; min-width: 0; }
-.alb-card i { display: block; border-radius: 10px; border: 2px solid #eaa2a6; background: #2c2e30 center / cover no-repeat; box-shadow: 0 4px 14px rgba(0, 0, 0, .5); position: relative; overflow: hidden; }
+.alb-card i { display: block; border-radius: 10px; border: 2px solid #eaa2a6; background: #ffe7b8 center / cover no-repeat; box-shadow: 0 4px 14px rgba(150, 72, 12, .25); position: relative; overflow: hidden; }
 .alb-day i { aspect-ratio: .8; } .alb-find i { aspect-ratio: 1; background-size: ${COLS * 100}% ${ROWS * 100}%; }
-.alb-card.no { cursor: default; } .alb-card.no i { border-color: rgba(246, 238, 221, .22); border-style: dashed; box-shadow: none; background-image: none !important; }
-.alb-card.no i::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font: 400 clamp(26px, 9vw, 44px) var(--font-display); color: rgba(246, 238, 221, .28); }
+.alb-card.no { cursor: default; } .alb-card.no i { border-color: rgba(190, 92, 24, .31); border-style: dashed; box-shadow: none; background-image: none !important; }
+.alb-card.no i::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font: 400 clamp(26px, 9vw, 44px) var(--font-display); color: rgba(74, 31, 12, .85); }
 .alb-day.no i::after { content: attr(data-n); }
 .alb-card b { font-size: 13px; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .alb-card small { font-size: 11px; line-height: 1.2; opacity: .62; } .alb-card small[lang=sat] { font-family: var(--font-olchiki); opacity: .8; }
 .alb-card.no b { opacity: .6; } .alb-card.no small { font-style: italic; }
 .alb-card.new i { animation: albNew 1.2s ease-out 2; } @keyframes albNew { 0% { box-shadow: 0 0 0 0 rgba(255, 179, 71, .9); } 100% { box-shadow: 0 0 0 16px rgba(255, 179, 71, 0); } }
-#albView { position: fixed; inset: 0; z-index: 21; background: #0d0704; display: grid; place-items: center; align-content: center; gap: 10px; overflow-y: auto; touch-action: pan-y;
+#albView { position: fixed; inset: 0; z-index: 21; background: #fff8e4; display: grid; place-items: center; align-content: center; gap: 10px; overflow-y: auto; touch-action: pan-y;
   padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(14px + env(safe-area-inset-bottom, 0px)); box-sizing: border-box; text-align: center; }
-#albView em { font-style: normal; font-weight: 800; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--saffron); min-height: 1em; }
-#albView .albv-pic { width: min(86vw, calc(62vh * .8), 420px); aspect-ratio: .8; border-radius: 14px; border: 2px solid #eaa2a6; background: #2c2e30 center / cover no-repeat; box-shadow: 0 10px 40px rgba(0, 0, 0, .6); display: block; object-fit: cover; }
+#albView em { font-style: normal; font-weight: 800; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--title); min-height: 1em; }
+#albView .albv-pic { width: min(86vw, calc(62vh * .8), 420px); aspect-ratio: .8; border-radius: 14px; border: 2px solid #eaa2a6; background: #ffe7b8 center / cover no-repeat; box-shadow: 0 10px 40px rgba(150, 72, 12, .3); display: block; object-fit: cover; }
 #albView .albv-pic.sq { width: min(78vw, 56vh, 380px); aspect-ratio: 1; background-size: ${COLS * 100}% ${ROWS * 100}%; }
-#albView b { font: 400 clamp(20px, 5.6vw, 28px) var(--font-display); color: var(--paste); max-width: min(92vw, 460px); }
+#albView b { font: 400 clamp(20px, 5.6vw, 28px) var(--font-display); color: var(--text); max-width: min(92vw, 460px); }
 #albView p { margin: 0; max-width: min(92vw, 460px); font-weight: 700; font-size: 14px; opacity: .85; min-height: 1em; }
 #albView .albv-btns { display: grid; gap: 4px; justify-items: center; }
 @media (orientation: landscape) and (max-height: 520px) { #albView { grid-template-columns: auto minmax(180px, 300px); column-gap: 18px; } #albView .albv-pic { grid-row: 1 / span 5; width: auto; height: min(86vh, 380px); } #albView .albv-pic.sq { height: min(80vh, 320px); width: auto; } }
 .alb-ring { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
-.alb-an { display: grid; gap: 3px; padding: 8px 10px; border-radius: 10px; background: rgba(246, 238, 221, .06); border: 1px solid rgba(246, 238, 221, .16); text-align: left; min-width: 0; }
+.alb-an { display: grid; gap: 3px; padding: 8px 10px; border-radius: 10px; background: rgba(214, 104, 24, .07); border: 1px solid rgba(190, 92, 24, .22); text-align: left; min-width: 0; }
 .alb-an b { font-size: 13px; font-weight: 800; line-height: 1.15; } .alb-an small { font-size: 11px; opacity: .62; }
-.alb-an u { display: flex; gap: 5px; text-decoration: none; } .alb-an u i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px dashed rgba(246, 238, 221, .4); box-sizing: border-box; }
+.alb-an u { display: flex; gap: 5px; text-decoration: none; } .alb-an u i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px dashed rgba(190, 92, 24, .56); box-sizing: border-box; }
 .alb-an u i.on { border: 2px solid #ffda85; background: #ffb64a; }
 .alb-share { justify-self: center; margin-top: 6px; } .alb-share[hidden] { display: none; }
 #albStamp { all: unset; position: fixed; z-index: 8; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(62px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 9px; cursor: pointer;
-  background: rgba(20, 10, 6, .9); border: 1px solid rgba(234, 162, 166, .7); border-radius: 14px; padding: 6px 12px 6px 6px; max-width: min(74vw, 320px); transform: translateX(-120%); transition: transform .45s cubic-bezier(.2, 1.2, .4, 1); box-sizing: border-box; }
+  background: rgba(255, 248, 228, .94); border: 1px solid rgba(190, 92, 24, .98); border-radius: 14px; padding: 6px 12px 6px 6px; max-width: min(74vw, 320px); transform: translateX(-120%); transition: transform .45s cubic-bezier(.2, 1.2, .4, 1); box-sizing: border-box; }
 #albStamp.show { transform: none; }
 #albStamp i { flex: none; width: 56px; height: 56px; border-radius: 9px; background: #2c2e30 no-repeat; background-size: ${COLS * 100}% ${ROWS * 100}%; }
 #albStamp b { display: block; font-size: 13px; font-weight: 800; line-height: 1.15; } #albStamp small { display: block; font-size: 11px; opacity: .7; }
