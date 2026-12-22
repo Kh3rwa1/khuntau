@@ -143,16 +143,17 @@ export function initAlbum(C) {
       vTitle.textContent = q.name; vSub.textContent = t('seen') + ' · ' + d.sights.filter(s => s.seen).length + '/' + d.sights.length; vShare.hidden = true; view.hidden = false; vClose.focus({ preventScroll: true }); return; }
     vSq.hidden = true; vImg.hidden = false; vShare.hidden = false; vImg.removeAttribute('src'); vImg.style.backgroundImage = `url(${kind === 'fin' ? 'art/complete.webp' : `art/day${n}.webp`})`;
     vTitle.textContent = kind === 'fin' ? t('fin') : t('day')(n) + ': ' + d.days[n - 1].name; vSub.textContent = kind === 'fin' ? '' : (fresh && d.days[n - 1].next) || d.days[n - 1].task || '';
-    view.hidden = false; vShare.focus({ preventScroll: true }); C.track(fresh ? 'keep.show' : 'album.view');
+    view.hidden = false; vShare.focus({ preventScroll: true }); C.track(fresh ? 'keep.show' : 'album.view'); if(fresh)C.track('keep.eligible');
     const card = await compose(kind, n).catch(() => null); if (card && A.view && A.view.kind === kind && A.view.n === n) vImg.src = card.url; }
   function closeView() { if (!A.view) return; const v = A.view; A.view = null; view.hidden = true; if (A.open) paint(); refresh(); if (v.fresh && C.resume) C.resume(); }
   async function share() { const v = A.view; if (!v || v.kind === 'find') return; C.track('keep.share'); const d = data(), link = location.origin + '/?k=' + (v.kind === 'fin' ? 'all' : v.n);
     const text = v.kind === 'fin' ? t('textAll')(link) : t('text')(d.days[v.n - 1].name, v.n, link);
+    const sent=()=>{C.track('keep.native');if(v.fresh)C.track('keep.sent');};
     try { const card = await compose(v.kind, v.n), file = new File([card.blob], v.kind === 'fin' ? 'sohrai-complete.jpg' : `sohrai-day${v.n}.jpg`, { type: 'image/jpeg' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title: 'Sohrai' }); return; }
-      if (navigator.share) { await navigator.share({ text, title: 'Sohrai' }); return; }
-      const a = doc.createElement('a'); a.href = card.url; a.download = file.name; a.click(); window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); vNote.textContent = t('saved');
-    } catch (e) { if (e && e.name === 'AbortError') return; window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); } }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text, title: 'Sohrai' }); sent();return; }
+      if (navigator.share) { await navigator.share({ text, title: 'Sohrai' }); sent();return; }
+      C.track('keep.fallback');const a = doc.createElement('a'); a.href = card.url; a.download = file.name; a.click(); window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); vNote.textContent = t('saved');
+    } catch (e) { if (e && e.name === 'AbortError') {C.track('keep.cancel');return;} C.track('keep.fallback');window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); } }
 
   // a festival day has just been kept: its card, with Share. The fifth day brings the keepsake for all five.
   function keep(n) { const d = data(); if (!d.days[n - 1]) return false; A.fresh = n >= 5 && d.fin ? 'fin' : 'd' + n; show(n >= 5 && d.fin ? 'fin' : 'day', n, true); refresh(); return true; }
