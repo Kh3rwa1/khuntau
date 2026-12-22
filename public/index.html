@@ -1360,6 +1360,17 @@ const sunFollow = (() => { const step = 32 / sun.shadow.mapSize.x, f = new THREE
   q.setFromUnitVectors(new THREE.Vector3(0, 0, 1), sunDir); qi.copy(q).invert();
   return (x, z) => { l.set(x, 0, z).applyQuaternion(qi); l.x = Math.round(l.x / step) * step; l.y = Math.round(l.y / step) * step; f.copy(l).applyQuaternion(q);
     sun.target.position.copy(f); sun.position.copy(f).addScaledVector(sunDir, 40); }; })();
+const shadowForward = new THREE.Vector3();
+function positionShadows(snapped=false) {
+  if (!sun.castShadow) return;
+  // A camera cut must not reuse the map rendered at the previous location.
+  if (snapped) lastShadow = -Infinity;
+  camera.getWorldDirection(shadowForward);
+  shadowForward.y = 0;
+  if (shadowForward.lengthSq() < 1e-4) shadowForward.set(0, 0, -1);
+  shadowForward.normalize();
+  sunFollow(camera.position.x + shadowForward.x * 13, camera.position.z + shadowForward.z * 13);
+}
 const fill = new THREE.DirectionalLight(0xffe0b9, 0.68); /* warm bounce from the sunlit ground on the side away from the sun */
 fill.position.set(10, 4, 12);
 scene.add(fill);
@@ -3367,7 +3378,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); loadWords(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ positionShadows, words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -5716,7 +5727,7 @@ function frame() {
   updateCamera(dt); updateFlames(dt);
   effects.update(dt,game,story,weather.state,surfaces.wind.value,flames);
   rimU.rimDir.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
-  if (sun.castShadow) { camera.getWorldDirection(tmpV3); tmpV3.y = 0; if (tmpV3.lengthSq() < 1e-4) tmpV3.set(0, 0, -1); tmpV3.normalize(); sunFollow(camera.position.x + tmpV3.x * 13, camera.position.z + tmpV3.z * 13); }
+  positionShadows();
   blobDraw(); draw();
   adaptQuality(clock.elapsedTime); voiceMix(dt);
   requestAnimationFrame(frame);

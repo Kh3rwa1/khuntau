@@ -2844,7 +2844,7 @@ export function initStory(C) {
   function camPitchDef(portrait) { return portrait ? 0.3 : 0.26; }
   function snapCam() { framed=null; returnAge=1; lens(camera,baseFov()); camTarget(camera.aspect < 1); camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook);
     // A greeting can project its bubble before the renderer sees the new camera orientation.
-    camera.updateMatrixWorld(); }
+    camera.updateMatrixWorld(); C.positionShadows(true); }
   function cam(dt, portrait) {
     const p = game.p, moving = p.vel.lengthSq() > 1;
     if (!S.inside && !S.focus && S.mode === 'walk' && moving && now() - S.lookT > 1.4) { // drift back behind the player
