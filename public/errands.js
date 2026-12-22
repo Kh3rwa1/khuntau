@@ -1,5 +1,6 @@
 // Optional home-village jobs. Supplies are free, separate
 // from the player's basket and hen shelter, and can always be picked up again.
+import { afterRain } from './after-rain.js';
 import { villageEvents } from './events.js';
 import { villageFriends } from './friendships.js';
 import { daily, ghostGuard } from './farm.js';
@@ -26,7 +27,7 @@ export function reward(meta, farm, job, now = Date.now()) {
   return -1;
 }
 
-export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world }) {
+export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world, yard, pond }) {
   const { game, market, meta, THREE } = C;
   const carrier = market.carrier.a;
   const stall = market.scale.position.clone().setY(0);
@@ -55,11 +56,13 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
 
   const growth = villageGrowth(C, S, farm, tr);
   const events = villageEvents(C, S, farm, { tr, say, hint, pop, guide, walker: i => friends.people.name({i}) });
-  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers, events, room: world?.room });
+  const rain=world && yard && afterRain(C,S,world,{tr,say,hint,yard,pond});
+  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers, events, rain, room: world?.room });
   // Reuse the directory beam, including after a reload when supplies have
   // to be picked up again. Only search the fields when asked for directions.
   let personalRoute, destination;
   function guide(action, b) {
+    if (action === 'rain') return rain.toggle();
     if (action === 'gogo') return S.inside ? hint('Talk to Gogo', 2500) : farm.way(2);
     if (action === 'farm') return farm.way(0);
     if (action === 'dogs' && !C.life()) return hint('Opening the village…', 2000);
@@ -263,10 +266,10 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world 
     }
     if (neighbour) return { label: 'TALK', text: friends.people.name(neighbour.rtRec), go: () => chat(neighbour) };
   }
-  return { action, weigh, meeting, close, friends, growth, events,
+  return { action, weigh, meeting, close, friends, growth, events, rain,
     get carrying() { return water?'water':grain?'grain':null; },
     stop() {
-    events.stop();
+    rain?.stop();events.stop();
     friends.people.stop();
     growth.stop();
     close(); water = grain = false; bird = null;

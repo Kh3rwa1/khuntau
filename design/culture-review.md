@@ -84,3 +84,17 @@ No instrument was changed: the repo has paintings made from your photos, not the
 ## Repairs made on 19 Dec
 - None to cultural content. Nothing was found that needed a safe repair (no bindi, no religious symbol in code or text; the ring stays in daylight; River and Hill villages already use the wall bands and murals).
 - Language and readability only: see the status board.
+
+## After the Rain and Together
+
+**Status — open, no community sign-off yet.** These fictional scenes do not describe a ceremony, historical event or village rule. The English and Hindi drafts are in `public/after-rain.js` and `public/story.js`. Santali cells are reserved for speakers.
+
+| Review passage | Questions for Santal reviewers |
+| --- | --- |
+| Mina returns and talks about letters and a childhood bench | Do the names, tone and forms of address sound natural? |
+| Gogo wants to draw the hills. Dumni disagrees about which repairs come first | Does each character have a plausible voice and enough say in the decision? |
+| Maino’s calf, a tin cup and rebuilding the stall | Are the props or actions misleading or inappropriate in the setting? |
+| The four sketchbook endings | Is any choice presented as a cultural obligation? What would you change? |
+| Shared rice, group fishing, construction and dancing | Are any visuals, terms or gestures misleading in a fictional friends’ activity? |
+
+For each review record the date, scope, feedback, agreed edits, revision checked and whether the reviewer permits attribution. Keep names private unless consent is given.

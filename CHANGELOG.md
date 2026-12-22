@@ -4,6 +4,12 @@
 
 This history follows the gameplay phases. Android package numbers and web cache versions are tracked separately.
 
+## Unreleased
+
+- Follow Mina home in **After the Rain**, help Gogo, rescue a calf and choose how to rebuild. The family journal remembers one of four endings.
+- Use **Together** in a shared village for house visits, shared rice, gifts, motorcycle rides, fishing, two building projects, dancing and a room photo album.
+- Start drawing after the two essential models load. The worker model loads after Play, village collision checks allocate less memory and the frame meter reports the 95th percentile.
+
 ## Profile recovery and village goals
 
 - Keep home text readable against bright scenery. Let village scenery load in small steps even when frames are slow.

@@ -2,15 +2,15 @@
 |---|---|---|---|
 | Story: dialogue | 42 | 0 | 321 |
 | Story: objectives | 6 | 0 | 25 |
-| Ring, pause card, How to play (index.html) | 179 | 0 | 906 |
-| Village and story (story.js) | 291 | 0 | 1382 |
+| Ring, pause card, How to play (index.html) | 180 | 0 | 907 |
+| Village and story (story.js) | 440 | 0 | 2199 |
+| Farm and market | 49 | 0 | 181 |
+| Village errands | 65 | 0 | 393 |
 | Photo mode | 11 | 0 | 66 |
 | Village events | 55 | 0 | 421 |
-| Farm and market | 47 | 0 | 177 |
 | Yard play | 21 | 0 | 112 |
 | Village friendships | 77 | 0 | 778 |
 | Family stories | 101 | 0 | 986 |
-| Village errands | 59 | 0 | 377 |
 | Rides (bicycle, motorcycle) | 10 | 0 | 38 |
 | Village interiors | 70 | 0 | 325 |
 | Village projects | 22 | 0 | 94 |
@@ -32,9 +32,9 @@
 | Village talk | 25 | 0 | 117 |
 | Village talk: quick phrases | 7 | 0 | 25 |
 | Today panel, days played, ring and album cards | 75 | 0 | 434 |
-| Friends: invite, rejoin, host (social.js) | 32 | 0 | 143 |
+| Friends: invite, rejoin, host (social.js) | 31 | 0 | 142 |
 | Wardrobe | 50 | 0 | 148 |
 | Wardrobe: colour names | 11 | 0 | 13 |
 | Lines written where they are used (share texts, cards, hints) | 3 | 0 | 43 |
 | The language button (its own name for Santali) | 1 | 0 | 1 |
-| **All** | **1626** | **0** | **8608** |
+| **All** | **1783** | **0** | **9445** |

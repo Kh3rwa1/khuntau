@@ -93,7 +93,7 @@ function showHearts(heading,n) {
   heading.append(svg);
 }
 
-export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, events, room, dancers = () => [] }) {
+export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, events, rain, room, dancers = () => [] }) {
   const family = familyStories(C, S, { tr, say, hint, pop, guide, room });
   const read = id => bond(C.meta.bonds?.[id]);
   function write(id, next) {
@@ -263,6 +263,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, events
       people.cards(main,add,way,showHearts,()=>open('people'));
     } else if (stories) {
       ui.querySelector('p').textContent = tr('Choose the story title while talking. Keep your promise today and visit the next person tomorrow.');
+      if (!C.shared?.()) rain?.journal(main,add,way);
       family.journal(main, add, way);
     } else if (village) {
       ui.querySelector('p').textContent = tr(total === 9 ? 'Every house now has a garland' :

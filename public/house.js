@@ -218,7 +218,11 @@ export function decorate(C,S,room,bedX,bedZ,farm,tr,snapCam) {
   },true);
   return {
     close,
-    stop(){close();entry.hidden=true;},
+    guest(ids){
+      // A visit borrows only the four visible swatches, never the inventory.
+      show(ids?rooms.map((row,i)=>row[ids[i]+1]?.[1]||row[1][1]):saved.active);
+    },
+    stop(){close();show(saved.active);entry.hidden=true;},
     update(available) {
       if (entry.hidden===!available) return;
       if (available) entry.textContent=tr('Decorate');

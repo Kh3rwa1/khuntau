@@ -187,6 +187,101 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    "Together": "साथ में",
+    "Shared field": "साझा खेत",
+    "Fish together": "साथ मछली पकड़ो",
+    "Build a shelter": "छप्पर बनाओ",
+    "Build a bench": "बेंच बनाओ",
+    "Village celebration": "गाँव का जश्न",
+    "Rice": "चावल",
+    "Fish": "मछली",
+    "The celebration has started!": "जश्न शुरू हो गया!",
+    "Check your distance and whose turn it is.": "देखो कितनी दूरी है और किसकी बारी है।",
+    "Sow rice": "धान बोओ",
+    "A friend must water": "कोई दोस्त पानी दे",
+    "Water the rice": "धान को पानी दो",
+    "Growing · wait ten seconds": "बढ़ रहा है · दस सेकंड रुको",
+    "Harvest together": "साथ फसल काटो",
+    "Waiting for both growers": "दोनों किसानों का इंतज़ार है",
+    "A friend takes the next turn": "अब किसी दोस्त की बारी है",
+    "Lay the supports": "सहारे लगाओ",
+    "Fit the boards": "पटरे लगाओ",
+    "Finish building": "निर्माण पूरा करो",
+    "Cast together": "साथ जाल डालो",
+    "A friend must cast too": "दोस्त भी जाल डाले",
+    "Wait for a bite": "मछली फँसने तक रुको",
+    "Pull the net": "जाल खींचो",
+    "Dancing together": "साथ नाच रहे हैं",
+    "Waiting for a friend": "दोस्त का इंतज़ार है",
+    "Join the dance": "नाच में शामिल हो",
+    "EXIT": "उतरो",
+    "BACK": "वापस",
+    "HELP": "मदद करो",
+    "Connecting to friends…": "दोस्तों से जुड़ रहे हैं…",
+    "Room basket": "कमरे की टोकरी",
+    "Shared projects, gifts and photos last for this room only.": "साझा काम, उपहार और फ़ोटो इसी कमरे तक रहेंगे।",
+    "Invite a friend to walk in this room.": "कमरे में साथ घूमने के लिए दोस्त को बुलाओ।",
+    "Home and motorcycle": "घर और मोटरसाइकिल",
+    "Close my house": "मेरा घर बंद करो",
+    "Open my house": "मेरा घर खोलो",
+    "Close passenger seat": "पीछे की सीट बंद करो",
+    "Offer passenger seat": "पीछे की सीट दो",
+    "Park beside a friend while on the motorcycle to offer a seat.": "मोटरसाइकिल पर बैठे हुए दोस्त के पास रुककर सीट दो।",
+    "Ride with": "साथ बैठो",
+    "Work and play": "काम और खेल",
+    "Meet outside on foot in the home village.": "अपने गाँव में बाहर पैदल मिलो।",
+    "Show the way": "रास्ता दिखाओ",
+    "Give a gift": "उपहार दो",
+    "Stand together on foot. Both growers must be at the field to harvest.": "पास में पैदल खड़े हो। कटाई के लिए दोनों किसान खेत पर हों।",
+    "Room album": "कमरे की ऐल्बम",
+    "Share the game view with everyone in this room. The latest eight photos are kept.": "खेल का दृश्य कमरे के सभी लोगों को दिखाओ। आखिरी आठ फ़ोटो रहेंगी।",
+    "Share game photo": "खेल की फ़ोटो साझा करो",
+    "View photo": "फ़ोटो देखो",
+    "Remove photo": "फ़ोटो हटाओ",
+    "Your childhood friend Mina has come home.": "तुम्हारी बचपन की दोस्त मीना घर लौट आई है।",
+    "Mina": "मीना",
+    "After the rain": "बारिश के बाद",
+    "Stop guiding": "रास्ता दिखाना बंद करो",
+    "Follow the story": "कहानी आगे बढ़ाओ",
+    "Gogo’s sketchbook": "गोगो की चित्रों की कॉपी",
+    "RESCUE": "बचाओ",
+    "BUILD": "बनाओ",
+    "Meet Mina by the field": "खेत के पास मीना से मिलो",
+    "Still keeping my place on the bench? I came home last night. The storm got here first.": "बेंच पर मेरी जगह अब भी रखी है? कल रात घर लौटी। तूफ़ान मुझसे पहले पहुँच गया।",
+    "I kept your seat for years.": "सालों तक तुम्हारी जगह बचाकर रखी।",
+    "You stopped writing. Why?": "तुमने चिट्ठियाँ लिखना क्यों छोड़ दिया?",
+    "Hear Gogo’s wish in the yard": "आँगन में गोगो की इच्छा सुनो",
+    "I kept all your drawings. I want a dry seat by the window to try drawing the hills myself.": "तुम्हारे सारे चित्र सँभालकर रखे हैं। खिड़की के पास सूखी जगह मिले तो मैं भी पहाड़ बनाना चाहती हूँ।",
+    "I’ll fix the bench.": "बेंच ठीक करना मेरा काम।",
+    "Ask Maino about her calf": "माइनो से उसके बछड़े के बारे में पूछो",
+    "The fence came down. My calf ran towards the pond. She knows the sound of this tin cup.": "बाड़ गिर गई। मेरी बछिया तालाब की ओर भाग गई। उसे इस टिन के कप की आवाज़ पहचान में आती है।",
+    "Take the cup": "कप लो",
+    "Find the calf by the pond": "तालाब के पास बछिया को ढूँढो",
+    "There! Under those branches. Tap the cup gently. I’ll hold them up.": "वहाँ! उन डालियों के नीचे। कप हल्के से बजाओ। मैं डालियाँ उठाकर रखती हूँ।",
+    "Free the calf": "बछिया को निकालो",
+    "Lead the calf back to Maino": "बछिया को माइनो के पास ले जाओ",
+    "Look at that wet nose! I’ve been walking the lanes all night. Here, take the boards from the old fence.": "देखो इसकी गीली नाक! सारी रात गलियों में घूमती रही। ये लो, पुरानी बाड़ के पटरे ले जाओ।",
+    "Bring the boards to Dumni": "पटरे दुमनी को दो",
+    "Meet Dumni at the damaged stall": "टूटी दुकान पर दुमनी से मिलो",
+    "You promised Gogo a seat. I promised the stall holders a roof. Who gets the long boards?": "तुमने गोगो से बेंच का वादा किया। मैंने दुकानदारों से छत का। लंबे पटरे किसे दें?",
+    "Give Gogo the bench first.": "पहले गोगो की बेंच बनाओ।",
+    "Cover the stall first.": "पहले दुकान की छत बनाओ।",
+    "Repair the market roof": "हाट की छत ठीक करो",
+    "Hold this end. A little higher. There! Now we can open again.": "ये सिरा पकड़ो। थोड़ा और ऊपर। बस! अब दुकान फिर खोल सकते हैं।",
+    "Tie down the roof": "छत बाँधो",
+    "Build Gogo’s seat in the yard": "आँगन में गोगो की बेंच बनाओ",
+    "Slide the plank a little to the left. There. I can see the last blue hill.": "पटरा थोड़ा बाईं तरफ़ खिसकाओ। बस। अब आखिरी नीली पहाड़ी दिख रही है।",
+    "Set the seat in place": "बेंच लगाओ",
+    "Return to Mina in the yard": "आँगन में मीना के पास लौटो",
+    "I found two pencils in the old box. Shall we see what Gogo drew?": "पुराने डिब्बे में दो पेंसिलें मिलीं। देखें गोगो ने क्या बनाया?",
+    "Open the sketchbook": "चित्रों की कॉपी खोलो",
+    "Gogo drew three people squeezed onto one bench. Mina stayed to colour the hills. Dumni left her hammer by the gate and went home early.": "गोगो ने एक बेंच पर सटकर बैठे तीन लोग बनाए। मीना पहाड़ों में रंग भरने रुकी। दुमनी फाटक पर हथौड़ा छोड़कर जल्दी घर चली गई।",
+    "The stall opened before sunset. Dumni brought tea to the new seat. Mina turned the page and drew the three of you together.": "सूरज डूबने से पहले दुकान खुल गई। दुमनी नई बेंच पर चाय लाई। मीना ने पन्ना पलटकर तुम तीनों का चित्र बनाया।",
+    "Gogo handed you a drawing of two empty seats. Mina left a letter on hers. For once, you let her finish before you answered.": "गोगो ने तुम्हें दो खाली जगहों का चित्र दिया। मीना ने अपनी जगह पर चिट्ठी रखी। इस बार तुमने जवाब देने से पहले उसकी पूरी बात सुनी।",
+    "Dumni signed the repaired roof in pencil. Under it Mina admitted she was afraid to come home. You saved her a seat for tomorrow.": "दुमनी ने ठीक हुई छत पर पेंसिल से नाम लिखा। उसके नीचे मीना ने माना कि उसे घर लौटने से डर लगता था। तुमने कल के लिए उसकी जगह रखी।",
+    "We lost a morning of trade. I’m still cross with you. Pass the short planks. We’ll make them fit.": "सुबह का कारोबार गया। मैं अब भी तुमसे नाराज़ हूँ। छोटे पटरे दो। उन्हें जोड़ लेंगे।",
+    "I waited all afternoon. Then Dumni came with the offcuts. Two short pieces will do just fine.": "दोपहर भर इंतज़ार किया। फिर दुमनी बचे हुए टुकड़े लाई। दो छोटे टुकड़ों से भी काम चल जाएगा।",
+    "I wrote six letters. None felt good enough to send. Can I show you one now?": "मैंने छह चिट्ठियाँ लिखीं। एक भी भेजने लायक नहीं लगी। अब एक दिखाऊँ?",
     'Lakeside farm':'झील किनारे खेत', 'Swim, row and grow rice':'तैरो, नाव चलाओ और धान उगाओ',
     'Stone passage':'पत्थर की सुरंग', 'Hidden path · +2':'छिपा रास्ता · +2', 'Cave spring · +2':'गुफा का झरना · +2',
     'Fishing spot · +2':'मछली पकड़ने की जगह · +2', 'Fish from the bank':'किनारे से मछली पकड़ो',
@@ -1116,7 +1211,7 @@ export function initStory(C) {
     });
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
     { const put = ([r, f, h, errands, l, visits, seasons]) => {
-        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W });
+        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W, yard:YARD, pond:FSTAND });
         if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
         if(seasons && l && !W.year){
           Object.assign(HI,seasons.HI);
@@ -1641,6 +1736,9 @@ export function initStory(C) {
   }
 
   function interactions() {
+    const shared=W.team?.interact();
+    if(shared)return shared;
+    if(S.inside && W.team?.guest)return {label:'GO OUT',text:'Go outside',go:leaveHouse};
     if (W.visits?.active) return W.visits.action();
     if (W.games.active) return W.games.action();
     if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.visits?.entrance(game.p.pos) || W.rides.action(game.p.pos);
@@ -1685,7 +1783,7 @@ export function initStory(C) {
     if (!S.inside && !S.dayCard && !(S.jy > 0)) {
       const parked = W.rides.action(p, .78);
       if (parked) return parked;
-      const meeting = W.errands?.meeting(p);
+      const meeting = W.errands?.rain?.action(p) || W.errands?.meeting(p);
       if (meeting) return meeting;
       const entry = W.visits?.entrance(p);
       if (entry && list.every(it => it.d > entry.d)) return entry;
@@ -1701,14 +1799,16 @@ export function initStory(C) {
   }
 
   function enterHouse() {
-    C.sfx.door(); fade(() => { S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.spawn); game.p.yaw = -Math.PI / 2; snapCam();
+    const visiting=W.team?.guest;
+    C.sfx.door(); fade(() => { if(!S.on || (visiting && W.team?.guest!==visiting))return; S.inside = true; W.room.visible = true; game.p.pos.copy(W.inside.spawn); game.p.yaw = -Math.PI / 2; snapCam();
       // Keep the first win across sessions, even if the player quits here.
-      if (save.bringHome === 1 && save.done && !S.dlg) {
+      if (!W.team?.guest && save.bringHome === 1 && save.done && !S.dlg) {
         say(T.homecoming, () => { delete save.bringHome; persist(); }, 'homecoming');
       }
     });
   }
   function leaveHouse() {
+    W.team?.guestExit();
     C.sfx.door(); fade(() => { S.inside = false; W.room.visible = false; game.p.pos.copy(STEP_OUT); game.p.yaw = H.rot; S.camYaw = H.rot; snapCam(); });
     if (!save.kh) { save.kh = 1; persist(); if (C.track) C.track('fm.out'); /* once: the game they came for is in the middle of the village */
       setTimeout(() => { if (S.on && !S.dlg && !S.inside) hint('The bull waits at the khunt in the middle of the village. Go there any time to play a round.', 6000); }, 1500); }
@@ -2134,6 +2234,7 @@ export function initStory(C) {
     dismissDay?.(true);
     if (cine.shot) cinemaEnd();
     lens(camera,baseFov());
+    W.team?.stop();
     motion.reset();
     W.outdoors?.stop();
     W.kickabout?.reset();
@@ -2162,8 +2263,9 @@ export function initStory(C) {
   // Push p out of a round obstacle. If the walk was going into it, turn the blocked part of the step into a
   // sideways slide (to the side the player is already on), so you glide round people instead of stopping dead.
   function pushOut(p, cx, cz, rr, v, step) {
-    let ex = p.x - cx, ez = p.z - cz; const d = Math.hypot(ex, ez);
-    if (d >= rr) return;
+    let ex = p.x - cx, ez = p.z - cz;
+    if (ex*ex+ez*ez >= rr*rr) return;
+    const d = Math.hypot(ex, ez);
     if (d < 1e-4) { ex = 1; ez = 0; } else { ex /= d; ez /= d; }
     p.x = cx + ex * rr; p.z = cz + ez * rr;
     const vin = -(v.x * ex + v.z * ez); // speed going into the obstacle
@@ -2213,19 +2315,30 @@ export function initStory(C) {
       let x = clamp(lx, -RW / 2 + 0.4, RW / 2 - 0.4), z = clamp(lz, -RD / 2 + 0.4, RD / 2 - 0.25 + (W.extension||0));
       const b = I.box, dx = x - b.x, dz = z - b.z;
       if (Math.abs(dx) < b.hx + 0.3 && Math.abs(dz) < b.hz + 0.3) { if (b.hx + 0.3 - Math.abs(dx) < b.hz + 0.3 - Math.abs(dz)) x = b.x + Math.sign(dx || 1) * (b.hx + 0.3); else z = b.z + Math.sign(dz || 1) * (b.hz + 0.3); }
-      const circ = I.circles.concat(W.furnishings||[],[[mother.wrap.position.x - IN.x, mother.wrap.position.z - IN.z, 0.35]]);
       const q = t4.set(x, 0, z);
-      for (const [cx, cz, r] of circ) pushOut(q, cx, cz, r + 0.3, v, step);
+      for (const [cx, cz, r] of I.circles) pushOut(q, cx, cz, r + .3, v, step);
+      if (W.furnishings) for (const [cx, cz, r] of W.furnishings) pushOut(q, cx, cz, r + .3, v, step);
+      pushOut(q,mother.wrap.position.x-IN.x,mother.wrap.position.z-IN.z,.35+.3,v,step);
       p.set(IN.x + q.x, IN.y, IN.z + q.z); return;
     }
     if (W.outdoors?.bound(p,tyre || !!W.rides.current)) { p.y=0; return; }
     const requestedX = p.x, requestedZ = p.z;
     houseBounds(p);
-    const circ = [[POND.x, POND.z, 3.0], [TARGET.x, TARGET.z, 0.5], [0, 0, 0.5], [game.b.pos.x, game.b.pos.z, 1.15], [AKHRA.x, AKHRA.z, 0.75], [majhi.wrap.position.x, majhi.wrap.position.z, 0.35], [W.tumdak.position.x, W.tumdak.position.z, 0.45]];
-    for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { t3.copy(GOHAL).addScaledVector(W.gR, sx * 2.1).addScaledVector(W.gF, sz * 1.7); circ.push([t3.x, t3.z, 0.3]); }
-    for (const c of dancers) if (c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden)) circ.push([c.wrap.position.x, c.wrap.position.z, 0.35]);
-    for (const o of C.props || []) circ.push([o.x, o.z, o.r]); // hand pump, cart, clothesline, trees // hidden dancers (slow phones) don't block
-    for (const [cx, cz, r] of circ) pushOut(p, cx, cz, r + 0.32, v, step);
+    // Keep resolution order, without allocating an array per prop per frame.
+    pushOut(p,POND.x,POND.z,3+.32,v,step);
+    pushOut(p,TARGET.x,TARGET.z,.5+.32,v,step);
+    pushOut(p,0,0,.5+.32,v,step);
+    pushOut(p,game.b.pos.x,game.b.pos.z,1.15+.32,v,step);
+    pushOut(p,AKHRA.x,AKHRA.z,.75+.32,v,step);
+    pushOut(p,majhi.wrap.position.x,majhi.wrap.position.z,.35+.32,v,step);
+    pushOut(p,W.tumdak.position.x,W.tumdak.position.z,.45+.32,v,step);
+    for(let sx=-1;sx<=1;sx+=2)for(let sz=-1;sz<=1;sz+=2){
+      t3.copy(GOHAL).addScaledVector(W.gR,sx*2.1).addScaledVector(W.gF,sz*1.7);
+      pushOut(p,t3.x,t3.z,.3+.32,v,step);
+    }
+    for(const c of dancers)if(c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden))
+      pushOut(p,c.wrap.position.x,c.wrap.position.z,.35+.32,v,step);
+    for(const o of C.props)pushOut(p,o.x,o.z,o.r+.32,v,step);
     fenceBlock(p, tyre, requestedX, requestedZ);
     const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!tyre && !S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
     p.y = 0;
@@ -2390,6 +2503,7 @@ export function initStory(C) {
     if (S.brace) S.brace.t += dt;
     { const n = performance.now(); if (S.lastNow) S.gap = Math.max(Math.min(1.5, (n - S.lastNow) / 1000), (S.gap || 0) * 0.985); S.lastNow = n; } /* real frame gap, decaying: the drum's click look-ahead grows with it */
     const p = game.p, pl = C.player(), bull = C.bull(), tn = now();
+    W.team?.update(dt);
     S.lock -= dt; S.tipsy = Math.max(0, S.tipsy - dt); S.boost -= dt; S.bullReact -= dt; S.sat -= dt;
     const free = S.mode === 'walk' && !S.dlg && !pick.on && S.lock <= 0;
     if (S.welcomeAt && tn >= S.welcomeAt && free && !S.dayCard && !cine.shot && !S.keep && !game.menuOpen && !$('hint').classList.contains('show')) {
@@ -2412,7 +2526,7 @@ export function initStory(C) {
     const mv = t3.set(0, 0, 0).addScaledVector(camF, -input.y).addScaledVector(camR, input.x); let mag = Math.min(mv.length(), 1);
     if (!free) mag = 0;
     // a hop, high enough to clear a garden fence (JUMP on a phone, Space on a laptop)
-    { const can = free && !S.inside && !S.rest && !W.outdoors?.busy; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
+    { const can = free && !S.inside && !S.rest && !W.outdoors?.busy && !W.team?.passenger; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
       if (S.jumpAsk && !W.rides.current) { S.jumpAsk = false; if (can && !(S.jy > 0)) { S.jy = 0.001; S.jvy = JUMP_V; pl.play('Jump', { once: true, fade: 0.06, ts: 1.3 }); if (C.sfx.hop) C.sfx.hop(); if (C.track) C.track('jump'); } }
       if (S.jy > 0) {
         S.jy += (S.jvy - .5 * JUMP_G * dt) * dt;
@@ -2425,10 +2539,12 @@ export function initStory(C) {
       }
     }
     const air = S.jy > 0;
+    W.errands?.rain?.update(dt);
     W.farm.update(); W.errands?.growth.update(W.routes.away); W.errands?.events.update(W.routes.away); W.stock.update(dt, !S.inside && !W.routes.away);
-    W.house.update(S.inside && !W.visits?.active && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
+    W.house.update(S.inside && !W.team?.guest && !W.visits?.active && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
     W.rides.show(!S.inside);
-    if (W.outdoors?.active) W.outdoors.drive(dt,free,mv,mag);
+    if (W.team?.passenger) { mag=0; pl.play('Idle'); }
+    else if (W.outdoors?.active) W.outdoors.drive(dt,free,mv,mag);
     else if (W.rides.current) W.rides.drive(dt,free);
     else if (mag > 0.08) {
       const sp = (S.inside ? 3.4 : 5.4) * mag * (S.boost > 0 ? 1.15 : 1);
@@ -2440,7 +2556,7 @@ export function initStory(C) {
       }
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
-    if (!W.rides.current && !W.outdoors?.active) {
+    if (!W.rides.current && !W.team?.passenger && !W.outdoors?.active) {
       const x = p.pos.x, z = p.pos.z;
       collide(p.pos, p.vel, dt);
       // Use only the lost forward speed. Sliding past a person or holding
@@ -2595,7 +2711,7 @@ export function initStory(C) {
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
     const visitTarget = W.visits?.target();
-    const farmTarget = visitTarget || W.outdoors?.guide() || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
+    const farmTarget = visitTarget || W.team?.target() || W.errands?.rain?.target() || W.outdoors?.guide() || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
     if (visitTarget || (farmTarget && !S.inside)) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
@@ -2758,7 +2874,7 @@ export function initStory(C) {
   function camPitchDef(portrait) { return portrait ? 0.3 : 0.26; }
   function snapCam() { framed=null; returnAge=1; lens(camera,baseFov()); camTarget(camera.aspect < 1); camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook);
     // A greeting can project its bubble before the renderer sees the new camera orientation.
-    camera.updateMatrixWorld(); }
+    camera.updateMatrixWorld(); C.positionShadows(true); }
   function cam(dt, portrait) {
     const p = game.p, moving = p.vel.lengthSq() > 1;
     if (!S.inside && !S.focus && S.mode === 'walk' && moving && now() - S.lookT > 1.4) { // drift back behind the player
@@ -2823,6 +2939,7 @@ export function initStory(C) {
 
   setTimeout(later, 0); // the village is ready when initStory returns: now the three late files may come
   return {
+    team:(init,options)=>W.team??=init(C,S,W,{tr,hint,enterHouse,leaveHouse,snapCam,...options}),
     ridePacket: () => W.rides?.packet() || {},
     peerBike: (r,...args) => W.rides?.sync(r,...args),
     dropBike: r => W.rides?.drop(r),
@@ -2830,6 +2947,7 @@ export function initStory(C) {
     restorePose: motion.restore,
     finishPose(dt) {
       motion.frame(dt,fish,dance,dancers,mother);
+      W.team?.pose();
       heldTools();
       if (W.arrowIM && !W.routes.away) archDecor(dt);
     },
@@ -2839,7 +2957,7 @@ export function initStory(C) {
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
     roadOffset: () => S.inside ? 0 : W.routes?.offset || 0,
     onRoad: () => !!W.routes?.onRoad?.(),
-    panelBack: () => { if (dismissDay) { dismissDay(); return true; } if (W.visits?.close() || W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
+    panelBack: () => { if (dismissDay) { dismissDay(); return true; } if (W.team?.close() || W.visits?.close() || W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
     // a friend in the shared village did something: their drum is heard, quieter with distance, and the dancers feel it
     peer: (k, n, r) => { if (!S.on || W.routes?.away) return;
