@@ -1,3 +1,4 @@
+import {seasonAt,weekAt,inSeason,cycle,ribbonMask} from './season-cycle.js';
 import {crops, buyers, CAPACITY, REGULAR, PARTNER, readMarket, advanceMarket, demand, offer, sellCrop, marketVisit} from './economy.js';
 export {crops};
 // Plots 4 to 6 lie in a second row on the village side of the path. Prices rise steeply: every plot is more coins a minute.
@@ -12,7 +13,9 @@ export const HOE_X=.8,SHEAF_DAY=25,FLAG_FAR=26; // FLAG_FAR: from how far the fi
 const valid=i=>Number.isInteger(i)&&i>=0&&i<crops.length;
 const qty=n=>Number.isSafeInteger(n)&&n>=0&&n<=1e9?n:0;
 const has=(f,t)=>!!(f.tools>>t&1);
-export const growMs=(f,k)=>Math.round(crops[k].seconds*1000*(has(f,0)?HOE_X:1));
+// Price the time once at sowing. A Monday rollover never rewrites a plot.
+export const growMs=(f,k,now=Date.now())=>Math.round(crops[k].seconds*1000*
+  (has(f,0)?HOE_X:1)*(inSeason(seasonAt(now),k)?.8:1));
 export const dayNo=(now=Date.now())=>Math.floor((now-new Date(now).getTimezoneOffset()*6e4)/864e5);
 // The day a daily limit belongs to. A clock set back opens no new day: the latest day seen stays until the real date
 // passes it. A clock that was more than a week ahead is forgiven, and the day's counts are carried over, not emptied.
@@ -65,7 +68,7 @@ export function trade(f,action,i,k,now=Date.now(),wanted=-1){
     case 'plant':
       if(p!==null||!valid(k)||(k&&!f.seeds[k]))return false;
       if(k)f.seeds[k]--;
-      f.plots[i]={kind:k,end:now+growMs(f,k),wet:false};break;
+      f.plots[i]={kind:k,end:now+growMs(f,k,now),wet:false};break;
     case 'water':{
       const wet=q=>{if(!q||q.wet||now>=q.end)return false;q.wet=true;q.end-=Math.floor(crops[q.kind].seconds*1000/3);return true;};
       if(!wet(p))return false;
@@ -94,8 +97,40 @@ export function ghostGuard(ui){
 // How far along a crop is: 0 sprout, 1 young, 2 tall, 3 ripe.
 export const stage=(p,now)=>now>=p.end?3:Math.min(2,Math.max(0,2-Math.floor((p.end-now)/(crops[p.kind].seconds*1000/3))));
 // The beds and produce counter each share one instanced draw, only near the player.
+// A planted border and a rail for the four festival ribbons. Share the plot
+// instance buffer so there are no extra materials or draw calls on phones.
+function border(box,s,ribbons){
+  const x=2.67;
+  for(let i=0;i<5;i++){
+    const z=-.58-i*.43, h=.67+Math.sin(i*2)*.13;
+    if(s.id==='harvest'){
+      for(let j=-1;j<=1;j++)box(x,h/2,z+j*.04,.105,h,.11,j?0xe6ac42:0xffda70,j*.33);
+      box(x,h*.47,z,.25,.084,.245,0xaa4120);
+    }else{
+      const reed=s.id==='monsoon', col=reed?0x268552:0x739035;
+      for(const j of [-1,1])box(x+j*.07,h*.3,z,.047,h*.61,.09,col,-j*.4);
+      box(x,h*.5,z,.033,h,.04,col);
+      if(reed)box(x,h,z,.085,.28,.08,0x80391f);
+      else {
+        box(x,h,z,.24,.24,.12,s.id==='winter'?0xffdb32:0xf24a23,.785);
+        box(x,h,z,.1,.1,.145,0xffef99);
+      }
+    }
+  }
+  if(!ribbons)return;
+  for(const z of [-2.5,-.6])box(x,1,z,.065,2,.065,0x986232);
+  box(x,1.93,-1.55,.07,.07,2.08,0xdeb473);
+  cycle.forEach(({colour},i)=>{
+    if(!(ribbons & (1<<i)))return;
+    const z=-2.25+i*.47;
+    box(x,1.63,z,.05,.57,.34,colour);
+    box(x,1.48,z,.06,.05,.35,0xffefbd);
+    box(x,1.29,z,.05,.15,.18,colour);
+  });
+}
+
 function scenery(C,pos,market){
-  const T=C.THREE,mesh=new T.InstancedMesh(new T.BoxGeometry(),C.Mat({roughness:1}),market?304:640);
+  const T=C.THREE,mesh=new T.InstancedMesh(new T.BoxGeometry(),C.Mat({roughness:1}),market?304:832);
   const m=new T.Object3D(),colour=new T.Color();
   mesh.position.copy(pos);mesh.rotation.y=market?C.market.rot:Math.atan2(-pos.x,-pos.z);
   mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true;C.scene.add(mesh);
@@ -106,10 +141,11 @@ function scenery(C,pos,market){
   }
   function paint(f,now,baskets,extras){
     n=0;
+    const season=seasonAt(now);
     if(market){
       for(const x of [-1.38,1.38])box(x,1.22,-.75,.095,2.44,.095,0x704025);
       for(let i=0;i<11;i++){
-        const col=i%2?0xc3492b:0xffdb88,x=(i-5)*.29;
+        const col=i%2?season.colour:0xffedbe,x=(i-5)*.29;
         box(x,2.35,-.75,.29,.09,1.54,col);box(x,2.2,0,.29,.26,.05,col);
       }
       box(0,.48,-.74,2.78,.95,.92,0x955633);
@@ -131,6 +167,7 @@ function scenery(C,pos,market){
         }
       });
     }else{
+      border(box,season,ribbonMask(C.meta.gatherings));
       let ready=false;
       for(let i=0;i<PLOTS;i++){
         // three beds as before, three more in a second field beside them (ROW2: its middle, in the field's own metres)
@@ -257,7 +294,7 @@ export function villageFarm(C,S,tr,door,more=[]){
   #farmPanel #yearTabs button.secondary{background:#315649;color:#fff4d5}
   </style><div class="farmTop"><header><h2></h2><b></b></header><output aria-live="polite"></output></div><p></p><main></main><footer></footer>`;
   document.body.append(ui);
-  let site=0,route=null,next=0,stamp='',timer=0;
+  let site=0,route=null,next=0,stamp='',timer=0,shownWeek;
   const extras=[];   // livestock.js adds rows to the two panels: {market(ctx),field(ctx)}
   const el=q=>ui.querySelector(q),coins=()=>f.coins+' '+tr('coins');
   // Hold the displayed terms while a panel is open. Background events are
@@ -268,7 +305,12 @@ export function villageFarm(C,S,tr,door,more=[]){
   // transaction in this tab write an older player balance over that save.
   let otherTab=false;
   addEventListener('storage',e=>{if(e.key==='khuntau-meta'||e.key===null)otherTab=true;});
-  function paintMarket(){art[1].paint(f,Date.now(),baskets,extras);}
+  let marketWeek;
+  function paintMarket(){
+    const now=Date.now();
+    marketWeek=weekAt(now);
+    art[1].paint(f,now,baskets,extras);
+  }
   function setBaskets(on){
     if(baskets!==on){baskets=on;paintMarket();}
   }
@@ -408,6 +450,8 @@ export function villageFarm(C,S,tr,door,more=[]){
   }
   function render(){
     const now=Date.now(),main=el('main');main.replaceChildren();
+    const season=seasonAt(now);
+    shownWeek=weekAt(now);
     el('header b').textContent=coins();
     el('p').textContent=site?marketNote():tr('Water once to grow faster. Rain waters your plots too.');
     const section=title=>{
@@ -421,11 +465,16 @@ export function villageFarm(C,S,tr,door,more=[]){
       const n=f.plots.length;
       if(n<PLOTS)button(main,tr('Unlock plot')+' '+(n+1)+'  −'+costs[n],()=>act('expand',n),'expandPlot',f.coins<costs[n]);
     }else{
+      const fast=season.id==='harvest'?tr('All crops'):tr(crops[season.crop].name);
+      const title=tr(season.name)+' · '+fast+' · '+tr('20% less growing time');
+      const book=extras.find(x=>x.calendar);
+      if(book)button(main,title+'  →',book.calendar,'farmCalendar',false,'secondary');
+      else part(main,'p',title);
       farmRates(main);
       f.plots.forEach((p,i)=>{
         const row=section(tr('Plot')+' '+(i+1)+(p?' · '+tr(crops[p.kind].name):' · '+tr('Plant seed')));
         if(!p){
-          crops.forEach((c,k)=>button(row,tr(c.name)+(k?' × '+f.seeds[k]:' · '+tr('Free'))+' · '+Math.round(growMs(f,k)/1000)+' '+tr('sec'),()=>act('plant',i,k),'plant'+i+'-'+k,!!k&&!f.seeds[k]));
+          crops.forEach((c,k)=>button(row,(inSeason(season,k)?'★ ':'')+tr(c.name)+(k?' × '+f.seeds[k]:' · '+tr('Free'))+' · '+Math.round(growMs(f,k,now)/1000)+' '+tr('sec'),()=>act('plant',i,k),'plant'+i+'-'+k,!!k&&!f.seeds[k]));
         }else if(now>=p.end){
           button(row,tr('Harvest')+'  +'+(crops[p.kind].yield+(f.tools&4?1:0)+bonus(p.kind)),()=>act('harvest',i),'harvest'+i);
         }else{
@@ -442,6 +491,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     countdown();
   }
   function countdown(){
+    if(shownWeek!==weekAt()){render();return;}
     for(const x of extras)x.tick?.(ui,render);
     for(const t of ui.querySelectorAll('[data-plot]')){
       const left=Math.ceil((f.plots[t.dataset.plot].end-Date.now())/1000);
@@ -466,7 +516,7 @@ export function villageFarm(C,S,tr,door,more=[]){
   }
   ui.oncancel=e=>{e.preventDefault();close();};
   ghostGuard(ui);
-  addEventListener('keydown',e=>{if(ui.open){e.stopImmediatePropagation();if(e.code==='Escape'){e.preventDefault();close();}}},true);
+  addEventListener('keydown',e=>{if(ui.open&&ui.contains(e.target)){e.stopImmediatePropagation();if(e.code==='Escape'){e.preventDefault();close();}}},true);
   function action(p){
     const i=sites.findIndex((v,i)=>p.distanceTo(v)<(i?2.25:3));
     if(i>=0)return {label:i?'TRADE':'FARM',text:titles[i],go:()=>open(i)};
@@ -476,6 +526,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     const now=Date.now(),p=game.p.pos;
     if (route>2 && !S.inside && p.distanceTo(places[route].pos())<places[route].near) route=null; // arrived: the big button offers it now
     art.forEach((a,i)=>a.mesh.visible=!S.inside&&p.distanceTo(sites[i])<(i?16:a.mesh.userData.ready?FLAG_FAR:10));
+    if(marketWeek!==weekAt(now)){next=now;paintMarket();}
     if(now<next&&stamp)return;
     next=now+500;
     settleMarket(now);
@@ -487,7 +538,7 @@ export function villageFarm(C,S,tr,door,more=[]){
     // a clock set back while the game is open: no crop waits longer than its own growing time
     for(const q of f.plots)if(q&&q.end>now+crops[q.kind].seconds*1000)q.end=now+crops[q.kind].seconds*1000;
     const key=f.tools+'|'+f.plots.map(p=>p?p.kind+':'+p.wet+':'+stage(p,now):'-').join(',');
-    const view=key+'|'+extras.map(x=>x.artKey?.(now)).join();
+    const view=marketWeek+'|'+key+'|'+extras.map(x=>x.artKey?.(now)).join();
     if(view!==stamp){art[0].paint(f,now,false,extras);stamp=view;}
   }
   paintMarket();

@@ -6,6 +6,8 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Unreleased
 
+- Follow four seasons in the **Village calendar**. Watch the fields change, sow faster crops, follow your neighbours’ changing routines and earn festival ribbons for your farm. Choose **Auto** for seasonal weather.
+
 - Follow Mina home in **After the Rain**, help Gogo, rescue a calf and choose how to rebuild. The family journal remembers one of four endings.
 - Use **Together** in a shared village for house visits, shared rice, gifts, motorcycle rides, fishing, two building projects, dancing and a room photo album.
 - Start drawing after the two essential models load. The worker model loads after Play, village collision checks allocate less memory and the frame meter reports the 95th percentile.

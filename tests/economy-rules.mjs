@@ -5,7 +5,7 @@ import puppeteer from 'puppeteer';
 import fs from 'fs'; import { check, finish, SW } from './check.mjs';
 import { readFarm, trade, reap, crops, costs, tools, dayNo, dayOf, daily, growMs, stage, SHEAF_DAY, PLOTS } from '../public/farm.js';
 import { TUNE, readLive, advance, deal, today, orderList, standing } from '../public/livestock.js';
-const MIN = 60000, H = 3600000, DAY = 86400000, now = 1800000000000, EGG = TUNE.EGG_MIN * MIN;
+const MIN = 60000, H = 3600000, DAY = 86400000, now = Date.parse('2026-12-22T08:00:00Z'), EGG = TUNE.EGG_MIN * MIN;
 const ok = (fn, msg) => { let good = true; try { fn(); } catch (e) { good = false; console.log(String(e.message).split('\n')[0]); } check(good, msg); };
 
 // ---------- part 1: the rules ----------
@@ -37,7 +37,7 @@ ok(() => { // the free start
   assert(list.every(o => o.item === 0 || o.item === 3), 'a new hand is asked only for paddy and eggs, which cost nothing');
   const eggs = list.findIndex(o => o.item === 3); assert(list[eggs].n <= TUNE.GIFT_EGGS);
   assert(deal(y, f, 'order', eggs, now)); assert.equal(f.coins, list[eggs].pay); assert(!deal(y, f, 'order', eggs, now), 'an order is paid once');
-  assert(trade(f, 'plant', 0, 0, now)); assert(trade(f, 'harvest', 0, null, now + growMs(f, 0)));
+  assert(trade(f, 'plant', 0, 0, now)); assert(trade(f, 'harvest', 0, null, now + growMs(f, 0, now)));
   const paddy = list.findIndex(o => o.item === 0 && o.n <= 3); if (paddy >= 0) { assert(deal(y, f, 'order', paddy, now)); assert.equal(f.stock[0], 3 - list[paddy].n); }
   assert.equal(y.filled, paddy >= 0 ? 2 : 1);
 }, 'zero coins: the first hen and her eggs are free, an egg order pays at once, free paddy fills another; each given once');

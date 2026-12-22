@@ -186,6 +186,42 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #dirBox { display: grid; gap: 10px; align-content: start; } #dirBox[hidden] { display: none; }
 .dir-sec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-content: start; } .dir-sec[hidden] { display: none; }
 #gatherings { display: contents; }
+#gatherTitle {align-items:center}
+#dirBox #seasonOpen.btn {min-height:24px;padding:2px 9px;line-height:18px;letter-spacing:0;font-size:12px;text-transform:none;color:#ffdf9a;background:#f4b0481a;border:1px solid #f5c17780;border-radius:9px;box-shadow:none;cursor:pointer}
+#almanac {box-sizing:border-box;max-height:94dvh;width:min(94vw,438px);margin:auto;padding:0;touch-action:pan-y;overflow:auto;pointer-events:auto;color:#233e33;background:#fff2d5;border:2px solid #efba68;border-radius:19px;font:600 15px/1.36 var(--font-ui);box-shadow:0 12px 50px #160f08ab}
+#almanac::backdrop {background:#071d19c9}
+#almanac header,#almanac h2 {display:flex;align-items:center;justify-content:space-between;gap:6px}
+#almanac header {position:sticky;top:0;z-index:1;padding:5px 8px 5px 16px;color:#fff2d5;background:#163e34;font-size:19px}
+#almanac button {border:none;cursor:pointer;color:inherit;font:inherit;padding:0;min-height:44px}
+#almanac button:focus-visible {outline:3px solid #ea732b;outline-offset:-3px}
+#almanac #yearClose {width:44px;background:transparent;font-size:26px}
+#almanac nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 8px 10px;gap:4px;background:#163e34}
+#almanac nav button {position:relative;font-size:13px;font-weight:800;border-radius:9px;line-height:1.15;background:#295748;color:#fff5de;padding:8px 1px;overflow-wrap:anywhere;border-top:4px solid var(--ribbon)}
+#almanac nav button[aria-pressed=true] {background:#fff2d5;color:#123c2d}
+#almanac .earned::after {content:'✓';position:absolute;top:-6px;right:0;color:#112f22;font-size:11px;border-radius:50%;padding:1px 3px;background:var(--ribbon)}
+#almanac small {display:block;font-weight:650;font-size:12px;margin-top:3px}
+#almanac article {padding:12px 17px}
+#almanac h2 {font:850 23px/1.2 var(--font-ui);color:#234739;text-shadow:none;margin:0 0 5px}
+#almanac h2 small {font-size:14px}
+#almanac figure {margin:0}
+#almanac svg {display:block;width:100%}
+#almanac p {margin:4px 0}
+#almanac strong {color:#943916}
+#almanac section {margin:12px 0 10px;padding:11px 13px 13px;border-radius:13px;background:#1d493d;color:#fff2d5}
+#almanac section b {color:#ffcf7e}
+#almanac section div {display:flex;gap:5px;margin-top:8px}
+#almanac section :is(button,span) {text-align:center;flex:1;font-size:14px;border-radius:10px;font-weight:800}
+#almanac section button {color:#12372e;background:#ffcb70}
+#almanac section span {padding:6px;background:#ffffff14}
+#almanac footer {font-size:12px}
+@media (max-height:500px) and (min-width:600px) {
+  #almanac {width:min(94vw,760px)}
+  #almanac[open] {display:grid;grid-template-columns:44% 56%;grid-template-rows:auto auto 1fr}
+  #almanac header {grid-column:1/-1}
+  #almanac article {grid-area:2/2/4/3;padding:9px 13px;font-size:14px}
+  #almanac figure {background:#163e34}
+}
+
 .dir-h { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; margin: 2px 2px 0; font: 800 13px/18px var(--font-ui); color: #ffce70; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .dir-h i { font-style: normal; flex: none; }
 #dirBox button:not(.btn) { all: unset; box-sizing: border-box; display: block; min-width: 0; min-height: 44px; padding: 6px 10px; border-radius: 12px; background: rgba(246, 238, 221, .08); border: 1px solid rgba(246, 238, 221, .18); font: 800 14px/18px var(--font-ui); color: var(--paste); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1859,7 +1895,7 @@ const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sh
         corners.forEach(([rr, a], i) => { pos.push(Math.cos(a) * rr, 0.04, Math.sin(a) * rr); uv.push(u0 + (i === 1 || i === 2 ? 0.5 : 0), i >= 2 ? 1 : 0); });
         idx.push(base, base + 1, base + 2, base, base + 2, base + 3); /* counter-clockwise from above: facing up */ const pl = { r0: r, r1: rb, a0: aa, a1: ab, gold, vert: base, n: 0, cut: 0 }; if (r === 36 && k === 1) { const am = (aa + ab) / 2; pl.crow = [Math.cos(am) * (r + 2.8), Math.sin(am) * (r + 2.8)]; } /* a scarecrow stands in it */ paddyFields.plots.push(pl); } } }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); fg.computeVertexNormals();
-  const fields = new THREE.Mesh(fg, Mat({ map: fieldTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); shade(fields.material, { land: 'earth' }); fields.receiveShadow = true; scene.add(fields); paddyFields.mesh = fields;
+  const fields = new THREE.Mesh(fg, Mat({ map: fieldTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); shade(fields.material, { land: 'field' }); fields.receiveShadow = true; scene.add(fields); paddyFields.mesh = fields;
   const inPlot = (pl, pad = 0.6) => { const rr = rand(pl.r0 + pad, pl.r1 - pad), a = rand(pl.a0 + pad / rr, pl.a1 - pad / rr); return [Math.cos(a) * rr, Math.sin(a) * rr, a]; };
   // standing paddy near the village edge, where you see it up close: golden stalks with drooping heads (one draw)
   const tuftTex = canvasTex(128, 64, (c, w, h) => { for (let i = 0; i < 52; i++) { const x = rand(8, 56) + (i & 1) * 64, lean = rand(-10, 10); c.strokeStyle = ['#c9a23a', '#a8822a', '#dcb850'][i % 3]; c.lineWidth = 2; c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x + lean * 0.3, h * 0.45, x + lean, rand(10, 22)); c.stroke();
@@ -5435,7 +5471,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {

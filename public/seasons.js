@@ -1,13 +1,14 @@
 // The festival clock is independent. Weeks turn on Monday at 00:00 IST.
 // No passive income without produce, no lost crops for missing a week.
+import {cycle,weekAt,seasonIndex} from './season-cycle.js';
+export {weekAt};
 import {crops} from './economy.js';
 import {TUNE,advance} from './livestock.js';
 
-const MIN=60000, DAY=1440*MIN, LIMIT=1e9;
-export const weekAt=ms=>Math.floor((ms+330*MIN-4*DAY)/(7*DAY));
+const MIN=60000, LIMIT=1e9;
 const natural=(n,max=LIMIT)=>Number.isSafeInteger(n)&&n>=0&&n<=max?n:0;
-export const seasons=['Monsoon','Cool season','Hot season'];
-export const seasonCrop=[0,2,1];
+export const seasons=cycle.map(s=>s.name);
+export const seasonCrop=cycle.map(s=>s.crop);
 export const rooms=[36,84], fields=[24,72,150], shops=[30,65];
 export const recipes=[
   ['Woven bench',1,4,0,6],['Storage rack',1,3,1,8],['Weaving loom',2,6,2,12]
@@ -27,7 +28,7 @@ export function readYear(raw,now=Date.now()){
     crop:land?deadline(raw?.crop,10*MIN):0,week:old===week+1?old:week,
     score:old>=week?natural(raw?.score):0,won:old>=week&&raw?.won===true,medals:natural(raw?.medals)};
 }
-export const preferred=y=>seasonCrop[y.week%3];
+export const preferred=y=>seasonCrop[seasonIndex(y.week)];
 export const takings=o=>2*goods[o.kind]+(o.slow?6:3);
 export const rivals=y=>[12,22,32].map((n,i)=>n+((y.week+i*5)%7));
 export const rank=y=>1+rivals(y).filter(n=>n>=y.score).length;
@@ -94,7 +95,7 @@ export function commit(C,year,f,h){
 }
 
 export const HI={
-  'After Sohrai':'सोहराय के बाद','Monsoon':'बरसात','Cool season':'सर्दी','Hot season':'गर्मी',
+  'After Sohrai':'सोहराय के बाद','Cool season':'सर्दी','Hot season':'गर्मी',
   'Home & land':'घर और ज़मीन','My shops':'मेरी दुकानें','Flock':'मुर्गियाँ','Village cup':'गाँव की प्रतियोगिता',
   'Extra crop this week':'इस हफ़्ते अतिरिक्त उपज','Veranda':'बरामदा','Extend house':'घर बढ़ाएँ',
   'Seasonal field':'मौसमी खेत','Buy land':'ज़मीन खरीदें','Grows every 10 minutes':'हर 10 मिनट में फ़सल तैयार',
@@ -205,7 +206,7 @@ export function homestead(C,W,tr,finished){
   function render({main,site,section,button,render,el}){
     if(!active())return false;
     const y=state(), h=W.stock.state(), fav=preferred(y), now=Date.now();
-    const coin=n=>n+' '+tr('coins'), season=tr(seasons[y.week%3]);
+    const coin=n=>n+' '+tr('coins'), season=tr(seasons[seasonIndex(y.week)]);
     const crop=i=>tr(i===3?'Eggs':crops[i].name);
     const switchTo=i=>{page=i;el('output').textContent='';render();farm.ui.scrollTop=0;};
     shownWeek=y.week;

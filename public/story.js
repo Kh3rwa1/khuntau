@@ -187,6 +187,25 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    'Winter':'सर्दी','Summer':'गर्मी','Monsoon':'बरसात','Harvest season':'कटाई का मौसम',
+    'All crops':'सभी फ़सलें','20% less growing time':'उगने में 20% कम समय',
+    'Calendar':'पंचांग','Village calendar':'गाँव का पंचांग','This week':'इस हफ़्ते',
+    'Morning mist and a light breeze':'सुबह कोहरा और हल्की हवा',
+    'Look for neighbours talking in the winter sun.':'पड़ोसी सर्दियों की धूप में गपशप करते मिलेंगे।',
+    'Hot winds and a brief shower':'गर्म हवाएँ और थोड़ी देर बारिश',
+    'Neighbours fetch water and rest in the shade.':'पड़ोसी पानी भरते हैं और छाँव में सुस्ताते हैं।',
+    'Thunderstorms and evening rain':'गरज के साथ बौछारें और शाम को बारिश',
+    'Watch for field work between showers and visits to nearby doorsteps.':'बारिश थमते ही लोग खेत में काम करने और पड़ोसियों से मिलने निकलते हैं।',
+    'Light drizzle and clear evenings':'हल्की फुहार और शाम को साफ़ आसमान',
+    'Follow the grain carriers from the fields to the market.':'अनाज ले जाने वालों के साथ खेत से बाज़ार तक चलें।',
+    'Ribbon on your farm':'खेत में फीता लग गया','Earn a farm ribbon':'खेत के लिए फीता जीतें',
+    'Finish all three games in one harvest week.':'कटाई के एक ही हफ़्ते में तीनों खेल पूरे करें।',
+    'New ribbon at your farm!':'खेत में नया फीता लग गया!',
+    'Seasons turn on Mondays at midnight, India time.':'हर सोमवार की शुरुआत में मौसम बदलता है (भारतीय समय)।',
+    'Let’s talk in the winter sun.':'चलो, सर्दियों की धूप में बातें करें।',
+    'Have you filled your water pot?':'पानी का घड़ा भर लिया?',
+    'Time to plant the paddy!':'धान रोपने का समय आ गया!',
+    'Come see the new grain at the stall!':'दुकान पर नया अनाज देखने आओ!',
     "Together": "साथ में",
     "Shared field": "साझा खेत",
     "Fish together": "साथ मछली पकड़ो",
@@ -1220,7 +1239,7 @@ export function initStory(C) {
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         W.outdoors = outdoors(C,S,W,tr,fishStart,ripple);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
-        if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r);
+        if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r,()=>LANG);
         W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
         if (visits) W.visits = visits.initVisits(C, S, W, { tr, say, hint, toast, fade, snapCam, drumSound, villager: r.villager });
         if (game.menuOpen && S.on) C.refreshDirectory();

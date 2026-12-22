@@ -1,3 +1,5 @@
+import {weekAt,seasonAt,seasonIndex,ribbonMask} from './season-cycle.js';
+import {almanac} from './almanac.js';
 
 // Optional festival games. The five-day Sohrai calendar lives in story.js.
 export const gatherings = [
@@ -11,9 +13,14 @@ const rhythms=['LRL','RLLR','LRRLL'];
 export function awards(raw){
   const stamps=gatherings.map(([id])=>id).filter(id=>Array.isArray(raw?.stamps)&&raw.stamps.includes(id));
   const paper=Array.isArray(raw?.paper)&&raw.paper.length===3&&raw.paper.every(i=>[0,1,2].includes(i))?raw.paper.slice():[];
-  return {stamps,paper};
+  const data={stamps,paper};
+  if(ribbonMask(raw))data.ribbons=raw.ribbons;
+  const round=raw?.round;
+  if(Number.isSafeInteger(round?.week)&&Number.isInteger(round.mask)&&round.mask>0&&round.mask<8)
+    data.round={week:round.week,mask:round.mask};
+  return data;
 }
-export function finishGame(raw,id,paper){
+export function finishGame(raw,id,paper,now=Date.now()){
   const data=awards(raw);
   if(!gatherings.some(g=>g[0]===id))return null;
   if(id==='tusu'){
@@ -22,7 +29,17 @@ export function finishGame(raw,id,paper){
   }
   const reward=data.stamps.includes(id)?0:5;
   if(reward)data.stamps.push(id);
-  return {data,reward};
+  // Stamps still pay once per game. Seasonal ribbons are keepsakes, so
+  // replaying a stamped game can complete a set without minting coins.
+  const week=weekAt(now), season=seasonAt(now), bit=1<<seasonIndex(week);
+  if(season.id==='harvest'){
+    const mask=data.round?.week===week?data.round.mask:0;
+    data.round={week,mask:mask|(1<<gatherings.findIndex(g=>g[0]===id))};
+  }
+  const ribbon=!(data.ribbons&bit) && (season.game===id ||
+    (season.id==='harvest'&&data.round.mask===7));
+  if(ribbon)data.ribbons=(data.ribbons||0)|bit;
+  return {data,reward,ribbon};
 }
 export function beat(round,prefix,side){
   const goal=rhythms[round];
@@ -46,6 +63,33 @@ function makeProps(C,id,roadZ){
     list.forEach(g=>g.dispose());
     m.position.set(x,0,z);m.castShadow=C.QUALITY>=1;root.add(m);return m;
   }
+  // Stitch a strand of coloured pennants into the existing rigid meshes.
+  // Recolour just those vertices on entry, even when the stage is cached.
+  const cloth=[];
+  function dressed(list,x,z,y,scale,tree=false){
+    const start=list.reduce((n,g)=>n+g.attributes.position.count,0);
+    for(let i=-2;i<=2;i++){
+      let g=new T.BoxGeometry(.19*scale,.29*scale,.025);
+      if(tree)g=g.toNonIndexed();
+      part(list,g,cream,i*.23*scale,y+.026*i*i*scale,0,0,0,i*.12);
+    }
+    const m=mesh(list,x,z,tree?K.tree.mat:K.houseVC);
+    cloth.push([m.geometry.attributes.color,start]);
+    return m;
+  }
+  let lastSeason;
+  function dress(season){
+    if(lastSeason===season)return;
+    lastSeason=season;
+    const c=new T.Color(season.colour);
+    for(const [attr,start] of cloth){
+      for(let i=start;i<attr.count;i++){
+        const k=Math.floor((i-start)*5/(attr.count-start))%2?.64:1;
+        attr.setXYZ(i,c.r*k,c.g*k,c.b*k);
+      }
+      attr.needsUpdate=true;
+    }
+  }
   if(id==='baha'){
     for(const [x,z] of trail){
       const list=[];
@@ -59,7 +103,7 @@ function makeProps(C,id,roadZ){
         }
         part(list,new T.SphereGeometry(.04,6,4),palette[1],u,y+.012,v);
       }
-      pieces.push(mesh(list,x,z));
+      pieces.push(dressed(list,x,z,.36,.78));
     }
   }else if(id==='karam'){
     // the planted branch: the trees' own trunk and leaf shapes, small
@@ -68,7 +112,7 @@ function makeProps(C,id,roadZ){
       list.push(K.tree.trunkG(.022,.04,1.5,5).rotateZ(-i*.29).translate(i*.18,2.1,0));
       list.push(K.tree.leafG(.42,i+2).translate(i*.37,2.95-Math.abs(i)*.23,(i%2)*.12));
     }
-    mesh(list,0,2.3,K.tree.mat);
+    dressed(list,0,2.3,1.88,1.4,true);
   }else{
     const list=[];
     for(const s of [-1,1])part(list,new T.CylinderGeometry(.035,.045,3,6),bamboo,s*.5,1.5,0,0,0,s*.27);
@@ -92,10 +136,10 @@ function makeProps(C,id,roadZ){
       }});
     }
     part(list,new T.SphereGeometry(.2,8,6),palette[1],0,3.02,0);
-    mesh(list,0,2.6);
+    dressed(list,0,2.6,.31,1.74);
   }
   root.position.z=roadZ;root.name='festival '+id;C.scene.add(root);
-  return {root,pieces,tiers,dancers};
+  return {root,pieces,tiers,dancers,dress};
 }
 // The villagers at the planted branch, on both sides of it. Fewer on a budget phone; none until the models are in.
 function gather(C,props,villager){
@@ -109,21 +153,25 @@ function gather(C,props,villager){
   }
 }
 
-export function festivalGames(C,S,W,tr,snapCam,drumSound,{ROAD_Z,villager}){
+export function festivalGames(C,S,W,tr,snapCam,drumSound,{ROAD_Z,villager},lang){
   const {meta,game,$,THREE:T}=C, cache=new Map();
   const menu=$('gatherings'),panel=$('gatherPanel'),pads=$('gatherPads');
   const stops=trail.map(([x,z])=>new T.Vector3(x,0,z+ROAD_Z));
   let id='',props,step=0,prefix='',paper=[],pulse=0,direction=1;
   let preview=0;
+  const book=almanac(C,W,tr,gatherings,()=>awards(meta.gatherings),lang);
+  W.farm.extend({calendar:book.open});
   $('trailEnd').onclick=()=>{stop();C.closePause();};
   function labels(){
     $('trailEnd').hidden=id!=='baha';
     $('trailEnd').textContent=tr('End trail');
     const data=awards(meta.gatherings);
     $('gatherTitle').textContent=tr('Festivals')+' · '+data.stamps.length+'/3';
+    book.labels();
+    const focus=seasonAt().game;
     for(const [key,name,desc] of gatherings){
       const btn=$('play-'+key);
-      btn.textContent=(data.stamps.includes(key)?'✓ ':'')+tr(name);
+      btn.textContent=(data.stamps.includes(key)?'✓ ':'')+tr(name)+(!focus||focus===key?' ★':'');
       btn.title=tr(desc);
     }
   }
@@ -138,7 +186,7 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound,{ROAD_Z,villager}){
       stops.forEach((p,i)=>p.z=ROAD_Z+trail[i][1]);
       id=key;step=0;prefix='';paper=[];pulse=0;C.track?.('gather.'+key);
       if(!cache.has(id))cache.set(id,makeProps(C,id,ROAD_Z));
-      props=cache.get(id);props.root.visible=true;
+      props=cache.get(id);props.dress(seasonAt());props.root.visible=true;
       if(id==='karam')gather(C,props,villager);
       const p=game.p;
       p.vel.set(0,0,0);p.pos.set(0,0,ROAD_Z+5);p.yaw=Math.PI;S.camYaw=0;S.act=false;
@@ -197,7 +245,8 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound,{ROAD_Z,villager}){
       meta.gatherings=old;C.toast(tr('Could not save. Try again.'),2200);return false;
     }
     stop();C.track?.('gather.done');
-    C.toast(tr('Festival complete')+(result.reward?' · +5 '+tr('coins'):''),2300);
+    if(result.ribbon)W.farm.redraw();
+    C.toast(tr(result.ribbon?'New ribbon at your farm!':'Festival complete')+(result.reward?' · +5 '+tr('coins'):''),2300);
     C.player().play('Victory',{once:true,fade:.15});
     return true;
   }
@@ -227,6 +276,7 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound,{ROAD_Z,villager}){
     step=next.round;prefix=next.prefix;render(next.miss);
   }
   function stop(){
+    book.close();
     if(!id)return false;
     preview++;props.root.visible=false;
     if(id!=='baha'){
@@ -247,7 +297,7 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound,{ROAD_Z,villager}){
     if(i>=0){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)play(i);}
   },true);
   return {labels,stop,get active(){return id;},
-    back:()=>!game.menuOpen&&stop(),
+    back:()=>book.close()||(!game.menuOpen&&stop()),
     target:()=>id==='baha'?{pos:stops[step],text:tr('Baha')+' · '+tr('Flowers')+' '+step+'/3'}:null,
     action(){
       if(id!=='baha'||S.jy>0||game.p.pos.distanceTo(stops[step])>1.85)return null;
@@ -259,6 +309,7 @@ export function festivalGames(C,S,W,tr,snapCam,drumSound,{ROAD_Z,villager}){
     },
     update(dt){
       W.routes.update?.(dt);   // this runs every frame while the player is away: the village's own people are kept alive from here
+      if(id)props.dress(seasonAt());
       if(id!=='karam')return;
       pulse=Math.max(0,pulse-dt);
       const k=C.reduceMotion?0:Math.sin(pulse*Math.PI/.42);

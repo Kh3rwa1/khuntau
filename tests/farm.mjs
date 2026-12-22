@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFarm,trade,crops} from '../public/farm.js';
-const now=1800000000000;
+const now=Date.parse('2026-12-22T08:00:00Z');
 const empty=readFarm(null,now);
 assert.deepEqual(readFarm({coins:-10,plots:[{kind:-1}],stock:[-8,Infinity,'2']},now),empty);
 for(const i of [1,2]){
