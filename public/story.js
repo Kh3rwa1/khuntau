@@ -10,6 +10,7 @@ function later() { // one request group; if it fails, once more under another ad
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
 import { follow, ease, lens, conversationShot } from './director.js';
+import { outdoors } from './outdoors.js';
 import { villageMotion } from './motion.js';
 import { villageFarm } from './farm.js';
 import { rides } from './rides.js';
@@ -186,6 +187,21 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    'Lakeside farm':'झील किनारे खेत', 'Swim, row and grow rice':'तैरो, नाव चलाओ और धान उगाओ',
+    'Stone passage':'पत्थर की सुरंग', 'Hidden path · +2':'छिपा रास्ता · +2', 'Cave spring · +2':'गुफा का झरना · +2',
+    'Fishing spot · +2':'मछली पकड़ने की जगह · +2', 'Fish from the bank':'किनारे से मछली पकड़ो',
+    'ROW':'नाव', 'Take the boat':'नाव चलाओ', 'Step out of the boat':'नाव से उतरो',
+    'CLIMB':'चढ़ो', 'DOWN':'उतरो', 'Climb down':'नीचे उतरो', 'Climb the sal tree':'साल पर चढ़ो',
+    'Climb to the roof':'छत पर चढ़ो', 'Drive the bullock cart':'बैलगाड़ी चलाओ', 'Leave the bullock cart':'बैलगाड़ी से उतरो',
+    'Set it down':'नीचे रखो', 'Carry the pot':'घड़ा उठाओ', 'Carry the basket':'टोकरी उठाओ',
+    'Carry the bundle':'गट्ठर उठाओ', 'Find clear ground at the farm':'खेत के पास खाली ज़मीन ढूँढो',
+    'BUILD':'बनाओ', 'Build farm':'खेत बनाओ', 'Extend farm':'खेत बढ़ाओ', 'Rice bed ready':'क्यारी तैयार है',
+    'SOW':'बोओ', 'Plant rice':'धान लगाओ', 'REAP':'काटो', 'Harvest rice · +3':'धान काटो · +3',
+    'Rice growing':'धान बढ़ रहा है', 'Resting':'आराम कर रही है', 'CHECK':'देखो',
+    'CATCH':'पकड़ो', 'Catch the chick':'चूज़ा पकड़ो', 'Chick moved to the pen':'चूज़ा बाड़े में है',
+    'Feed the chick':'चूज़े को दाना दो', 'Your hen is grown':'मुर्गी बड़ी हो गई', 'The chick is growing':'चूज़ा बढ़ रहा है',
+    'EGGS':'अंडे', 'Gather eggs · +2':'अंडे उठाओ · +2', 'Could not save':'सहेज नहीं पाए',
+    'Not enough coins':'सिक्के कम हैं', 'PLACE':'रखो', 'STOP':'रुको', 'EXIT':'उतरो', 'RIDE':'चलाओ',
     "Watch the bull with me?":"मेरे साथ बैल को देखोगे?",
     "Make a tune at the pump?":"नल पर धुन बनाएँ?",
     "Pick seeds together?":"साथ में बीज चुनें?",
@@ -1107,6 +1123,7 @@ export function initStory(C) {
           W.year=seasons.homestead(C,W,tr,()=>F.fin);
         }
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
+        W.outdoors = outdoors(C,S,W,tr,fishStart,ripple);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
         if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r);
         W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
@@ -1628,6 +1645,10 @@ export function initStory(C) {
     if (W.games.active) return W.games.action();
     if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.visits?.entrance(game.p.pos) || W.rides.action(game.p.pos);
     if (W.rides.current) return W.rides.action(game.p.pos);
+    if (!S.inside && W.outdoors) {
+      const activity = W.outdoors.action();
+      if (activity || W.outdoors.busy) return activity;
+    }
     const p = game.p.pos, list = [];
     const add = (pos, r, label, text, go) => { const d = Math.hypot(p.x - pos.x, p.z - pos.z); if (d < r) list.push({ d, pos, label, text, go }); };
     if (S.inside) {
@@ -2006,11 +2027,15 @@ export function initStory(C) {
     return W.rod;
   }
   function ripple(x, z, s = 1) { const r = W.ripples && W.ripples.find(q => q.t > 1.6); if (!r) return; r.t = 0; r.x = x; r.z = z; r.s = s; W.rip.visible = true; }
-  function fishStart() {
-    const p = game.p; p.pos.copy(FSTAND); p.yaw = Math.atan2(-W.fIn.x, -W.fIn.z);
+  function fishStart(stand=FSTAND,centre=POND) {
+    W.fIn.copy(stand).sub(centre).setY(0).normalize();
+    fish.lake=stand!==FSTAND;
+    if (fish.lake) W.floatHome.copy(stand).addScaledVector(W.fIn,-2.7).setY(.043);
+    else W.floatHome.copy(centre).addScaledVector(W.fIn,1.3).setY(.03);
+    const p = game.p; p.pos.copy(stand); p.yaw = Math.atan2(-W.fIn.x, -W.fIn.z);
     W.rodPitch = 1; if (fishingRod()) W.rod.visible = true;
     Object.assign(fish, { st: 'idle', n: 0, got: 0, t: 0, jump: 0 });
-    S.focus = { pos: FSTAND.clone().addScaledVector(W.fIn, 4.2).addScaledVector(V(W.fIn.z, 0, -W.fIn.x), 1.2).setY(3.1), look: POND.clone().addScaledVector(W.fIn, 1.6).setY(0.4) };
+    S.focus = { pos: stand.clone().addScaledVector(W.fIn, 4.2).addScaledVector(V(W.fIn.z, 0, -W.fIn.x), 1.2).setY(3.1), look: W.floatHome.clone().addScaledVector(W.fIn, .3).setY(0.4) };
     tapOpen('fish', 'Tap to cast'); $('tapScore').textContent = '0';
   }
   function fishUpdate(dt, tn) {
@@ -2033,7 +2058,7 @@ export function initStory(C) {
       if (fish.n >= 3) { fish.st = 'over'; const ok = fish.got >= 2; pop(fish.got + ' fish', ok ? 'A good catch' : 'Need 2. Try again'); if (ok) daily('fish', 'Fishing'); setTimeout(() => { if (S.mode === 'fish') tapStop(); }, 1600); }
       else { fish.st = 'idle'; tapHint('Tap to cast'); }
     }
-    if (fish.jump > 0) { fish.jump += dt / 0.7; const k = Math.min(1, fish.jump); W.fishM.visible = k < 1; W.fishM.position.lerpVectors(W.floatHome, t3.copy(W.basket || game.p.pos).setY(0.4), k); W.fishM.position.y += Math.sin(k * Math.PI) * 1.6; W.fishM.rotation.set(k * 6, 0, 0); if (k >= 1) { fish.jump = 0; const td = today(); td.fishN = (td.fishN || 0) + 1; persist(); fish.flop = 1.8; } } /* it lands in the basket */
+    if (fish.jump > 0) { fish.jump += dt / 0.7; const k = Math.min(1, fish.jump); W.fishM.visible = k < 1; W.fishM.position.lerpVectors(W.floatHome, t3.copy(fish.lake ? game.p.pos : W.basket || game.p.pos).setY(0.4), k); W.fishM.position.y += Math.sin(k * Math.PI) * 1.6; W.fishM.rotation.set(k * 6, 0, 0); if (k >= 1) { fish.jump = 0; const td = today(); td.fishN = (td.fishN || 0) + 1; persist(); fish.flop = 1.8; } } /* it lands in the basket */
   }
 
   /* ---------- going house to house: hear the beat, give it back ---------- */
@@ -2110,6 +2135,7 @@ export function initStory(C) {
     if (cine.shot) cinemaEnd();
     lens(camera,baseFov());
     motion.reset();
+    W.outdoors?.stop();
     W.kickabout?.reset();
     if (S.brace) bracePose(0);
     S.brace = null; S.blocked = false; S.jy = S.jvy = 0;
@@ -2192,6 +2218,7 @@ export function initStory(C) {
       for (const [cx, cz, r] of circ) pushOut(q, cx, cz, r + 0.3, v, step);
       p.set(IN.x + q.x, IN.y, IN.z + q.z); return;
     }
+    if (W.outdoors?.bound(p,tyre || !!W.rides.current)) { p.y=0; return; }
     houseBounds(p);
     const circ = [[POND.x, POND.z, 3.0], [TARGET.x, TARGET.z, 0.5], [0, 0, 0.5], [game.b.pos.x, game.b.pos.z, 1.15], [AKHRA.x, AKHRA.z, 0.75], [majhi.wrap.position.x, majhi.wrap.position.z, 0.35], [W.tumdak.position.x, W.tumdak.position.z, 0.45]];
     for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { t3.copy(GOHAL).addScaledVector(W.gR, sx * 2.1).addScaledVector(W.gF, sz * 1.7); circ.push([t3.x, t3.z, 0.3]); }
@@ -2285,6 +2312,8 @@ export function initStory(C) {
     if (W.ducks) W.ducks.instanceMatrix.needsUpdate = true;
     if (Math.random() < dt * 0.25) { const a = rand(0, 6.28), r = rand(0.4, 2.6); ripple(POND.x + Math.cos(a) * r, POND.z + Math.sin(a) * r, rand(0.4, 0.8)); } // a fish rises
     if (W.rip && W.rip.visible) { let any = false;
+      W.rip.boundingSphere.center.set(game.p.pos.z < -75 ? -57 : POND.x,0,game.p.pos.z < -75 ? -111 : POND.z);
+      W.rip.boundingSphere.radius=game.p.pos.z < -75 ? 11 : 4;
       W.ripples.forEach((q, i) => { if (q.t > 1.6) return; q.t += dt; const k = q.t / 1.6; any = true; const s = q.s * (0.15 + k * 0.85);
         W.rip.setMatrixAt(i, pondM.compose(pondP.set(q.x, 0.04, q.z), pondQ.identity(), pondS.set(s, 1, s))); W.rip.setColorAt(i, pondC.setScalar(Math.max(0, 1 - k) * 0.5)); if (q.t > 1.6) W.rip.setMatrixAt(i, pondM.makeScale(0, 0, 0)); });
       W.rip.instanceMatrix.needsUpdate = true; W.rip.instanceColor.needsUpdate = true; W.rip.visible = any; }
@@ -2368,7 +2397,7 @@ export function initStory(C) {
     const mv = t3.set(0, 0, 0).addScaledVector(camF, -input.y).addScaledVector(camR, input.x); let mag = Math.min(mv.length(), 1);
     if (!free) mag = 0;
     // a hop, high enough to clear a garden fence (JUMP on a phone, Space on a laptop)
-    { const can = free && !S.inside && !S.rest; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
+    { const can = free && !S.inside && !S.rest && !W.outdoors?.busy; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
       if (S.jumpAsk && !W.rides.current) { S.jumpAsk = false; if (can && !(S.jy > 0)) { S.jy = 0.001; S.jvy = JUMP_V; pl.play('Jump', { once: true, fade: 0.06, ts: 1.3 }); if (C.sfx.hop) C.sfx.hop(); if (C.track) C.track('jump'); } }
       if (S.jy > 0) {
         S.jy += (S.jvy - .5 * JUMP_G * dt) * dt;
@@ -2384,7 +2413,8 @@ export function initStory(C) {
     W.farm.update(); W.errands?.growth.update(W.routes.away); W.errands?.events.update(W.routes.away); W.stock.update(dt, !S.inside && !W.routes.away);
     W.house.update(S.inside && !W.visits?.active && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
     W.rides.show(!S.inside);
-    if (W.rides.current) W.rides.drive(dt,free);
+    if (W.outdoors?.active) W.outdoors.drive(dt,free,mv,mag);
+    else if (W.rides.current) W.rides.drive(dt,free);
     else if (mag > 0.08) {
       const sp = (S.inside ? 3.4 : 5.4) * mag * (S.boost > 0 ? 1.15 : 1);
       p.vel.copy(mv).setLength(sp); p.yaw = C.turnTo(p.yaw, Math.atan2(mv.x, mv.z), 11, dt);
@@ -2395,7 +2425,7 @@ export function initStory(C) {
       }
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
-    if (!W.rides.current) {
+    if (!W.rides.current && !W.outdoors?.active) {
       const x = p.pos.x, z = p.pos.z;
       collide(p.pos, p.vel, dt);
       // Use only the lost forward speed. Sliding past a person or holding
@@ -2415,6 +2445,7 @@ export function initStory(C) {
       m.rotation.y=C.turnTo(m.rotation.y,yaw+Math.PI,3.5,dt);
     }
     pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = S.mode !== 'decorate';
+    W.outdoors?.update(dt,pl);
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling
       const r = S.rest; r.t += dt; const a = W.inside.restAt;
       pl.wrap.position.set(a.x, a.y + 0.6 + Math.sin(r.t * 1.9) * 0.008, a.z); pl.wrap.quaternion.copy(REST_Q);
@@ -2549,7 +2580,7 @@ export function initStory(C) {
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
     const visitTarget = W.visits?.target();
-    const farmTarget = visitTarget || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
+    const farmTarget = visitTarget || W.outdoors?.guide() || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
     if (visitTarget || (farmTarget && !S.inside)) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
@@ -2574,6 +2605,7 @@ export function initStory(C) {
     if (S.mode === 'decorate') return W.house.camera(camPos,t3,portrait);
     const p = game.p.pos;
     if (S.focus) { camPos.copy(S.focus.pos); if (portrait) camPos.sub(S.focus.look).multiplyScalar(1.35).add(S.focus.look); t3.copy(S.focus.look); return; }
+    if (W.outdoors?.camera(camPos,t3)) return;
     if (S.inside) {
       if (W.visits?.active) {
         const origin = W.visits.center, x = portrait ? p.x * .65 : p.x * .12;
@@ -2608,6 +2640,7 @@ export function initStory(C) {
   function sightClear(p, c) { // samples along the line from your head to the camera
     for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, p.y + 1.4 + (c.y - p.y - 1.4) * t, p.z + (c.z - p.z) * t);
       if (W.routes?.away) { if (W.routes.blocked(camQ)) return false; continue; }
+      if (W.outdoors?.blocked(camQ)) return false;
       if (camQ.y < 4.9 && inHouse(camQ, 0.35 + (camQ.y > 2.5 ? 0.45 : 0))) return false;
       for (const o of C.props || []) { const d = Math.hypot(camQ.x - o.x, camQ.z - o.z); if ((d < o.r + 0.3 && camQ.y < (o.top ?? 2.2)) || (o.cr && camQ.y > o.cy && d < o.cr)) return false; } }
     return true; }
@@ -2786,7 +2819,7 @@ export function initStory(C) {
       if (W.arrowIM && !W.routes.away) archDecor(dt);
     },
     start: () => fade(() => start(false), 220), stop, update, cam, key, afterRing, back, tr,
-    farmLabels: () => { W.farm?.labels(); W.errands?.friends.labels(); W.routes?.labels(); W.games?.labels(); W.visits?.labels(); },
+    farmLabels: () => { W.farm?.labels(); W.outdoors?.labels(save.ch); W.errands?.friends.labels(); W.routes?.labels(); W.games?.labels(); W.visits?.labels(); },
     area: () => S.inside ? 2 : W.routes?.area || 1,
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
     roadOffset: () => S.inside ? 0 : W.routes?.offset || 0,
