@@ -57,14 +57,14 @@ public class Remind extends BroadcastReceiver {
         }
     }
 
-    /** The newest line whose time has come, if it is still the same evening (a phone switched off for days shows nothing old). */
+    /** The newest line whose time has come, if it is not yet 10 pm (a phone switched off for days shows nothing old). */
     static void show(Context c) {
         JSONArray a = read(c);
         long now = System.currentTimeMillis();
         JSONObject line = null;
         for (int k = 0; k < a.length(); k++) {
             JSONObject o = a.optJSONObject(k);
-            if (o != null && o.optLong("at") <= now && now - o.optLong("at") < 5 * 3600000L) line = o;
+            if (o != null && o.optLong("at") <= now && now - o.optLong("at") < 4 * 3600000L) line = o;
         }
         if (line == null || !allowed(c)) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);

@@ -298,6 +298,9 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 if (!gameUp) { gameUp = true; ota.report(true); }
                 hideSplash();
+                // CI only: press the home screen's own 'Turn on', as a player would (a fresh install has the reminder off)
+                if (testRun && getIntent() != null && getIntent().hasExtra("remindtest"))
+                    ui.postDelayed(() -> web.evaluateJavascript("(function(){var b=document.getElementById('remindBtn');console.log('reminder row '+(b.hidden?'hidden':'shown'));b.click()})()", null), 20000);
             });
         }
 

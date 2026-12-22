@@ -92,13 +92,14 @@ adb shell pm grant com.skyward.ascent android.permission.POST_NOTIFICATIONS
 adb shell am force-stop com.skyward.ascent
 adb logcat -c
 adb shell am start -W -n com.skyward.ascent/.MainActivity --es remindtest 1
-sleep 60
+sleep 85
 adb shell input keyevent KEYCODE_HOME
 sleep 90
 adb shell cmd statusbar expand-notifications; sleep 3
 adb exec-out screencap -p > out/9-reminder.png
 adb shell dumpsys notification --noredact | grep -A40 "pkg=com.skyward.ascent" | grep -m3 "android.title\|android.text" > out/reminder.txt || true
 adb logcat -d -s SohraiJS:V AndroidRuntime:E | grep -i "remind\|FATAL" >> out/reminder.txt || true
+grep -q 'reminder shown' out/reminder.txt || echo 'reminder: NOT SEEN' >> out/reminder.txt
 cat out/reminder.txt
 adb shell cmd statusbar collapse
 adb shell dumpsys webviewupdate | grep -i "current webview package" > out/webview.txt || true
