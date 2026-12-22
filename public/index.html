@@ -1158,13 +1158,23 @@ function shade(m, o) {
 }
 // cap the number of pixels drawn: tablets have huge screens at 2x, which is what made them slow
 const MAX_PIX = [0.6e6, 2.2e6, 3.2e6][QUALITY], PR_CAP = [1, 2, 2][QUALITY]; // mid phones near native (1.5 MP at 1.5x looked like a soft video on a 1080p screen)
-const perf = { good: 0, np: 0, upAt: 0, noUp: false, scale: 1, acc: 0, n: 0, t: 0, shadowsCut: false, stage: 0, bad: 0, longs: 0, hold: 2.5, hist: [] };
+const stageScale = n => n >= 6 ? 0.55 : n >= 5 ? 0.7 : n >= 1 ? 0.85 : 1;
+const perf = { good: 0, np: 0, upAt: 0, noUp: false, scale: stageScale(START_STAGE), acc: 0, n: 0, t: 0, shadowsCut: false, stage: 0, bad: 0, longs: 0, hold: 2.5, hist: [] };
 const targetPR = () => Math.max(0.5, Math.min(devicePixelRatio, PR_CAP, Math.sqrt(MAX_PIX / (innerWidth * innerHeight))) * perf.scale);
 // edge smoothing (MSAA) on mid phones too: on their tile-based GPUs it is resolved on chip and nearly free; jagged
 // edges were the first thing that made the game look cheap. Budget phones (QUALITY 0) still go without.
 const renderer = new THREE.WebGLRenderer({ antialias: QUALITY >= 1, powerPreference: 'high-performance', stencil: false });
-renderer.setPixelRatio(targetPR());
-renderer.setSize(innerWidth, innerHeight);
+// A second allocation here can block Play behind a pending GPU frame.
+const canvasSize = new THREE.Vector2();
+function resizeCanvas() {
+  const ratio=targetPR(), w=innerWidth, h=innerHeight;
+  renderer.getSize(canvasSize);
+  if (canvasSize.x===w && canvasSize.y===h && renderer.getPixelRatio()===ratio) return;
+  renderer.setDrawingBufferSize(w,h,ratio);
+  renderer.domElement.style.width=w+'px';
+  renderer.domElement.style.height=h+'px';
+}
+resizeCanvas();
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
@@ -1604,10 +1614,27 @@ const pitha = new THREE.Group(); post.add(pitha);
 // Scenery that never moves is fused into a few big pieces: 24 trees were 168 separate draws, now 4.
 function bakeStatic(meshes, material) {
   if (!meshes.length) return null;
-  const geos = meshes.map(m => { m.updateWorldMatrix(true, false); return m.geometry.clone().applyMatrix4(m.matrixWorld); });
-  const merged = mergeGeometries(geos, false); if (!merged) return null;
+  // Merge shared geometry once, then transform only the destination ranges.
+  // Tree geometry is reused by the other villages, so its source stays local.
+  const merged = mergeGeometries(meshes.map(m=>m.geometry), false);
+  if (!merged) return null;
+  const normalMatrix=new THREE.Matrix3();
+  let start=0;
+  for (const m of meshes) {
+    m.updateWorldMatrix(true,false);
+    const end=start+m.geometry.attributes.position.count;
+    for (const key of ['position','normal','tangent']) {
+      const a=merged.attributes[key];
+      if(!a)continue;
+      const view=new THREE.BufferAttribute(a.array.subarray(start*a.itemSize,end*a.itemSize),a.itemSize,a.normalized);
+      if(key==='position')view.applyMatrix4(m.matrixWorld);
+      else if(key==='normal')view.applyNormalMatrix(normalMatrix.getNormalMatrix(m.matrixWorld));
+      else view.transformDirection(m.matrixWorld);
+    }
+    start=end;
+  }
   const out = new THREE.Mesh(merged, material || meshes[0].material); out.castShadow = meshes[0].castShadow; out.receiveShadow = meshes[0].receiveShadow;
-  for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); } geos.forEach(g => g.dispose()); scene.add(out); return out;
+  for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); } scene.add(out); return out;
 }
 // Many camera-facing quads in one draw (a THREE.Sprite is one draw call each). Each slot has a position, a size and
 // an alpha (per-instance attribute) and a tint (instance colour). Never frustum-culled: the bounds would be stale.
@@ -2735,7 +2762,7 @@ function skinAttrs(g, kind, mesh) {
 function smoothNormals(g, crease, skip = []) {
   const P = g.attributes.position, pos = P.array, inPart = (pt, i) => pt && i >= pt.start && i < pt.start + pt.count, eyes = skip;
   // smooth normals: average the faces meeting at each point (across colour seams too) unless they meet at more than `crease` degrees
-  const idx = g.index.array, nf = idx.length / 3, fn = new Float32Array(nf * 3), groups = new Map(), key = i => Math.round(pos[i * 3] * 2e3) + ',' + Math.round(pos[i * 3 + 1] * 2e3) + ',' + Math.round(pos[i * 3 + 2] * 2e3);
+  const idx = g.index.array, nf = idx.length / 3, fn = new Float32Array(nf * 3), groups = new Map(), keys = new Array(P.count), key = i => keys[i] ??= Math.round(pos[i * 3] * 2e3) + ',' + Math.round(pos[i * 3 + 1] * 2e3) + ',' + Math.round(pos[i * 3 + 2] * 2e3);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), own = new Float32Array(P.count * 3);
   for (let f = 0; f < nf; f++) { const i0 = idx[f * 3], i1 = idx[f * 3 + 1], i2 = idx[f * 3 + 2];
     a.fromArray(pos, i0 * 3); b.fromArray(pos, i1 * 3).sub(a); c.fromArray(pos, i2 * 3).sub(a); b.cross(c); fn[f * 3] = b.x; fn[f * 3 + 1] = b.y; fn[f * 3 + 2] = b.z;
@@ -5752,7 +5779,7 @@ if (/[?&]fps\b/.test(location.search)) {
 }
 function applyStage(n) {
   perf.stage = n;
-  perf.scale = n >= 6 ? 0.55 : n >= 5 ? 0.7 : n >= 1 ? 0.85 : 1;
+  perf.scale = stageScale(n);
   // Changing pixel ratio reallocates the canvas, even when the scale stayed the same.
   const ratio = targetPR();
   if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio);
@@ -5797,11 +5824,10 @@ document.addEventListener('visibilitychange', () => { perf.hold = Math.max(perf.
 // uiScale() is in the <head>: the scale has to be right at the first paint, long before this script runs
 addEventListener('resize', () => {
   uiScale();
-  renderer.setPixelRatio(targetPR());
+  resizeCanvas();
   camera.aspect = innerWidth / innerHeight;
   camera.fov = camera.aspect < 1 ? 62 : 50;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
   if (fx) fx.setSize();
 });
 dispatchEvent(new Event('resize'));
