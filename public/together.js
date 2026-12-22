@@ -196,7 +196,7 @@ export function initTogether(C,S,W,{tr,hint,enterHouse,leaveHouse,snapCam,net,se
     const local=foot&&!W.routes.away&&!W.routes.onRoad?.();
     const bag=Object.keys(names).map(k=>tr(names[k])+' '+data.bag[k]).join(' · ');
     element('p',tr('Room basket')+' · '+bag);
-    element('small',tr('Shared projects, gifts and photos last for this room only.'));
+    element('small',tr(data.kept?'Buildings and photos stay for 30 days after the last change. Gifts reset.':'Shared projects, gifts and photos last for this room only.'));
     if(!others.length)element('p',tr('Invite a friend to walk in this room.'));
     heading('Home and motorcycle');
     if(!guest){
@@ -228,11 +228,11 @@ export function initTogether(C,S,W,{tr,hint,enterHouse,leaveHouse,snapCam,net,se
       if(data.bag[key])button('gift'+key+o.id,tr(names[key])+' → '+nameOf(o.id),()=>action('gift',{to:o.id,item:key}),!local);
     }
     heading('Room album');
-    element('small',tr('Share the game view with everyone in this room. The latest eight photos are kept.'));
+    element('small',tr(data.kept?'Share your name and game view with everyone who has the link. Only eight photos are kept.':'Share the game view with everyone in this room. The latest eight photos are kept.'));
     button('photo',tr('Share game photo'),()=>action('photo',{pixels:photo(encodePhoto)}));
     for(const i of data.album){
-      button('view'+i.id,tr('View photo')+' · '+nameOf(i.by),()=>{photoId=i.id;preview=null;action('view',{id:i.id});});
-      if(i.by===net.id)button('remove'+i.id,tr('Remove photo'),()=>action('remove',{id:i.id}));
+      button('view'+i.id,tr('View photo')+' · '+(data.kept?i.caption:nameOf(i.by)),()=>{photoId=i.id;preview=null;action('view',{id:i.id});});
+      if(data.kept?i.mine:i.by===net.id)button('remove'+i.id,tr('Remove photo'),()=>action('remove',{id:i.id}));
       if(photoId===i.id && preview){
         const cv=element('canvas');cv.width=144;cv.height=81;cv.setAttribute('aria-label',tr('Room album'));
         cv.getContext('2d').putImageData(new ImageData(preview,144,81),0,0);

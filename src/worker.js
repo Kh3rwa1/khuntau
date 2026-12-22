@@ -1,4 +1,5 @@
 import { together } from './together.js';
+import { credentials, villageBook } from './kept-village.js';
 import { weatherReport } from './weather.js';
 import {startSports,inputFor,sportsTick} from '../public/sports.js';
 import { impact } from "../public/impacts.js";
@@ -42,6 +43,11 @@ const now = () => Date.now();
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname==='/ws/saved-village') {
+      const keys=credentials(request);
+      if (!keys || request.headers.get('Upgrade')!=='websocket') return new Response('Invitation required',{status:400});
+      return env.ROOMS.getByName('saved-'+keys.invite).fetch(request);
+    }
     const m = url.pathname.match(/^\/ws\/([A-Z0-9]{4,6})$/);
     if (m) {
       if (request.headers.get("Upgrade") !== "websocket") return new Response("Expected websocket", { status: 426 });
@@ -114,30 +120,41 @@ export class Room extends DurableObject {
     const [client, server] = Object.values(pair);
     server.accept();
     const url = new URL(request.url);
-    if (request.headers.get("x-knock")) { this.knock(server, url.searchParams.get("name")); return new Response(null, { status: 101, webSocket: client }); }
+    const saved=url.pathname==='/ws/saved-village'?credentials(request):null;
+    if(saved) {this.book??=villageBook(this.ctx);this.open=false;}
+    const reply=()=>new Response(null,{status:101,webSocket:client,
+      ...(saved?{headers:{'Sec-WebSocket-Protocol':saved.protocol}}:{})});
+    if (!saved && request.headers.get("x-knock")) { this.knock(server, url.searchParams.get("name")); return new Response(null, { status: 101, webSocket: client }); }
     const cm = url.pathname.match(/^\/ws\/([A-Z0-9]{4,6})$/); if (cm) this.code = cm[1];
     const key = cleanKey(url.searchParams.get("k")), re = parseInt(url.searchParams.get("re"), 10) || 0;
     { const old = key && re ? this.players.get(re) : null; // the same phone coming back: same player, new connection
-      if (old && old.key === key) { const was = old.ws; this.attach(old, server); try { was.close(1000, "replaced"); } catch {}
+      if (old && old.key === key && old.member===saved?.member) { const was = old.ws; this.attach(old, server); try { was.close(1000, "replaced"); } catch {}
         old.away = 0; old.gone = false; old.seen = old.lastP = Date.now(); old.voice = false; this.fixHost();
         this.send(old, { t: "welcome", presence: this.presence, id: old.id, col: old.col, phase: this.phase, re: 1, round: old.inRound ? 1 : 0 });
-        this.broadcastRoster(); return new Response(null, { status: 101, webSocket: client }); } }
+        this.broadcastRoster(); return reply(); } }
     if (this.players.size >= MAX_PLAYERS) {
       server.send(JSON.stringify({ t: "full" }));
       server.close(1000, "Room full");
-      return new Response(null, { status: 101, webSocket: client });
+      return reply();
     }
     const id = this.nextId++;
     const used = new Set([...this.players.values()].map(p => p.col));
     const col = COLORS.find(c => !used.has(c)) || COLORS[id % COLORS.length];
     const p = { id, ws: server, name: "Player " + id, col, x: rand(-3, 3), z: 8, yaw: Math.PI, a: "Idle", st: "free", lives: 3, score: 0, alive: this.phase !== "play", inRound: false, seen: Date.now(), key };
+    if(saved)p.member=saved.member;
     this.players.set(id, p);
     if (this.hostId === null || !this.players.has(this.hostId)) this.hostId = id;
     this.attach(p, server);
     this.send(p, { t: "welcome", presence: this.presence, id, col, phase: this.phase });
     this.broadcastRoster();
     if (!this.timer) this.timer = setInterval(() => this.tick(), TICK_MS);
-    return new Response(null, { status: 101, webSocket: client });
+    return reply();
+  }
+
+  alarm() {
+    if(!this.book){this.book=villageBook(this.ctx);this.book.alarm();return;}
+    if(this.book.expire())this.work?.expired();
+    else this.book.alarm();
   }
 
   // a player's connection: the newest one counts, an older one closing later changes nothing
@@ -279,7 +296,7 @@ export class Room extends DurableObject {
         if (ANIMS.has(m.a)) p.a = m.a;
         if (typeof m.st === "string") p.st = m.st.slice(0, 8);
         break; }
-      case "open": if (p.id === this.hostId) { this.open = !!m.on; this.broadcastRoster(); } break;
+      case "open": if (!this.book && p.id === this.hostId) { this.open = !!m.on; this.broadcastRoster(); } break;
       case "admit": if (p.id === this.hostId) this.answerKnock(m.kid | 0, !!m.ok, "no"); break;
       case "me": { // who this player is on the daily board, and the shirt they unlocked
         if (typeof m.pid === "string" && /^[a-z0-9]{10,24}$/.test(m.pid)) p.pid = m.pid;
@@ -601,7 +618,7 @@ const DISTRICTS = new Set(["Bokaro", "Chatra", "Deoghar", "Dhanbad", "Dumka", "E
   "Bankura", "Birbhum", "Purulia", "Jhargram", "Paschim Medinipur", "Paschim Bardhaman", "Purba Bardhaman", "Dakshin Dinajpur", "Uttar Dinajpur", "Malda", "Hooghly", "Murshidabad",
   "Mayurbhanj", "Balasore", "Keonjhar", "Sundargarh", "Banka", "Bhagalpur", "Jamui", "Katihar", "Purnia", "Kokrajhar", "Chirang", "Udalguri", "Sonitpur"]);
 // the only step names the counter accepts (anything else is dropped)
-const EV_KEY = /^(drum\.(start|retry|taught|fail|low|win|quit)|look\.(open|set|man|woman|locked|pose)|keep\.(show|share|open)|album\.(open|view)|fm\.(free|walk|out)|coach\.(1|2|3|4|done|hit)|lang\.(en|hi|sat)|talk\.(open|say|quick|report|spot|bubble)|jump|cup\.(open|football|cycle|moto|all)|farm\.(open|market|plant|harvest|sell|buy|expand|water)|stock\.(open|hello|collect|feed|water|build|hen|sell|order|tool|cart)|house\.(open|set)|go\.(river|hill)|route\.(collect|deliver)|gather\.(baha|karam|tusu|done)|ride\.(cycle|moto)|yard\.(bowl|pump|goat)|sky\.set|cut\.(grass|paddy|load)|set\.(look|snd|mus)|how\.open|photo\.(open|shot|share)|mercy|leave|temper|help|found|duet|village\.shared|rebuke|stage\.[2-5]|fest\.[1-5]|open|open\.(challenge|room|app|wa|photo|new|return|reload|bg)|tap\.play|play\.wait|home\.(tap|other|more)|dir\.(open|way)|fail\.story|ret\.(d1|d2_3|d7)|ready\.(lt3|3_6|6_10|10_20|gt20)|play|play\.(khunt|quick|link)|village|story|round_end|score\.(0|1_4|5_14|15_29|30p)|share\.(score|room)|room\.(create|join|ask)|online\.play|ch\.[1-5]|daily\.(arch|fish|jale|drum)|vil\.(set|tab|ask)|share\.vil|u\.(day|d1|d1p|d3|d7)|did|did\.d0|soc\.(invite|link|go|again|re|lost|host|follow|away|point|deliver|river|hill)|win\.(lt60|60_120|120_300|gt300)|mark\.(pitha|dodge|combo|all|book)|today\.(open|home|dir)|dir\.next|card\.(ring|album|share)|inv\.(share|copy)|open\.(card|inv)|album\.ring)$/;
+const EV_KEY = /^(drum\.(start|retry|taught|fail|low|win|quit)|look\.(open|set|man|woman|locked|pose)|keep\.(show|share|open|native|cancel|fallback|eligible|sent)|album\.(open|view)|fm\.(free|walk|out)|coach\.(1|2|3|4|done|hit)|lang\.(en|hi|sat)|talk\.(open|say|quick|report|spot|bubble)|jump|cup\.(open|football|cycle|moto|all)|farm\.(open|market|plant|harvest|sell|buy|expand|water)|stock\.(open|hello|collect|feed|water|build|hen|sell|order|tool|cart)|house\.(open|set)|go\.(river|hill)|route\.(collect|deliver)|gather\.(baha|karam|tusu|done)|ride\.(cycle|moto)|yard\.(bowl|pump|goat)|sky\.set|cut\.(grass|paddy|load)|set\.(look|snd|mus)|how\.open|photo\.(open|shot|share)|mercy|leave|temper|help|found|duet|village\.shared|rebuke|stage\.[2-5]|fest\.[1-5]|open|open\.(challenge|room|app|wa|photo|new|return|reload|bg)|tap\.play|play\.wait|home\.(tap|other|more)|dir\.(open|way)|fail\.story|ret\.(d1|d2_3|d7)|ready\.(lt3|3_6|6_10|10_20|gt20)|play|play\.(khunt|quick|link)|village|story|round_end|score\.(0|1_4|5_14|15_29|30p)|share\.(score|room)|room\.(create|join|ask)|online\.play|ch\.[1-5]|daily\.(arch|fish|jale|drum)|vil\.(set|tab|ask)|share\.vil|u\.(day|d1|d1p|d3|d7|new|back)|did|did\.d0|soc\.(invite|link|go|again|re|lost|host|follow|away|point|deliver|river|hill)|win\.(lt60|60_120|120_300|gt300)|mark\.(pitha|dodge|combo|all|book)|today\.(open|home|dir)|dir\.next|card\.(ring|album|share)|inv\.(share|copy)|open\.(card|inv)|album\.ring)$/;
 const okPid = (v) => typeof v === "string" && /^[a-z0-9]{10,24}$/.test(v);
 const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));

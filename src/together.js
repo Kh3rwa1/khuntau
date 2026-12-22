@@ -1,4 +1,4 @@
-// Ephemeral, authoritative room activities. The only transferable inventory
+// Authoritative room activities. The only transferable inventory
 // is grown or caught in this room. Never accept prices, quantities or rewards.
 const sites={field:[28,12], shelter:[27,7], bench:[27,7], pond:[-19.44,-7.1], party:[27,7]};
 const live=p=>p && !p.away && p.v>0;
@@ -15,6 +15,18 @@ export function together(room){
   const find=id=>room.players.get(id),players=()=>[...room.players.values()].filter(live);
   const jobs={shelter:{n:0},bench:{n:0}};
   let garden={n:0},casts=[],celebrate=[],party=0,album=[],serial=0;
+  const book=room.book,authors={};
+  if(book){
+    album=book.photos();
+    for(const {id,stage,author} of book.buildings()){
+      jobs[id].n=stage;authors[id]=author;
+    }
+  }
+  function expired(){
+    album=[];
+    for(const k of ['shelter','bench']){jobs[k]={n:0};delete authors[k];}
+    emit();
+  }
   function state(now){
     return {t:'work',now,garden,jobs,casts,celebrate,party,
       album:album.map(({id,by})=>({id,by})),
@@ -23,7 +35,15 @@ export function together(room){
   }
   function emit(to,now=Date.now(),note){
     const view=state(now);
-    for(const q of to?[to]:players())if(q.work)room.send(q,{...view,bag:stock(q),note});
+    for(const q of to?[to]:players())if(q.work){
+      const result={...view,bag:stock(q),note};
+      if(book){
+        result.kept=true;
+        result.album=album.map(i=>({id:i.id,caption:i.caption,mine:i.author===q.member}));
+        result.jobs=Object.fromEntries(Object.entries(jobs).map(([k,j])=>[k,{n:j.n,last:authors[k]===q.member?q.id:0}]));
+      }
+      room.send(q,result);
+    }
   }
   function unpair(p){
     p.driver=0;p.seat=false;
@@ -39,7 +59,7 @@ export function together(room){
     casts=casts.filter(c=>c.id!==p.id);
     celebrate=celebrate.filter(c=>c.id!==p.id);
     if(final){
-      album=album.filter(i=>i.by!==p.id);
+      if(!book)album=album.filter(i=>i.by!==p.id);
       if(garden.by===p.id || garden.help===p.id)garden={n:0};
     }
     emit();
@@ -119,7 +139,11 @@ export function together(room){
         const k=m.project;
         if(!['shelter','bench'].includes(k)||!near(p,sites[k]))return deny();
         const j=jobs[k];
-        if(j.n>=3 || j.last===p.id)return deny();
+        if(j.n>=3 || j.last===p.id || (book && authors[k]===p.member))return deny();
+        if(book){
+          book.build(k,j.n+1,p.member);
+          authors[k]=p.member;
+        }
         j.n++;j.last=p.id;break;
       }
       case 'cast':case 'pull':{
@@ -145,18 +169,26 @@ export function together(room){
         // Fixed-size RGB565 only. No HTML, external URLs, or image decoders.
         if(!validPhoto(m.pixels)||now-(p.photoAt||0)<5000)return deny();
         p.photoAt=now;
-        album.unshift({id:++serial,by:p.id,pixels:m.pixels});album.length=Math.min(8,album.length);
+        if(book){
+          const id=book.add(p.member,p.name,m.pixels);
+          album.unshift({id,author:p.member,caption:p.name,pixels:m.pixels});
+        }else album.unshift({id:++serial,by:p.id,pixels:m.pixels});
+        album.length=Math.min(8,album.length);
         break;
       case 'view':{
         const shot=album.find(i=>i.id===m.id);
-        if(shot)room.send(p,{t:'picture',...shot});
+        if(shot)room.send(p,{t:'picture',id:shot.id,pixels:shot.pixels});
         return;
       }
-      case 'remove':
-        album=album.filter(i=>i.id!==m.id||i.by!==p.id);break;
+      case 'remove':{
+        const owned=album.find(i=>i.id===m.id && (book?i.author===p.member:i.by===p.id));
+        if(!owned)return deny();
+        if(book)book.remove(owned.id,p.member);
+        album=album.filter(i=>i!==owned);break;
+      }
       default:return;
     }
     emit(null,now);
   }
-  return {handle,moved,remove,passenger,state};
+  return {handle,moved,remove,passenger,state,expired};
 }
