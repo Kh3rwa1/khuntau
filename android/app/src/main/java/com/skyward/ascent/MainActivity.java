@@ -77,7 +77,10 @@ public class MainActivity extends Activity {
         // Over-the-air updates: use the newest complete set of game files this phone holds (see Ota).
         String from = "https://" + HOST;
         String alt = getIntent() == null ? null : getIntent().getStringExtra("ota"); // debug builds: CI's emulator test serves an update itself
-        if (alt != null && (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) { from = alt; testRun = true; }
+        // A debug build is only ever started by the emulator test, never by a player: it must not be counted. (Until 22 Dec only the update
+        // step said so; the first, offline start queued its steps and sent them as a 'new player' when the network came back, once per build.)
+        testRun = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+        if (alt != null && testRun) from = alt;
         ota = new Ota(this, from);
         ota.start(appVersion());
         setVolumeControlStream(AudioManager.STREAM_MUSIC); // the volume keys turn the game up and down, not the ringer

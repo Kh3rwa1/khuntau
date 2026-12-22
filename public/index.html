@@ -94,6 +94,7 @@
 html, body { height: 100%; overflow: hidden; background: #c9d6df; color: var(--text); }
 body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #stage { position: fixed; inset: 0; }
+#stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(0, 0, 0, .28)); }
 #stage canvas { display: block; width: 100%; height: 100%; }
 
 /* HUD */
@@ -112,6 +113,9 @@ html:has(#startScreen:not([hidden])) .hud-tr { z-index: 11; }
 .icon-btn:focus-visible, .btn:focus-visible, .act:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
 
 #stageBanner { position: fixed; z-index: 6; left: 0; right: 0; top: 15%; text-align: center; pointer-events: none; opacity: 0; padding: 14px 10px; background: linear-gradient(90deg, rgba(42,20,12,0), rgba(255, 241, 208, .94) 25%, rgba(255, 241, 208, .94) 75%, rgba(42,20,12,0)); }
+#score { display: inline-block; } #score.bump { animation: bump .38s ease-out; } #lamps.last svg:not(.out) { animation: lastlamp .95s ease-in-out infinite; }
+@keyframes bump { 30% { transform: scale(1.55); } } @keyframes lastlamp { 12% { transform: scale(1.35); } 26% { transform: none; } 36% { transform: scale(1.2); } 50% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { #score.bump, #lamps.last svg { animation: none !important; } }
 #stageBanner b { display: block; font-family: var(--font-display); font-size: clamp(30px, 8.5vw, 58px); color: #a63608; text-shadow: 0 1px 0 #fff; line-height: 1.1; }
 #stageBanner span { display: block; margin-top: 4px; font-size: clamp(14px, 4vw, 19px); color: #4a1f0c; font-weight: 700; }
 /* a festival day opens with its painting (art/day1-5.webp, made from Dulor's photos): title on the painting's plain
@@ -1264,13 +1268,13 @@ function resizeCanvas() {
 resizeCanvas();
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = CHEAP ? 1.3 : 1.06; /* bright and cheerful (Dulor, 22 Dec): was 1.0 */
+renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = !CHEAP;
 renderer.shadowMap.type = QUALITY === 2 ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
-$('stage').appendChild(renderer.domElement); renderer.setClearColor(0xffdf9e); /* round the room inside the house: warm light, not a black void */
+$('stage').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xffe6bd, 55, 185);
+scene.fog = new THREE.Fog(0xf1dabb, 45, 165);
 const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 400);
 camera.position.set(0, 6, 14);
 
@@ -1295,9 +1299,10 @@ const fx = (() => {
   const comp = M(`uniform sampler2D t; uniform sampler2D g; uniform float glow; uniform float aspect; varying vec2 vUv;
     void main(){ vec3 c = texture2D(t, vUv).rgb, gl = texture2D(g, vUv).rgb * glow;
       c = 1.0 - (1.0 - c) * (1.0 - gl);                                   /* screen the glow on */
-      c = mix(c, c * c * (3.0 - 2.0 * c), 0.12);                          /* a very gentle S-curve: the shade stays light */
-      float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.2) * vec3(1.03, 1.01, 0.98);
-      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`, { t: { value: null }, g: { value: null }, glow: { value: 0.5 }, aspect: { value: 1 } });
+      c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);                          /* gentle S-curve */
+      float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.08) * vec3(1.02, 1.0, 0.97);
+      vec2 d = (vUv - 0.5) * vec2(max(aspect, 1.0), max(1.0 / aspect, 1.0)); c *= 1.0 - 0.22 * smoothstep(0.35, 0.9, length(d));
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`, { t: { value: null }, g: { value: null }, glow: { value: 0.7 }, aspect: { value: 1 } });
   return { on: true, comp,
     setSize() { renderer.getDrawingBufferSize(sz); if (!src || src.image.width !== sz.x || src.image.height !== sz.y) { if (src) src.dispose(); src = new THREE.FramebufferTexture(sz.x, sz.y); src.minFilter = src.magFilter = THREE.LinearFilter; }
       const w = Math.max(1, sz.x >> 2), h = Math.max(1, sz.y >> 2); a.setSize(w, h); b.setSize(w, h); bright.uniforms.px.value.set(1 / sz.x, 1 / sz.y); comp.uniforms.aspect.value = sz.x / sz.y; },
@@ -1371,7 +1376,7 @@ const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpV3 = new THREE
 // late afternoon on Sohrai (harvest, November): a low warm sun from behind the post, cool blue in the shade,
 // golden haze on the horizon. The haze colour is the fog colour, so the land melts into the sky.
 const sunDir = new THREE.Vector3(-0.62, 0.40, -0.68).normalize();
-const HAZE = new THREE.Color(0xffe6bd); let skyMesh;
+const HAZE = new THREE.Color(0xf1dabb); let skyMesh;
 {
   // clouds painted once into a strip that wraps round the sky (one texture read per pixel, no extra draw)
   const cloudTex = canvasTex(1024, 256, (ctx, w, h) => {
@@ -1401,10 +1406,10 @@ const HAZE = new THREE.Color(0xffe6bd); let skyMesh;
         if (panoK > 0.0 && h > -0.02) { /* the painted sky (Nano Banana), once it has loaded: its warm side faces the sun and it is mirrored at the sun and
              opposite it, so it needs no seam; it covers the sky up to about 45 degrees and its top colour carries on above */
           float az = atan(d.x, d.z) - atan(sun.x, sun.z); vec2 uv = vec2(az / 3.14159, clamp(max(h, 0.0) / 0.7, 0.002, 0.998));
-          vec3 pc = texture2D(pano, uv).rgb; pc = mix(vec3(dot(pc, vec3(0.3, 0.55, 0.15))), pc, 1.25) * 1.72; /* tone mapping greys and darkens it: brighter and a little richer to look as painted */ pc = mix(pc, pc * vec3(0.86, 0.92, 1.08), smoothstep(0.7, 1.0, h));
+          vec3 pc = texture2D(pano, uv).rgb; pc = mix(vec3(dot(pc, vec3(0.3, 0.55, 0.15))), pc, 1.25) * 1.62; /* tone mapping greys and darkens it: brighter and a little richer to look as painted */ pc = mix(pc, pc * vec3(0.86, 0.92, 1.08), smoothstep(0.7, 1.0, h));
           pc = mix(pc, vec3(1.0,0.80,0.55), pow(s, 3.0) * 0.18 * (1.0 - smoothstep(0.0, 0.5, h)));
           c = mix(c, pc, panoK * smoothstep(-0.02, 0.03, h)); }
-        c *= mix(vec3(1.0),vec3(0.34,0.78,1.36),smoothstep(0.0,0.24,h)*(1.0-0.62*pow(s,5.0)));
+        c *= mix(vec3(1.0),vec3(0.48,0.83,1.24),smoothstep(0.01,0.32,h)*(1.0-0.62*pow(s,5.0)));
         c += vec3(1.0,0.82,0.55) * pow(s, 14.0) * 0.4 + vec3(1.0,0.95,0.82) * pow(s, 1100.0) * 3.5;
         if (h < 0.0) c = mix(haze, c, panoK * smoothstep(-0.02, 0.0, h));
         if (treesK > 0.0 && h < 0.07) { /* the far horizon (Nano Banana): sal forest, palms and low hills, deep in the haze, along the line where the land ends */
@@ -1442,7 +1447,7 @@ const HAZE = new THREE.Color(0xffe6bd); let skyMesh;
   });
   skyMesh = new THREE.Mesh(g, m); scene.add(skyMesh);
 }
-const hemi = new THREE.HemisphereLight(0xbddcff, 0xd09671, CHEAP ? 1.95 : 1.65); scene.add(hemi); /* cool sky in the shadows, warm earth bounce from below */
+const hemi = new THREE.HemisphereLight(0xbddcff, 0xd09671, CHEAP ? 1.66 : 1.32); scene.add(hemi); /* cool sky in the shadows, warm earth bounce from below */
 const sun = new THREE.DirectionalLight(0xffd297, 3.75);
 sun.position.copy(sunDir).multiplyScalar(35);
 sun.castShadow = !CHEAP;
@@ -1512,16 +1517,16 @@ const grassTex = canvasTex(512, 512, (ctx, w, h) => {
   ctx.globalAlpha = 1;
 }, 40);
 const drawDirt = (ctx, w, h, img) => { // img: the painted earth, laid under the marks below (one tile = 19 m, 2 x 2 across the ring)
-  if (img) { ctx.fillStyle = nbPat(ctx, img, 1); ctx.fillRect(0, 0, w, h); blotches(ctx, w, h, 50, ['#c08a4e', '#dcab70', '#b88450', '#e6bd84'], 60, 160, 0.25); } // big soft patches hide the repeat
-  else { ctx.fillStyle = '#cf9a5e'; ctx.fillRect(0, 0, w, h);
-    blotches(ctx, w, h, 90, ['#c08a4e', '#dcab70', '#b88450', '#e6bd84'], 40, 140, 0.55);
+  if (img) { ctx.fillStyle = nbPat(ctx, img, 1); ctx.fillRect(0, 0, w, h); blotches(ctx, w, h, 50, ['#86704f', '#a8937a', '#7b6a52', '#b09a78'], 60, 160, 0.25); } // big soft patches hide the repeat
+  else { ctx.fillStyle = '#9a8466'; ctx.fillRect(0, 0, w, h);
+    blotches(ctx, w, h, 90, ['#86704f', '#a8937a', '#7b6a52', '#b09a78'], 40, 140, 0.55);
     speckle(ctx, w, h, 22000, ['#6f5d45', '#b8a687', '#5e4f3b', '#c9b99a'], 3); }
   { const pm = w / 38, c = w / 2; for (let i = 0; i < 380; i++) { const a = rand(0, Math.PI * 2), r = (ARENA_R + 0.7 + (rand(-1, 1) + rand(-1, 1)) * 0.5) * pm; ctx.fillStyle = ['#ff8a1c', '#ffc21c', '#ffa21c', '#e8661a'][i % 4]; ctx.globalAlpha = rand(0.35, 0.7); ctx.beginPath(); ctx.ellipse(c + Math.cos(a) * r, c + Math.sin(a) * r, rand(0.8, 1.4), rand(1.2, 2), rand(0, 3), 0, 6.28); ctx.fill(); } ctx.globalAlpha = 1; } // marigold petals in the dust round the diyas
   { // the ground remembers the bull: a dark churned track where he runs at the end of his rope, pocked with hoof
     // holes; a pale scuffed patch round the post where people dart in for the pitha; faint arcs swept by the rope
     const pm = w / 38, c = w / 2;
     const tg = ctx.createRadialGradient(c, c, (ROPE_L - 1.4) * pm, c, c, (ROPE_L + 1.2) * pm);
-    tg.addColorStop(0, 'rgba(140,84,40,0)'); tg.addColorStop(0.55, 'rgba(140,84,40,.42)'); tg.addColorStop(1, 'rgba(140,84,40,0)');
+    tg.addColorStop(0, 'rgba(80,62,44,0)'); tg.addColorStop(0.55, 'rgba(80,62,44,.5)'); tg.addColorStop(1, 'rgba(80,62,44,0)');
     ctx.fillStyle = tg; ctx.fillRect(0, 0, w, h);
     for (let i = 0; i < 700; i++) { const a = rand(0, Math.PI * 2), r = (ROPE_L - 0.2 + (rand(-1, 1) + rand(-1, 1)) * 0.45) * pm;
       ctx.fillStyle = i % 3 ? 'rgba(62,46,32,.26)' : 'rgba(196,178,146,.2)'; ctx.beginPath(); ctx.ellipse(c + Math.cos(a) * r, c + Math.sin(a) * r, rand(1.2, 2.2), rand(2, 3.4), a, 0, Math.PI * 2); ctx.fill(); }
@@ -1564,13 +1569,13 @@ const alpanaTex = canvasTex(1024, 1024, (ctx, w) => {
 alpanaTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
 const drawWall = (ctx, w, h) => {
-  ctx.fillStyle = '#fff3d9'; ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = '#e59a3c'; ctx.fillRect(0, h * 0.38, w, h * 0.2);
-  ctx.fillStyle = '#c4582f'; ctx.fillRect(0, h * 0.58, w, h * 0.42); // red ochre, not charcoal: the room is the first thing a player sees (Dulor, 22 Dec: bright)
-  ctx.fillStyle = '#fff3d9'; ctx.fillRect(0, h * 0.56, w, 3);
-  ctx.fillStyle = '#b8401f';
+  ctx.fillStyle = '#ddd3bf'; ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = '#9a5a3f'; ctx.fillRect(0, h * 0.38, w, h * 0.2);
+  ctx.fillStyle = '#2b2925'; ctx.fillRect(0, h * 0.58, w, h * 0.42);
+  ctx.fillStyle = '#ddd3bf'; ctx.fillRect(0, h * 0.56, w, 3);
+  ctx.fillStyle = '#2b2925';
   for (let x = 0; x < w; x += 16) { ctx.beginPath(); ctx.moveTo(x, h * 0.36); ctx.lineTo(x + 8, h * 0.24); ctx.lineTo(x + 16, h * 0.36); ctx.fill(); }
-  ctx.fillStyle = '#fff3d9';
+  ctx.fillStyle = '#ddd3bf';
   for (let x = 8; x < w; x += 32) { ctx.beginPath(); ctx.arc(x, h * 0.48, 4, 0, 7); ctx.fill(); }
   speckle(ctx, w, h, 1600, ['#000', '#fff', '#7a6a55'], 2);
 };
@@ -1811,19 +1816,19 @@ const villageProps = [], villageFences = [], market = { people: [] }; // market:
   // footprints, hoof prints, ragged grassy edges), the top right a swept, smoothed earth patch with broom marks
   const drawGround = (c, w, h, img) => { // img: the painted earth under the ruts and prints (a road 1.7 m wide is 128 px: a tile is about 4 m)
     const RW = 128; // road strip
-    c.fillStyle = img ? nbPat(c, img, 0.6) : '#cf955a'; c.fillRect(0, 0, RW, h);
+    c.fillStyle = img ? nbPat(c, img, 0.6) : '#9a7a55'; c.fillRect(0, 0, RW, h);
     if (img) { c.globalCompositeOperation = 'multiply'; c.fillStyle = '#fff0dc'; c.fillRect(0, 0, RW, h); c.globalCompositeOperation = 'source-over'; } // a little redder than the square
-    if (!img) for (let i = 0; i < 260; i++) { const y = rand(0, h), x = rand(10, RW - 10); c.fillStyle = ['rgba(168,112,60,.4)', 'rgba(226,180,120,.35)', 'rgba(140,92,48,.35)'][i % 3]; c.beginPath(); c.ellipse(x, y, rand(4, 14), rand(6, 22), 0, 0, 6.28); c.fill(); }
+    if (!img) for (let i = 0; i < 260; i++) { const y = rand(0, h), x = rand(10, RW - 10); c.fillStyle = ['rgba(120,96,64,.4)', 'rgba(176,152,112,.35)', 'rgba(90,72,48,.35)'][i % 3]; c.beginPath(); c.ellipse(x, y, rand(4, 14), rand(6, 22), 0, 0, 6.28); c.fill(); }
     for (const x of [RW * 0.3, RW * 0.7]) { c.strokeStyle = 'rgba(78,60,40,.45)'; c.lineWidth = 7; c.beginPath(); c.moveTo(x, 0); for (let y = 0; y <= h; y += 32) c.lineTo(x + Math.sin(y * 0.01) * 4, y); c.stroke(); } // cart ruts
     for (let y = 8; y < h; y += 22) { const x = RW * 0.5 + Math.sin(y * 0.05) * 10 + ((y / 22) % 2 ? 7 : -7); c.fillStyle = 'rgba(70,52,34,.35)'; c.beginPath(); c.ellipse(x, y, 3.2, 6, 0, 0, 6.28); c.fill(); } // footprints
     for (let y = 30; y < h; y += 70) for (const s2 of [-1, 1]) { const x = RW * 0.42 + s2 * 6; c.fillStyle = 'rgba(64,48,30,.4)'; c.beginPath(); c.ellipse(x, y, 3, 5, s2 * 0.3, 0, 6.28); c.fill(); } // hoof prints
     // ragged edges: eat into the strip with grass-coloured notches, then fade the outer rim out
-    for (let i = 0; i < 220; i++) { const y = rand(0, h), sd = i % 2, x = sd ? rand(RW - 22, RW) : rand(0, 22); c.fillStyle = 'rgba(116,160,52,.55)'; c.beginPath(); c.ellipse(x, y, rand(3, 9), rand(4, 12), 0, 0, 6.28); c.fill(); }
+    for (let i = 0; i < 220; i++) { const y = rand(0, h), sd = i % 2, x = sd ? rand(RW - 22, RW) : rand(0, 22); c.fillStyle = 'rgba(107,127,62,.55)'; c.beginPath(); c.ellipse(x, y, rand(3, 9), rand(4, 12), 0, 0, 6.28); c.fill(); }
     const e = c.createLinearGradient(0, 0, RW, 0); e.addColorStop(0, 'rgba(0,0,0,0)'); e.addColorStop(0.18, 'rgba(0,0,0,1)'); e.addColorStop(0.82, 'rgba(0,0,0,1)'); e.addColorStop(1, 'rgba(0,0,0,0)');
     c.globalCompositeOperation = 'destination-in'; c.fillStyle = e; c.fillRect(0, 0, RW, h); c.globalCompositeOperation = 'source-over';
     // swept yard patch (top right, 384 x 384)
     const cx = RW + 192, cy = 192; c.save(); c.beginPath(); c.ellipse(cx, cy, 186, 186, 0, 0, 6.28); c.clip();
-    const g = c.createRadialGradient(cx, cy, 20, cx, cy, 190); g.addColorStop(0, 'rgba(230,184,120,1)'); g.addColorStop(0.75, 'rgba(218,168,104,.95)'); g.addColorStop(1, 'rgba(210,160,98,0)'); c.fillStyle = g; c.fillRect(RW, 0, 384, 384);
+    const g = c.createRadialGradient(cx, cy, 20, cx, cy, 190); g.addColorStop(0, 'rgba(184,160,120,1)'); g.addColorStop(0.75, 'rgba(170,146,108,.95)'); g.addColorStop(1, 'rgba(160,136,100,0)'); c.fillStyle = g; c.fillRect(RW, 0, 384, 384);
     if (img) { c.globalCompositeOperation = 'source-atop'; c.globalAlpha = 0.55; c.fillStyle = nbPat(c, img, 0.6); c.fillRect(RW, 0, 384, 384); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; } // swept smoother than the road: the earth only half shows
     c.lineWidth = 1.4; for (let f = 0; f < 26; f++) { const x = cx + rand(-130, 130), y = cy + rand(-130, 130), a0 = rand(0, 6.28); for (let k = 0; k < 6; k++) { c.strokeStyle = k % 2 ? 'rgba(128,104,72,.3)' : 'rgba(214,194,156,.35)'; c.beginPath(); c.arc(x, y, 16 + k * 3, a0, a0 + 0.8); c.stroke(); } }
     c.restore(); };
@@ -2541,6 +2546,9 @@ Object.assign(sfx, {
   paw(v = 1) { const t = AT(); if (t < 0) return; sweep(t, 0.16, 0.11 * v, 260, 620, 0.9, 0.02); tone(t + 0.02, 'sine', 84, 52, 0.09, 0.12 * v, SB()); }, /* a hoof dragged back through the dirt: the windup, louder as the charge comes */
   ooh(v = 1) { const t = AT(); if (t < 0) return; const n = 2 + (Math.random() * 2 | 0); /* a few people catching their breath: a short voiced 'ooh' that rises, then falls */
     for (let i = 0; i < n; i++) { const f = [118, 150, 196, 232][(Math.random() * 4) | 0] * rand(0.95, 1.08), d = rand(0, 0.07); voiced(t + d, 'sawtooth', f, f * rand(1.22, 1.4), 0.16, 0.05 * v, 520, 3, 0, 6, 0.04); voiced(t + d + 0.15, 'sawtooth', f * 1.3, f * 0.9, 0.22, 0.04 * v, 640, 3, 0, 6, 0.02); } },
+  gasp(v = 1) { sfx.ooh(v); }, groan(v = 1) { sfx.ooh(v); }, /* the ring catching its breath, and its 'ohh' when you go down: recordings (REAL), these only until they have loaded */
+  heart(v = 1) { const t = AT(); if (t < 0) return; tone(t, 'triangle', 118, 62, 0.13, 0.3 * v, SB()); tone(t + 0.19, 'triangle', 98, 54, 0.15, 0.2 * v, SB()); }, /* your last lamp */
+  chime(n) { const t = AT(); if (t < 0) return; const S = [523, 587, 659, 784, 880, 1047]; for (let i = Math.max(0, n - 3); i < n; i++) { const d = (i - Math.max(0, n - 3)) * 0.085, f = S[Math.min(i, 5)]; tone(t + d, 'sine', f, f, 0.5, 0.15, SB()); tone(t + d, 'sine', f * 2.76, f * 2.76, 0.18, 0.04, SB()); } }, /* a snatch after a snatch rings higher each time */
   pass(v = 1) { const t = AT(); if (t < 0) return; sweep(t, 0.3, 0.16 * v, 420, 1500, 0.7, 0.1); tone(t, 'sine', 96, 58, 0.24, 0.16 * v, SB()); }, /* a big body going by close: air and weight */
   skid(v = 1) { const t = AT(); if (t < 0) return; sweep(t, 0.34, 0.1 * v, 1400, 380, 0.8, 0.03); }, /* hooves braking in the dust */
   near(pos, R) { const p = game.p.pos, d = Math.hypot(pos.x - p.x, pos.z - p.z); return d >= R ? 0 : 1 - d / R; }, // loudness by distance from you
@@ -2580,7 +2588,7 @@ Object.assign(sfx, {
 // Real recordings for the small everyday sounds (Openverse, CC0; sources in design/sound-sources.tsv). REAL: sound ->
 // [volume that puts this recording at the right level, how far its pitch may wander so repeats do not sound stamped].
 // Each one replaces the synthesized sound of the same name once its file has loaded; until then the synthesized one plays.
-const REAL = { bleat: [0.33, 0.05], chirp: [0.3, 0.14], chop: [0.58, 0.07], cicada: [0.15, 0.05], cluck: [0.5, 0.1], cowbell: [0.47, 0.05], crackle: [1.2, 0.12], door: [0.97, 0.05], farDog: [0.16, 0.05], flop: [0.85, 0.14], flutter: [0.9, 0.05], frog: [0.23, 0.12], gulp: [0.65, 0.05], laugh: [0.19, 0.05], munch: [0.92, 0.1], plop: [1.2, 0.05], quack: [0.48, 0.1], rooster: [0.16, 0.05], rustle: [0.15, 0.06], snore: [1.07, 0.05], splash: [0.74, 0.05], step: [0.13, 0.07], thud: [1.16, 0.05], twang: [1.07, 0.05] };
+const REAL = { ooh: [0.3, 0.05], gasp: [0.34, 0.06], groan: [0.42, 0.04], bleat: [0.33, 0.05], chirp: [0.3, 0.14], chop: [0.58, 0.07], cicada: [0.15, 0.05], cluck: [0.5, 0.1], cowbell: [0.47, 0.05], crackle: [1.2, 0.12], door: [0.97, 0.05], farDog: [0.16, 0.05], flop: [0.85, 0.14], flutter: [0.9, 0.05], frog: [0.23, 0.12], gulp: [0.65, 0.05], laugh: [0.19, 0.05], munch: [0.92, 0.1], plop: [1.2, 0.05], quack: [0.48, 0.1], rooster: [0.16, 0.05], rustle: [0.15, 0.06], snore: [1.07, 0.05], splash: [0.74, 0.05], step: [0.13, 0.07], thud: [1.16, 0.05], twang: [1.07, 0.05] };
 // footsteps are four different steps cut from one walk on firm earth, played in turn: one clip repeated on every stride sounded stamped
 const STEPS = 4, REAL_FILES = Object.keys(REAL).flatMap(k => k === 'step' ? Array.from({ length: STEPS }, (_, i) => 'r-step' + (i + 1)) : ['r-' + k]); let stepN = 0;
 for (const k of Object.keys(REAL)) { const syn = sfx[k]; if (!syn) continue;
@@ -2738,7 +2746,7 @@ function accessories(mesh, kind, faceAt, allMeshes) {
       const p=lip.attributes.position;
       for (let i=0;i<p.count;i++) {
         const x=p.getX(i)/(.495*span);
-        p.setY(i,p.getY(i)*(1-.87*x*x)+.022*span*x*x);
+        p.setY(i,p.getY(i)*(1-.87*x*x)+.085*span*(x*x-.3)); // a soft smile at rest
       }
       lip.translate(0,y,z+.018*span);
       out.push({name:'Mouth',geo:skin(lip,bi('Head'))});
@@ -2773,6 +2781,29 @@ function plain(attr, k) {
 // keep their size; people end up a little shorter. gltf.userData.headDrop: how far the top of the head came down, as a
 // share of the model's old height (the water carrier's pot uses it).
 const HEAD_K = 0.84;
+// Eyes (22 Dec): the stock eye is a slit a hand wide and four tall; with a brown iris across it people looked blank and sad. Each becomes a
+// wide eye laid on the cheek's slope: the white, a dark iris with a spark of light, and a lash line. The brows stay. Same place and same
+// lowest point as before, so blinking, looks (a.express) and the mouth, which measure from here, still fit. Merged like the rest: no draw.
+function wideEyes(g) { // -> the Face geometry; userData.tone says what each vertex is: 0 brow, 1 white, 2 iris, 3 light, 4 lash
+  const P = g.attributes.position, ix = g.index; let lo = Infinity, hi = -Infinity; for (let i = 0; i < P.count; i++) { const y = P.getY(i); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+  const cut = lo + (hi - lo) * 0.66, h = cut - lo, cy = lo + h * 0.44, b = h * 0.42; let x0 = Infinity, x1 = 0, z1 = -Infinity;
+  for (let i = 0; i < P.count; i++) if (P.getY(i) <= cut) { const x = Math.abs(P.getX(i)); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z1 = Math.max(z1, P.getZ(i)); }
+  const cx = (x0 + x1) / 2, a = b * 0.88, pos = [], nor = [], idx = [], tone = [], map = new Map(), N = g.attributes.normal;
+  const old = i => { if (!map.has(i)) { map.set(i, pos.length / 3); pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(N.getX(i), N.getY(i), N.getZ(i)); tone.push(0); } return map.get(i); };
+  for (let i = 0; i < ix.count; i += 3) { const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; if (t.every(k => P.getY(k) > cut)) idx.push(...t.map(old)); }
+  for (const side of [-1, 1]) {
+    const v = (dx, dy, lift, k) => { const x = cx + dx; pos.push(side * x, cy + dy, z1 - 0.44 * Math.max(0, x - x0) + h * lift); nor.push(side * 0.38, 0.06, 0.92); tone.push(k); return pos.length / 3 - 1; };
+    const tri = (p, q, w) => side > 0 ? idx.push(p, q, w) : idx.push(p, w, q);
+    const disc = (ox, oy, rx, ry, lift, k, n) => { const c = v(ox, oy, lift, k), ring = []; for (let i = 0; i < n; i++) { const th = i / n * Math.PI * 2; ring.push(v(ox + Math.cos(th) * rx, oy + Math.sin(th) * ry, lift, k)); } for (let i = 0; i < n; i++) tri(c, ring[i], ring[(i + 1) % n]); };
+    disc(0, 0, a, b, 0, 1, 22); disc(-a * 0.06, b * 0.02, a * 0.6, b * 0.72, 0.05, 2, 18); disc(-side * a * 0.2, b * 0.3, a * 0.17, b * 0.18, 0.09, 3, 8);
+    let p0, p1; for (let i = 0; i <= 12; i++) { const th = Math.PI * (0.02 + 0.96 * i / 12), th2 = Math.sin(th), q0 = v(Math.cos(th) * a * 1.02, th2 * b * 0.93, 0.07, 4), q1 = v(Math.cos(th) * a * 1.12, th2 * b * (0.95 + 0.2 * th2), 0.07, 4); if (i) { tri(p0, p1, q1); tri(p0, q1, q0); } p0 = q0; p1 = q1; }
+  }
+  const n = tone.length, o = new THREE.BufferGeometry(), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), S = g.attributes.skinIndex, W = g.attributes.skinWeight;
+  for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { si[i * 4 + j] = S.getComponent(0, j); sw[i * 4 + j] = W.getComponent(0, j); } // the whole face rides on the head bone
+  o.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); o.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+  o.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); o.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); o.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); o.userData.tone = tone; return o;
+}
+const EYE_TONE = [null, [0.97, 0.95, 0.91], [0.035, 0.02, 0.014], [1, 1, 1], [0.03, 0.018, 0.014]];
 function person(g, mesh, gltf) {
   const bones = mesh.skeleton.bones, hi = bones.findIndex(b => b.name === 'Head'); if (hi < 0) return;
   const piv = new THREE.Vector3().applyMatrix4(mesh.skeleton.boneInverses[hi].clone().invert()).applyMatrix4(mesh.bindMatrixInverse);
@@ -2782,13 +2813,10 @@ function person(g, mesh, gltf) {
     const f = 1 - (1 - HEAD_K) * w; v.sub(piv).multiplyScalar(f).add(piv); P.setXYZ(i, v.x, v.y, v.z); }
   P.needsUpdate = true; gltf.userData.headDrop = (1 - HEAD_K) * (top - piv.y) / (top - bot);
   smoothNormals(g, 66, (g.userData.parts || []).filter(p => p.name === 'Face'));
-  // Faces: the stock face is four white shapes (two tall eyes, two brows), which read as blank white slits. Brows take
-  // the hair's colour and each eye gets a dark iris across its middle, so people have a look in their eyes.
+  // Faces: brows take the hair's colour, the eyes theirs (wideEyes).
   { const parts = g.userData.parts || [], f = parts.find(p => p.name === 'Face'), hair = parts.find(p => p.name === 'Hair'), C = g.attributes.color;
-    if (f && C) { let y0 = 1e9, y1 = -1e9; for (let i = f.start; i < f.start + f.count; i++) { const y = P.getY(i); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-      const cut = y0 + (y1 - y0) * 0.66, ec = (y0 + cut) / 2, eh = (cut - y0) / 2, hc = hair ? hair.color : new THREE.Color(0x1a120c);
-      for (let i = f.start; i < f.start + f.count; i++) { const y = P.getY(i);
-        if (y > cut) C.setXYZ(i, hc.r, hc.g, hc.b); else if (Math.abs(y - (ec - eh * 0.12)) < eh * 0.5) C.setXYZ(i, 0.07, 0.045, 0.03); else C.setXYZ(i, 0.96, 0.94, 0.9); }
+    if (f && C) { const hc = hair ? hair.color : new THREE.Color(0x1a120c);
+      for (let i = 0; i < f.count; i++) { const t = EYE_TONE[f.tone[i]]; if (t) C.setXYZ(f.start + i, ...t); else C.setXYZ(f.start + i, hc.r, hc.g, hc.b); }
       C.needsUpdate = true; gltf.userData.faces = true; } }
   g.computeBoundingSphere(); gltf.userData.person = true;
 }
@@ -2801,7 +2829,8 @@ function mergeChar(gltf, kind) {
     if (kind === 'worker') { for (const m of meshes) if (m.material.name === 'Hat') m.parent.remove(m); meshes = meshes.filter(m => m.material.name !== 'Hat'); } // women in saris, no hard hats
     const geos = [], parts = []; let v = 0;
     for (const m of meshes) {
-      const g = m.geometry, n = g.attributes.position.count; parts.push({ name: m.material.name, start: v, count: n, color: m.material.color.clone() }); v += n;
+      if (m.material.name === 'Face') m.geometry = wideEyes(m.geometry);
+      const g = m.geometry, n = g.attributes.position.count; parts.push({ name: m.material.name, start: v, count: n, color: m.material.color.clone(), tone: g.userData.tone }); v += n;
       const c = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) c.setAttribute(k, ACC[kind] ? plain(g.attributes[k], k) : g.attributes[k]); c.setIndex(ACC[kind] ? new THREE.BufferAttribute(new Uint32Array(g.index.array), 1) : g.index); geos.push(c);
     }
     const fm = meshes.find(m => m.material.name === 'Face' || m.material.name === 'Muzzle'), faceAt = fm ? (() => { const p = fm.geometry.attributes.position, c = new THREE.Vector3(); for (let i = 0; i < p.count; i++) c.x += p.getX(i), c.y += p.getY(i), c.z += p.getZ(i); return c.divideScalar(p.count); })() : null;
@@ -3840,6 +3869,7 @@ async function finishRun(pts, online) {
   if (meta.vil) setTimeout(loadVillages, 2500); // the village rank after this score
   const g = $('gains'), notes = runGain.notes.filter(Boolean); g.hidden = false; g.innerHTML = '';
   [`+${runGain.xp} XP` + (todayList && meta.days > 1 ? ' · ' + todayList.daysText() : ''), ...notes.slice(-3)].forEach(t => { const d = document.createElement('div'); d.textContent = t; g.appendChild(d); });
+  { const n = !online && story?.tomorrow?.(); if (n) { const d = document.createElement('div'); d.id = 'tomorrowLine'; d.textContent = L(TOMORROW[n - 1]); g.appendChild(d); } } // what is different at the khunt tomorrow: the ring's own reason to come back
   runGain.xp = 0; runGain.notes = [];
   let name = ''; try { name = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
   $('nameRow').hidden = !!name; const dr = $('dayRank'); dr.hidden = true;
@@ -4104,6 +4134,7 @@ let roundsPlayed = 0; try { roundsPlayed = +localStorage.getItem('khuntau-rounds
 // calm: how many of his first charges are slow; handi: seconds to the first pot; handiGap, stun, wind, roll: multipliers.
 const DAY_RULES = [null, [{ stun: 1.25 }, 'Today he tires sooner'], [{ handi: 5, handiGap: 0.6 }, 'Today the handi comes early and often'], [{ wind: 0.85, lamps: 1 }, 'Today he is wild, and you carry one more lamp'],
   [{ roll: 0.75 }, 'Today your feet are light: roll again sooner'], [{ calm: 5 }, 'Today he starts slow']];
+const TOMORROW = ['Tomorrow he tires sooner', 'Tomorrow the handi comes early and often', 'Tomorrow he is wild, but you carry one more lamp', 'Tomorrow your feet are light: roll again sooner', 'Tomorrow he starts slow'];
 const HELP = { fish: [{ lamps: 1 }, 'You fished today: one more lamp'], arch: [{ calm: 4 }, 'You shot today: his first charges are slow'],
   drum: [{ handi: 5, handiGap: 0.7 }, 'You drummed today: the handi comes early'], jale: [{ roll: 0.8 }, 'You sang today: roll again sooner'] };
 function buildMod(src) { // src from the village: { day: 1..5 or 0, fish, arch, drum, jale }
@@ -4130,7 +4161,7 @@ function stageUp(n) { game.stage = n; const st = STAGES[n - 1];
     if (!hs.on) hs.next = Math.min(hs.next, 1.2); /* a handi for the brave */ }, 1900); }
 function award(pts, label) {
   const before = game.score;
-  game.score += pts; $('score').textContent = game.score; pop('+' + pts, label);
+  game.score += pts; $('score').textContent = game.score; { const e = $('score'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } pop('+' + pts, label);
   if (!game.online) {
     if (boardData && boardData.top) for (const r of boardData.top) if (!r.me && r.p >= before && r.p < game.score && !rival.passed.has(r.n)) { rival.passed.add(r.n); setTimeout(() => { toast(`You passed ${r.n}!`, 1500); crowdCheer(0.6); buzz([20, 30, 20]); }, 650); }
     if (best > 0 && before <= best && game.score > best && !rival.bestSaid) { rival.bestSaid = true; setTimeout(() => { toast('New personal best! Keep going', 1700); }, 1300); }
@@ -4144,7 +4175,7 @@ function award(pts, label) {
 let tipTimers = [];
 const lampSvg = '<svg viewBox="0 0 24 24"><path d="M12 3c2 3 3 5 0 8-3-3-2-5 0-8z" fill="#ffb347"/><path d="M3 14h18c-1 4-5 6-9 6s-8-2-9-6z" fill="#b5462a"/></svg>';
 let livesShown = -1;
-function renderLives() { if (livesShown === game.lives) return; livesShown = game.lives; $('lamps').innerHTML = Array.from({ length: Math.max(3, mod().lamps) }, (_, i) => i).map(i => lampSvg.replace('<svg', `<svg class="${i < game.lives ? '' : 'out'}"`)).join(''); }
+function renderLives() { $('lamps').classList.toggle('last', game.lives === 1); if (livesShown === game.lives) return; livesShown = game.lives; $('lamps').innerHTML = Array.from({ length: Math.max(3, mod().lamps) }, (_, i) => i).map(i => lampSvg.replace('<svg', `<svg class="${i < game.lives ? '' : 'out'}"`)).join(''); }
 
 let toastTimer;
 function toast(text, ms = 1100) { const t = $('toast'); t.textContent = L(text); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
@@ -4485,7 +4516,7 @@ function updateBull(dt) {
       const r = b.pos.length();
       if (r < 1.0 || r > ROPE_L || b.dist <= 0) closeCall(b, p);
       if (r < 1.0) { // smacked the post
-        b.pos.setLength(1.0); setBull('stunned', lerp(1.8, 1.1, d) * temper().stun * mod().stun); bull.play('Idle_HitReact1', { once: true, fade: 0.08 }); sfx.bonk(); game.shake = 0.35; cineR.kick = 1; postWob = { t: 0, x: b.dir.z, z: -b.dir.x }; crowdReact('flinch');
+        b.pos.setLength(1.0); setBull('stunned', lerp(1.8, 1.1, d) * temper().stun * mod().stun); bull.play('Idle_HitReact1', { once: true, fade: 0.08 }); sfx.bonk(); hitStop(0.07); game.shake = 0.35; cineR.kick = 1; postWob = { t: 0, x: b.dir.z, z: -b.dir.x }; crowdReact('flinch');
         toast('Bonk!', 700);
       } else if (r > ROPE_L) { // rope goes taut
         b.pos.setLength(ROPE_L); setBull('stunned', lerp(1.5, 0.85, d) * temper().stun * mod().stun); againMaybe(); bull.play('Idle_HitReact2', { once: true, fade: 0.08 }); sfx.snap(); game.shake = 0.25;
@@ -4558,6 +4589,8 @@ function dodgeFlair(p) {
 // shadow, collision point, camera target or network coordinates.
 const { makeToss, queueToss, peerToss } = tossSystem({ THREE, game, reduceMotion, emit, dustPool, onLanding });
 let localToss;
+// The blow lands: the ring holds still for a few hundredths of a second, so you feel the weight (never online: the room keeps its own time).
+const hitStop = s => { if (!game.online && !reduceMotion) game.stop = Math.max(game.stop || 0, s); };
 function hitPlayer() {
   const p = game.p, b = game.b;
   const warning = game.coach || (soloRun() && MERCY && !game.mercyUsed && game.score < RULES.mercyScore && roundsPlayed < RULES.mercyRounds);
@@ -4569,6 +4602,7 @@ function hitPlayer() {
   p.impact = trajectory(hit);
   localToss.startToss(p, b.dir, p.impact);
   launch(p.vel, b.dir, p.impact, (warning ? 7 : 9) * Math.sqrt(hit.strength));
+  hitStop(0.09); setTimeout(() => { if (!warning && game.lives <= 0) sfx.groan(); else if (gate('gasp', 0.6)) sfx.gasp(); }, 130);
   p.t = 0;
   if (game.coach) { // being taught: knocked over, no lamp lost, and the lesson starts again at HIDE
     sfx.hit(); game.shake = 0.5; cineR.kick = 1; buzz([40, 30, 40]); p.state = 'hit'; p.invuln = 2.4;
@@ -4660,7 +4694,7 @@ function updatePlayer(dt) {
         game.runMarks |= 1;
         if (game.combo >= 3) game.runMarks |= 4;
       }
-      renderCombo(); sfx.grab(); if (life) life.fx('petals', game.p.pos); buzz(40); progress('pitha'); progress('combo', Math.min(game.combo, 5), true);
+      renderCombo(); sfx.grab(); if (game.combo > 1) sfx.chime(Math.min(game.combo, 6)); hitStop(0.05); if (life) life.fx('petals', game.p.pos); buzz(40); progress('pitha'); progress('combo', Math.min(game.combo, 5), true);
       const gold = pitha.userData.gold, pts = Math.min(game.combo, 5) + (gold ? 3 : 0);
       if (gold) { setGold(false); crowdCheer(0.9); buzz([30, 30, 60]); game.slow = 0.25; }
       { const pp = game.p.pos.clone(), fw = new THREE.Vector3(Math.sin(game.p.yaw), 0, Math.cos(game.p.yaw)), rt = new THREE.Vector3(fw.z, 0, -fw.x), sg = Math.sign(rt.dot(tmpV.copy(camera.position).sub(pp))) || 1;
@@ -4909,6 +4943,7 @@ function marketPeople(dt, v) {
   if (v > 0 && Math.random() < dt * 1.2 && gate('chatter', 0.6)) sfx.chatter(v * 0.7,{x:T[0],z:T[1]});
 }
 function audioFrame() {
+  if (game.mode === 'play' && soloRun() && game.lives === 1 && !game.menuOpen && gate('heart', 0.95)) sfx.heart(game.b.state === 'windup' || game.b.state === 'charge' ? 1 : 0.6);
   if (!audio.ctx) return; const c = audio.ctx, slow = game.slow > 0 && !game.online;
   if (audio.lp) audio.lp.frequency.setTargetAtTime(slow ? 650 : 18000, c.currentTime, slow ? 0.05 : 0.25);
   if (slow && !audio.wasSlow && gate('slowmo', 1)) sfx.slowmo(); audio.wasSlow = slow;
@@ -5604,7 +5639,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -5834,7 +5869,8 @@ function frame() {
   const frameLimit = closeCharge ? Math.min(0.05, 0.5 / game.b.speed) : soloRing ? 0.10 : 0.05;
   const rawDt = Math.min(clock.getDelta(), frameLimit);
   if (game.slow > 0) game.slow -= rawDt;
-  const dt = game.slow > 0 && !game.online ? rawDt * 0.3 : rawDt; // a breath of slow motion on the best moments
+  const held = game.stop > 0 && !game.online; if (game.stop > 0) game.stop -= rawDt;
+  const dt = held ? rawDt * 0.05 : game.slow > 0 && !game.online ? rawDt * 0.3 : rawDt; // a breath of slow motion on the best moments
   const pausedSky = game.mode === 'paused', skyView = pausedSky ? game.pausedFrom : game.mode;
   weather.update(skyView === 'story' || skyView === 'play', skyView === 'story' && story?.debugInside(), net.village || game.online, pausedSky, skyView === 'play' ? 'Daylight' : SET.sky); // the Khuntau is held by day, never in rain or at night (Dulor)
   if (game.mode === 'paused') { if (photo) photo.cam(); draw(); requestAnimationFrame(frame); return; }

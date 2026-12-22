@@ -51,7 +51,7 @@ export function roomArt(C, home, center, villager) {
   for (const s of [-1,1]) walls.push(new T.PlaneGeometry(5.6,2.7).rotateY(-s*Math.PI/2).translate(3.5*s,1.35,0));
   add(C.mergeGeometries(walls),home.children[1].material);
   walls.forEach(g=>g.dispose());
-  add(new T.BoxGeometry(60,30,60).translate(0,8,0),new T.MeshBasicMaterial({color:0xffdf9e,side:T.BackSide,fog:false}));
+  add(new T.BoxGeometry(60,30,60).translate(0,8,0),new T.MeshBasicMaterial({color:0x271a20,side:T.BackSide,fog:false}));
   finishHome(C,room,1.15,7,5.6,2.7,[]);
 
   const parts = [], trim = kit.shade(C.Mat({vertexColors:true}),{room:true});

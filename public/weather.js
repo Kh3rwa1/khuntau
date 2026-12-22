@@ -245,7 +245,7 @@ export function weatherSystem(THREE,scene,camera,sky,sun,hemi,fill,audio,cheap,r
       soak.cell=new THREE.InstancedBufferAttribute(new Float32Array((RINGS+40)*3),3).setUsage(THREE.DynamicDrawUsage);
       geo.setAttribute('cell',soak.cell);
       const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1.5,polygonOffsetUnits:-1.5,
-        uniforms:{sheen:{value:new THREE.Color()},fogC:{value:scene.fog.color},fogN:{value:45},fogF:{value:185}},
+        uniforms:{sheen:{value:new THREE.Color()},fogC:{value:scene.fog.color},fogN:{value:45},fogF:{value:165}},
         vertexShader:`attribute vec3 cell; varying vec2 vUv; varying vec3 vC; varying float vD;
           void main(){ vUv=uv; vC=cell; vec4 mv=modelViewMatrix*instanceMatrix*vec4(position,1.0); vD=-mv.z; gl_Position=projectionMatrix*mv; }`,
         fragmentShader:`uniform vec3 sheen; uniform vec3 fogC; uniform float fogN; uniform float fogF; varying vec2 vUv; varying vec3 vC; varying float vD;

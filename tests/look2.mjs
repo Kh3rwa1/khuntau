@@ -150,7 +150,7 @@ await sky('Night'); await until(() => __k.weather.night > 0.5, 20000); await sta
 { const w = await ev(() => __k.weather.lamps); check(w === 0, `Hill village at night: no lamps at its doors (${w} lights)`); await shot('hill-night'); }
 await sky('Daylight');
 await go(1); await frames(6);
-check(await ev(() => !__k.scene.userData.air && __k.scene.fog.far === 185 && !__k.scene.userData.lampsAt && !__k.scene.userData.waterDist), 'home again: the home village\'s own haze');
+check(await ev(() => !__k.scene.userData.air && __k.scene.fog.far === 165 && !__k.scene.userData.lampsAt && !__k.scene.userData.waterDist), 'home again: the home village\'s own haze');
 await ev(() => __k.soundscape.tick()); check(await ev(() => __k.soundscape.state.water === 0 && __k.soundscape.state.gust === 0), 'home again: no river and no hill wind are heard');
 
 // ---- 9. the rides: an engine, a bicycle

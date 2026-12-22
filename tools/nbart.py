@@ -84,14 +84,14 @@ def sky():
     save(im, 'sky.webp', 80)
 
 
-def grass(): save(tone(seamless(load('grass.jpg'), 512), (122, 162, 56), 0.85), 'grass.webp')  # the drawn grass's green
-def thatch(): save(tone(seamless(load('thatch.jpg'), 256), (206, 162, 84), 1.1), 'thatch.webp')  # golden straw, not grey
-def hills(): save(tone(seamless(load('hills.jpg'), 256), (92, 140, 70)), 'hills.webp')
+def grass(): save(tone(seamless(load('grass.jpg'), 512), (112, 130, 64), 0.85), 'grass.webp')  # the drawn grass's green
+def thatch(): save(tone(seamless(load('thatch.jpg'), 256), (156, 134, 88), 1.1), 'thatch.webp')  # golden straw, not grey
+def hills(): save(tone(seamless(load('hills.jpg'), 256), (86, 110, 64)), 'hills.webp')
 
 
-def earth(): save(tone(seamless(load('earth.jpg'), 512), (204, 154, 96), 1.0), 'earth.webp')  # ring, akhra, roads, yards: redrawn under the game's own marks
-def tiles(): save(tone(seamless(load('tiles.jpg'), 256), (184, 80, 44), 1.0), 'tiles.webp')  # the drawn clay tiles' red-brown
-def floor(): save(tone(seamless(load('floor.jpg'), 512), (172, 126, 78), 1.0), 'floor.webp')  # inside the house: browner than the painting
+def earth(): save(tone(seamless(load('earth.jpg'), 512), (150, 128, 98), 1.1), 'earth.webp')  # ring, akhra, roads, yards: redrawn under the game's own marks
+def tiles(): save(tone(seamless(load('tiles.jpg'), 256), (132, 66, 42), 1.0), 'tiles.webp')  # the drawn clay tiles' red-brown
+def floor(): save(tone(seamless(load('floor.jpg'), 512), (118, 96, 68), 1.15), 'floor.webp')  # inside the house: browner than the painting
 
 
 def plaster():

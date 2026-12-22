@@ -1027,6 +1027,8 @@ export function initStory(C) {
     'LEAVE walks you out: every lamp still lit pays. Or stay for more': 'निकलो दबाओ: हर जलता दीया अंक देगा। या और के लिए रुको', 'Press L to walk out: every lamp still lit pays. Or stay for more': 'L दबाकर निकलो: हर जलता दीया अंक देगा। या और के लिए रुको',
     'Today he tires sooner': 'आज वह जल्दी थकता है', 'Today the handi comes early and often': 'आज हँड़िया जल्दी और बार-बार आएगी', 'Today he is wild, and you carry one more lamp': 'आज वह बेकाबू है, और तुम्हारे पास एक दीया ज़्यादा है',
     'Today your feet are light: roll again sooner': 'आज पाँव हल्के हैं: जल्दी फिर लुढ़को', 'Today he starts slow': 'आज वह धीरे शुरू करता है',
+    'Tomorrow he tires sooner': 'कल वह जल्दी थकेगा', 'Tomorrow the handi comes early and often': 'कल हँड़िया जल्दी और बार-बार आएगी', 'Tomorrow he is wild, but you carry one more lamp': 'कल वह बेकाबू होगा, पर तुम्हारे पास एक दीया ज़्यादा होगा',
+    'Tomorrow your feet are light: roll again sooner': 'कल पाँव हल्के होंगे: जल्दी फिर लुढ़को', 'Tomorrow he starts slow': 'कल वह धीरे शुरू करेगा',
     'You fished today: one more lamp': 'आज मछली पकड़ी: एक दीया ज़्यादा', 'You shot today: his first charges are slow': 'आज तीर चलाया: उसके पहले हमले धीमे', 'You drummed today: the handi comes early': 'आज ढोल बजाया: हँड़िया जल्दी आएगी', 'You sang today: roll again sooner': 'आज गाया: जल्दी फिर लुढ़को',
     'White bull. Quick: short warning, fast charge, but he tires': 'सफ़ेद बैल। तेज़: कम चेतावनी, तेज़ हमला, पर जल्दी थकता है', 'Black bull. Heavy: a long warning, then he comes hard and is up again fast': 'काला बैल। भारी: लंबी चेतावनी, फिर ज़ोर से आता है और जल्दी सँभल जाता है',
     'Red cow. Sly: she fakes from the very first charge': 'लाल गाय। चालाक: पहले हमले से ही झाँसा देती है', 'White cow. Restless: she gives you no rest between charges': 'सफ़ेद गाय। बेचैन: हमलों के बीच दम नहीं लेने देती',
@@ -1198,7 +1200,7 @@ export function initStory(C) {
     mesh(new THREE.PlaneGeometry(RW, RH), wallM, 0, RH / 2, -RD / 2, g);
     mesh(new THREE.PlaneGeometry(RD, RH).rotateY(Math.PI / 2), wallM, -RW / 2, RH / 2, 0, g);
     mesh(new THREE.PlaneGeometry(RD, RH).rotateY(-Math.PI / 2), wallM, RW / 2, RH / 2, 0, g);
-    mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0xffdf9e, side: THREE.BackSide, fog: false }), 0, 8, 0, g);
+    mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0x271a20, side: THREE.BackSide, fog: false }), 0, 8, 0, g);
     // doorway of light on the right wall
     const dz = 1.15;
     const dglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xffe2a8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); W.dglow = dglow; dglow.scale.set(2.45, 2.6, 1); dglow.position.set(RW / 2 - 0.3, 1.0, dz); g.add(dglow);
@@ -3031,6 +3033,7 @@ export function initStory(C) {
       return { lang: LANG, fin: !!F.fin, days: FEST.map((f, i) => ({ n: i + 1, name: split(i + 1), ol: OLD[i], task: tr(f[1]), done: !!F.fin || i + 1 < d || (i + 1 === d && !!F.on), next: i < 4 ? tr('Day ' + (i + 2) + ' (' + FEST[i + 1][0] + ') opens tomorrow') : '' })),
         sights: SIGHTS.map(([id, name, clue]) => ({ id, name: tr(name), clue: tr(clue), seen: !!seen[id] })) }; },
     todayData: () => { const td = today(), d = festDay(); return { gated: GATED, fin: !!F.fin, day: d, wait: festWaiting(), ch: save.ch | 0, arch: !!td.arch, fish: !!td.fish, jale: !!td.jale, drum: !!td.drum }; }, // for today.js: the festival day and the village round as they stand
+    tomorrow: () => !GATED ? 0 : F.fin ? (Math.floor(Date.now() / 864e5 + 5.5 / 24) + 1) % 5 + 1 : festWaiting() ? Math.min(F.day + 1, 5) : 0, // which day's rule the khunt has tomorrow (0: today's part is still open)
     dayOl: () => GATED && !F.fin && !festWaiting() ? OLD[festDay() - 1] : '', // the festival day's name in Ol Chiki, for the home screen
     label: () => GATED && !F.fin ? (festWaiting() ? `Into the village · Day ${F.day + 1} opens tomorrow` : `Into the village · Sohrai Day ${festDay()} of 5: ${FEST[festDay() - 1][0]}`) : save.done ? `Into the village · ${doneToday()}/4 done today` : save.ch > 0 ? `Into the village · Sohrai Day ${save.ch}/5` : 'Into the village · Sohrai Day',
     debug: { need, oilHorns, fences, collide, VILLAGE_R, SHEAF, enterHouse, leaveHouse, dayCard, SIGHTS, sightAt, seenUi, ringHelp, villageRound, rebuke, scolded, fest: F, festDay, festWaiting, festCheck, FEST, GATED, calib: () => calib, S, save, dance, drum, W, arch, fish, echo, today, strike, setChapter, persist, placeAnimal, snapCam, say },
