@@ -35,9 +35,25 @@ await ev(() => { window.__fishCine = 0; (function f() { if (__k.story.debug.arch
 await ev(() => { const a = 0.35 + 0.698132 * 4.5; __k.game.p.pos.set(Math.cos(a) * 20.7, 0, Math.sin(a) * 20.7); }); await near('FISH'); await act(); await mode('fish'); await sleep(1500); await shot('05-fish');
 check(await ev(() => { const W = __k.story.debug.W, p = __k.game.p.pos, tip = W.rodTip.getWorldPosition(new __k.THREE.Vector3()), fw = [Math.sin(__k.game.p.yaw), Math.cos(__k.game.p.yaw)];
   return W.rod.visible && tip.y > 1.6 && (tip.x - p.x) * fw[0] + (tip.z - p.z) * fw[1] > 0.3; }), 'fishing: a bamboo rod in hand, raised out over the water');
-{ const d0 = await ev(() => { const m = new __k.THREE.Matrix4(); __k.story.debug.W.ducks.getMatrixAt(0, m); return [m.elements[12], m.elements[14]]; }); await sleep(600);
-  const d1 = await ev(() => { const m = new __k.THREE.Matrix4(); __k.story.debug.W.ducks.getMatrixAt(0, m); return [m.elements[12], m.elements[14]]; });
-  check(Math.hypot(d1[0] - d0[0], d1[1] - d0[1]) > 0.02, 'ducks paddle round the pond'); }
+// Simulation steps are capped at 50 ms. One frame on a slow software
+// renderer moves this duck only 1.7 cm, even if the frame took 600 ms.
+{
+  const start = await ev(() => {
+    const m = new __k.THREE.Matrix4();
+    __k.story.debug.W.ducks.getMatrixAt(0, m);
+    return [m.elements[12], m.elements[14]];
+  });
+  const moved = await page.waitForFunction(([x, z]) => {
+    const m = new __k.THREE.Matrix4();
+    __k.story.debug.W.ducks.getMatrixAt(0, m);
+    return Math.hypot(m.elements[12] - x, m.elements[14] - z) > 0.02;
+  }, { polling: 'raf', timeout: 15000 }, start).catch(error => {
+    if (error.name !== 'TimeoutError') throw error;
+    return null;
+  });
+  check(!!moved, 'ducks paddle round the pond');
+  await moved?.dispose();
+}
 // The bite lasts .85 s. A full browser screenshot on a software renderer
 // can outlast it. Inspect the live line and tap in the same animation frame.
 // Read the WebGL canvas synchronously for the first bite after queuing input.
