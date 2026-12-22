@@ -185,6 +185,50 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    "Your childhood friend Mina has come home.": "तुम्हारी बचपन की दोस्त मीना घर लौट आई है।",
+    "Mina": "मीना",
+    "After the rain": "बारिश के बाद",
+    "Stop guiding": "रास्ता दिखाना बंद करो",
+    "Follow the story": "कहानी आगे बढ़ाओ",
+    "Gogo’s sketchbook": "गोगो की चित्रों की कॉपी",
+    "RESCUE": "बचाओ",
+    "BUILD": "बनाओ",
+    "Meet Mina by the field": "खेत के पास मीना से मिलो",
+    "Still keeping my place on the bench? I came home last night. The storm got here first.": "बेंच पर मेरी जगह अब भी रखी है? कल रात घर लौटी। तूफ़ान मुझसे पहले पहुँच गया।",
+    "I kept your seat for years.": "सालों तक तुम्हारी जगह बचाकर रखी।",
+    "You stopped writing. Why?": "तुमने चिट्ठियाँ लिखना क्यों छोड़ दिया?",
+    "Hear Gogo’s wish in the yard": "आँगन में गोगो की इच्छा सुनो",
+    "I kept all your drawings. I want a dry seat by the window to try drawing the hills myself.": "तुम्हारे सारे चित्र सँभालकर रखे हैं। खिड़की के पास सूखी जगह मिले तो मैं भी पहाड़ बनाना चाहती हूँ।",
+    "I’ll fix the bench.": "बेंच ठीक करना मेरा काम।",
+    "Ask Maino about her calf": "माइनो से उसके बछड़े के बारे में पूछो",
+    "The fence came down. My calf ran towards the pond. She knows the sound of this tin cup.": "बाड़ गिर गई। मेरी बछिया तालाब की ओर भाग गई। उसे इस टिन के कप की आवाज़ पहचान में आती है।",
+    "Take the cup": "कप लो",
+    "Find the calf by the pond": "तालाब के पास बछिया को ढूँढो",
+    "There! Under those branches. Tap the cup gently. I’ll hold them up.": "वहाँ! उन डालियों के नीचे। कप हल्के से बजाओ। मैं डालियाँ उठाकर रखती हूँ।",
+    "Free the calf": "बछिया को निकालो",
+    "Lead the calf back to Maino": "बछिया को माइनो के पास ले जाओ",
+    "Look at that wet nose! I’ve been walking the lanes all night. Here, take the boards from the old fence.": "देखो इसकी गीली नाक! सारी रात गलियों में घूमती रही। ये लो, पुरानी बाड़ के पटरे ले जाओ।",
+    "Bring the boards to Dumni": "पटरे दुमनी को दो",
+    "Meet Dumni at the damaged stall": "टूटी दुकान पर दुमनी से मिलो",
+    "You promised Gogo a seat. I promised the stall holders a roof. Who gets the long boards?": "तुमने गोगो से बेंच का वादा किया। मैंने दुकानदारों से छत का। लंबे पटरे किसे दें?",
+    "Give Gogo the bench first.": "पहले गोगो की बेंच बनाओ।",
+    "Cover the stall first.": "पहले दुकान की छत बनाओ।",
+    "Repair the market roof": "हाट की छत ठीक करो",
+    "Hold this end. A little higher. There! Now we can open again.": "ये सिरा पकड़ो। थोड़ा और ऊपर। बस! अब दुकान फिर खोल सकते हैं।",
+    "Tie down the roof": "छत बाँधो",
+    "Build Gogo’s seat in the yard": "आँगन में गोगो की बेंच बनाओ",
+    "Slide the plank a little to the left. There. I can see the last blue hill.": "पटरा थोड़ा बाईं तरफ़ खिसकाओ। बस। अब आखिरी नीली पहाड़ी दिख रही है।",
+    "Set the seat in place": "बेंच लगाओ",
+    "Return to Mina in the yard": "आँगन में मीना के पास लौटो",
+    "I found two pencils in the old box. Shall we see what Gogo drew?": "पुराने डिब्बे में दो पेंसिलें मिलीं। देखें गोगो ने क्या बनाया?",
+    "Open the sketchbook": "चित्रों की कॉपी खोलो",
+    "Gogo drew three people squeezed onto one bench. Mina stayed to colour the hills. Dumni left her hammer by the gate and went home early.": "गोगो ने एक बेंच पर सटकर बैठे तीन लोग बनाए। मीना पहाड़ों में रंग भरने रुकी। दुमनी फाटक पर हथौड़ा छोड़कर जल्दी घर चली गई।",
+    "The stall opened before sunset. Dumni brought tea to the new seat. Mina turned the page and drew the three of you together.": "सूरज डूबने से पहले दुकान खुल गई। दुमनी नई बेंच पर चाय लाई। मीना ने पन्ना पलटकर तुम तीनों का चित्र बनाया।",
+    "Gogo handed you a drawing of two empty seats. Mina left a letter on hers. For once, you let her finish before you answered.": "गोगो ने तुम्हें दो खाली जगहों का चित्र दिया। मीना ने अपनी जगह पर चिट्ठी रखी। इस बार तुमने जवाब देने से पहले उसकी पूरी बात सुनी।",
+    "Dumni signed the repaired roof in pencil. Under it Mina admitted she was afraid to come home. You saved her a seat for tomorrow.": "दुमनी ने ठीक हुई छत पर पेंसिल से नाम लिखा। उसके नीचे मीना ने माना कि उसे घर लौटने से डर लगता था। तुमने कल के लिए उसकी जगह रखी।",
+    "We lost a morning of trade. I’m still cross with you. Pass the short planks. We’ll make them fit.": "सुबह का कारोबार गया। मैं अब भी तुमसे नाराज़ हूँ। छोटे पटरे दो। उन्हें जोड़ लेंगे।",
+    "I waited all afternoon. Then Dumni came with the offcuts. Two short pieces will do just fine.": "दोपहर भर इंतज़ार किया। फिर दुमनी बचे हुए टुकड़े लाई। दो छोटे टुकड़ों से भी काम चल जाएगा।",
+    "I wrote six letters. None felt good enough to send. Can I show you one now?": "मैंने छह चिट्ठियाँ लिखीं। एक भी भेजने लायक नहीं लगी। अब एक दिखाऊँ?",
     "Watch the bull with me?":"मेरे साथ बैल को देखोगे?",
     "Make a tune at the pump?":"नल पर धुन बनाएँ?",
     "Pick seeds together?":"साथ में बीज चुनें?",
@@ -1099,7 +1143,7 @@ export function initStory(C) {
     });
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
     { const put = ([r, f, h, errands, l, visits]) => {
-        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W });
+        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W, yard:YARD, pond:FSTAND });
         if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
@@ -1651,7 +1695,7 @@ export function initStory(C) {
     if (!S.inside && !S.dayCard && !(S.jy > 0)) {
       const parked = W.rides.action(p, .78);
       if (parked) return parked;
-      const meeting = W.errands?.meeting(p);
+      const meeting = W.errands?.rain?.action(p) || W.errands?.meeting(p);
       if (meeting) return meeting;
       const entry = W.visits?.entrance(p);
       if (entry && list.every(it => it.d > entry.d)) return entry;
@@ -2378,6 +2422,7 @@ export function initStory(C) {
       }
     }
     const air = S.jy > 0;
+    W.errands?.rain?.update(dt);
     W.farm.update(); W.errands?.growth.update(W.routes.away); W.errands?.events.update(W.routes.away); W.stock.update(dt, !S.inside && !W.routes.away);
     W.house.update(S.inside && !W.visits?.active && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
     W.rides.show(!S.inside);
@@ -2546,7 +2591,7 @@ export function initStory(C) {
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
     const visitTarget = W.visits?.target();
-    const farmTarget = visitTarget || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
+    const farmTarget = visitTarget || W.errands?.rain?.target() || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
     if (visitTarget || (farmTarget && !S.inside)) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
