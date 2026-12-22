@@ -1029,10 +1029,10 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // The bull and the player are what PLAY waits for. They used to be asked for only after this script had built the whole world
 // (18 Dec, Fast 4G with a 4x slower CPU: asked for at 2.7 s, there at 3.3 s). Now they are asked for on the first line, and come down
-// while the world is built. When both are in, the network is free again: the two villager models and story.js are fetched then
-// (not parsed or run: that waits until PLAY is ready, as before), instead of after PLAY.
+// while the world is built. Overlap Gogo and the story with parsing. The worker
+// joins the crowd after PLAY, leaving more bandwidth for the first tap.
 const early = {}, earlyGet = u => { const p = early[u] = fetch(u).then(r => { if (!r.ok) throw new Error(u + ' returned ' + r.status); return r.arrayBuffer(); }); p.catch(() => {}); return p; };
-Promise.all(['models/bull.json', 'models/casual_male.json'].map(earlyGet)).then(() => { earlyGet('models/casual_female.json'); earlyGet('models/worker_female.json');
+Promise.all(['models/bull.json', 'models/casual_male.json'].map(earlyGet)).then(() => { earlyGet('models/casual_female.json');
   const l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './story.js'; document.head.append(l); }, () => {});
 
 /* ---------- setup ---------- */
@@ -3377,8 +3377,14 @@ async function loadModel(url) {
     if (!res.ok) throw new Error(url + ' returned ' + res.status);
     json = await res.json(); }
   const uri = json.buffers[0].uri; delete json.buffers[0].uri;
-  const raw = atob(uri.slice(uri.indexOf(',') + 1));
-  const bin = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) bin[i] = raw.charCodeAt(i);
+  const base64=uri.slice(uri.indexOf(',')+1);
+  let bin;
+  if (Uint8Array.fromBase64) bin=Uint8Array.fromBase64(base64);
+  else { // older Android WebViews
+    const raw=atob(base64);
+    bin=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bin[i]=raw.charCodeAt(i);
+  }
   let js = new TextEncoder().encode(JSON.stringify(json));
   const jl = Math.ceil(js.length / 4) * 4, bl = Math.ceil(bin.length / 4) * 4;
   const out = new Uint8Array(12 + 8 + jl + 8 + bl); const dv = new DataView(out.buffer);
@@ -5553,6 +5559,9 @@ const clock = new THREE.Clock();
 const controlsEl = document.getElementById('controls');
 const _pm = new THREE.Matrix4(), _fr = new THREE.Frustum(), _sp = new THREE.Sphere(new THREE.Vector3(), 2.4);
 function frame() {
+  // Avoid compiling and drawing the whole empty world behind the loading
+  // screen before the two essential models can even be parsed.
+  if (!coreDone) { requestAnimationFrame(frame); return; }
   if (cup?.frame()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   if (wardrobe && wardrobe.isOpen()) { wardrobe.frame(Math.min(clock.getDelta(), 0.05)); requestAnimationFrame(frame); return; } // the wardrobe: the world stands still, the camera is on you
   const inStory = game.mode === 'story' && story;
@@ -5665,9 +5674,10 @@ if (/[?&]fps\b/.test(location.search)) {
   const m = document.createElement('div'); m.id = 'fpsMeter';
   m.style.cssText = 'position:fixed;left:50%;bottom:calc(2px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;white-space:nowrap;font:700 11px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);padding:3px 8px;border-radius:8px;pointer-events:none';
   document.addEventListener('DOMContentLoaded', () => document.body.appendChild(m)); if (document.body) document.body.appendChild(m);
+  const gaps=[];
   let n = 0, t0 = performance.now(), worst = 0, last = t0;
-  (function tick(t) { n++; worst = Math.max(worst, t - last); last = t;
-    if (t - t0 >= 1000) { const fps = n * 1000 / (t - t0); m.textContent = `${fps.toFixed(0)} fps · worst ${worst.toFixed(0)} ms · q${perf.stage}${perf.thin ? ' thin' : ''} · ${renderer.info.render.calls} calls`; m.style.color = fps >= 45 ? '#9dff9a' : fps >= 28 ? '#ffd36b' : '#ff7a6b'; n = 0; worst = 0; t0 = t; }
+  (function tick(t) { n++; gaps.push(t-last); worst = Math.max(worst, t - last); last = t;
+    if (t - t0 >= 1000) { const fps = n * 1000 / (t - t0); gaps.sort((a,b)=>a-b); const p95=gaps[Math.ceil(n*.95)-1]; gaps.length=0; m.textContent = `${fps.toFixed(0)} fps · p95 ${p95.toFixed(0)} · worst ${worst.toFixed(0)} ms · q${perf.stage}${perf.thin ? ' thin' : ''} · ${renderer.info.render.calls} calls`; m.style.color = fps >= 45 ? '#9dff9a' : fps >= 28 ? '#ffd36b' : '#ff7a6b'; n = 0; worst = 0; t0 = t; }
     requestAnimationFrame(tick); })(t0);
 }
 function applyStage(n) {

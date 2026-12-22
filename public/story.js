@@ -2122,8 +2122,9 @@ export function initStory(C) {
   // Push p out of a round obstacle. If the walk was going into it, turn the blocked part of the step into a
   // sideways slide (to the side the player is already on), so you glide round people instead of stopping dead.
   function pushOut(p, cx, cz, rr, v, step) {
-    let ex = p.x - cx, ez = p.z - cz; const d = Math.hypot(ex, ez);
-    if (d >= rr) return;
+    let ex = p.x - cx, ez = p.z - cz;
+    if (ex*ex+ez*ez >= rr*rr) return;
+    const d = Math.hypot(ex, ez);
     if (d < 1e-4) { ex = 1; ez = 0; } else { ex /= d; ez /= d; }
     p.x = cx + ex * rr; p.z = cz + ez * rr;
     const vin = -(v.x * ex + v.z * ez); // speed going into the obstacle
@@ -2173,17 +2174,27 @@ export function initStory(C) {
       let x = clamp(lx, -RW / 2 + 0.4, RW / 2 - 0.4), z = clamp(lz, -RD / 2 + 0.4, RD / 2 - 0.25);
       const b = I.box, dx = x - b.x, dz = z - b.z;
       if (Math.abs(dx) < b.hx + 0.3 && Math.abs(dz) < b.hz + 0.3) { if (b.hx + 0.3 - Math.abs(dx) < b.hz + 0.3 - Math.abs(dz)) x = b.x + Math.sign(dx || 1) * (b.hx + 0.3); else z = b.z + Math.sign(dz || 1) * (b.hz + 0.3); }
-      const circ = I.circles.concat([[mother.wrap.position.x - IN.x, mother.wrap.position.z - IN.z, 0.35]]);
       const q = t4.set(x, 0, z);
-      for (const [cx, cz, r] of circ) pushOut(q, cx, cz, r + 0.3, v, step);
+      for (const [cx, cz, r] of I.circles) pushOut(q, cx, cz, r + .3, v, step);
+      pushOut(q,mother.wrap.position.x-IN.x,mother.wrap.position.z-IN.z,.35+.3,v,step);
       p.set(IN.x + q.x, IN.y, IN.z + q.z); return;
     }
     houseBounds(p);
-    const circ = [[POND.x, POND.z, 3.0], [TARGET.x, TARGET.z, 0.5], [0, 0, 0.5], [game.b.pos.x, game.b.pos.z, 1.15], [AKHRA.x, AKHRA.z, 0.75], [majhi.wrap.position.x, majhi.wrap.position.z, 0.35], [W.tumdak.position.x, W.tumdak.position.z, 0.45]];
-    for (const [sx, sz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) { t3.copy(GOHAL).addScaledVector(W.gR, sx * 2.1).addScaledVector(W.gF, sz * 1.7); circ.push([t3.x, t3.z, 0.3]); }
-    for (const c of dancers) if (c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden)) circ.push([c.wrap.position.x, c.wrap.position.z, 0.35]);
-    for (const o of C.props || []) circ.push([o.x, o.z, o.r]); // hand pump, cart, clothesline, trees // hidden dancers (slow phones) don't block
-    for (const [cx, cz, r] of circ) pushOut(p, cx, cz, r + 0.32, v, step);
+    // Keep resolution order, without allocating an array per prop per frame.
+    pushOut(p,POND.x,POND.z,3+.32,v,step);
+    pushOut(p,TARGET.x,TARGET.z,.5+.32,v,step);
+    pushOut(p,0,0,.5+.32,v,step);
+    pushOut(p,game.b.pos.x,game.b.pos.z,1.15+.32,v,step);
+    pushOut(p,AKHRA.x,AKHRA.z,.75+.32,v,step);
+    pushOut(p,majhi.wrap.position.x,majhi.wrap.position.z,.35+.32,v,step);
+    pushOut(p,W.tumdak.position.x,W.tumdak.position.z,.45+.32,v,step);
+    for(let sx=-1;sx<=1;sx+=2)for(let sz=-1;sz<=1;sz+=2){
+      t3.copy(GOHAL).addScaledVector(W.gR,sx*2.1).addScaledVector(W.gF,sz*1.7);
+      pushOut(p,t3.x,t3.z,.3+.32,v,step);
+    }
+    for(const c of dancers)if(c.wrap.visible && !(c.rt && c.rtRec?.budgetHidden))
+      pushOut(p,c.wrap.position.x,c.wrap.position.z,.35+.32,v,step);
+    for(const o of C.props)pushOut(p,o.x,o.z,o.r+.32,v,step);
     fenceBlock(p,tyre);
     const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!tyre && !S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
     p.y = 0;
