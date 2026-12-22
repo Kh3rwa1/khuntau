@@ -98,3 +98,7 @@ No instrument was changed: the repo has paintings made from your photos, not the
 | Shared rice, group fishing, construction and dancing | Are any visuals, terms or gestures misleading in a fictional friends’ activity? |
 
 For each review record the date, scope, feedback, agreed edits, revision checked and whether the reviewer permits attribution. Keep names private unless consent is given.
+
+### Follow-up visits after the storm
+
+Pending review by two Santal community members. Please review Mina’s two references to the welcome or the letters, Dumni’s reaction to the repair order, and both sketchbook captions and drawings in `public/after-rain.js`. The Hindi drafts are in `public/story.js`. Check whether the family interactions, names and terms for the animals are natural. Record the reviewed commit, language, scope, date, feedback, corrections and permission for attribution. Leave speaker-supplied Santali fields blank until reviewed.

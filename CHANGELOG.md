@@ -6,6 +6,11 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Unreleased
 
+- Return to Mina, Dumni and Gogo on later days. The repaired stall and Gogo’s sketchbook show the animal you chose.
+- Save building progress and eight shared game photos in an invite-only village. Regular rooms remain temporary.
+- Start fetching the two essential models while the page loads, avoid unused reflections on low settings and blend changes in pace and mood.
+- Read frame spikes on a phone with `?bench`. The numbers page separates fresh-card sharing from taps and cancellations and compares complete next-day cohorts.
+
 - Follow Mina home in **After the Rain**, help Gogo, rescue a calf and choose how to rebuild. The family journal remembers one of four endings.
 - Use **Together** in a shared village for house visits, shared rice, gifts, motorcycle rides, fishing, two building projects, dancing and a room photo album.
 - Start drawing after the two essential models load. The worker model loads after Play, village collision checks allocate less memory and the frame meter reports the 95th percentile.

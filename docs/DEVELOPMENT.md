@@ -92,11 +92,25 @@ Set `LANDSCAPE=1` for the impacts, courtyard, rides and sports UI tests to check
 
 ## Stories and shared activities
 
-- `public/after-rain.js` uses the existing family journal, dialogue choices and marker. `meta.afterRain` contains the step and two choices. New props load on demand. See `tests/after-rain.mjs` for all paths and a browser walkthrough.
-- `src/together.js` runs inside one Room. `work` messages carry a command and sequence number. The room checks presence, location, turns, capacity and ownership. Inventory and album contents stay in memory until the room empties or a ring round starts. Shared work never pays into solo saves. Ordinary movement packets retain their existing format.
+- `public/after-rain.js` uses the existing family journal, dialogue choices and marker. `meta.afterRain` contains the step, two original choices and optional `visits`, `lastVisit` and `dog` fields. Later visits use the same local calendar as the farm. New props load on demand. See `tests/after-rain.mjs` for all paths and a browser walkthrough.
+- `src/together.js` runs inside one Room. `work` messages carry a command and sequence number. The room checks presence, location, turns, capacity and ownership. In regular rooms the inventory and album stay in memory until the room empties or a ring round starts. Shared work never pays into solo saves. Ordinary movement packets retain their existing format.
 - `public/together.js` loads in a shared village. Home visits use four decoration indices. Only the room album’s metadata is broadcast. Viewing one photo requests its fixed 144 × 81 RGB565 image. Keep the maximum of eight. Never send device photos or storage keys.
 - Run `node tests/together.mjs` for state transitions and `node tests/together-ui.mjs` against local Wrangler for the two-player walkthrough. Use separate browser contexts for each save.
 - With `?fps`, read the frame rate, 95th percentile and worst frame interval in milliseconds over each one-second window. Use `node tools/measure.mjs --q low --only load --runs 3` for cold startup. Distinguish Play availability from a ready village and software rendering from a physical phone.
+
+### Saved village lifecycle
+
+The invitation is a random 128-bit value in the URL fragment. A separate 128-bit value identifies the author on this device. Both go to the Worker during the WebSocket handshake for `/ws/saved-village`. Never log handshake headers or include them in analytics. A saved village has a distinct Room object, no public listing and no short join code. Entries in `khuntau-saved-villages` stay out of profile backups. Removing a local entry also loses the authorship key.
+
+Only the two project states, authors and eight most recent fixed-size game images with names are stored in Room SQLite. A storage alarm and a cold-start check clear them 30 days after the last change. Actions use the server clock. `node tests/saved-village.mjs` exercises SQLite, the expiry boundary and real local sockets. `node tests/saved-village-ui.mjs` exercises the phone flow against local Wrangler.
+
+### Measurement and playtest
+
+Open `/?bench&q=low` on the test phone. Play in the village and then the ring. Tap **Frame report** for up to 3,600 foreground frame intervals per scene, sample duration, FPS, p95, worst interval, stalls over 100 ms and time to Play and village readiness. Pause and background gaps do not count. Use Android Back to close the report. Reload to clear samples. Record the device, browser version, date, conditions, build, location and any input stalls alongside the figures. Keep developer sessions isolated from player saves. The report does not upload samples. Bench and test visits suppress activity counts. Public debug and automated browser visits also skip them.
+
+On `/stats.html`, the next-day rate uses new storage-enabled browsers counted by `u.new` and their once-only `u.back` on the following India date. Both dates must be complete with daily counts. Empty or inconsistent cohorts are excluded. A missing row cannot substitute for a day of zero returns. Use the 14-day view for a full week with follow-up. The fresh-card ratio compares visits showing a newly earned card with those where native sharing resolved on that card. Taps, cancellations and fallbacks are separate. Multiple actions of the same type in one visit count once. Delivery, people behind devices, offline gaps and cleared storage remain unknown. Collect a fresh week after rollout.
+
+Observe three first-time players doing Day 1 without coaching. Record elapsed time to their first meaningful action, timeouts, prompts they could not follow and the first place they asked for help. Keep the cultural review separate in `design/culture-review.md`.
 
 ## Ship web assets
 
