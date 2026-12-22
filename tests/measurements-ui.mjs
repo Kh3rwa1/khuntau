@@ -35,6 +35,22 @@ try{
     return start.distanceTo(g.p.pos);
   });
   assert(moved>0.50 && moved<=0.541,'solo ring movement after a stall: '+moved+' m');
+  const dodge=await page.evaluate(async()=>{
+    await new Promise(requestAnimationFrame);
+    const {game:g,input}=window.__k, {p,b}=g;
+    p.pos.set(3,0,3);p.state='free';p.invuln=0;p.rollCd=0;g.slow=0;
+    b.pos.set(3,0,0.25);b.dir.set(0,0,1);
+    Object.assign(b,{state:'charge',speed:9,dist:6,t:0,hitDone:false});
+    const lives=g.lives, until=performance.now()+150;
+    while(performance.now()<until){}
+    await new Promise(requestAnimationFrame);
+    const gap=p.pos.distanceTo(b.pos);
+    input.roll=true;
+    await new Promise(requestAnimationFrame);
+    return {gap,rolled:p.state==='roll',safe:g.lives===lives};
+  });
+  assert(dodge.gap>2.05 && dodge.gap<2.6 && dodge.rolled && dodge.safe,
+    'a stalled frame still leaves time to roll before contact: '+JSON.stringify(dodge));
   const report=await page.evaluate(()=>{
     document.getElementById('deviceReport').click();
     const text=document.querySelector('#fpsReport pre').textContent;

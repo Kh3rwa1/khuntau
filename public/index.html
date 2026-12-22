@@ -5740,7 +5740,11 @@ function frame() {
   // At 10–20 FPS, dropping everything past 50 ms made grabs take twice as
   // long. Catch up one extra step in the solo ring. Never replay a long pause.
   const soloRing = game.mode === 'play' && !game.online && !game.menuOpen && !document.hidden;
-  const rawDt = Math.min(clock.getDelta(), soloRing ? 0.10 : 0.05);
+  // Near the horns, two physics steps can run past the last chance to roll
+  // before the next input sample. Show at most half a metre of charge per frame.
+  const closeCharge = soloRing && game.b.state === 'charge' && game.b.pos.distanceToSquared(game.p.pos) < 16;
+  const frameLimit = closeCharge ? Math.min(0.05, 0.5 / game.b.speed) : soloRing ? 0.10 : 0.05;
+  const rawDt = Math.min(clock.getDelta(), frameLimit);
   if (game.slow > 0) game.slow -= rawDt;
   const dt = game.slow > 0 && !game.online ? rawDt * 0.3 : rawDt; // a breath of slow motion on the best moments
   const pausedSky = game.mode === 'paused', skyView = pausedSky ? game.pausedFrom : game.mode;
