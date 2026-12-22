@@ -821,7 +821,8 @@ export function initStory(C) {
     "pitha": "पीठा",
     "Play again": "फिर खेलो",
     "Share score": "अंक साझा करो",
-    "Back to village": "गाँव लौटो",
+    "Back to village": "गाँव लौटो", "Go to the village": "गाँव चलो", "First the bull, then the village": "पहले बैल, फिर गाँव",
+    "More opens every day you play.": "हर दिन खेलने पर और खुलेगा।", "Show everything": "सब दिखाओ",
     "Menu": "मेन्यू",
     "Calf": "बछड़ा",
     "Herder": "चरवाहा",
@@ -2246,7 +2247,8 @@ export function initStory(C) {
   function villageRound() { const help = ringHelp(); fade(() => { stop(true); C.villageRing(help); }, 250); }
   // after a round started in the village: back on the village ground, next to the khunt
   function back() {
-    game.villageRun = false; $('hudScore').hidden = true; $('overScreen').hidden = true;
+    game.villageRun = game.firstRun = false; $('hudScore').hidden = true; $('overScreen').hidden = true;
+    if (save.ch === 0 && !save.w) { fade(() => { C.track('village'); start(); }, 200); return; } // the bull came first (index.html, bullFirst): now the first morning, in the house
     fade(() => { start(true); game.p.pos.set(0, 0, 13.5); game.p.yaw = Math.PI; S.camYaw = 0; snapCam(); }, 200);
   }
   function afterRing(won) {

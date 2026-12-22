@@ -280,19 +280,19 @@ export function villageStock(C,S,W,tr,{words,toast}){
   const ui=document.createElement('dialog');
   ui.id='stockPanel';
   ui.innerHTML=`<style>
-  #stockPanel{box-sizing:border-box;scroll-padding-top:64px;width:min(440px,100vw);max-width:100vw;max-height:84dvh;overflow:auto;margin:auto auto 0;background:#183d32;color:#fff4d5;border:1px solid #dba660;border-bottom:0;border-radius:21px 21px 0 0;padding:0 16px;pointer-events:auto;touch-action:pan-y;font:600 15px/1.35 var(--font-ui)}
-  #stockPanel::backdrop{background:#0b1e1988}
+  #stockPanel{box-sizing:border-box;scroll-padding-top:64px;width:min(440px,100vw);max-width:100vw;max-height:84dvh;overflow:auto;margin:auto auto 0;background:#2a160e;color:#fff4d5;border:1px solid #dba660;border-bottom:0;border-radius:21px 21px 0 0;padding:0 16px;pointer-events:auto;touch-action:pan-y;font:600 15px/1.35 var(--font-ui)}
+  #stockPanel::backdrop{background:#0c0806b3}
   #stockPanel header,#stockPanel section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
   #stockPanel h2{text-shadow:none;font:400 22px var(--font-display);margin:0}
   #stockPanel p{margin:6px 0 2px;color:#e5dab9;font-size:14px}
   #stockPanel section{padding:10px 0;border-top:1px solid #ffffff36}
   #stockPanel section b{width:100%}
-  #stockPanel button{font:700 14px var(--font-ui);cursor:pointer;min-height:44px;border:0;padding:9px 12px;border-radius:12px;background:#ffce70;color:#183d32;flex:auto}
-  #stockPanel button:disabled{background:#385c50;color:#bdd0be;cursor:default}
+  #stockPanel button{font:700 14px var(--font-ui);cursor:pointer;min-height:44px;border:0;padding:9px 12px;border-radius:12px;background:#ffce70;color:#2a160e;flex:auto}
+  #stockPanel button:disabled{background:#4a3a32;color:#cdb9a8;cursor:default}
   #stockPanel small{color:#e5dab9;font-size:13.5px;width:100%}
   #stockPanel meter{width:100%;height:9px}
   #stockPanel footer{display:flex;gap:8px;margin-top:6px;padding:0 0 calc(14px + env(safe-area-inset-bottom))}
-  #stockPanel header{position:sticky;top:0;z-index:1;background:#183d32;padding:12px 0 4px;flex-wrap:nowrap}
+  #stockPanel header{position:sticky;top:0;z-index:1;background:#2a160e;padding:12px 0 4px;flex-wrap:nowrap}
   #stockPanel header b{margin-left:auto;white-space:nowrap}
   #stockPanel #stockX{flex:none;width:44px;min-height:44px;padding:0;background:#fff3d8;font-size:18px}
   #stockPanel footer button:last-child{background:#fff3d8}

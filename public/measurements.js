@@ -38,7 +38,7 @@ export function measureDevice({game,where,tr,quality,ready}){
   let last=0,scene=null,shown=0;
   const dlg=document.createElement('dialog');
   dlg.id='fpsReport';
-  dlg.style.cssText='width:min(88vw,460px);max-height:75dvh;overflow:auto;background:#123a33;color:#fff4da;border:1px solid #e5b369;border-radius:15px;touch-action:pan-y;pointer-events:auto';
+  dlg.style.cssText='width:min(88vw,460px);max-height:75dvh;overflow:auto;background:#2a160e;color:#fff4da;border:1px solid #e5b369;border-radius:15px;touch-action:pan-y;pointer-events:auto';
   const close=document.createElement('button'),pre=document.createElement('pre');
   close.className='btn small';close.textContent=tr('Back');close.onclick=()=>dlg.close();
   pre.style.cssText='white-space:pre-wrap;user-select:text;touch-action:pan-y';

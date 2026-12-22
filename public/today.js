@@ -159,7 +159,7 @@ export function initToday(C) {
     return L.slice(0, 3);
   }
   // one suggestion: the first thing of today that is open, then what waits, then something not tried
-  function next(S = state(), wayOnly = false) { const secs = sections(S), ok = r => !r.done && (!wayOnly || r.way);
+  function next(S = state(), wayOnly = false) { const secs = sections(S), ok = r => !r.done && (!wayOnly || (r.way && !$(r.way)?.classList.contains('later'))); // 'later': not yet on a new player's list (dirFew in index.html)
     const order = [...secs[0].rows.filter(r => r.k === 'fest'), ...(secs.find(s => s.h === t('wait')) || { rows: [] }).rows, ...secs[0].rows.filter(r => r.k !== 'fest' && r.k !== 'miss'), ...secs[0].rows.filter(r => r.k === 'miss'), ...secs[secs.length - 1].rows, ...secs[secs.length - 2].rows];
     return order.find(ok) || null; }
 
@@ -335,5 +335,5 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
   if (C.onTrack) C.onTrack(saw);
   home();
   return { home, open, close, dir, welcome, refreshGoals, invite, card: showCard, compose, lines, sections, next, invText: () => t('invText')(invLink()), invLine: n => t('invLine')(n), shareWord: () => t('shareStamps'), albumWord: () => t('shareAlbum'),
-    daysText: () => t('days')(C.days()), isOpen: () => A.open || !!A.card, state: () => A, tried: () => ({ ...tried }) };
+    daysText: () => t('days')(C.days()), isOpen: () => A.open || !!A.card, state: () => A, tried: () => ({ ...tried }), triedWays: () => TRY.filter(([k, , way]) => way && tried[k]).map(q => q[2]) };
 }

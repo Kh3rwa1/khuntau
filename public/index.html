@@ -140,7 +140,9 @@ html:has(#startScreen:not([hidden])) .hud-tr { z-index: 11; }
 #hint.show { opacity: 1; }
 html.lang-sat { --font-ui: "Baloo 2", "Noto Sans Ol Chiki", system-ui, sans-serif; } #langRow [data-l=sat] { font-family: var(--font-olchiki); } /* Santali anywhere else on the page (words.js) finds the Ol Chiki font after Baloo 2 */
 .lang-sat #dlg, .lang-sat #toast, .lang-sat #pop, .lang-sat #hint, .lang-sat #objText, .lang-sat #actBtn, .lang-sat #prompt, .lang-sat #tapHint, .lang-sat .story-ui { font-family: var(--font-olchiki); } /* Santali story text in Ol Chiki */
-@media (orientation: portrait) { .touch:not(.story-on) #hint { bottom: calc(254px + env(safe-area-inset-bottom, 0px)); } } /* above the HIDE / ROLL / GRAB buttons it talks about; in landscape they sit to the side */
+html:not(.story-on) #hint { top: calc(58px + env(safe-area-inset-top, 0px)); bottom: auto; border-radius: 14px; max-width: min(460px, calc(100vw - 270px)); } /* in the ring the tips stand under the score: in the middle they lay over the player and the bull's line */
+@media (orientation: portrait) { html:not(.story-on) #hint { top: calc(104px + env(safe-area-inset-top, 0px)); max-width: min(88vw, 460px); } }
+html:not(.story-on) body:has(#toast.show) #hint { opacity: 0; }
 
 /* Touch controls */
 #outLobbyBtn { position: fixed; z-index: 6; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); }
@@ -201,35 +203,44 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
   #pauseScreen { padding-block: max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom)); }
 }
 .pcard.dir > :not(.pc-head):not(#dirBox) { display: none !important; }
+#dirBox .later { display: none !important; }
+#dirMore { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 700 14px/18px var(--font-ui); color: #ffdf9a; } #dirMore[hidden] { display: none; }
 #dirBox { display: grid; gap: 10px; align-content: start; } #dirBox[hidden] { display: none; }
 .dir-sec { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-content: start; } .dir-sec[hidden] { display: none; }
 #gatherings { display: contents; }
 #gatherTitle {align-items:center}
 #dirBox #seasonOpen.btn {min-height:40px;padding:2px 9px;line-height:18px;letter-spacing:0;font-size:12px;text-transform:none;color:#ffdf9a;background:#f4b0481a;border:1px solid #f5c17780;border-radius:9px;box-shadow:none;cursor:pointer}
-#almanac {box-sizing:border-box;max-height:94dvh;width:min(94vw,438px);margin:auto;padding:0;touch-action:pan-y;overflow:auto;pointer-events:auto;color:#233e33;background:#fff2d5;border:2px solid #efba68;border-radius:19px;font:600 15px/1.36 var(--font-ui);box-shadow:0 12px 50px #160f08ab}
-#almanac::backdrop {background:#071d19c9}
+/* One look for every panel (farm, market, hens, neighbours, events, calendar, visits, house, scales, friends): the pause card's charcoal
+   head with the pink scallops of the house walls over dark brown. The panels' own files hold only what differs. */
+html :is(#farmPanel,#stockPanel,#friendBook,#scalePanel,#homeDecor,#visitList,#teamMenu,#savedMenu,#eventNotice,#almanac) { overflow-x:hidden; padding-top:0; border:1px solid #dba660; background:linear-gradient(#2e1810,#1d0e08); }
+html :is(#farmPanel .farmTop,#stockPanel>header,#friendBook>header,#scalePanel>header,#homeDecor>header,#visitList>header,#teamMenu>header,#savedMenu>header,#eventNotice>header,#almanac>header) { top:0; margin:0 -20px 8px; padding:8px 24px 16px 20px; z-index:3; border-bottom:3px solid #a23a22; background:radial-gradient(circle at 9px 100%,#e58fa3 6.5px,transparent 7px) 0 100%/18px 9px repeat-x,#2b2724; }
+html :is(#almanac[open],#eventNotice[open])>header { margin-inline:0; }
+html #almanac[open]>header, html #eventNotice[open]>header { padding:8px 16px 16px; }
+html :is(#farmPanel h2,#stockPanel>header h2,#friendTitle,#scaleTitle,#decorTitle,#visitTitle,#teamTitle,#savedHeading,#yearTitle,#eventNotice>header b) { margin:0; font:400 24px/28px var(--font-display); letter-spacing:0; color:var(--paste); text-shadow:0 2px 0 var(--ochre); }
+#almanac {box-sizing:border-box;max-height:94dvh;width:min(94vw,438px);margin:auto;padding:0;touch-action:pan-y;overflow:auto;pointer-events:auto;color:#fff2d5;background:#2a160e;border:1px solid #dba660;border-radius:19px;font:600 15px/1.36 var(--font-ui);box-shadow:0 12px 50px #160f08ab}
+#almanac::backdrop {background:#0c0806b3}
 #almanac header,#almanac h2 {display:flex;align-items:center;justify-content:space-between;gap:6px}
-#almanac header {position:sticky;top:0;z-index:1;padding:5px 8px 5px 16px;color:#fff2d5;background:#163e34;font-size:19px}
+#almanac header {position:sticky;top:0;z-index:1;padding:5px 8px 5px 16px;color:#fff2d5;background:#2b2724;font-size:19px}
 #almanac button {border:none;cursor:pointer;color:inherit;font:inherit;padding:0;min-height:44px}
 #almanac button:focus-visible {outline:3px solid #ea732b;outline-offset:-3px}
 #almanac #yearClose {width:44px;background:transparent;font-size:26px}
-#almanac nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 8px 10px;gap:4px;background:#163e34}
-#almanac nav button {position:relative;font-size:13px;font-weight:800;border-radius:9px;line-height:1.15;background:#295748;color:#fff5de;padding:8px 1px;overflow-wrap:anywhere;border-top:4px solid var(--ribbon)}
-#almanac nav button[aria-pressed=true] {background:#fff2d5;color:#123c2d}
-#almanac .earned::after {content:'✓';position:absolute;top:-6px;right:0;color:#112f22;font-size:11px;border-radius:50%;padding:1px 3px;background:var(--ribbon)}
+#almanac nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0 8px 10px;gap:4px;background:#2b2724}
+#almanac nav button {position:relative;font-size:13px;font-weight:800;border-radius:9px;line-height:1.15;background:#3a2218;color:#fff5de;padding:8px 1px;overflow-wrap:anywhere;border-top:4px solid var(--ribbon)}
+#almanac nav button[aria-pressed=true] {background:#ffce70;color:#2a160e}
+#almanac .earned::after {content:'✓';position:absolute;top:-6px;right:0;color:#2a160e;font-size:11px;border-radius:50%;padding:1px 3px;background:var(--ribbon)}
 #almanac small {display:block;font-weight:650;font-size:12px;margin-top:3px}
 #almanac article {padding:12px 17px}
-#almanac h2 {font:850 23px/1.2 var(--font-ui);color:#234739;text-shadow:none;margin:0 0 5px}
+#almanac h2 {font:850 23px/1.2 var(--font-ui);color:#ffce70;text-shadow:none;margin:0 0 5px}
 #almanac h2 small {font-size:14px}
 #almanac figure {margin:0}
 #almanac svg {display:block;width:100%}
 #almanac p {margin:4px 0}
-#almanac strong {color:#943916}
-#almanac section {margin:12px 0 10px;padding:11px 13px 13px;border-radius:13px;background:#1d493d;color:#fff2d5}
+#almanac strong {color:#ffb980}
+#almanac section {margin:12px 0 10px;padding:11px 13px 13px;border-radius:13px;background:#3a2218;color:#fff2d5}
 #almanac section b {color:#ffcf7e}
 #almanac section div {display:flex;gap:5px;margin-top:8px}
 #almanac section :is(button,span) {text-align:center;flex:1;font-size:14px;border-radius:10px;font-weight:800}
-#almanac section button {color:#12372e;background:#ffcb70}
+#almanac section button {color:#2a160e;background:#ffcb70}
 #almanac section span {padding:6px;background:#ffffff14}
 #almanac footer {font-size:12px}
 @media (max-height:500px) and (min-width:600px) {
@@ -237,7 +248,7 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
   #almanac[open] {display:grid;grid-template-columns:44% 56%;grid-template-rows:auto auto 1fr}
   #almanac header {grid-column:1/-1}
   #almanac article {grid-area:2/2/4/3;padding:9px 13px;font-size:14px}
-  #almanac figure {background:#163e34}
+  #almanac figure {background:#2b2724}
 }
 
 .dir-h { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; margin: 2px 2px 0; font: 800 13px/18px var(--font-ui); color: #ffce70; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -256,9 +267,9 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 #savedMenu [data-saved="new"],#savedMenu [data-saved="join"] {background:#ffdd91;color:#2b201a}
 #savedMenu [role=status]:empty {display:none}
 #savedMenu [role=status] {color:#ffcc96}
-:is(#teamMenu,#savedMenu) {box-sizing:border-box;margin:auto;border-radius:18px;width:min(94vw,526px);max-height:90dvh;padding:0 16px 18px;overflow:auto;touch-action:pan-y;pointer-events:auto;background:#123a33;border:1px solid #e5b369;color:#fff4da;text-align:left;font:650 15px/1.32 var(--font-ui)}
-:is(#teamMenu,#savedMenu)::backdrop {background:#071d19bf}
-:is(#teamMenu,#savedMenu) header {display:flex;position:sticky;top:0;align-items:center;justify-content:space-between;background:#123a33;border-bottom:1px solid #fce5ae44;padding:8px 0;z-index:2}
+:is(#teamMenu,#savedMenu) {box-sizing:border-box;margin:auto;border-radius:18px;width:min(94vw,526px);max-height:90dvh;padding:0 16px 18px;overflow:auto;touch-action:pan-y;pointer-events:auto;background:#2a160e;border:1px solid #e5b369;color:#fff4da;text-align:left;font:650 15px/1.32 var(--font-ui)}
+:is(#teamMenu,#savedMenu)::backdrop {background:#0c0806b3}
+:is(#teamMenu,#savedMenu) header {display:flex;position:sticky;top:0;align-items:center;justify-content:space-between;background:#2a160e;border-bottom:1px solid #fce5ae44;padding:8px 0;z-index:2}
 :is(#teamMenu,#savedMenu) :is(h2,h3,p) {margin:0}
 :is(#teamMenu,#savedMenu) h2 {font:800 26px/1.15 var(--font-ui);text-shadow:none;letter-spacing:0}
 :is(#teamMenu,#savedMenu) [role="status"]:not(:empty) {padding:6px;color:#ffe2a9}
@@ -275,9 +286,9 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 :is(#teamMenu,#savedMenu) button:is(:hover,:focus-visible) {border-color:#ffc854;background:#ffc8541c}
 :is(#teamMenu,#savedMenu) button:disabled {opacity:.67;cursor:default}
 :is(#teamMenu,#savedMenu) canvas {width:100%;height:auto;border-radius:10px}
-#visitList { box-sizing: border-box; width: min(410px,94vw); max-height: 88dvh; margin: auto; overflow: auto; touch-action: pan-y; pointer-events: auto; padding: 0 16px 16px; color: #fff4d5; background: #183d32; border: 1px solid #dba660; border-radius: 20px; font: 600 14px/1.32 var(--font-ui); }
-#visitList::backdrop { background: #081914b8; }
-#visitList header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding-top: 8px; color: #ffce70; background: #183d32; font-size: 19px; }
+#visitList { box-sizing: border-box; width: min(410px,94vw); max-height: 88dvh; margin: auto; overflow: auto; touch-action: pan-y; pointer-events: auto; padding: 0 16px 16px; color: #fff4d5; background: #2a160e; border: 1px solid #dba660; border-radius: 20px; font: 600 14px/1.32 var(--font-ui); }
+#visitList::backdrop { background: #0c0806b3; }
+#visitList header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; padding-top: 8px; color: #ffce70; background: #2a160e; font-size: 19px; }
 #visitList p { margin: 2px 0 12px; }
 #visitList section { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
 #visitList button { cursor: pointer; border: 1px solid #ffdf983b; background: #fff2ce12; color: inherit; font: 800 15px/1.25 var(--font-ui); text-align: left; border-radius: 12px; padding: 9px; min-height: 44px; }
@@ -287,28 +298,28 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
 /* Pair neighbours and events on the last row when the lake is available. */
 #dirBox #lakeGuide[hidden] ~ #villageEvents:not(.btn) {grid-column:1/-1}
 #dirBox #villageEvents:not(.btn) {background:#763822;color:#ffefbc;border-color:#e8aa5d;font-weight:800}
-#eventNotice {box-sizing:border-box;width:min(94vw,426px);max-height:94dvh;margin:auto;border:2px solid #ffca78;padding:0;overflow:auto;touch-action:pan-y;background:#fff1d1;color:#352316;border-radius:20px;font:600 16px/1.36 var(--font-ui);pointer-events:auto;box-shadow:0 12px 44px #120c09aa}
-#eventNotice::backdrop {background:#110b09af}
-#eventNotice header {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#183b33;color:#ffe6af;padding:8px 15px}
+#eventNotice {box-sizing:border-box;width:min(94vw,426px);max-height:94dvh;margin:auto;border:1px solid #dba660;padding:0;overflow:auto;touch-action:pan-y;background:#2a160e;color:#fff2d5;border-radius:20px;font:600 16px/1.36 var(--font-ui);pointer-events:auto;box-shadow:0 12px 44px #120c09aa}
+#eventNotice::backdrop {background:#0c0806b3}
+#eventNotice header {position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#2b2724;color:#ffe6af;padding:8px 15px}
 #eventNotice canvas {width:100%;height:auto;display:block}
 #eventNotice section {padding:14px 18px 18px}
-#eventNotice h2 {font:400 27px/1.14 var(--font-display);margin:0 0 4px;text-shadow:none;color:#6f261c}
-#eventNotice .by {color:#8c401c;font-size:14px}
+#eventNotice h2 {font:400 27px/1.14 var(--font-display);margin:0 0 4px;text-shadow:none;color:#ffce70}
+#eventNotice .by {color:#ffb980;font-size:14px}
 #eventNotice p {margin:8px 0 11px}
-#eventNotice .ledger {border-block:1px dashed #bc8557;padding:8px 0;display:grid;gap:3px;color:#69351f;font-size:14px}
+#eventNotice .ledger {border-block:1px dashed #bc8557;padding:8px 0;display:grid;gap:3px;color:#f0d6b0;font-size:14px}
 #eventNotice fieldset {display:flex;flex-wrap:wrap;gap:6px;padding:0;border:0;margin:4px 0;min-width:0}
 #eventNotice legend {margin-bottom:5px}
-#eventNotice label {display:flex;align-items:center;justify-content:center;flex:auto;gap:5px;cursor:pointer;background:#f3deae;border-radius:9px;min-height:44px;padding:0 4px}
-#eventNotice label:has(:checked) {background:#175244;color:#fff1d1}
+#eventNotice label {display:flex;align-items:center;justify-content:center;flex:auto;gap:5px;cursor:pointer;background:#3a2218;border-radius:9px;min-height:44px;padding:0 4px}
+#eventNotice label:has(:checked) {background:#ffce70;color:#2a160e}
 #eventNotice input {width:17px;height:17px;accent-color:#b43b20}
 #eventNotice footer {margin-top:12px;display:grid;text-align:center;gap:7px}
-#eventNotice button {cursor:pointer;border:none;font:800 15px/1.24 var(--font-ui);border-radius:12px;padding:10px 14px;min-height:44px;background:#175244;color:#fff9e3}
+#eventNotice button {cursor:pointer;border:none;font:800 15px/1.24 var(--font-ui);border-radius:12px;padding:10px 14px;min-height:44px;background:#4b2e20;color:#fff2d5}
 #eventNotice button:focus-visible {outline:3px solid #be5d22;outline-offset:1px}
-#eventNotice #eventBack {background:#fff0cc;color:#193d34}
+#eventNotice #eventBack {background:#4b2e20;color:#fff2d5}
 #eventNotice #eventTask {background:#ffd073;color:#482418;border:1px solid #d89a35}
-#eventNotice button:disabled {background:#dfceb4;color:#64523a;cursor:default}
+#eventNotice button:disabled {background:#4a3a32;color:#cdb9a8;cursor:default}
 #eventNotice small {font-size:14px}
-#eventNotice output {color:#962913}
+#eventNotice output {color:#ffb98a}
 @media (min-width:680px) and (max-height:530px){
   #eventNotice {width:min(720px,94vw);font-size:15px}
   #eventNotice section {display:grid;grid-template-columns:1fr 1fr;column-gap:17px;align-items:start}
@@ -520,7 +531,6 @@ select.vil { font: 700 16px var(--font-ui); color: var(--ink); background: var(-
 .touch #actBtn[data-door] { align-content: center; gap: 4px; }
 .touch #actBtn[data-door]::after { content: attr(data-door); max-width: 92px; font-size: 12px; line-height: 1.15; letter-spacing: normal; overflow-wrap: anywhere; }
 @media (orientation: landscape) and (max-height: 519px) {
-  .touch:not(.story-on) #hint { max-width: clamp(140px, 100vw - 470px - 2 * env(safe-area-inset-right, 0px), 520px); }
 }
 #board { position: fixed; z-index: 5; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(60px + env(safe-area-inset-top, 0px)); display: grid; gap: 4px; pointer-events: none; min-width: 130px; }
 #board .r { display: flex; align-items: center; gap: 8px; background: var(--glass); border-radius: 10px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
@@ -762,6 +772,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 .solo #ringMarks { order: -3; }
 .solo #runActions { order: -2; }
 .solo #menuBtn { order: -1; }
+.solo.first #menuBtn { justify-self: stretch; text-decoration: none; background: var(--saffron); color: #2a140c; border-radius: 14px; min-height: 46px; font: 800 17px/1.15 var(--font-ui); } .solo.first #againBtn { background: rgba(246, 238, 221, .14); color: var(--paste); box-shadow: none; } /* after the very first round the way on is the village */
 .solo .row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); width: 100%; gap: 10px; margin-bottom: 4px; }
 .solo .row .btn { width: 100%; min-width: 0; padding: 10px 4px; min-height: 46px; font: 800 17px/1.15 var(--font-ui); letter-spacing: 0; }
 .solo .linkbtn { line-height: 1.2; font-size: 14px; padding: 4px; }
@@ -1037,13 +1048,14 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
         <button class="btn ghost small" type="button" id="interiorGuide" hidden></button>
       </div>
       <p class="fine" id="dirNote" hidden></p>
+      <div id="dirMore" hidden><span></span><button class="btn ghost small" id="dirAll" type="button">Show everything</button></div>
       <button class="btn ghost small" id="dirBack" type="button">Back</button>
     </div>
     <div class="pc-s" id="setBox">
       <label class="set" for="setLook"><span id="setLookL">Look speed</span><input type="range" id="setLook" min="-10" max="10" step="1" value="0"><b id="setLookV">100%</b></label>
       <label class="set" for="setSnd"><span id="setSndL">Sound</span><input type="range" id="setSnd" min="0" max="100" step="5" value="100"><b id="setSndV">100%</b></label>
       <label class="set" for="setMus"><span id="setMusL">Music</span><input type="range" id="setMus" min="0" max="200" step="10" value="100"><b id="setMusV">100%</b></label>
-      <label class="set" for="skyMode"><span id="skyLabel">Weather</span><select class="setchip" id="skyMode" aria-describedby="skyInfo" style="background:#304037"></select></label>
+      <label class="set" for="skyMode"><span id="skyLabel">Weather</span><select class="setchip" id="skyMode" aria-describedby="skyInfo" style="background:#3a2218"></select></label>
       <div id="skyInfo" hidden><span role="status" id="skyStatus"></span> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" id="skyCredit">Open-Meteo</a></div>
       <div class="set" id="langRow2" hidden><span id="setLangL">Language</span><button class="setchip" id="langBtn" type="button" hidden>हिन्दी</button></div>
       <div class="set" id="fsRow" hidden><span id="setFsL">Full screen</span><button class="setchip" id="fsBtn2" type="button" hidden>Full screen</button></div>
@@ -2313,7 +2325,7 @@ function bendRope(len, y0, y1, dt) {
 // own level on top of that (1 = as before, up to 2).
 const skies = ['Auto','Daylight','Rain','Thunderstorm','Night','Live · nearby','Live · Dumka']; // as in weather.js
 const SET = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('khuntau-set') || '{}') || {}; } catch (e) {} const n = (v, a, b, d) => (typeof v === 'number' && v >= a && v <= b ? v : d);
-  return { sky: skies.includes(o.sky) ? o.sky : "Daylight", look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1), mute: o.mute === true }; })(); // mute: the speaker button, kept (QA 19 Dec: a phone muted on the bus played the music again on the next open)
+  return { sky: skies.includes(o.sky) ? o.sky : "Daylight", look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1), mute: o.mute === true, all: o.all === 1 ? 1 : 0 }; })(); // mute: the speaker button, kept (QA 19 Dec: a phone muted on the bus played the music again on the next open)
 const saveSet = () => { try { localStorage.setItem('khuntau-set', JSON.stringify(SET)); } catch (e) {} };
 const masterVol = () => (audio.muted ? 0 : 0.8 * SET.snd);
 const audio = { ctx: null, master: null, muted: SET.mute, intensity: 0, next: 0, step: 0, noise: null };
@@ -3023,8 +3035,12 @@ let bull, player, story = null, life = null, routines = null; const crowd = [];
 const HOME_HI = window.HOME_HI || {}; // set by the small script under the home screen's markup
 const homeT = s => story ? T2(s) : (() => { try { return (localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : '')) === 'hi' && HOME_HI[s]; /* the rule of the script under the home screen: a phone set to Hindi with nothing saved */ } catch (e) { return ''; } })() || s;
 const homeCont = () => { try { const s = JSON.parse(localStorage.getItem('khuntau-story') || '{}') || {}; return s.ch > 0 || !!s.w; } catch (e) { return false; } };
+// A new player's first PLAY goes to the bull: the taught round at the khunt, then the house and Gogo (story.back). The ring is ready
+// before the village is, so it is also the shorter wait. Off under plain ?debug (the older tests start in the house); &bull turns it on.
+const BULL_FIRST = !/[?&]debug\b/.test(location.search) || /[?&]bull\b/.test(location.search);
+const bullFirst = () => BULL_FIRST && !coachDone && !(best > 0) && !homeCont();
 const playLabel = () => homeT(homeCont() && !directRing ? 'Continue' : 'Play');
-function homeSub() { const parts = story.label().split(' · '), m = /^Sohrai Day (\d) of 5: (.+)$/.exec(parts[1] || ''); if (m) parts[1] = `Day ${m[1]} of Sohrai: ${m[2]}`; // the day card's own words: they have their Hindi
+function homeSub() { if (bullFirst()) return T2('First the bull, then the village'); const parts = story.label().split(' · '), m = /^Sohrai Day (\d) of 5: (.+)$/.exec(parts[1] || ''); if (m) parts[1] = `Day ${m[1]} of Sohrai: ${m[2]}`; // the day card's own words: they have their Hindi
   if (homeCont() && parts.length > 1) parts.shift(); /* "Continue" needs no "Into the village" */ return parts.map(T2).join(' · '); }
 function homeText() { const b = $('startBtn'); if (!b.disabled && !villageWanted && !b.classList.contains('wrap')) b.textContent = playLabel();
   $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round at the khunt'); $('moreBtn').textContent = T2('More'); $('lookBtn').textContent = T2('Wardrobe'); $('friendsBtn').textContent = T2('Play with friends'); $('inviteBtn').textContent = isHi() ? HOME_HI['Invite a friend'] || 'Invite a friend' : 'Invite a friend'; }
@@ -3495,6 +3511,7 @@ function onCrowdLoaded() {
     document.documentElement.classList.toggle('lang-sat', story.lang() === 'sat'); // the page's own lines in Santali find the Ol Chiki font from the home screen on
     if (story.langs && story.langs().includes('sat') && !document.querySelector('#langRow [data-l=sat]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.l = 'sat'; b.lang = 'sat'; b.textContent = story.langName('sat'); b.classList.toggle('on', story.lang() === 'sat'); $('langRow').append(b); } // only once a Santali speaker has filled the sheet
     $('inviteJoin').disabled = $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; villageReady(); renderStoryBtn(); loadWords();
+    if (game.firstRun && game.mode === 'play') { ringLabels(); if (game.coach) $('hint').textContent = L(game.coach.say); } // the first round began before the translator was in
     $('savedBtn').disabled=false;
     launchTiming.village_ms=Math.round(performance.now());
     if(qs.has('bench'))import('./measurements.js').then(m=>m.measureDevice({
@@ -4143,7 +4160,7 @@ const COACH_SAY = {
   hit: ['He got you, but it does not count yet. Try again: HIDE, then ROLL', 'He got you, but it does not count yet. Try again: Q, then Space'],
   up: ['He is up again. HIDE, ROLL, then GRAB while he is dizzy', 'He is up again. Q, Space, then E while he is dizzy'],
 };
-function coachStep(n, key = n) { const c = game.coach; if (!c) return; c.step = n; c.t = 0; track('coach.' + n); hintHold(COACH_SAY[key][isTouch ? 0 : 1]);
+function coachStep(n, key = n) { const c = game.coach; if (!c) return; c.step = n; c.t = 0; track('coach.' + n); hintHold(c.say = COACH_SAY[key][isTouch ? 0 : 1]);
   for (const id of ['hideBtn', 'rollBtn', 'grabBtn']) { $(id).classList.toggle('coach-on', COACH_BTN[n] === id); $(id).classList.toggle('coach-dim', COACH_BTN[n] !== id); }
   joyGhost(n === 1); }
 function coachEnd(learned) { if (!game.coach) return; game.coach = null; hintOff(); joyGhost(false);
@@ -4153,7 +4170,7 @@ function coachEnd(learned) { if (!game.coach) return; game.coach = null; hintOff
   toast('That is the game!', 1500); tipTimers.push(setTimeout(() => { if (game.mode === 'play') hint('Snatch as many pitha as you can. Each lamp is a life.', 4200); }, 1700)); roundNotes(6200); }
 function coachTick(dt) { const c = game.coach, p = game.p, b = game.b; if (!c || game.mode !== 'play') return; c.t += dt;
   if (c.step === 1) { c.walked += Math.hypot(p.vel.x, p.vel.z) * dt; if (c.walked > 2.5) coachStep(2); }
-  if (c.step === 3 && b.state === 'charge' && c.was !== 'charge') hintHold(COACH_SAY.now[isTouch ? 0 : 1]); // he is off: now
+  if (c.step === 3 && b.state === 'charge' && c.was !== 'charge') hintHold(c.say = COACH_SAY.now[isTouch ? 0 : 1]); // he is off: now
   if (c.step === 3 && c.was === 'charge' && b.state !== 'charge' && !b.hitDone) coachStep(4); // he missed (or the rope stopped him): now the pitha
   else if (c.step === 4 && (b.state === 'watch' || b.state === 'windup')) coachStep(2, 'up');   // too slow: round again
   if (game.pitha > c.pitha0) coachEnd(true);
@@ -4222,7 +4239,7 @@ function gameOver() {
     $('overRank').hidden = false; $('overRank').textContent = L(rankOf(pts));
     const nx = nextRank(pts); $('overNext').hidden = false;
     $('overNext').textContent = nx ? L(nx[0] - pts + ' more to') + ' ' + L(nx[1]) : L('Top rank. Legend of the ring.');
-    $('resultList').hidden = true; $('copyBtn').hidden = true; $('shareScoreBtn').hidden = false; $('menuBtn').hidden = false; $('menuBtn').textContent = L(game.villageRun ? 'Back to village' : 'Menu');
+    $('resultList').hidden = true; $('copyBtn').hidden = true; $('shareScoreBtn').hidden = false; $('menuBtn').hidden = false; $('menuBtn').textContent = L(game.firstRun ? 'Go to the village' : game.villageRun ? 'Back to village' : 'Menu'); $('overScreen').classList.toggle('first', !!game.firstRun);
     $('againBtn').disabled = false; $('againBtn').textContent = L('Play again'); $('shareScoreBtn').textContent = L('Share score');
     $('copyNote').textContent = '';
     $('overScreen').hidden = false; $('overScreen').scrollTop = 0; $('hudScore').hidden = true;
@@ -4296,12 +4313,14 @@ let villageAt = -Infinity; // Debounce repeat taps only, even if a fresh game lo
 function enterVillage() { playTap(); if (performance.now() - villageAt < 1500) return;
   if (!story && storyFailed && !game.online) { track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); return; }
   if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = homeT('Opening the village…'); return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
-$('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if (directRing) { track('play'); track('play.link'); game.storyRun = game.villageRun = false; startGame(); } else enterVillage(); });
+$('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if (directRing) { track('play'); track('play.link'); game.storyRun = game.villageRun = false; startGame(); }
+  else if (bullFirst()) { track('play'); track('play.first'); game.storyRun = false; game.villageRun = game.firstRun = true; startGame(); }
+  else enterVillage(); });
 $('quickBtn').addEventListener('click', () => { playTap(); track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); });
 $('friendsBtn').addEventListener('click', () => { const box = $('onlineBox'); box.hidden = !box.hidden; if (!box.hidden) $('nameIn').focus(); });
 $('creditsBtn').addEventListener('click', () => { $('credits').hidden = !$('credits').hidden; });
 try { if (window.SohraiApp && window.SohraiApp.info) $('credits').append(' App ' + window.SohraiApp.info() + '.'); } catch (e) {} // which app build and which game files this phone is running
-$('menuBtn').addEventListener('click', () => { if (game.villageRun && story && !game.online) { story.back(); return; } game.mode = 'menu'; resetGame(); $('overScreen').hidden = true; $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); loadBoard(); applyShirt(); setMusic('intro'); });
+$('menuBtn').addEventListener('click', () => { if (game.villageRun && story && !game.online) { story.back(); return; } const go = game.firstRun && !story && !storyFailed; game.firstRun = false; game.mode = 'menu'; resetGame(); $('overScreen').hidden = true; $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); loadBoard(); applyShirt(); setMusic('intro'); if (go) { game.villageRun = false; enterVillage(); } /* the village is still loading: it opens by itself */ });
 $('againBtn').addEventListener('click', () => { if (game.online) netSend({ t: 'start' }); else startGame(); });
 $('copyBtn').addEventListener('click', () => {
   if (game.online) { showLobby(); return; }
@@ -5597,9 +5616,9 @@ function closePause() {
 function quitToMenu() {
   game.menuOpen = false; $('pauseScreen').hidden = true; if (photo && photo.isOpen()) photo.close(); clearTimeout(musPeek);
   if (game.online) { leaveOnline(false); return; }
-  tipTimers.forEach(clearTimeout); tipTimers = []; $('hint').classList.remove('show');
+  coachEnd(false); tipTimers.forEach(clearTimeout); tipTimers = []; $('hint').classList.remove('show');
   if (game.villageRun && story && game.mode !== 'story') { gallop(false); story.back(); return; }
-  game.storyRun = game.villageRun = false; if (story && story.active()) { story.stop(); story.toMenu(); return; }
+  game.storyRun = game.villageRun = game.firstRun = false; if (story && story.active()) { story.stop(); story.toMenu(); return; }
   // Do not carry the last charge's particle batches into a fresh game.
   effects.clear(); life?.clearRing();
   game.mode = 'menu'; resetGame(); gallop(false); renderStoryBtn();
@@ -5639,6 +5658,18 @@ $('skyMode').onchange = e => { SET.sky = e.target.value; skyText(); saveSet(); t
 // The directory's lines: what each place is. The names come from the modules that own the buttons.
 const DIR = { farmGo3: 'Snatch pitha from the bull', farmGo4: 'Beat tamak and tumdak', farmGo5: 'Shoot at the banana trunk', farmGo6: 'Catch fish at the pond', farmGo0: 'Plant, water and harvest', farmGo1: 'Sell your harvest, buy seed', farmGo2: 'Decorate it your way', farmGo7: 'Feed them, collect the eggs',
   travel1: 'Walk back home', travel3: 'Carry goods there for coins', travel4: 'Carry goods there for coins', trailEnd: 'Stop following the flowers' };
+// A new player sees three things to do; more come with each day played, all of them on the fourth. Nothing is locked: every place works
+// when you walk to it, what you have tried stays on the list, and 'Show everything' opens the rest at once. Off under plain ?debug (&few).
+const FEW = !/[?&]debug\b/.test(location.search) || /[?&]few\b/.test(location.search);
+const DIR_DAY = { farmGo3: 1, farmGo4: 1, farmGo6: 1, travel1: 1, trailEnd: 1, farmGo5: 2, farmGo0: 2, farmGo7: 2, farmGo1: 2, farmGo2: 2, travel3: 3, travel4: 3, neighbourBook: 3, villageEvents: 3, farmGo8: 3, farmGo9: 3, farmGo10: 3 };
+function dirFew() {
+  const day = (meta.days | 0) + (meta.lastDay === istDay() ? 0 : 1), away = story?.area?.() > 2, all = !FEW || SET.all || day >= 4 || away || story?.todayData?.()?.ch >= 5, tried = todayList?.triedWays?.() || [];
+  let n = 0; for (const b of $('dirBox').querySelectorAll('.dir-sec button, #gatherTitle')) { const later = !all && (DIR_DAY[b.id] || 4) > day && !tried.includes(b.id) && !b.classList.contains('on'); b.classList.toggle('later', later); if (later) n++; }
+  // the drums open only after the wall is painted: until then the next thing on the list makes it three
+  for (const b of $('farmGuide').querySelectorAll('button.later')) { if (b.hidden) continue; if ($('farmGuide').querySelectorAll('button:not(.later):not([hidden])').length >= 3) break; b.classList.remove('later'); n--; }
+  $('travelBar').classList.toggle('later', !all && ![...$('travelBar').querySelectorAll('button')].some(b => !b.hidden && !b.classList.contains('later')));
+  $('dirMore').hidden = !n; if (n) { $('dirMore').firstElementChild.textContent = T2('More opens every day you play.'); $('dirAll').textContent = T2('Show everything'); $('dirNote').hidden = true; } }
+$('dirAll').addEventListener('click', () => { SET.all = 1; saveSet(); track('dir.all'); refreshDirectory(); $('dirBack').focus({ preventScroll: true }); });
 function dirShow(on) { on = !!on && !$('dirBtn').hidden; $('pauseScreen').querySelector('.pcard').classList.toggle('dir', on); $('dirBox').hidden = !on; $('pauseTitle').textContent = T2(on ? 'Things to do' : 'Paused'); $('pauseScreen').scrollTop = 0; if (on) { track('dir.open'); $('dirBack').focus({ preventScroll: true }); } }
 $('dirBtn').addEventListener('click', () => dirShow(true)); $('dirBack').addEventListener('click', () => { dirShow(false); $('resumeBtn').focus(); });
 function refreshDirectory() {
@@ -5647,7 +5678,7 @@ function refreshDirectory() {
   { const farm = !$('farmGuide').hidden, far = !$('travelBar').hidden; $('dirBtn').hidden = !farm && !far; $('dirBtn').textContent = T2('Things to do'); $('dirBack').textContent = T2('Back'); $('dirWay').textContent = T2('Show me the way');
     $('dirNote').hidden = far; $('dirNote').textContent = T2('Travel and the festival games open when you are outdoors and on foot.');
     for (const b of $('dirBox').querySelectorAll('button:not(.btn)')) b.dataset.d = DIR[b.id] ? T2(DIR[b.id]) : b.title || '';
-    $('dirNext').hidden = $('dirToday').hidden = true; if (todayList && game.pausedFrom === 'story') { $('dirToday').hidden = false; todayList.dir(); } // progress on each place, one suggestion, the whole list
+    dirFew(); $('dirNext').hidden = $('dirToday').hidden = true; if (todayList && game.pausedFrom === 'story') { $('dirToday').hidden = false; todayList.dir(); } // progress on each place, one suggestion, the whole list
     if ($('dirBtn').hidden) dirShow(false); }
   pcRow('pcInv');
 }

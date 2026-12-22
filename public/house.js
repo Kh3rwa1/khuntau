@@ -120,7 +120,7 @@ export function decorate(C,S,room,bedX,bedZ,farm,tr,snapCam) {
   const ui=document.createElement('dialog');
   ui.id='homeDecor'; ui.setAttribute('aria-labelledby','decorTitle');
   ui.innerHTML=`<style>
-  #decorateBtn,#homeDecor {background:#192e2b;color:#fff3d9;border:1px solid #dbad64;font:600 15px var(--font-ui)}
+  #decorateBtn,#homeDecor {background:#2a160e;color:#fff3d9;border:1px solid #dbad64;font:600 15px var(--font-ui)}
   #decorateBtn {position:fixed;z-index:5;top:calc(62px + env(safe-area-inset-top));left:14px;border-radius:22px;padding:10px 16px;cursor:pointer}
   #homeDecor {box-sizing:border-box;position:fixed;inset:0 max(12px,env(safe-area-inset-right)) 0 auto;margin:auto 0;width:min(320px,42vw);max-height:94dvh;overflow:auto;touch-action:pan-y;padding:14px;border-radius:20px;box-shadow:0 12px 36px #0006}
   #homeDecor::backdrop {background:transparent}
@@ -134,7 +134,7 @@ export function decorate(C,S,room,bedX,bedZ,farm,tr,snapCam) {
   #decorTabs button {flex:1;justify-content:center;font-size:14px;padding:3px}
   #decorTabs button[aria-pressed=true],#homeDecor #decorApply {background:#ffbd57;color:#292012}
   #decorItems button {width:100%;margin-top:5px}
-  #decorItems button[aria-pressed=true] {border-color:#ffc264;background:#36534a}
+  #decorItems button[aria-pressed=true] {border-color:#ffc264;background:#54331f}
   #decorItems i {flex:none;width:25px;height:25px;border-radius:6px;border:1px solid #ffffff46}
   #decorItems small {margin-left:auto;color:#ffda91}
   #homeDecor #decorApply {width:100%;justify-content:center}

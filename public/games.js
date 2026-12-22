@@ -5,11 +5,11 @@ export function villageGames($,net,send,name,village,leave,track=()=>{},tr=s=>s)
   const root=document.createElement('section');
   root.id='sports'; root.hidden=true;
   root.innerHTML=`<style>
-  #sports {position:fixed;inset:0;z-index:5000;background:radial-gradient(ellipse,#315944,#092d26);color:#fff2cf;font:600 15px var(--font-ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding: max(9px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));touch-action:none;pointer-events:auto;text-align:center}
+  #sports {position:fixed;inset:0;z-index:5000;background:radial-gradient(ellipse,#4a2a1a,#1d0e08);color:#fff2cf;font:600 15px var(--font-ui);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding: max(9px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));touch-action:none;pointer-events:auto;text-align:center}
   #sports[hidden], #sports [hidden]{display:none!important}
-  #sports button {font:700 16px var(--font-ui);color:inherit;background:#244c40;border:1px solid #ffffff45;border-radius:16px;padding:12px 16px;cursor:pointer;touch-action:none}
+  #sports button {font:700 16px var(--font-ui);color:inherit;background:#3a2218;border:1px solid #ffffff45;border-radius:16px;padding:12px 16px;cursor:pointer;touch-action:none}
   #sports button:active {transform:scale(.96)}
-  #sports .gold {background:#ffd267;color:#18372a;box-shadow:0 4px #b66c32}
+  #sports .gold {background:#ffd267;color:#2a160e;box-shadow:0 4px #b66c32}
   #sports header,#sportPads {display:flex;width:min(100%,440px);align-items:center;justify-content:space-between;gap:8px}
   #sports header {color:#ffda86;letter-spacing:1px}
   #sports article {width:min(100%,350px);padding:12px;overflow:auto;touch-action:pan-y}
@@ -17,7 +17,7 @@ export function villageGames($,net,send,name,village,leave,track=()=>{},tr=s=>s)
   #sports article button {display:block;width:100%;margin:11px 0}
   #sports canvas {min-height:0;width:100%;flex:1;object-fit:contain}
   #sportStick,#sportFire {width:90px;height:90px;border-radius:50%!important;display:grid;place-items:center;padding:0!important}
-  #sportStick {font-size:25px!important;background:radial-gradient(circle,#567969 38%,#16382f 40%)!important}
+  #sportStick {font-size:25px!important;background:radial-gradient(circle,#7a5540 38%,#1d0e08 40%)!important}
   #sportHelp {max-width:190px;font-size:13px}
   #sportList div {padding:9px;border-bottom:1px solid #ffffff38;display:flex;justify-content:space-between;gap:6px;text-align:left}
   #sportList b {white-space:nowrap;color:#ffda86}

@@ -44,7 +44,7 @@ import {fullDays} from './measurements.js';
 const COLS = [
   ['open', 'Visits'], ['open.new', 'New'], ['open.return', 'Return'], ['ret.d1', 'Back d1'], ['ret.d7', 'Back d7'],
   ['ready.lt3', 'Ready <3s'], ['ready.3_6', '3-6s'], ['ready.6_10', '6-10s'], ['ready.10_20', '10-20s'], ['ready.gt20', '>20s'],
-  ['village', 'Into village'], ['play', 'Rounds started'], ['play.khunt', 'at khunt'], ['play.quick', 'quick'], ['play.link', 'from link'], ['round_end', 'Rounds done'], ['stage.2', 'Reached stage 2'], ['stage.3', 'stage 3'], ['stage.4', 'stage 4'], ['stage.5', 'stage 5'], ['fest.1', 'Festival day 1 done'], ['fest.2', 'day 2'], ['fest.3', 'day 3'], ['fest.4', 'day 4'], ['fest.5', 'all 5 days'], ['story', 'Story'], ['ch.5', 'Story done'],
+  ['village', 'Into village'], ['play', 'Rounds started'], ['play.first', 'first PLAY, the bull'], ['play.khunt', 'at khunt'], ['play.quick', 'quick'], ['play.link', 'from link'], ['round_end', 'Rounds done'], ['stage.2', 'Reached stage 2'], ['stage.3', 'stage 3'], ['stage.4', 'stage 4'], ['stage.5', 'stage 5'], ['fest.1', 'Festival day 1 done'], ['fest.2', 'day 2'], ['fest.3', 'day 3'], ['fest.4', 'day 4'], ['fest.5', 'all 5 days'], ['story', 'Story'], ['ch.5', 'Story done'],
   ['share.score', 'Shared score'], ['open.challenge', 'Challenge opens'], ['share.room', 'Room invites'], ['open.room', 'Invite opens'],
   ['vil.ask', 'Asked village'], ['vil.set', 'Chose village'], ['vil.tab', 'Village tab'], ['share.vil', 'Village shares'],
   ['room.create', 'Rooms made'], ['room.ask', 'Asked to join'], ['online.play', 'Online rounds'], ['open.app', 'From app'],
@@ -54,7 +54,7 @@ const COLS = [
   ['win.lt60', 'First win <60s'], ['win.60_120', '1-2 min'], ['win.120_300', '2-5 min'], ['win.gt300', '>5 min'],
   // coming back and telling others (19 Dec, today.js): the list, the cards, the invitation, the links opened
   ['fest.1', 'Kept day 1'], ['fest.2', 'day 2'], ['fest.3', 'day 3'], ['fest.4', 'day 4'], ['fest.5', 'day 5'], ['keep.show', 'Day card shown'], ['keep.share', 'Day card tapped'], ['keep.native','Native share resolved'], ['keep.cancel','Cancelled'], ['keep.fallback','Fallback opened'], ['keep.eligible','Day completed with card'], ['keep.sent','Fresh card shared'], ['u.new','New devices in cohort'], ['u.back','Cohort devices back next day'], ['keep.open', 'Day card link opened'],
-  ['today.open', 'Today list opened'], ['today.home', 'from home'], ['today.dir', 'from pause menu'], ['dir.open', 'Things to do opened'], ['dir.next', 'Took the suggestion'],
+  ['today.open', 'Today list opened'], ['today.home', 'from home'], ['today.dir', 'from pause menu'], ['dir.open', 'Things to do opened'], ['dir.next', 'Took the suggestion'], ['dir.all', 'Show everything'],
   ['mark.pitha', 'Stamp: pitha'], ['mark.dodge', 'dodge'], ['mark.combo', 'combo'], ['mark.all', 'All 3 with an animal'], ['mark.book', 'All 15'],
   ['album.open', 'Album opened'], ['album.ring', 'with ring stamps'], ['card.ring', 'Stamp card shown'], ['card.album', 'Album card shown'], ['card.share', 'Card shared'], ['open.card', 'Card link opened'],
   ['inv.share', 'Invitations sent'], ['inv.copy', 'Invite link copied'], ['open.inv', 'Invitation opened'], ['photo.share', 'Photo shared'], ['open.photo', 'Photo link opened'], ['open.wa', 'Poster link opened'],

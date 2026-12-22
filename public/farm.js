@@ -236,25 +236,25 @@ export function villageFarm(C,S,tr,door,more=[]){
   const ui=document.createElement('dialog');
   ui.id='farmPanel';
   ui.innerHTML=`<style>
-  #farmPanel{box-sizing:border-box;width:min(410px,94vw);max-height:88dvh;overflow:auto;margin:auto;background:#183d32;color:#fff4d5;border:1px solid #dba660;border-radius:21px;padding:16px;pointer-events:auto;touch-action:pan-y;font:600 15px/1.35 var(--font-ui)}
-  #farmPanel::backdrop{background:#0b1e19a8}
+  #farmPanel{box-sizing:border-box;width:min(410px,94vw);max-height:88dvh;overflow:auto;margin:auto;background:#2a160e;color:#fff4d5;border:1px solid #dba660;border-radius:21px;padding:16px;pointer-events:auto;touch-action:pan-y;font:600 15px/1.35 var(--font-ui)}
+  #farmPanel::backdrop{background:#0c0806b3}
   #farmPanel header,#farmPanel section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
   #farmPanel h2{text-shadow:none;font:400 24px var(--font-display);margin:0}
   #farmPanel section{padding:12px 0;border-top:1px solid #ffffff36}
   #farmPanel section b{width:100%}
-  #farmPanel button{font:700 14px var(--font-ui);cursor:pointer;min-height:43px;border:0;padding:9px 12px;border-radius:12px;background:#ffce70;color:#183d32;flex:auto}
+  #farmPanel button{font:700 14px var(--font-ui);cursor:pointer;min-height:43px;border:0;padding:9px 12px;border-radius:12px;background:#ffce70;color:#2a160e;flex:auto}
   #farmPanel #marketEvent{width:100%;margin-bottom:10px;color:#ffebb6;background:#743321;border:1px solid #f5b162}
-  #farmPanel button:disabled{background:#385c50;color:#bdd0be;cursor:default}
+  #farmPanel button:disabled{background:#4a3a32;color:#cdb9a8;cursor:default}
   #farmPanel small{color:#e5dab9;font-size:14px}
   #farmPanel footer{display:flex;gap:8px;margin-top:12px}
   #farmPanel footer button:last-child{background:#fff3d8}
   #farmPanel output{display:block;color:#ffdb89;margin-top:8px}
   #farmPanel{scroll-padding-top:72px}
-  #farmPanel .farmTop{position:sticky;top:-16px;background:#183d32;padding:12px 0 6px;z-index:1;margin-top:-12px}
+  #farmPanel .farmTop{position:sticky;top:-16px;background:#2a160e;padding:12px 0 6px;z-index:1;margin-top:-12px}
   #farmPanel header b{color:#ffda8b;font-size:17px}
   #farmPanel p{margin:3px 0 10px;color:#e7e0c3;font-size:14px}
   #farmPanel output:empty{display:none}
-  #farmPanel .marketCard{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;background:#224a3e;border:1px solid #fff2c72e;padding:10px 11px;border-radius:14px;margin:8px 0}
+  #farmPanel .marketCard{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;background:#3a2218;border:1px solid #fff2c72e;padding:10px 11px;border-radius:14px;margin:8px 0}
   #farmPanel .marketCard svg{height:36px;width:36px;display:block}
   #farmPanel .marketCard b{font-size:17px;line-height:1.2}
   #farmPanel .quote{font-size:14px;text-align:right;line-height:1.2}
@@ -262,7 +262,7 @@ export function villageFarm(C,S,tr,door,more=[]){
   #farmPanel .quote.down{color:#ffb88b}
   #farmPanel .marketCard small{display:block;font-size:13px}
   #farmPanel .shelf{grid-column:1/-1;display:flex;gap:9px;align-items:center}
-  #farmPanel .marketCard .tray{height:6px;background:#0c3029;border-radius:8px;overflow:hidden;flex:1}
+  #farmPanel .marketCard .tray{height:6px;background:#160a06;border-radius:8px;overflow:hidden;flex:1}
   #farmPanel .tray i{display:block;height:100%;background:#f1c066;border-radius:8px}
   #farmPanel .marketCard .buyer,#farmPanel .saleBtns{grid-column:1/-1}
   #farmPanel .saleBtns{display:flex;gap:6px;flex-wrap:wrap}
@@ -289,9 +289,9 @@ export function villageFarm(C,S,tr,door,more=[]){
   #farmPanel #yearBack{width:100%;margin-top:10px}
   #farmPanel #yearTabs~section{display:flex;gap:8px;background:#ffffff09;padding:12px;border:1px solid #dba66048;border-radius:14px;margin:8px 0}
   #farmPanel #yearTabs~section small{display:block;width:100%;font-size:14px;line-height:1.45}
-  #farmPanel .yearMe,#farmPanel .yearTeam{background:#122e27;padding:7px 12px;border-radius:8px}
-  #farmPanel .yearMe{background:#ffce70;color:#15342a}
-  #farmPanel #yearTabs button.secondary{background:#315649;color:#fff4d5}
+  #farmPanel .yearMe,#farmPanel .yearTeam{background:#1d0e08;padding:7px 12px;border-radius:8px}
+  #farmPanel .yearMe{background:#ffce70;color:#2a160e}
+  #farmPanel #yearTabs button.secondary{background:#4b2e20;color:#fff4d5}
   </style><div class="farmTop"><header><h2></h2><b></b></header><output aria-live="polite"></output></div><p></p><main></main><footer></footer>`;
   document.body.append(ui);
   let site=0,route=null,next=0,stamp='',timer=0,shownWeek;
