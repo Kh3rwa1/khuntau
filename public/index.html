@@ -526,7 +526,7 @@ select.vil { font: 700 16px var(--font-ui); color: var(--ink); background: var(-
 .vilform { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
 .vilform input { width: min(300px, 100%); text-align: center; }
 .vilhow { font-size: 13px; opacity: .8; max-width: 320px; margin: 0; }
-.playsub { margin: -6px 0 0; font-size: 13px; opacity: .85; min-height: 1em; }
+.playsub { margin: 1px 0 0; font-size: 13px; opacity: .85; min-height: 1em; }
 #codeIn { width: 120px; text-align: center; letter-spacing: .3em; text-transform: uppercase; } #codeIn::placeholder, #restoreIn::placeholder { letter-spacing: normal; } /* spaced-out letters split a Hindi word ('को ड') */
 .btn.small { min-width: 0; font-size: 15px; padding: 10px 18px; }
 .or { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; opacity: .6; }
@@ -2097,16 +2097,18 @@ function loadMurals() {
 }
 // Leaves: the canopies were smooth green balls. Each ball carries a coat of leaf sprays (alpha-cut cards facing outward,
 // lit like the ball under them, lighter on top), one instanced draw per call. Not on budget phones.
-function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const per = QUALITY === 2 ? 24 : 12;
+function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const per = QUALITY === 2 ? 34 : 20;
     const leafTex = leafCoat.tex || (leafCoat.tex = canvasTex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const x = rand(14, w - 14), y = rand(14, h - 14), a = rand(0, 6.28), l = rand(9, 16), g = 105 + rand(-28, 40) | 0;
         c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = `rgb(${g * 0.62 | 0},${g},${g * 0.36 | 0})`; c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(0, -l * 0.5, l, 0); c.quadraticCurveTo(0, l * 0.5, -l, 0); c.fill();
         c.strokeStyle = 'rgba(30,50,16,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); c.stroke(); c.restore(); } }));
     const lm = leafCoat.mat || (leafCoat.mat = shade(Mat({ map: leafTex, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 }), { ao: 0, plant:'leaves' })), card = new THREE.PlaneGeometry(1, 1);
     const im = new THREE.InstancedMesh(card, lm, balls.length * per), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), dir = new THREE.Vector3(), ps = new THREE.Vector3(), sc = new THREE.Vector3(), wp = new THREE.Vector3(), col = new THREE.Color(), Z = new THREE.Vector3(0, 0, 1); let n = 0;
     for (const f of balls) { wp.set(f.x, f.y, f.z); const r = f.r;
-      for (let k = 0; k < per; k++) { dir.set(rand(-1, 1), rand(-0.35, 1), rand(-1, 1)).normalize(); ps.copy(wp).addScaledVector(dir, r * 0.98); ps.y = wp.y + dir.y * r * 0.86 * 0.98;
+      const near = balls.filter(o => o !== f && (o.x - f.x) ** 2 + (o.y - f.y) ** 2 + (o.z - f.z) ** 2 < (o.r + r) ** 2); // a spray inside the next ball is never seen: put it where it shows
+      for (let k = 0, m = Math.ceil(per * Math.min(1, r / 1.6)); k < m; k++) { let hid = true; for (let t = 0; t < 7 && hid; t++) { dir.set(rand(-1, 1), rand(-0.7, 1), rand(-1, 1)).normalize(); ps.copy(wp).addScaledVector(dir, r * 1.03); ps.y = wp.y + dir.y * r * 0.9;
+          hid = near.some(o => (o.x - ps.x) ** 2 + ((o.y - ps.y) / 0.86) ** 2 + (o.z - ps.z) ** 2 < (o.r * 0.9) ** 2); } if (hid) continue;
         q.setFromUnitVectors(Z, dir); q2.setFromAxisAngle(Z, rand(0, 6.28)); q.multiply(q2); q2.setFromAxisAngle(tmpV.set(1, 0, 0), rand(-0.5, 0.5)); q.multiply(q2);
-        const s2 = r * rand(0.75, 1.15); sc.set(s2, s2, s2); im.setMatrixAt(n, m4.compose(ps, q, sc)); const b = (0.62 + 0.38 * (dir.y * 0.5 + 0.5)) * rand(0.85, 1.12); col.setRGB(b, b * rand(0.95, 1.08), b * 0.9); im.setColorAt(n, col); n++; } }
+        const s2 = r * rand(0.8, 1.2); sc.set(s2, s2, s2); im.setMatrixAt(n, m4.compose(ps, q, sc)); const b = (0.62 + 0.52 * (dir.y * 0.5 + 0.5)) * rand(0.88, 1.16); col.setRGB(b, b * rand(0.95, 1.08), b * 0.9); im.setColorAt(n, col); n++; } }
     im.count = n; im.frustumCulled = false; im.userData.leaves = true; scene.add(im); return im; }
 function buildGroves() {
   // trunks and leaves in three greens share one vertex-coloured mesh: one draw for every tree (it was four)
@@ -2116,7 +2118,7 @@ function buildGroves() {
   const hash = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
   const leafG = (r, k) => { const g = new THREE.IcosahedronGeometry(r, QUALITY >= 1 ? 2 : 1), p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(LEAF[k % 3]), col = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = hash(Math.round(x * 100), Math.round(y * 100), Math.round(z * 100)), b = 1 + (h - 0.5) * 0.2;
-      p.setXYZ(i, x * b, y * b * 0.86, z * b); const up = n.getY(i), sh = 0.5 + 0.5 * (up * 0.5 + 0.5); /* no per-corner jitter: on big triangles it painted the facets back in */
+      const core = QUALITY >= 1 ? 0.93 : 1; p.setXYZ(i, x * b * core, y * b * 0.86 * core, z * b * core); const up = n.getY(i), sh = (0.5 + 0.5 * (up * 0.5 + 0.5)) * (QUALITY >= 1 ? 0.72 : 1); /* under a coat of leaves the ball is the shade between them */ /* no per-corner jitter: on big triangles it painted the facets back in */
       col[i * 3] = c.r * sh; col[i * 3 + 1] = c.g * sh; col[i * 3 + 2] = c.b * sh * 0.95; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
   const trunks = [], leaves = [[], [], []];
@@ -2160,18 +2162,19 @@ function buildGroves() {
     for (let k = 0; k < 7; k++) { const f = new THREE.Mesh(leafG(rand(1.5, 2.4), k), treeM); f.position.set(rand(-1.3, 1.3), h + rand(-0.2, 1.8), rand(-1.3, 1.3)); g.add(f); leaves[k % 3].push(f); }
     g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); scene.add(g); villageProps.push({ x: g.position.x, z: g.position.z, r: 0.6, top: 9, cr: 2.6, cy: h - 0.6 }); } // trunk and canopy: the camera keeps clear of both
   scene.updateMatrixWorld(true);
-  leafCoat([].concat(...leaves).map(f => { const v = f.getWorldPosition(new THREE.Vector3()); return { x: v.x, y: v.y, z: v.z, r: f.geometry.parameters.radius }; }));
   // Smaller uneven tufts at the crown edge, in the existing tree batch.
   for (const tree of trunks) {
     const h=tree.position.y*2;
     for (let i=0;i<7;i++) {
       const a=i*2.4+h, r=1.65+.63*hash(h,i,5), size=.52+.43*hash(h,i,8);
-      const clump=vc(new THREE.IcosahedronGeometry(size,0).scale(1.26,.74,1),[0x478138,0x739c38,0x548d48][i%3]);
+      const clump=vc(new THREE.IcosahedronGeometry(size,0).scale(1.26,.74,1),(QUALITY>=1?[0x2f5a26,0x4a6a26,0x365f2f]:[0x478138,0x739c38,0x548d48])[i%3]);
       const f=new THREE.Mesh(clump,treeM);
       f.position.set(Math.cos(a)*r,h+.14+hash(h,i,1)*1.24,Math.sin(a)*r);
-      tree.parent.add(f); leaves[i%3].push(f);
+      tree.parent.add(f); f.userData.r=size*1.05; leaves[i%3].push(f);
     }
   }
+  scene.updateMatrixWorld(true);
+  leafCoat([].concat(...leaves).map(f => { const v = f.getWorldPosition(new THREE.Vector3()); return { x: v.x, y: v.y, z: v.z, r: f.userData.r || f.geometry.parameters.radius }; }));
   bakeStatic(trunks.concat(...leaves));
   surfaces.cover.value = villageCover(THREE, houses, villageProps, sunDir);
 }

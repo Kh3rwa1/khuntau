@@ -427,14 +427,22 @@ function* scenery(C,W,id,P,root){
       for(const k of [.15,.5,.85])put(new T.TorusGeometry(.03+.17*k,.012,3,7).rotateY(Math.PI/2),0x7a5c34,x+Math.cos(ry)*(k-.5)*.8,.2,z-Math.sin(ry)*(k-.5)*.8,ry);
     }
     // palmyra palms on the far banks and behind the east row: a tall bare trunk, a round head of stiff fans
+    const fan=(R,st)=>{
+      const v=[], blades=Q?9:6, at=(k,r,y)=>{const t=(k/blades-.5)*4.1;return [st+Math.cos(t)*r,y,Math.sin(t)*r];};
+      const tri=(a,b,c)=>v.push(...a,...b,...c,...a,...c,...b);
+      tri([0,0,-.03],[0,0,.03],[st,0,0]);
+      for(let k=0;k<blades;k++)tri([st,0,0],at(k+.02,R*.66,-.05),at(k+.5,R,.05)),tri([st,0,0],at(k+.5,R,.05),at(k+.98,R*.66,-.05));
+      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(v.length/3*2),2));g.setIndex([...Array(v.length/3).keys()]);g.computeVertexNormals();return g;   // indexed: the rest of the batch is
+    };
     const palm=(x,z,h)=>{
       const lean=rnd(-.05,.05);
       put(new T.CylinderGeometry(.11,.19,h,6),0x4f463c,x,h/2,z,0,lean,lean);
       put(new T.SphereGeometry(.3,6,4),0x5a4a30,x,h+.05,z);
-      const n=Q?11:8;
+      // each leaf: a stalk and a round pleated fan with a cut edge, seen from both sides; the old ones hang at the bottom
+      const n=Q?16:9;
       for(let i=0;i<n;i++){
-        const a=i/n*6.283+rnd(-.2,.2), droop=i%3===2?-.75:rnd(-.25,.5);
-        put(new T.SphereGeometry(1,5,3).scale(rnd(.8,1.05),.05,.5).translate(1.02,0,0),[0x3f6a2e,0x4a7a34,0x35602a][i%3],x,h+.1,z,a,0,droop);
+        const a=i*2.4+rnd(-.15,.15), k=i/(n-1), droop=1.15-k*2.05+rnd(-.12,.12), R=rnd(.78,1), stalk=rnd(.55,.75);
+        put(fan(R,stalk),[0x4a7a34,0x3f6a2e,0x57863a,0x35602a][i%4],x,h+.12,z,a,rnd(-.35,.35),droop);
       }
     };
     for(const [x,z] of [[-16,-23.2],[-4.5,-25.5],[3,-22.4],[11.5,-24],[22,-22.6],[-27.2,-12],[-29,3.5],[-27.4,17],[19.2,-3.6],[20.4,9.5]])palm(x,z,rnd(7,10.5));

@@ -1200,7 +1200,7 @@ export function initStory(C) {
     mesh(new THREE.PlaneGeometry(RW, RH), wallM, 0, RH / 2, -RD / 2, g);
     mesh(new THREE.PlaneGeometry(RD, RH).rotateY(Math.PI / 2), wallM, -RW / 2, RH / 2, 0, g);
     mesh(new THREE.PlaneGeometry(RD, RH).rotateY(-Math.PI / 2), wallM, RW / 2, RH / 2, 0, g);
-    mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0x271a20, side: THREE.BackSide, fog: false }), 0, 8, 0, g);
+    mesh(new THREE.BoxGeometry(60, 30, 60), new THREE.MeshBasicMaterial({ color: 0x6b3f2b, side: THREE.BackSide, fog: false }), 0, 8, 0, g);
     // doorway of light on the right wall
     const dz = 1.15;
     const dglow = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xffe2a8, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending })); W.dglow = dglow; dglow.scale.set(2.45, 2.6, 1); dglow.position.set(RW / 2 - 0.3, 1.0, dz); g.add(dglow);
@@ -2776,9 +2776,9 @@ export function initStory(C) {
     const pulse = C.reduceMotion ? 0 : Math.sin(now()*4)*.12;
     W.beam.scale.y = S.inside ? .32 : 1;
     W.beam.position.y = 3*W.beam.scale.y;
-    W.beam.material.opacity = (.4+pulse)*(S.inside ? .43 : 1);
-    W.mring.scale.setScalar(1+pulse);
     const dx = target.x - p.x, dz = target.z - p.z, d = Math.hypot(dx, dz);
+    W.beam.material.opacity = (.4+pulse)*(S.inside ? .43 : 1)*THREE.MathUtils.smoothstep(d, 1.2, 6); // it shows the way from afar; up close it swallowed you and the thing you came for (the ring stays)
+    W.mring.scale.setScalar(1+pulse);
     const ang = Math.atan2(dx * camR.x + dz * camR.z, dx * camF.x + dz * camF.z);
     $('objArrow').style.transform = `rotate(${ang.toFixed(2)}rad)`;
     const dtxt = (farmTarget?.distance ?? d) > 2.5 ? Math.round(farmTarget?.distance ?? d) + ' m' : ''; if ($('objDist').textContent !== dtxt) $('objDist').textContent = dtxt;
