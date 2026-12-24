@@ -30,6 +30,14 @@
     window.sohraiCore[path]=p;
   }
 </script>
+<!-- Start the rest of the first module graph before the large inline module parses. -->
+<link rel="modulepreload" href="/vendor/three/examples/jsm/utils/SkeletonUtils.js">
+<link rel="modulepreload" href="/effects.js">
+<link rel="modulepreload" href="/director.js">
+<link rel="modulepreload" href="/surfaces.js">
+<link rel="modulepreload" href="/season-cycle.js">
+<link rel="modulepreload" href="/impacts.js">
+<link rel="modulepreload" href="/toss.js">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -97,7 +105,8 @@ body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: non
 #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(0, 0, 0, .28)); }
 /* The same painting already shipped with day one, including offline. Release
    it when the first 3D frame replaces the loading card. */
-#stage.starting { background: linear-gradient(#30160559,#28150980), #482717 url('/art/day1.webp') center 52% / cover; }
+#stage.starting { background: #482717; }
+#openingArt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 52%; opacity: .64; }
 #stage.starting canvas { visibility: hidden; }
 #stage canvas { display: block; width: 100%; height: 100%; }
 
@@ -844,7 +853,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 
 </head>
 <body>
-<div id="stage" class="starting"></div>
+<div id="stage" class="starting"><img id="openingArt" src="/art/day1.webp" alt="" fetchpriority="low" decoding="async"></div>
 
 <div class="hud hud-tl" id="hudScore" hidden>
   <div id="ringCue" hidden><b></b><span><i></i></span></div>
@@ -1362,7 +1371,7 @@ function awayHide() { const H = awayCull.hid; H.length = 0;
 let lastShadow = -Infinity;
 let firstDraw=true, updateGrove;
 function draw() {
-  if (firstDraw) { firstDraw=false; $('stage').classList.remove('starting'); }
+  if (firstDraw) { firstDraw=false; $('openingArt').remove(); $('stage').classList.remove('starting'); }
   // Reuse the last shadow map between updates. Input, camera and the scene still run every frame.
   if (isTouch && !QFORCED && sun.castShadow) {
     const now = performance.now();
@@ -1505,6 +1514,18 @@ function canvasTex(w, h, draw, repeat) {
   if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat, repeat); }
   return t;
 }
+// Only the fine grain repeats. Keep the broad colour patches and the worn
+// paths unique across the full texture. These placeholders are replaced by
+// the painted textures once those files have arrived.
+function fineGrain(ctx,w,h,paint) {
+  const tile=document.createElement('canvas');
+  tile.width=w/4; tile.height=h/4;
+  paint(tile.getContext('2d'),tile.width,tile.height);
+  ctx.save();
+  ctx.fillStyle=ctx.createPattern(tile,'repeat');
+  ctx.fillRect(0,0,w,h);
+  ctx.restore();
+}
 function speckle(ctx, w, h, n, colors, size) {
   for (let i = 0; i < n; i++) { ctx.fillStyle = colors[i % colors.length]; ctx.globalAlpha = Math.random() * 0.5; const s = Math.random() * size; ctx.fillRect(Math.random() * w, Math.random() * h, s, s); }
   ctx.globalAlpha = 1;
@@ -1521,14 +1542,28 @@ function blotches(ctx, w, h, n, colors, rmin, rmax, alpha) {
 const grassTex = canvasTex(512, 512, (ctx, w, h) => {
   ctx.fillStyle = '#6b7f3e'; ctx.fillRect(0, 0, w, h);
   blotches(ctx, w, h, 60, ['#566b2f', '#8a9349', '#7c8a44', '#9a8a5a'], 30, 90, 0.5);
-  for (let i = 0; i < 14000; i++) { ctx.strokeStyle = ['#4e6328', '#87974b', '#6f8238', '#a3a160'][i % 4]; ctx.globalAlpha = rand(0.3, 0.8); const x = Math.random() * w, y = Math.random() * h; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + rand(-1.5, 1.5), y - rand(2, 6)); ctx.stroke(); }
+  fineGrain(ctx,w,h,(c,tw,th)=>{
+    const colours=['#4e6328','#87974b','#6f8238','#a3a160'];
+    for (let i=0;i<875;i++) {
+      c.strokeStyle=colours[i%4]; c.globalAlpha=rand(.3,.8);
+      const x=Math.random()*tw, y=Math.random()*th;
+      const dx=rand(-1.5,1.5), dy=rand(2,6);
+      // Draw across the tile seam so no blades get cut off in a row.
+      const blade=(u,v)=>{c.moveTo(u,v);c.lineTo(u+dx,v-dy);};
+      c.beginPath(); blade(x,y);
+      if(y<dy+1)blade(x,y+th);
+      if(x<2.5)blade(x+tw,y);
+      if(x>tw-2.5)blade(x-tw,y);
+      c.stroke();
+    }
+  });
   ctx.globalAlpha = 1;
 }, 40);
 const drawDirt = (ctx, w, h, img) => { // img: the painted earth, laid under the marks below (one tile = 19 m, 2 x 2 across the ring)
   if (img) { ctx.fillStyle = nbPat(ctx, img, 1); ctx.fillRect(0, 0, w, h); blotches(ctx, w, h, 50, ['#86704f', '#a8937a', '#7b6a52', '#b09a78'], 60, 160, 0.25); } // big soft patches hide the repeat
   else { ctx.fillStyle = '#9a8466'; ctx.fillRect(0, 0, w, h);
     blotches(ctx, w, h, 90, ['#86704f', '#a8937a', '#7b6a52', '#b09a78'], 40, 140, 0.55);
-    speckle(ctx, w, h, 22000, ['#6f5d45', '#b8a687', '#5e4f3b', '#c9b99a'], 3); }
+    fineGrain(ctx,w,h,(c,tw,th)=>speckle(c,tw,th,1375,['#6f5d45','#b8a687','#5e4f3b','#c9b99a'],3)); }
   { const pm = w / 38, c = w / 2; for (let i = 0; i < 380; i++) { const a = rand(0, Math.PI * 2), r = (ARENA_R + 0.7 + (rand(-1, 1) + rand(-1, 1)) * 0.5) * pm; ctx.fillStyle = ['#ff8a1c', '#ffc21c', '#ffa21c', '#e8661a'][i % 4]; ctx.globalAlpha = rand(0.35, 0.7); ctx.beginPath(); ctx.ellipse(c + Math.cos(a) * r, c + Math.sin(a) * r, rand(0.8, 1.4), rand(1.2, 2), rand(0, 3), 0, 6.28); ctx.fill(); } ctx.globalAlpha = 1; } // marigold petals in the dust round the diyas
   { // the ground remembers the bull: a dark churned track where he runs at the end of his rope, pocked with hoof
     // holes; a pale scuffed patch round the post where people dart in for the pitha; faint arcs swept by the rope
@@ -1798,10 +1833,6 @@ function house(x, z, rot, w = 5, d = 4, tiles = false) {
   for (let i = 0; i < 6; i++) { const r = new THREE.CylinderGeometry(0.035, 0.035, 0.55, 5).rotateX(Math.PI / 2); add(houseWood, r, woodMat, -w * 0.42 + i * (w * 0.84 / 5), 2.62, d / 2 + 0.18); }
   g.position.set(x, 0, z); g.rotation.y = rot; scene.add(g); houses.push({ x, z, rot, w, d });
 }
-for (let i = 0; i < 9; i++) {
-  const a = i / 9 * Math.PI * 2 + 0.35, r = rand(23, 28);
-  house(Math.cos(a) * r, Math.sin(a) * r, -a - Math.PI / 2 + rand(-0.2, 0.2), rand(4.5, 6.5), rand(3.6, 4.6), i % 3 === 2); // every third house has a clay-tile roof
-}
 // The other villages (routes.js) are built from this village's own parts. worldKit.house builds one house with the builder
 // above and hands its meshes back instead of leaving them here; road, tree and hills are filled in where those are made.
 const worldKit = { flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
@@ -1817,6 +1848,14 @@ function nearFarm(x,z) {
   return Math.hypot(x-fx,z-fz)<4.2 || Math.hypot(x-mx,z-mz)<2.6 || Math.hypot(x-market.coop[0],z-market.coop[1])<3.5 || Math.hypot(x-market.farm2[0],z-market.farm2[1])<3.9; // coop: the hen shelter (livestock.js); farm2: plots 4 to 6 (farm.js ROW2)
 }
 const villageProps = [], villageFences = [], market = { people: [] }; // market: the backyard pork stall (props here, people once the villagers load)
+const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sheaves: null, nSheaf: 0 }; // cutWorld: every clump of grass and tuft of paddy a sickle can reach
+// Keep the houses, their shared props and the field stacks in a single batch.
+// Play can respond before we build them. Village setup still waits for them.
+function buildSettlement() {
+for (let i = 0; i < 9; i++) {
+  const a = i / 9 * Math.PI * 2 + 0.35, r = rand(23, 28);
+  house(Math.cos(a) * r, Math.sin(a) * r, -a - Math.PI / 2 + rand(-0.2, 0.2), rand(4.5, 6.5), rand(3.6, 4.6), i % 3 === 2); // every third house has a clay-tile roof
+}
 {
   const gapA = (i) => 0.35 + (2 * Math.PI / 9) * i, P = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
   const put = (geo, hex, x, y, z, ry = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(vc(geo, hex), houseVC); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); scene.add(m); houseWood.push(m); return m; };
@@ -1963,12 +2002,10 @@ const villageProps = [], villageFences = [], market = { people: [] }; // market:
     seg(L(-W / 2, z0 - D), L(W / 2, z0 - D)); seg(L(-W / 2, z0 + 0.35), L(-W / 2, z0 - D)); seg(L(W / 2, z0 + 0.35), L(W / 2, z0 - D));
   }
 }
-scene.updateMatrixWorld(true);
 // paddy fields round half the village (it is harvest time): three wide arcs from the village edge out towards the hills,
 // cut into plots with grass bunds between them; about half the plots stand ripe and golden, the rest are cut to stubble
 // with sheaves lying in rows and a few big stacks. Plots are one textured mesh, standing paddy one instanced mesh,
 // sheaves and stacks go into the houses' shared mesh.
-const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sheaves: null, nSheaf: 0 }; // cutWorld: every clump of grass and tuft of paddy a sickle can reach
 {
   const fieldTex = canvasTex(512, 256, (c, w, h) => {
     c.fillStyle = '#c69a34'; c.fillRect(0, 0, 256, h); // ripe paddy, from above
@@ -2026,6 +2063,7 @@ const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sh
     villageProps.push({ x, z, r: 0.3, top: 2.35, crow: 1 }); });
 }
 for (const l of [houseWalls, housePlinth.concat(houseWood), houseTiles, houseDoors, houseRoofs]) if (l.length) bakeStatic(l);
+}
 /* Painted figures on the black band of the other houses' front walls, as on the walls in Dulor's photos (24 Nov).
    One atlas (art/murals.webp; cells in art/murals.json, built by tools/murals.py from the photo-based images in
    design/murals/), one merged mesh: one draw call. Loaded after the village is up, so it costs nothing before PLAY.
@@ -3697,10 +3735,10 @@ let words = null, wordsP = null; const wordsLang = () => { if (story && story.la
 function loadWords() { if (words) return words.refresh(); if (wordsLang() === 'en' || wordsP) return;
   wordsP = import('./words.js').then(m => { words = m.initWords({ tr: s => (story && story.tr ? story.tr(s) : s), lang: wordsLang }); }).catch(() => { wordsP = null; }); }
 const importStory = () => import('./story.js').catch(() => new Promise(r => setTimeout(r, 1500)).then(() => import('./story.js?again')));
-// The ring has no trees or grass inside it. Build its surroundings in two
-// tasks alongside the later downloads. Village play waits for both tasks.
+// Build the scenery in separate tasks alongside the later model downloads.
 const yieldToInput=()=>new Promise(done=>setTimeout(done,0));
 async function landscapeReady(){
+  await yieldToInput();buildSettlement();
   await yieldToInput();buildGroves();
   await yieldToInput();finishLandscape();
 }
