@@ -19,12 +19,36 @@ check(list.length === 10, `ten things to find (${list.join(', ')})`);
 check(await ev(() => { const W = __k.story.debug.W; return ['nest', 'kite', 'tortoise', 'cat', 'toy', 'hive'].every(k => W.finds && W.finds[k] && Math.hypot(W.finds[k].x, W.finds[k].z) < 31); }), 'the six new ones stand inside the village you can walk');
 check(await ev(() => Object.keys(__k.story.debug.save.seen || {}).length === 0), 'nothing is seen before you have walked');
 const xp0 = await ev(() => __k.meta ? __k.meta.xp : 0);
-// walk up to each static find
+// Time the actual journal write. On a software GPU a new camera angle can
+// block the driver's next poll for seconds after the save has completed.
+async function walkToFind(id) {
+  const d = __k.story.debug, q = d.W.finds[id], write = Storage.prototype.setItem;
+  let timer;
+  try {
+    return await new Promise(resolve => {
+      const start = performance.now();
+      timer = setTimeout(() => resolve(null), 8000);
+      Storage.prototype.setItem = function (key, value) {
+        write.call(this, key, value);
+        if (this === localStorage && key === 'khuntau-story' &&
+            d.save.seen?.[id] === 1 && JSON.parse(value).seen?.[id] === 1)
+          resolve(performance.now() - start);
+      };
+      d.S.mode = 'walk';
+      __k.game.p.pos.set(q.x + 0.9, 0, q.z + 0.6);
+      d.S.camYaw = Math.atan2(-0.9, -0.6);
+      d.snapCam();
+    });
+  } finally {
+    clearTimeout(timer);
+    Storage.prototype.setItem = write;
+  }
+}
 for (const id of ['tortoise', 'cat', 'toy', 'kite', 'hive', 'nest']) {
-  await ev((id) => { const d = __k.story.debug, q = d.W.finds[id]; d.S.mode = 'walk'; __k.game.p.pos.set(q.x + 0.9, 0, q.z + 0.6); d.S.camYaw = Math.atan2(-0.9, -0.6); d.snapCam(); }, id);
-  const ok = await until((id) => (__k.story.debug.save.seen || {})[id] === 1, 8000, id);
+  const ms = await ev(walkToFind, id);
+  const ok = ms !== null && ms <= 8000;
   if (id === 'tortoise' || id === 'cat' || id === 'toy') { await sleep(500); await page.screenshot({ path: `tests/out/find-${id}.jpg`, type: 'jpeg', quality: 78 }); }
-  check(ok, `walking up to it notes the ${id}`);
+  check(ok, `walking up to it notes the ${id} (${ms === null ? 'timeout' : Math.round(ms) + ' ms'})`);
 }
 // the ones that were already living here
 await ev(() => { const st = __k.story.debug, d = st.sightAt('dogs')[0]; __k.game.p.pos.set(d.x + 1, 0, d.z + 0.5); });
