@@ -30,7 +30,7 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
 
 { // ---- a player on the first day: an empty album, a find, the day kept, the card shared ----
   const P = await open({ save: { ch: 2, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1 } }), { page, ev, until } = P;
-  check(await ev(() => { const b = document.getElementById('albumBtn'); return !b.hidden && /Album: 0 of 16/.test(b.textContent); }), 'home: the album row says 0 of 16');
+  check(await ev(() => { const b = document.getElementById('albumBtn'); return !b.hidden && /Album\s*0 of 16/.test(b.textContent); }), 'home: the album row says 0 of 16');
   await page.tap('#albumBtn');
   check(await P.shown('#album') && await ev(() => document.querySelectorAll('#album .alb-day').length === 6 && document.querySelectorAll('#album .alb-find').length === 10), 'it opens: five days, the keepsake and ten things to find');
   check(await ev(() => [...document.querySelectorAll('#album .alb-card')].every(c => c.classList.contains('no') && c.disabled) && [...document.querySelectorAll('#album .alb-card i')].every(i => getComputedStyle(i).backgroundImage === 'none')), 'nothing kept yet: every card is empty, no painting is given away');
@@ -99,13 +99,13 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
   check(await P.shown('#albView .albv-pic.sq') && await ev(() => document.querySelector('#albShare').hidden && /tortoise/i.test(document.querySelector('#albView b').textContent)) && await P.inside('#albView .albv-pic.sq'), 'a stamp opens large, with its name');
   await page.screenshot({ path: 'tests/out/album-find.jpg', type: 'jpeg', quality: 78 });
   await page.tap('#albView .linkbtn'); await page.tap('#album .alb-x'); await ev(() => document.getElementById('quitBtn').click()); await until(() => __k.game.mode === 'menu', 8000);
-  check(await ev(() => /Album: 2 of 16/.test(document.getElementById('albumBtn').textContent)), 'back on the home screen the row has counted both');
+  check(await ev(() => /Album\s*2 of 16/.test(document.getElementById('albumBtn').textContent)), 'back on the home screen the row has counted both');
   await P.ctx.close();
 }
 
 { // ---- Hindi, the last day: keeping Hako Katkom brings the keepsake for all five ----
   const P = await open({ lang: 'hi', name: 'आशा', save: { ch: 5, w: 1, kh: 1, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, alpana: 1, garland: 1, fest: { day: 5, on: '', fin: 0, seen: 5 }, seen: { nest: 1, kite: 1, tortoise: 1, cat: 1, toy: 1, hive: 1, couple: 1, dogs: 1, carrier: 1 } } }), { page, ev, until } = P;
-  check(await ev(() => /एल्बम: 16 में से 13/.test(document.getElementById('albumBtn').textContent)), 'Hindi home row: 13 of 16');
+  check(await ev(() => /16 में से 13/.test(document.getElementById('albumBtn').textContent)), 'Hindi home row: 13 of 16');
   await P.village();
   await ev(() => { const d = __k.story.debug, t = d.today(); __k.game.p.pos.set(0, 0, 14); t.fish = 1; d.persist(); d.festCheck(); });
   check(await until(() => { const v = document.getElementById('albView'); return v && !v.hidden; }, 16000) && await until(() => document.querySelector('#albView img').src.startsWith('blob:'), 15000), 'the fifth day kept: a card comes up');
@@ -130,8 +130,8 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
 for (const [w, h, tag] of [[780, 390, 'landscape'], [1280, 720, 'laptop'], [360, 640, 'small phone']]) { // ---- other screens ----
   const P = await open({ w, h, save: { ch: 3, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, alpana: 1, fest: { day: 2, on: today(), fin: 0, seen: 2 }, seen: { nest: 1, cat: 1, carrier: 1, couple: 1, stall: 1 } } }), { page, ev, until } = P;
   await ev(() => document.getElementById('albumBtn').click()); await sleep(300);
-  const g = await ev(() => { const a = document.getElementById('album'), cards = [...a.querySelectorAll('.alb-card')].map(c => c.getBoundingClientRect()); return { wide: a.scrollWidth <= a.clientWidth + 1, in: cards.every(r => r.left >= 0 && r.right <= innerWidth + 1), min: Math.round(Math.min(...cards.map(r => r.width))), n: cards.length }; });
-  check(g.wide && g.in && g.n === 16 && g.min >= 84, `${tag}: sixteen cards, none off the side, none tiny (narrowest ${g.min} px)`);
+  const g = await ev(() => { const a = document.getElementById('album'), tabs = a.querySelectorAll('.ptabs button'), page = (i) => { tabs[i].click(); return { r: [...a.querySelectorAll('.alb-card')].map(c => c.getBoundingClientRect()).filter(r => r.width), flat: a.scrollHeight <= a.clientHeight + 1 }; }, d = page(0), f = page(1), cards = [...d.r, ...f.r]; tabs[0].click(); return { flat: innerWidth < innerHeight || (d.flat && f.flat), wide: a.scrollWidth <= a.clientWidth + 1, in: cards.every(r => r.left >= 0 && r.right <= innerWidth + 1), min: Math.round(Math.min(...cards.map(r => r.width))), n: cards.length }; });
+  check(g.wide && g.in && g.flat && g.n === 16 && g.min >= 84, `${tag}: sixteen cards on two pages, none off the side, nothing to scroll sideways, none tiny (narrowest ${g.min} px)`);
   await page.screenshot({ path: `tests/out/album-${tag.replace(' ', '-')}.jpg`, type: 'jpeg', quality: 78 });
   await ev(() => document.querySelectorAll('#album .alb-day')[1].click()); await until(() => document.querySelector('#albView img').src.startsWith('blob:'), 15000);
   check(await P.inside('#albView img') && await P.inside('#albShare') && await P.inside('#albView .linkbtn'), `${tag}: the card, Share and Close fit the screen`);

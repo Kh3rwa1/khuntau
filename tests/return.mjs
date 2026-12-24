@@ -36,7 +36,7 @@ async function open({ w = 390, h = 780, store = {}, lang = 'en', query = 'debug&
   P.tap = (sel) => phone ? page.tap(sel) : page.click(sel);
   P.sent = async () => { await ev(() => dispatchEvent(new Event('pagehide'))); await page.waitForFunction(() => !window.__pend, { timeout: 15000, polling: 50 }).catch(() => {}); return ev(() => window.__sent.slice()); };
   P.lines = () => ev(() => [...document.querySelectorAll('#missions li')].map(l => [l.firstChild.textContent, l.lastChild.textContent, l.className]));
-  P.tops = () => ev(() => ['lvlLine', 'missions', 'shirts', 'animalBtn', 'boardBtn', 'villageBtn', 'albumBtn', 'startBtn'].map(id => { const e = document.getElementById(id); return e ? Math.round(e.getBoundingClientRect().top * 10) / 10 : null; }).join(','));
+  P.tops = () => ev(() => ['lvlLine', 'missions', 'animalBtn', 'boardBtn', 'villageBtn', 'albumBtn', 'startBtn'].map(id => { const e = document.getElementById(id); return e ? Math.round(e.getBoundingClientRect().top * 10) / 10 : null; }).join(','));
   P.village = async () => { await ev(() => document.getElementById('startBtn').click()); await until(() => __k.game.mode === 'story');
     if (await until(() => { const c = document.getElementById('dayCard'); return c && !c.hidden && c.classList.contains('show'); }, 6000)) { await ev(() => document.getElementById('dayCard').click()); await until(() => document.getElementById('dayCard').hidden || !document.getElementById('dayCard').classList.contains('show'), 5000); }
     await until(() => __k.story.debug.S.lock <= 0, 8000); await ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; d.S.mode = 'walk'; d.S.lock = 0; }); };
@@ -50,12 +50,11 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
 
 { // ---- a new player on a phone: PLAY and little else; behind More the list says what day 1 is; nothing threatens ----
   const P = await open({ lang: '' }), { ev } = P;
-  check(await ev(() => document.documentElement.classList.contains('hs-new')) && !(await P.shown('#today')) && !(await P.shown('#inviteBtn')), 'a new phone: one PLAY button, today\'s list and the invitation wait behind More');
-  await P.tap('#moreBtn'); await P.frames();
+  check(await ev(() => document.documentElement.classList.contains('hs-new')) && !(await P.shown('#today')) && !(await P.shown('#inviteBtn')), 'a new phone: one PLAY button, today\'s list and the invitation are not on it');
   const L = await P.lines();
-  check(L.length === 3 && /Day 1: Um Hilok/.test(L[0][0]) && L[0][1] === '+20 XP', 'behind More: the first line is festival day 1 with its honest reward (' + L.map(l => l[0] + ' ' + l[1]).join(' | ') + ')');
+  check(L.length === 3 && /Day 1: Um Hilok/.test(L[0][0]) && L[0][1] === '+20 XP', 'the list: the first line is festival day 1 with its honest reward (' + L.map(l => l[0] + ' ' + l[1]).join(' | ') + ')');
   check(await ev(() => document.getElementById('streakLine').textContent === 'Johar!' && !/streak|keep it/i.test(document.getElementById('startScreen').innerText)), 'no streak, nothing to lose: a greeting where the streak stood');
-  check(await P.shown('#inviteBtn'), 'the invitation link is there');
+  await P.tap('#moreBtn'); check(await P.shown('#inviteBtn'), 'the invitation is behind More'); await P.tap('#moreX');
   const s = await P.sent(); check(!s.some(k => NEWK.test(k)), 'looking at the home screen sends none of the new step names (' + s.join(' ') + ')');
   await shot(P, 'new-phone'); await P.ctx.close();
 }
@@ -72,10 +71,10 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
   check(await ev(() => document.getElementById('streakLine').textContent === '6 days played' && __k.meta.days === 6 && __k.meta.streak === 4), 'nine days away: "6 days played" (the longest streak the old save had), nothing set back to zero');
   check(await ev(() => !/streak|keep it|lose|hurry|left today/i.test(document.getElementById('startScreen').innerText)), 'no threat and no countdown anywhere on the home screen');
   const box = await ev(() => { const u = document.getElementById('missions'), r = u.getBoundingClientRect(); return { n: u.children.length, h: Math.round(r.height), min: Math.round(parseFloat(getComputedStyle(u).minHeight)), li: [...u.children].map(li => Math.round(li.getBoundingClientRect().height)), ws: getComputedStyle(u.children[0]).whiteSpace }; });
-  check(box.n === 3 && box.h <= box.min && box.h >= box.min * 0.75 /* the card is drawn at the UI scale */ && box.li.every(h => h === box.li[0] && h <= 23) && box.ws === 'nowrap', 'three one-line rows in exactly the room the missions had, cut not wrapped ' + JSON.stringify(box));
+  check(box.n === 3 && box.li[0] > 8 && box.li[0] <= 23 && box.li[1] === 0 && box.li[2] === 0 && box.ws === 'nowrap', 'the Today tile shows the first line, one line high, cut not wrapped ' + JSON.stringify(box));
   const t0 = await P.tops(); await shot(P, 'day2-phone');
-  await P.tap('#missions'); check(await P.shown('#tdSheet') && await P.inside('#tdSheet .td-top h2') && await P.inside('.td-x'), 'a tap on the list opens the whole of it');
-  const txt = await ev(() => document.getElementById('tdSheet').innerText);
+  await P.tap('#todayTile'); check(await P.shown('#tdSheet') && await P.inside('#tdSheet .td-top h2') && await P.inside('.td-x'), 'a tap on the list opens the whole of it');
+  const txt = await ev(() => [...document.querySelectorAll('#tdSheet .td-col')].map((e, i) => { const h = e.hidden; e.hidden = false; const t = document.querySelectorAll('#tdSheet .ptabs button')[i].textContent + '\n' + e.innerText; e.hidden = h; return t; }).join('\n'));
   check(/Day 2 of Sohrai: Dakay Din/.test(txt) && /Archery at the banana trunk[\s\S]*\+15 XP/.test(txt) && /Snatch|Dodge|Play|Score|Reach|Drink/.test(txt) && /\+20 XP/.test(txt), 'today: the festival day, the village round and the ring\'s three missions, each with what it gives');
   check(/WAITING FOR YOU[\s\S]*1 crop is ready to harvest[\s\S]*2 eggs wait in the nest/i.test(txt) && /Orders at the hens[\s\S]*0\/3/.test(txt), 'what waits: the crop, the eggs, the day\'s three orders');
   check(/Album: 3 of 16[\s\S]*Still to find:/.test(txt) && /Brown bull: 0 of 3 stamps[\s\S]*Next stamp: Snatch a pitha/.test(txt) && /Wardrobe: a new piece at/.test(txt) && /Level 3[\s\S]*6 days played/.test(txt), 'what is kept: album with a clue, the ring stamps with the next one, the wardrobe\'s next piece, level and days');
@@ -90,7 +89,7 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
   check(await P.shown('#tdSheet') && await ev(() => __k.game.mode !== 'story' && !document.getElementById('startScreen').hidden), 'Enter does not start the game behind the list');
   await page.keyboard.press('Escape'); await P.frames(); check(!(await P.shown('#tdSheet')), 'Escape closes it');
   check((await P.tops()) === t0, 'no row of the home screen moved by opening and closing it');
-  await P.tap('#missions'); await P.tap('.td-x'); check(!(await P.shown('#tdSheet')), 'the cross closes it');
+  await P.tap('#todayTile'); await P.tap('.td-x'); check(!(await P.shown('#tdSheet')), 'the cross closes it');
   let s = await P.sent(); check(['today.open', 'today.home', 'inv.share', 'inv.copy'].every(k => s.includes(k)), 'counted: today.open, today.home, inv.share, inv.copy (' + s.filter(k => NEWK.test(k)).join(' ') + ')');
   // into the village: the pause menu's list of places carries the same progress and one suggestion
   await P.village();
@@ -102,13 +101,15 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
   check(/^Next: 1 crop is ready to harvest/.test(D.next) && row('farmGo0')[2] === 1, 'Things to do: one suggestion on top, the crop that waits, and its row is marked (' + D.next + ')');
   check(row('farmGo5')[1] === '+15 XP' && row('farmGo3')[1] === '0/3' && row('farmGo7')[1] === '0/3' && row('farmGo2')[1] === 'Not tried yet' && row('farmGo0')[1] === '•', 'each place says where it stands: archery +15 XP, the khunt 0/3 missions, the hens 0/3 orders, the house not tried (' + D.rows.map(r => r[0] + ':' + r[1]).join(' ') + ')');
   check(await P.inside('#dirNext') && await P.inside('#dirToday'), 'both fit the card'); await shot(P, 'day2-dir');
-  await P.tap('#dirToday'); check(await P.shown('#tdSheet') && /Day 2 of Sohrai/.test(await ev(() => document.getElementById('tdSheet').innerText)), 'the whole list opens over the pause menu');
+  await P.tap('#dirToday'); check(await P.shown('#tdSheet') && /Day 2 of Sohrai/.test(await ev(() => [...document.querySelectorAll('#tdSheet .td-col')].map((e, i) => { const h = e.hidden; e.hidden = false; const t = document.querySelectorAll('#tdSheet .ptabs button')[i].textContent + '\n' + e.innerText; e.hidden = h; return t; }).join('\n'))), 'the whole list opens over the pause menu');
+  await ev(() => [...document.querySelectorAll('#tdSheet .td-col')].forEach((c, i) => c.querySelector('[data-k="crops"]') && document.querySelectorAll('#tdSheet .ptabs button')[i].click()));
   check(await P.shown('button[data-k="crops"]') && !await P.shown('[data-k="river"]'), 'the crop has directions and solo players see no multiplayer errands');
   await P.tap('.td-x'); check(!(await P.shown('#tdSheet')) && await ev(() => !document.getElementById('pauseScreen').hidden), 'closing it leaves the pause menu as it was');
   await P.tap('#dirNext');
   check(await P.until(() => !__k.game.menuOpen && __k.story.debug.W.farm.target(), 8000), 'a tap on the suggestion shows the way to the field');
   s = await P.sent(); check(['today.dir', 'dir.next', 'dir.open'].every(k => s.includes(k)), 'counted: today.dir, dir.next');
   await P.tap('#pauseBtn'); await P.tap('#dirBtn'); await P.tap('#dirToday');
+  await ev(() => [...document.querySelectorAll('#tdSheet .td-col')].forEach((c, i) => c.querySelector('[data-k="crops"]') && document.querySelectorAll('#tdSheet .ptabs button')[i].click()));
   await ev(() => document.querySelector('button[data-k="crops"]').focus());
   await page.keyboard.press('Enter');
   check(await P.until(() => !__k.game.menuOpen && __k.story.debug.W.farm.target() && document.getElementById('tdSheet').hidden, 8000), 'Enter on an active task resumes the marker instead of clearing it');
@@ -149,11 +150,11 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
   const L = await P.lines();
   check(/गाँव का फेरा: चारों पूरे/.test(L[0][0]) && L[0][1] === '✓', 'festival kept, village round done: the first line says so with a tick (' + L[0][0] + ')');
   check(L.every(l => !/[A-Za-z]{3,}/.test(l[0])) && await ev(() => /^\d+ दिन खेले$/.test(document.getElementById('streakLine').textContent)), 'Hindi: no English word in the three lines or the days played (' + L.map(l => l[0]).join(' | ') + ')');
-  await P.tap('#missions'); const txt = await ev(() => document.getElementById('tdSheet').innerText);
+  await P.tap('#todayTile'); const txt = await ev(() => [...document.querySelectorAll('#tdSheet .td-col')].map((e, i) => { const h = e.hidden; e.hidden = false; const t = document.querySelectorAll('#tdSheet .ptabs button')[i].textContent + '\n' + e.innerText; e.hidden = h; return t; }).join('\n'));
   check(/सोहराय पूरा/.test(txt) && /तुमने यहाँ सब आज़मा लिया/.test(txt) && /15 में से 15/.test(txt), 'the list: Sohrai complete, all fifteen stamps, everything tried');
   const latin = (txt.match(/[A-Za-z]{3,}/g) || []).filter(w => !/^(WhatsApp|Johar|Sohrai)$/.test(w));
   check(!latin.length, 'Hindi: no English word in the whole list' + (latin.length ? ': ' + [...new Set(latin)].join(', ') : ''));
-  check(await P.inside('.td-x') && await ev(() => { const a = document.querySelectorAll('#tdSheet .td-col'); return a.length === 2 && a[0].getBoundingClientRect().right <= a[1].getBoundingClientRect().left + 1; }), 'sideways: two columns, the cross on screen');
+  check(await P.inside('.td-x') && await ev(() => { const a = [...document.querySelectorAll('#tdSheet .td-col:not([hidden]) .td-row')].map(e => e.getBoundingClientRect()); return a.length > 1 && a[0].right <= a[1].left + 1; }), 'sideways: two columns, the cross on screen');
   await shot(P, 'done-hi-landscape'); await P.tap('.td-x');
   await P.tap('#albumBtn'); await P.until(() => !document.getElementById('album').hidden);
   check(await ev(() => document.querySelectorAll('#album .alb-an').length === 5 && document.querySelectorAll('#album .alb-an i.on').length === 15 && /15\/15/.test(document.querySelector('#album .alb-ring').previousElementSibling.textContent)), 'the album has the ring stamps of all five animals: 15/15');
@@ -171,11 +172,11 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
 
 { // ---- a laptop (no share sheet): the card is saved and WhatsApp Web opens; keys ----
   const P = await open({ w: 1280, h: 720, store: BACK, share: 'none' }), { ev, page } = P;
-  const lap = await ev(() => ['inviteBtn', 'keepBtn', 'creditsBtn'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().bottom)).concat(innerHeight, document.getElementById('startScreen').scrollHeight));
-  check(await P.shown('#inviteBtn') && lap[2] <= lap[3] && lap[4] <= lap[3] + 1, 'laptop: the invitation link and the links under it fit the window without scrolling ' + lap.join(' '));
+  await P.tap('#moreBtn'); const lap = await ev(() => ['inviteBtn', 'keepBtn', 'creditsBtn'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().bottom)).concat(innerHeight, document.getElementById('startScreen').scrollHeight));
+  check(await P.shown('#inviteBtn') && lap[2] <= lap[3] && lap[4] <= lap[3] + 1, 'laptop: the invitation link and the links under it fit the window without scrolling ' + lap.join(' ')); await P.tap('#moreX');
   await ev(() => document.getElementById('missions').focus()); await page.keyboard.press('Enter'); check(await P.shown('#tdSheet'), 'the list opens with the keyboard'); await shot(P, 'laptop-sheet');
   await page.keyboard.press('Escape'); check(!(await P.shown('#tdSheet')), 'and closes with Escape');
-  await P.tap('#inviteBtn'); check(/wa\.me\/\?text=.*src%3Dinv/.test(await ev(() => window.__opened.at(-1) || '')), 'Invite a friend on the home screen: WhatsApp Web with the link');
+  await P.tap('#moreBtn'); await P.tap('#inviteBtn'); check(/wa\.me\/\?text=.*src%3Dinv/.test(await ev(() => window.__opened.at(-1) || '')), 'Invite a friend on the home screen: WhatsApp Web with the link');
   await ev(() => { window.__dl = []; const c = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__dl.push(this.download); else c.call(this); }; });
   await ev(() => __k.today.card('album')); await P.until(() => document.querySelector('#tdCard img').naturalWidth === 1080, 20000); await page.click('#tdShare');
   check(await P.until(() => window.__dl.length && /wa\.me/.test(window.__opened.at(-1) || '') && /saved/i.test(document.querySelector('#tdCard .fine').textContent), 15000), 'Share on a laptop: the card is downloaded (sohrai-album.jpg), WhatsApp opens with the text, and a line says to attach it');
@@ -185,7 +186,7 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
 
 { // ---- inside the Android app: text only, through the app's own share sheet ----
   const P = await open({ store: BACK, share: 'app' }), { ev } = P;
-  await P.tap('#missions'); await P.tap('#tdInvite');
+  await P.tap('#todayTile'); await P.tap('#tdInvite');
   check(await ev(() => /first minute/.test(window.__app || '') && /\/\?src=inv&from=Asha/.test(window.__app) && !window.__opened.length), 'the invitation goes to the app\'s share sheet, no browser window');
   await P.tap('.td-x'); await ev(() => { window.__app = ''; return __k.today.card('ring', 'black'); }); await P.until(() => document.querySelector('#tdCard img').naturalWidth === 1080, 20000); await P.tap('#tdShare');
   check(await P.until(() => /\/\?src=card$/.test(window.__app || ''), 8000), 'a card in the app: its text with the counted link (the app shares text only)');
@@ -201,7 +202,7 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
   check(await P.ev(() => /एक दोस्त ने बुलाया है/.test(document.getElementById('challenge').textContent)), 'in Hindi, and without a name: "a friend"'); await P.ctx.close();
   P = await open({ lang: '', query: 'q=low&src=card', wait: false }); await P.until(() => document.getElementById('startBtn').dataset.village === 'ready', 120000);
   s = await P.sent(); check(s.includes('open.card') && !s.includes('open.inv') && await P.ev(() => document.getElementById('challenge').hidden), 'a card\'s link: counted as open.card, no line'); await P.ctx.close();
-  P = await open({ store: BACK, query: 'debug&fest&q=low&test' }); await P.tap('#missions'); await P.tap('#tdInvite'); await P.tap('.td-x');
+  P = await open({ store: BACK, query: 'debug&fest&q=low&test' }); await P.tap('#todayTile'); await P.tap('#tdInvite'); await P.tap('.td-x');
   s = await P.sent(); check(s.length === 0 && await P.ev(() => window.__noCount === true), 'with ?test in the address nothing at all is counted'); await P.ctx.close();
 }
 

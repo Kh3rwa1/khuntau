@@ -60,9 +60,8 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   check((await P.asked()).length === 0, 'a new player: wardrobe.js is not fetched until it is asked for');
   const plain = await P.body();
   check(plain.kind === 'man' && !plain.dressed && plain.skinned === 1, `before: the player as he always was (one skinned mesh, ${plain.verts} points, shirt ${plain.shirt})`);
-  if (await P.shown('#moreBtn')) await page.tap('#moreBtn');
-  check(await P.shown('#lookBtn') && await P.inside('#lookBtn'), 'home: the Wardrobe button is on the shirt row, on screen');
-  check(await ev(() => { const a = document.getElementById('lookBtn').getBoundingClientRect(), b = document.getElementById('shirts').getBoundingClientRect(); return Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) < 6 && a.left >= b.right; }), 'it shares the row of the shirt dots: no new row on the home screen');
+  check(!(await P.shown('#lookBtn')), 'home: a new player is not asked about clothes before the first game'); await ev(() => document.documentElement.classList.remove('hs-new'));
+  check(await P.shown('#lookBtn') && await P.inside('#lookBtn'), 'home, once played: the Wardrobe tile is on screen');
   await page.tap('#lookBtn');
   check(await P.isOpen(), 'a tap opens the wardrobe');
   check(await ev(() => document.getElementById('startScreen').hidden) && await P.inside('#wardrobe .wd-panel') && await P.inside('#wardrobe button'), 'the home screen is gone under it; the panel and every button are on screen');
@@ -207,9 +206,7 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   await P.pick('top', 3); check((await P.look()).top === 1, 'level 5\'s shirt stays locked at level 3');
   await P.pick('vs', 1); await P.pick('lo', 1); await ev(() => { __k.wardrobe.debug.ui.yaw = 0.6; }); await P.wframes(3); await shot(P, 'old-save');
   await page.tap('.wd-done'); await until(() => !__k.wardrobe.isOpen());
-  check(await ev(() => document.querySelectorAll('#shirts button')[1].classList.contains('on') && !document.querySelectorAll('#shirts button')[2].classList.contains('on')), 'home: the shirt dots show the new shirt');
-  await ev(() => document.querySelectorAll('#shirts button')[2].click()); await P.frames(3); b = await P.body();
-  check(b.shirt === '#3f8a4f' && b.parts.includes('XCloth') && b.dressed, 'a tap on a shirt dot still changes the shirt, and the rest of the look stays on');
+  check(await ev(() => !document.getElementById('startScreen').hidden && document.getElementById('shirts') === null), 'back on the home screen');
   // a save that claims more than was earned (edited, or restored from elsewhere)
   await ev(() => { __k.meta.look = '1000064041111105'; __k.wardrobe.dressPlayer(); }); const m = await ev(() => __k.wardrobe.debug.mine());
   check(m.lo === 0 && m.ed === 0 && m.cc === 0 && m.wf === 0 && m.cp === 0 && m.ck === 1 && m.vs === 1, 'a saved look with things not earned: those go back to plain, the earned ones stay ' + JSON.stringify(m));

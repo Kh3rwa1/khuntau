@@ -13,7 +13,7 @@ export function initAlbum(C) {
       sub: n => `Day ${n} of Sohrai, the Santal harvest festival`, subAll: 'Sohrai, the Santal harvest festival', free: 'Play free:',
       text: (day, n, link) => `I kept ${day}, day ${n} of Sohrai, the Santal harvest festival. Come and keep it in your village too: ${link}`,
       textAll: link => `I kept all five days of Sohrai, the Santal harvest festival. Johar! Come and keep it too: ${link}`,
-      saved: 'Card saved. Attach it to your WhatsApp message.', line: (a, b) => `Album: ${a} of ${b}`, open: 'Open', remind: 'Remind me tomorrow evening', five: 'all five days',
+      saved: 'Card saved. Attach it to your WhatsApp message.', line: (a, b) => `${a} of ${b}`, open: 'Open', remind: 'Remind me tomorrow evening', five: 'all five days',
       khunt: 'Stamps at the khunt', best: n => `Best ${n}`, nobest: 'Not played yet', shareAll: 'Share my album', now: (a, b) => `${a} of ${b} in your album` },
     hi: { album: 'एल्बम', of: (a, b) => `${b} में से ${a}`, days: 'सोहराय के पाँच दिन', seen: 'गाँव में देखा', day: n => 'दिन ' + n, notyet: 'अभी बाकी है',
       fin: 'सोहराय पूरा', finClue: 'पाँचों दिन मनाओ', share: 'शेयर करो', go: 'आगे बढ़ो', close: 'बंद करो', added: 'तुम्हारे एल्बम में जुड़ गया', inAlbum: 'तुम्हारे एल्बम में',
@@ -21,7 +21,7 @@ export function initAlbum(C) {
       sub: n => `सोहराय का दिन ${n} · संताल फसल पर्व`, subAll: 'सोहराय · संताल फसल पर्व', free: 'मुफ़्त खेलो:',
       text: (day, n, link) => `मैंने ${day} मनाया, सोहराय का दिन ${n}। तुम भी अपने गाँव में मनाओ: ${link}`,
       textAll: link => `मैंने सोहराय के पाँचों दिन मनाए। जोहार! तुम भी मनाओ: ${link}`,
-      saved: 'कार्ड सेव हो गया। इसे अपने WhatsApp संदेश में जोड़ो।', line: (a, b) => `एल्बम: ${b} में से ${a}`, open: 'खोलो', remind: 'कल शाम याद दिलाओ', five: 'पाँचों दिन',
+      saved: 'कार्ड सेव हो गया। इसे अपने WhatsApp संदेश में जोड़ो।', line: (a, b) => `${b} में से ${a}`, open: 'खोलो', remind: 'कल शाम याद दिलाओ', five: 'पाँचों दिन',
       khunt: 'खूँटे की मोहरें', best: n => `सबसे अच्छा ${n}`, nobest: 'अभी नहीं खेला', shareAll: 'मेरा एल्बम शेयर करो', now: (a, b) => `तुम्हारे एल्बम में ${b} में से ${a}` },
   };
   const lang = () => {
@@ -75,6 +75,9 @@ export function initAlbum(C) {
 .alb-an b { font-size: 13px; font-weight: 800; line-height: 1.15; } .alb-an small { font-size: 11px; opacity: .62; }
 .alb-an u { display: flex; gap: 5px; text-decoration: none; } .alb-an u i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px dashed rgba(190, 92, 24, .56); box-sizing: border-box; }
 .alb-an u i.on { border: 2px solid #ffda85; background: #ffb64a; }
+.alb-in[data-tab="0"] > :is(.alb-finds, .alb-finds + h3, .alb-ring), .alb-in[data-tab="0"] > .alb-days + h3, .alb-in[data-tab="1"] > :is(.alb-days, .alb-finds + h3, .alb-ring), .alb-in[data-tab="2"] > :is(.alb-days, .alb-finds, .alb-days + h3), .alb-in:not([data-tab="0"]) > .ptabs + h3, .alb-in:not([data-tab="0"]) > .alb-share, .alb-in[data-tab="0"] > .ptabs + h3 { display: none !important; }
+@media (orientation: landscape) and (max-height: 520px) { #album { padding-bottom: 6px; } .alb-in { gap: 6px; } .alb-top { padding-bottom: 2px; } .alb-day i { height: min(36vh, 160px, 17vw); width: auto; margin: 0 auto; } .alb-day { justify-items: center; } .alb-find i { height: min(19vh, calc(50vh - 118px)); width: min(19vh, calc(50vh - 118px)); aspect-ratio: auto; } .alb-find { justify-items: center; gap: 2px; align-content: start; } .alb-find small { line-height: 1.15; } .alb-finds { gap: 6px 10px; } .alb-ring { grid-template-columns: repeat(3, 1fr); } #album h3 { font-size: 13px; } }
+@media (orientation: portrait) { .alb-find i { height: 11vh; width: 11vh; aspect-ratio: auto; } .alb-find { justify-items: center; align-content: start; gap: 2px; } }
 .alb-share { justify-self: center; margin-top: 6px; } .alb-share[hidden] { display: none; }
 #albStamp { all: unset; position: fixed; z-index: 8; left: calc(12px + env(safe-area-inset-left, 0px)); top: calc(62px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; gap: 9px; cursor: pointer;
   background: rgba(255, 248, 228, .94); border: 1px solid rgba(190, 92, 24, .98); border-radius: 14px; padding: 6px 12px 6px 6px; max-width: min(74vw, 320px); transform: translateX(-120%); transition: transform .45s cubic-bezier(.2, 1.2, .4, 1); box-sizing: border-box; }
@@ -88,7 +91,10 @@ export function initAlbum(C) {
   const hDays = el('h3'), gDays = el('div', 'alb-days'), hFinds = el('h3'), gFinds = el('div', 'alb-finds');
   // the ring's stamps (three for each animal, earned in rounds at the khunt) and a card of the whole album to share: both need today.js and the game's records (C.ring, C.card)
   const hRing = el('h3'), gRing = el('div', 'alb-ring'), bAll = el('button', 'btn ghost small alb-share'); bAll.type = 'button'; bAll.id = 'albShareAll'; bAll.hidden = true;
-  top.append(h2, cnt, x); inner.append(top, hDays, gDays, hFinds, gFinds, hRing, gRing, bAll); root.appendChild(inner); doc.body.appendChild(root);
+  const tabs = el('div', 'ptabs'); let tab = 0; // one page at a time (days, finds, stamps): the album was one long page to scroll
+  const setTab = i => { tab = i; inner.dataset.tab = i; [...tabs.children].forEach((b, k) => b.classList.toggle('on', k === i)); root.scrollTop = 0; };
+  for (let i = 0; i < 3; i++) { const b = el('button'); b.type = 'button'; b.addEventListener('click', () => setTab(i)); tabs.append(b); }
+  top.append(h2, cnt, x); inner.append(top, tabs, hDays, gDays, hFinds, gFinds, hRing, gRing, bAll); root.appendChild(inner); doc.body.appendChild(root);
   const view = el('div'); view.id = 'albView'; view.hidden = true; view.setAttribute('role', 'dialog'); view.setAttribute('aria-modal', 'true');
   const vHead = el('em'), vImg = el('img', 'albv-pic'), vSq = el('i', 'albv-pic sq'), vTitle = el('b'), vSub = el('p'), vBtns = el('div', 'albv-btns'), vTom = el('div', 'albv-tom'), vRem = el('button', 'btn'), vShare = el('button', 'btn'), vClose = el('button', 'linkbtn'), vNote = el('p', 'fine');
   vImg.alt = ''; vShare.type = vClose.type = 'button'; vRem.type = 'button'; vRem.id = 'albRemind'; vShare.id = 'albShare'; vRem.hidden = vTom.hidden = true; const vTwo = el('div', 'albv-two'); vTwo.append(vShare, vClose); vBtns.append(vTom, vRem, vTwo); view.append(vHead, vImg, vSq, vTitle, vSub, vBtns, vNote); doc.body.appendChild(view);
@@ -97,7 +103,7 @@ export function initAlbum(C) {
   const A = { open: false, view: null, fresh: null, urls: {}, stampT: 0 };
   const cell = (i) => `${(i % COLS) * (100 / (COLS - 1))}% ${Math.floor(i / COLS) * (100 / (ROWS - 1))}%`;
   const count = () => { const d = data(); return { have: d.days.filter(q => q.done).length + (d.fin ? 1 : 0) + d.sights.filter(q => q.seen).length, all: d.days.length + 1 + d.sights.length }; };
-  function refresh() { const b = $('albumBtn'); if (!b) return; const c = count(); if (!c.all || c.all < 2) { b.hidden = true; return; } b.hidden = false; $('albumLine').textContent = t('line')(c.have, c.all); b.querySelector('u').textContent = t('open'); }
+  function refresh() { const b = $('albumBtn'); if (!b) return; const c = count(); if (!c.all || c.all < 2) { b.hidden = true; return; } b.hidden = false; $('albumLine').textContent = t('line')(c.have, c.all); }
 
   function paint() {
     const d = data(), c = count(); h2.textContent = t('album'); cnt.textContent = t('of')(c.have, c.all); x.setAttribute('aria-label', t('close'));
@@ -115,8 +121,10 @@ export function initAlbum(C) {
       for (const r of ring) { const box = el('div', 'alb-an'), dots = el('u'); for (const b of [1, 2, 4]) dots.appendChild(el('i', r.bits & b ? 'on' : '')); dots.setAttribute('aria-label', [1, 2, 4].filter(b => r.bits & b).length + '/3');
         box.append(el('b', '', C.tr ? C.tr(r.name) : r.name), dots, el('small', '', r.best > 0 ? t('best')(r.best) : t('nobest'))); gRing.appendChild(box); } }
     bAll.hidden = !(C.card && C.canCard && C.canCard() && c.have > 0); bAll.textContent = t('shareAll');
+    [hDays, hFinds, hRing].forEach((h, i) => { tabs.children[i].textContent = h.firstChild ? h.firstChild.textContent : ''; tabs.children[i].hidden = h.hidden; });
+    setTab(A.fresh && !/^(d\d|fin)$/.test(A.fresh) ? 1 : A.open ? tab : 0);
   }
-  function open(from) { if (A.open) return; A.open = true; paint(); root.hidden = false; root.scrollTop = 0; C.track('album.open'); if (C.ring && C.ring().some(r => r.bits)) C.track('album.ring'); if (from) A.from = from; x.focus({ preventScroll: true }); }
+  function open(from) { if (A.open) return; tab = 0; A.open = true; paint(); root.hidden = false; root.scrollTop = 0; C.track('album.open'); if (C.ring && C.ring().some(r => r.bits)) C.track('album.ring'); if (from) A.from = from; x.focus({ preventScroll: true }); }
   function close() { if (A.view) return closeView(); if (!A.open) return; A.open = false; root.hidden = true; A.fresh = null; refresh(); }
 
   // The card that is shared: the day's painting, its name on the plain wall at the top, who kept it and where to play

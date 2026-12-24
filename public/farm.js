@@ -284,6 +284,14 @@ export function villageFarm(C,S,tr,door,more=[]){
     #farmPanel .marketCard .quote{font-size:13px}
     #farmPanel .saleBtns button{padding:6px;font-size:13px}
   }
+  #farmPanel .page[hidden]{display:none} #farmPanel .ptabs{margin:2px 0 8px} #farmPanel .ptabs button{flex:0 1 auto;background:rgba(214,104,24,.13);box-shadow:none} #farmPanel .ptabs button.on{background:#ffb347} #farmPanel summary{display:none} #farmPanel details p{margin:0 0 8px}
+  @media(orientation:landscape) and (max-height:540px){
+    #farmPanel header{flex-wrap:nowrap} #farmPanel header h2{flex:1;white-space:nowrap} #farmPanel header b{white-space:nowrap} #farmPanel header footer{margin:0;flex:none} #farmPanel header footer button{padding:7px 12px;min-height:40px;white-space:nowrap}
+    #farmPanel p{margin:0 0 6px} #farmPanel .ptabs{flex-wrap:nowrap;margin-bottom:6px} #farmPanel .ptabs button{min-height:40px;padding:5px 12px;white-space:nowrap} #farmPanel .ptabs #marketEvent{width:auto;margin:0 0 0 auto;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;background:#ffc2d4} #farmPanel:is([data-page=m1],[data-page=m2],[data-page=m3])>p{display:none} #farmPanel section{border:0;padding:8px 0;align-content:start}
+    #farmPanel .pplots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px} #farmPanel .pplots section{display:grid;gap:6px;padding:10px;border-radius:14px;background:rgba(214,104,24,.08)}
+    #farmPanel .p1{display:grid;grid-template-columns:1fr 1.15fr;gap:0 18px} #farmPanel{max-height:97dvh} #farmPanel .marketCard{gap:4px 6px} #farmPanel .p1 section{padding:4px 0} #farmPanel .p1 section:last-child{display:none} #farmPanel .p1 section:has(#order0){grid-column:2;grid-row:1/9;display:grid;grid-template-columns:1fr auto;gap:7px 10px} #farmPanel .p1 section:has(#order0)>b{grid-column:1/-1} #farmPanel .p1 button{padding:6px 10px;min-height:40px} #farmPanel .p2 section{display:grid;grid-template-columns:1fr minmax(118px,auto) 1fr minmax(118px,auto);gap:7px 10px} #farmPanel .p2 section>b{grid-column:1/-1} #farmPanel .p2 section b+button,#farmPanel .p2 #expandPlot{grid-column:span 2} #farmPanel .p2 button{padding:6px 8px;min-height:40px}
+    #farmPanel .page small{font-size:13px;line-height:1.25}
+  }
   #farmPanel #yearTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
   #farmPanel #yearOpen{background:linear-gradient(115deg,#ffde94,#efac53);width:100%;margin:0 0 12px}
   #farmPanel #yearBack{width:100%;margin-top:10px}
@@ -472,7 +480,7 @@ export function villageFarm(C,S,tr,door,more=[]){
       else part(main,'p',title);
       farmRates(main);
       f.plots.forEach((p,i)=>{
-        const row=section(tr('Plot')+' '+(i+1)+(p?' · '+tr(crops[p.kind].name):' · '+tr('Plant seed')));
+        const row=section(tr('Plot')+' '+(i+1)+(p?' · '+tr(crops[p.kind].name):' · '+tr('Plant seed')));row.dataset.plots=1;
         if(!p){
           crops.forEach((c,k)=>button(row,(inSeason(season,k)?'★ ':'')+tr(c.name)+(k?' × '+f.seeds[k]:' · '+tr('Free'))+' · '+Math.round(growMs(f,k,now)/1000)+' '+tr('sec'),()=>act('plant',i,k),'plant'+i+'-'+k,!!k&&!f.seeds[k]));
         }else if(now>=p.end){
@@ -488,7 +496,32 @@ export function villageFarm(C,S,tr,door,more=[]){
     bag.append(crops.map((c,i)=>tr(c.name)+' '+f.stock[i]).join(' · '));
     const seeds=document.createElement('small');
     seeds.textContent=tr('Seeds')+' · '+crops.slice(1).map((c,i)=>tr(c.name)+' '+f.seeds[i+1]).join(' · ');bag.append(seeds);
+    paging(main);
     countdown();
+  }
+  // One page at a time with tabs: the market was three screens of scrolling on a phone held sideways.
+  let page=0;
+  function paging(main){
+    const all=[...main.children],own=q=>all.find(n=>n.matches(q)||n.querySelector(q)),buys=site?own('#tool0'):null,help=own('details'),pages=[];
+    if(help)help.open=true;
+    if(site){
+      const plot=own('#expandPlot'),i=all.indexOf(own('.trays'));
+      if(buys&&plot)buys.append(plot);
+      pages.push(['Crops',[own('.trays')]],['Orders today',all.filter((n,k)=>k>i&&![buys,help,plot].includes(n))],['For the farm',[buys||plot]],['?',[help]]);
+    }else{
+      const plots=all.filter(n=>n.dataset.plots),rest=all.filter(n=>!n.dataset.plots);
+      for(let i=0;i<plots.length;i+=3)pages.push([tr('Plot')+' '+(i+1)+(plots.length>i+1?'–'+Math.min(i+3,plots.length):''),plots.slice(i,i+3)]);
+      pages.push(['Market now',rest]);
+    }
+    const tabs=document.createElement('div');tabs.className='ptabs';main.prepend(tabs);
+    const boxes=pages.map(([name,nodes],i)=>{
+      const box=part(main,'div','','page p'+(site?i:nodes[0]?.dataset.plots?'plots':'now')),b=document.createElement('button');
+      box.append(...nodes.filter(Boolean));b.type='button';b.textContent=tr(name);if(name==='?')b.ariaLabel=tr('How prices and buyers change');
+      b.onclick=()=>show(i);tabs.append(b);return box;
+    });
+    const news=own('#marketEvent');if(news)tabs.append(news);
+    const show=i=>{page=i;ui.dataset.page=(site?'m':'f')+i;boxes.forEach((n,k)=>{n.hidden=k!==i;tabs.children[k].className=k===i?'on':'';});};
+    show(page<boxes.length?page:0);
   }
   function countdown(){
     if(shownWeek!==weekAt()){render();return;}
@@ -507,9 +540,10 @@ export function villageFarm(C,S,tr,door,more=[]){
     if(ui.open)return;
     settleMarket(Date.now());wanted=demand(C.weather);
     for(const x of extras)x.reset?.();
-    S.mode='farm';site=i;route=null;C.track?.(i?'farm.market':'farm.open');
+    S.mode='farm';site=i;page=0;route=null;C.track?.(i?'farm.market':'farm.open');
     el('h2').textContent=tr(titles[i]);el('output').textContent='';
     const foot=el('footer');foot.replaceChildren();
+    if(innerHeight<=540&&innerWidth>innerHeight)el('header').append(foot);else ui.append(foot);   // sideways the two buttons sit in the head
     button(foot,'→ '+tr(titles[1-i]),()=>{close();guide(1-i);},'farmRoute');
     button(foot,tr('Close'),close,'farmClose');
     render();ui.showModal();$('farmClose').focus({preventScroll:true});ui.scrollTop=0;timer=setInterval(countdown,350);

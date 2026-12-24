@@ -4,7 +4,7 @@ import puppeteer from 'puppeteer';
 import fs from 'fs'; fs.mkdirSync('tests/out', { recursive: true });
 import { check, finish, realErrors, SW } from './check.mjs';
 const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, '--no-sandbox', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] }), logs = [];
-const day = new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10);
+const D = new Date(), day = D.getFullYear() + '-' + (D.getMonth() + 1) + '-' + D.getDate(); // the festival goes by the phone's own date, written without zeros (India's date, padded, failed every evening after 18:30 UTC)
 async function open(q, pre = {}, reduce = false) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.setDefaultTimeout(120000); page.on('pageerror', e => logs.push(e.message));
   if (reduce) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);

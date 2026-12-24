@@ -300,7 +300,8 @@ export function villageStock(C,S,W,tr,{words,toast}){
   @media (orientation:landscape) and (max-height:520px){
     #stockPanel{width:min(700px,96vw);max-height:94dvh;margin:auto;border-bottom:1px solid #dba660;border-radius:18px;padding:0 14px}
     #stockPanel main{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
-    #stockPanel section{padding:7px 0}
+    #stockPanel section:nth-child(2){grid-column:2;grid-row:1/3} #stockPanel section:nth-child(3){grid-row:2/4} #stockPanel section:nth-child(4){grid-column:2} #stockPanel section:nth-child(4) small{display:none} #stockPanel section{padding:3px 0;border:0;align-content:start} #stockPanel{max-height:97dvh} #stockPanel p{margin:0;line-height:1.2} #stockPanel meter{height:6px} #stockPanel section b{line-height:1.2} #stockPanel header{padding-top:7px} #stockPanel output{min-height:0;margin:2px 0 6px} #stockPanel small{font-size:13px;line-height:1.25} #stockPanel button{min-height:40px;padding:7px 12px}
+    #stockPanel header footer{margin:0 0 0 auto;padding:0;order:0} #stockPanel header b{margin:0 4px} #stockPanel #stockClose{display:none}
   }
   @media (min-width:760px) and (min-height:521px){#stockPanel{margin:auto;border-bottom:1px solid #dba660;border-radius:21px}}
   </style><header><h2></h2><b></b><button type="button" id="stockX" aria-label="Close">✕</button></header><p></p><main></main><output aria-live="polite"></output><footer></footer>`;
@@ -358,11 +359,12 @@ export function villageStock(C,S,W,tr,{words,toast}){
     S.mode='stock';C.track?.('stock.open');
     el('output').textContent='';
     const foot=el('footer');foot.replaceChildren();
+    if(innerHeight<=540&&innerWidth>innerHeight)el('h2').after(foot);else ui.append(foot);
     button(foot,tr('→ Produce market'),()=>{close();farm.way(1);},'stockRoute');
     button(foot,tr('Close'),close,'stockClose');
     $('stockX').onclick=close;$('stockX').ariaLabel=tr('Close');ui.showModal();
     if(!y.hens&&act('hello'))note(tr('This hen is yours. She lays now and then, and twice as often when fed.'));else render();
-    $('stockClose').focus({preventScroll:true});ui.scrollTop=0;timer=setInterval(tick,1000);
+    $($('stockClose').offsetParent?'stockClose':'stockX').focus({preventScroll:true});ui.scrollTop=0;timer=setInterval(tick,1000);
   }
   ui.oncancel=e=>{e.preventDefault();close();};
   ghostGuard(ui);

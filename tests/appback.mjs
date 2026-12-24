@@ -24,7 +24,7 @@ for (const [btn, card] of [['boardBtn', 'boardScreen'], ['keepBtn', 'keepScreen'
   const was = await open(), r = await back();
   check(was === card && r === true && await open() === 'startScreen', `${card}: back closes it and shows the home screen (was ${was}, back -> ${r}, now ${await open()})`);
 }
-await ev(() => document.getElementById('missions').click()); await sleep(400);
+await ev(() => document.getElementById('todayTile').click()); await sleep(400);
 { const was = await open(), r = await back(); check(/tdSheet/.test(was) && r === true && await open() === 'startScreen', `today's list: back closes it (was ${was}, now ${await open()})`); }
 await ev(() => document.getElementById('quickBtn').click()); await until(() => __k.game.mode === 'play'); await sleep(800);
 await ev(() => { __k.game.score = 1; __k.gameOver(); }); await until(() => !document.getElementById('overScreen').hidden);

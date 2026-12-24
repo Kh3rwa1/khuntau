@@ -3,6 +3,7 @@ import puppeteer from 'puppeteer';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { SW, phoneViewport } from './check.mjs';
+const TAB = id => { const p = document.getElementById(id)?.closest('#farmPanel .page[hidden]'); if (p) document.querySelectorAll('#farmPanel .ptabs button')[[...p.parentElement.querySelectorAll('.page')].indexOf(p)].click(); }; // the farm and the market show one page at a time: open the one this button is on
 fs.mkdirSync('tests/out', { recursive: true });
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 try {
@@ -57,7 +58,7 @@ try {
   await ev(() => stand(__k.story.debug.W.farm.sites[1], 0, 0));
   await press('TRADE');
   await wait(() => document.getElementById('yardGrain'));
-  await page.tap('#talkBini');
+  await page.evaluate(TAB, 'talkBini'); await page.tap('#talkBini');
   await wait(() => __k.story.debug.S.dlg?.lines[0][0] === 'Maino');
   await finishTalk();
   await wait(() => __k.story.debug.W.farm.target()?.text === 'Yard chickens');
@@ -74,7 +75,7 @@ try {
   await ev(() => stand(__k.story.debug.W.farm.sites[1], 0, 0));
   await press('TRADE');
   await wait(() => document.getElementById('farmPanel').open);
-  await page.tap('#talkBini');
+  await page.evaluate(TAB, 'talkBini'); await page.tap('#talkBini');
   await wait(() => __k.story.debug.S.dlg?.lines[1]?.[1].includes('sister'));
   await finishTalk();
   assert.equal((await saved()).bonds.bini.hearts, 3);

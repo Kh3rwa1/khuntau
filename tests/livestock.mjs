@@ -3,6 +3,7 @@ import puppeteer from 'puppeteer';
 import fs from 'fs'; import { check, finish, SW } from './check.mjs';
 import { TUNE } from '../public/livestock.js';
 import { tools, costs } from '../public/farm.js';
+const TAB = id => { const p = document.getElementById(id)?.closest('#farmPanel .page[hidden]'); if (p) document.querySelectorAll('#farmPanel .ptabs button')[[...p.parentElement.querySelectorAll('.page')].indexOf(p)].click(); }; // the farm and the market show one page at a time: open the one this button is on
 fs.mkdirSync('tests/out', { recursive: true });
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 const logs = [], MIN = 60000;
@@ -30,13 +31,13 @@ async function phone(meta, { w = 390, h = 780, touch = true, lang = '' } = {}) {
   P.closeAll = () => P.ev(() => { const W = __k.story.debug.W; W.stock.close(); W.farm.close(); });
   P.y = () => P.ev(() => JSON.parse(JSON.stringify(__k.story.debug.W.stock.state()))); P.f = () => P.ev(() => JSON.parse(JSON.stringify(__k.story.debug.W.farm.state())));
   P.frames = n => P.ev(async n => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, n);
-  P.tap = id => touch ? page.tap('#' + id) : page.click('#' + id);
+  P.tap = async id => { await P.ev(TAB, id); return touch ? page.tap('#' + id) : page.click('#' + id); };
   P.shot = name => page.screenshot({ path: 'tests/out/' + name + '.jpg', type: 'jpeg', quality: 78 });
   // every button of an open panel: big enough for a thumb, inside the screen's width, and the panel itself inside the screen
   P.fits = id => P.ev(id => { const d = document.getElementById(id), r = d.getBoundingClientRect(), bad = [];
     if (r.left < -0.5 || r.right > innerWidth + 0.5 || r.top < -0.5 || r.bottom > innerHeight + 0.5) bad.push('panel ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
     if (d.scrollWidth > d.clientWidth + 1) bad.push('scrolls sideways');
-    for (const b of d.querySelectorAll('button')) { const q = b.getBoundingClientRect(); if (q.height < 40 || q.left < r.left || q.right > r.right + 0.5) bad.push(b.id + ' ' + Math.round(q.width) + 'x' + Math.round(q.height)); }
+    for (const b of d.querySelectorAll('button')) { const q = b.getBoundingClientRect(); if (!b.checkVisibility()) continue; if (q.height < 40 || q.left < r.left || q.right > r.right + 0.5) bad.push(b.id + ' ' + Math.round(q.width) + 'x' + Math.round(q.height)); }
     for (const t of d.querySelectorAll('b, small, p, h2')) if (t.scrollWidth > t.clientWidth + 1) bad.push('cut: ' + t.textContent.slice(0, 30));
     return bad; }, id);
   await P.start(); return P;

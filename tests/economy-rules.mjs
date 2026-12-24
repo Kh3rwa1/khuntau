@@ -5,6 +5,7 @@ import puppeteer from 'puppeteer';
 import fs from 'fs'; import { check, finish, SW } from './check.mjs';
 import { readFarm, trade, reap, crops, costs, tools, dayNo, dayOf, daily, growMs, stage, SHEAF_DAY, PLOTS } from '../public/farm.js';
 import { TUNE, readLive, advance, deal, today, orderList, standing } from '../public/livestock.js';
+const TAB = id => { const p = document.getElementById(id)?.closest('#farmPanel .page[hidden]'); if (p) document.querySelectorAll('#farmPanel .ptabs button')[[...p.parentElement.querySelectorAll('.page')].indexOf(p)].click(); }; // the farm and the market show one page at a time: open the one this button is on
 const MIN = 60000, H = 3600000, DAY = 86400000, now = Date.parse('2026-12-22T08:00:00Z'), EGG = TUNE.EGG_MIN * MIN;
 const ok = (fn, msg) => { let good = true; try { fn(); } catch (e) { good = false; console.log(String(e.message).split('\n')[0]); } check(good, msg); };
 
@@ -145,13 +146,13 @@ const D0 = dayNo();
   await P.start(); m = await P.mem(); check(m.y.hens === 1 && m.y.nest === 0 && m.y.eggs === TUNE.GIFT_EGGS, 'after a reload: still one hen, the gift eggs were collected once (' + m.y.eggs + ' eggs, nest ' + m.y.nest + ')');
   await P.market(); const list = await P.ev(() => [0, 1, 2].map(i => ({ off: document.getElementById('order' + i).disabled, t: document.getElementById('orderLine' + i).textContent })));
   const egg = list.findIndex(o => /eggs/i.test(o.t)); check(egg >= 0 && !list[egg].off, 'the market shows three orders; the one for eggs can be filled: ' + list.map(o => o.t).join(' | '));
-  await P.page.tap('#order' + egg); await P.wait(i => document.getElementById('order' + i).disabled, egg); const paid = (await P.mem()).f.coins;
+  await P.page.evaluate(TAB, 'order' + egg).then(() => P.page.tap('#order' + egg)); await P.wait(i => document.getElementById('order' + i).disabled, egg); const paid = (await P.mem()).f.coins;
   check(paid > 37 && (await P.save()).live.ord.done[egg] === 1, 'filling it pays ' + (paid - 37) + ' coins and is saved at once');
-  await P.page.tap('#order' + egg); await P.ev(i => document.getElementById('order' + i).click(), egg); check((await P.mem()).f.coins === paid, 'tapping the filled order again pays nothing');
+  await P.page.evaluate(TAB, 'order' + egg).then(() => P.page.tap('#order' + egg)); await P.ev(i => document.getElementById('order' + i).click(), egg); check((await P.mem()).f.coins === paid, 'tapping the filled order again pays nothing');
   await P.page.screenshot({ path: 'tests/out/eco-market.jpg', type: 'jpeg', quality: 75 });
   await P.start(); await P.market(); check(await P.ev(i => document.getElementById('order' + i).disabled, egg) && (await P.mem()).f.coins === paid, 'after a reload the order is still filled and the coins are the same');
   // sell, reload, sell
-  await P.ev(() => { const W = __k.story.debug.W; W.stock.state().eggs = 5; W.farm.redraw(); }); await P.page.tap('#sellEggs'); await P.wait(() => document.getElementById('sellEggs').disabled);
+  await P.ev(() => { const W = __k.story.debug.W; W.stock.state().eggs = 5; W.farm.redraw(); }); await P.page.evaluate(TAB, 'sellEggs').then(() => P.page.tap('#sellEggs')); await P.wait(() => document.getElementById('sellEggs').disabled);
   const sold = (await P.mem()).f.coins; check(sold === paid + 5 * TUNE.EGG, 'five eggs sell for ' + 5 * TUNE.EGG);
   await P.start(); await P.market(); check((await P.mem()).y.eggs === 0 && (await P.mem()).f.coins === sold && await P.ev(() => document.getElementById('sellEggs').disabled), 'after a reload there are no eggs to sell again');
   // sheaves from the fields: 25 a day reach the basket, reload or not
@@ -166,7 +167,7 @@ const D0 = dayNo();
   await ctx.close(); }
 { // two tabs: the same nest is not collected twice, the same eggs not sold twice
   const ctx = await browser.createBrowserContext(), A = await phone(ctx, { farm: { coins: 0 }, live: { hens: 1, nest: 3, eggs: 4, t: Date.now(), seed: 7, ord: { d: D0, tier: 0, done: [1, 1, 1] } } }), B = await phone(ctx, null);
-  for (const P of [A, B]) { await P.market(); await P.page.tap('#sellEggs'); await P.wait(() => document.getElementById('sellEggs').disabled); await P.closeAll(); await P.at('hens', ['COLLECT']); await P.wait(() => __k.story.debug.W.stock.state().nest === 0); await P.market(); await P.page.tap('#sellEggs'); await P.wait(() => document.getElementById('sellEggs').disabled); }
+  for (const P of [A, B]) { await P.market(); await P.page.evaluate(TAB, 'sellEggs').then(() => P.page.tap('#sellEggs')); await P.wait(() => document.getElementById('sellEggs').disabled); await P.closeAll(); await P.at('hens', ['COLLECT']); await P.wait(() => __k.story.debug.W.stock.state().nest === 0); await P.market(); await P.page.evaluate(TAB, 'sellEggs').then(() => P.page.tap('#sellEggs')); await P.wait(() => document.getElementById('sellEggs').disabled); }
   const s = await A.save(); check(s.farm.coins === 7 * TUNE.EGG && s.live.eggs === 0 && s.live.nest === 0, `two tabs sold the same 4 eggs and collected the same 3: the save holds ${s.farm.coins} coins (${7 * TUNE.EGG} is one of each)`);
   await A.start(); check((await A.mem()).f.coins === 7 * TUNE.EGG, 'and the first tab, reloaded, agrees');
   await ctx.close(); }

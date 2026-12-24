@@ -2,6 +2,7 @@ import puppeteer from 'puppeteer';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {SW} from './check.mjs';
+const TAB = id => { const p = document.getElementById(id)?.closest('#farmPanel .page[hidden]'); if (p) document.querySelectorAll('#farmPanel .ptabs button')[[...p.parentElement.querySelectorAll('.page')].indexOf(p)].click(); }; // the farm and the market show one page at a time: open the one this button is on
 fs.mkdirSync('tests/out',{recursive:true});
 const browser=await puppeteer.launch({protocolTimeout:180000,args:[...SW,'--no-sandbox','--mute-audio']});
 try{
@@ -64,7 +65,7 @@ try{
   await ev(()=>{window.week=4;});
   await wait(()=>document.querySelector('#farmCalendar')?.textContent.includes('Winter'));
   assert.deepEqual(await fast(),['plant0-2']);
-  await tap('#farmCalendar');
+  await page.waitForFunction(id => document.getElementById(id), {}, 'farmCalendar'); await page.evaluate(TAB, 'farmCalendar'); await tap('#farmCalendar');
   await wait(()=>document.querySelector('#almanac[open] nav .earned'));
   await shot('wide');
   await page.keyboard.press('Escape');

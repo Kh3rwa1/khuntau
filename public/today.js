@@ -190,8 +190,9 @@ button.td-row::after { content: '→'; color: var(--title); }
 button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset: 2px; }
 .td-row.done { opacity: .62; } .td-row.done > b { color: #4a1f0c; }
 .td-foot { display: grid; gap: 8px; justify-items: center; margin-top: 8px; } .td-foot .fine { margin: 0; }
-@media (orientation: landscape) and (max-height: 520px) { .td-in { width: min(760px, 100%); grid-template-columns: 1fr 1fr; column-gap: 14px; align-items: start; } .td-top, .td-foot { grid-column: 1 / -1; } .td-col { display: grid; gap: 8px; align-content: start; } }
-.td-col { display: grid; gap: 8px; align-content: start; }
+@media (orientation: landscape) and (max-height: 520px) { .td-in { width: min(780px, 100%); gap: 8px; } .td-col { grid-template-columns: 1fr 1fr; } .td-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; margin-top: 0; } }
+@media (orientation: landscape) and (max-height: 372px) { .td-foot .fine:not(:empty) { display: none; } .td-in { gap: 6px; } .td-col { gap: 5px; } .td-row { padding: 4px 9px; font-size: 13px; line-height: 17px; } .td-row small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } button.td-row { min-height: 36px; } }
+.td-col { display: grid; gap: 8px; align-content: start; } .td-col[hidden] { display: none; }
 #tdCard { z-index: 23; display: grid; place-items: center; align-content: center; gap: 10px; text-align: center; }
 #tdCard img { width: min(86vw, calc(62vh * .8), 420px); aspect-ratio: .8; border-radius: 14px; border: 2px solid #eaa2a6; background: #ffe7b8; box-shadow: 0 10px 40px rgba(150, 72, 12, .3); display: block; object-fit: cover; }
 #tdCard .td-btns { display: grid; gap: 4px; justify-items: center; } #tdCard .fine { margin: 0; min-height: 1em; max-width: min(92vw, 460px); }
@@ -203,19 +204,21 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
 `; doc.head.appendChild(css);
 
   const sheet = el('div'); sheet.id = 'tdSheet'; sheet.hidden = true; sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true');
-  const sIn = el('div', 'td-in'), sTop = el('div', 'td-top'), sH = el('h2'), sX = el('button', 'td-x', '✕'), colA = el('div', 'td-col'), colB = el('div', 'td-col'), foot = el('div', 'td-foot');
+  const sIn = el('div', 'td-in'), sTop = el('div', 'td-top'), sH = el('h2'), sX = el('button', 'td-x', '✕'), foot = el('div', 'td-foot');
   const bInv = el('button', 'btn small'), bCopy = el('button', 'linkbtn'), fNote = el('p', 'fine'), bClose = el('button', 'linkbtn'); sX.type = bInv.type = bCopy.type = bClose.type = 'button'; bInv.id = 'tdInvite'; bCopy.id = 'tdCopy';
-  sTop.append(sH, sX); foot.append(bInv, bCopy, fNote, bClose); sIn.append(sTop, colA, colB, foot); sheet.appendChild(sIn); doc.body.appendChild(sheet);
+  sTop.append(sH, sX); foot.append(bInv, bCopy, fNote, bClose); const tabs = el('div', 'ptabs'), body = el('div', 'td-body'); let tab = 0; // one part at a time, in two columns on a phone held sideways: the list was a long page to scroll
+  const setTab = i => { tab = i; [...tabs.children].forEach((b, k) => b.classList.toggle('on', k === i)); [...body.children].forEach((p, k) => { p.hidden = k !== i; }); };
+  sIn.append(sTop, tabs, body, foot); sheet.appendChild(sIn); doc.body.appendChild(sheet);
   const card = el('div'); card.id = 'tdCard'; card.hidden = true; card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true');
   const cImg = el('img'), cBtns = el('div', 'td-btns'), cShare = el('button', 'btn'), cClose = el('button', 'linkbtn'), cNote = el('p', 'fine'); cImg.alt = ''; cShare.type = cClose.type = 'button'; cShare.id = 'tdShare';
   cBtns.append(cShare, cClose); card.append(cImg, cBtns, cNote); doc.body.appendChild(card);
   const A = { open: false, card: null, urls: {} };
 
   function paint() { const secs = sections(); sH.textContent = t('today'); sX.setAttribute('aria-label', t('close')); bClose.textContent = t('close'); bInv.textContent = t('invite'); bCopy.textContent = t('copy'); fNote.textContent = t('inviteNote');
-    colA.textContent = ''; colB.textContent = '';
+    body.textContent = ''; tabs.textContent = '';
     const shared = A.dir && C.objectives();
-    if (shared) paintRows(shared, colA);
-    secs.forEach((s, i) => paintRows(s, i === 0 ? colA : colB));
+    (shared ? [shared, ...secs] : secs).forEach((s, i) => { const p = el('div', 'td-col'), b = el('button', '', s.h); b.type = 'button'; b.addEventListener('click', () => setTab(i)); tabs.append(b); paintRows(s, p); body.append(p); });
+    setTab(tab < tabs.children.length ? tab : 0);
   }
   function targetFor(way) {
     const b = way && $(way);
@@ -229,7 +232,6 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
     else b.click();
   }
   function paintRows(section, col) {
-    col.appendChild(el('h3', '', section.h));
     for (const r of section.rows) {
       const active = A.dir && !r.done && targetFor(r.way);
       const row = el(active ? 'button' : 'div', 'td-row' + (r.done ? ' done' : '')), sp = el('span', '', r.t);
@@ -246,7 +248,7 @@ button.td-row:focus-visible { outline: 2px solid var(--saffron); outline-offset:
     if (b) b.textContent = shared ? t('today') + ' · ' + shared.h : t('todayBtn');
     if (A.open && A.dir) paint();
   }
-  function open(from) { if (A.open) return; A.open = true; A.dir = from === 'dir'; paint(); sheet.hidden = false; sheet.scrollTop = 0; C.track('today.open'); if (from === 'dir') C.track('today.dir'); sX.focus({ preventScroll: true }); }
+  function open(from) { if (A.open) return; A.open = true; A.dir = from === 'dir'; tab = 0; paint(); sheet.hidden = false; sheet.scrollTop = 0; C.track('today.open'); if (from === 'dir') C.track('today.dir'); sX.focus({ preventScroll: true }); }
   function close() { if (A.card) return closeCard(); if (!A.open) return; A.open = false; sheet.hidden = true; }
 
   /* ---------- the invitation: a link that says what the first minute is ---------- */

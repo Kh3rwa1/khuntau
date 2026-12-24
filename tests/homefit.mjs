@@ -10,7 +10,7 @@ import fs from 'fs'; fs.mkdirSync('tests/out', { recursive: true });
 import { check, finish, realErrors, SW } from './check.mjs';
 const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 const logs = [], BASE = process.argv[2] || 'http://127.0.0.1:8791';
-async function open(w, h, store = {}) {
+async function open(w, h, store = { 'khuntau-story': JSON.stringify({ ch: 1, w: 1, kh: 1 }), 'khuntau-best': '14' }) { // somebody who has played: the tiles are there
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.setDefaultNavigationTimeout(120000); page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   if (+process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => { const e = performance.now() + ms; while (performance.now() < e); f(t); }); }, +process.env.SLOW); // SLOW=90: about 9 frames a second, like a busy CI runner
@@ -19,12 +19,13 @@ async function open(w, h, store = {}) {
   await load(); return { page, ctx, load, ev: (f, ...a) => page.evaluate(f, ...a) };
 }
 const box = () => { const s = document.getElementById('startScreen'), r = id => { const e = document.getElementById(id); if (!e || e.hidden || !e.offsetParent) return null; const q = e.getBoundingClientRect(); return [Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom)]; };
-  return { W: innerWidth, H: innerHeight, sw: s.scrollWidth, sh: s.scrollHeight, today: r('today'), keep: r('keepBtn'), credits: r('creditsBtn'), invite: r('inviteBtn'), play: r('startBtn'), quick: r('quickBtn') }; };
+  return { W: innerWidth, H: innerHeight, sw: s.scrollWidth, sh: s.scrollHeight, today: r('today'), keep: r('keepBtn'), credits: r('creditsBtn'), invite: r('inviteBtn'), play: r('startBtn'), quick: r('quickBtn'), more: r('moreBtn'), friends: r('friendsBtn'), tile: r('todayTile'), talk: r('talkBtn'), album: r('albumBtn') }; };
 const hits = (id) => { const b = document.getElementById(id); if (!b || b.hidden) return null; const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); };
 for (const [w, h] of [[640, 360], [780, 390], [800, 360], [915, 412]]) {
   const P = await open(w, h), b = await P.ev(box);
-  check(b.sw <= b.W && b.today && b.today[2] <= b.W, `${w}x${h}: the today panel keeps inside the screen, nothing scrolls sideways (panel right ${b.today && b.today[2]}, page ${b.sw} of ${b.W})`);
-  check(b.sh <= b.H && ['keep', 'credits', 'invite', 'play', 'quick'].every(k => b[k] && b[k][3] <= b.H), `${w}x${h}: Play, Quick round and the three small links are all on screen (${JSON.stringify(b)})`);
+  check(b.sw <= b.W && b.album && b.album[2] <= b.W, `${w}x${h}: the tiles keep inside the screen, nothing scrolls sideways (tile right ${b.album && b.album[2]}, page ${b.sw} of ${b.W})`);
+  check(b.sh <= b.H && ['play', 'quick', 'friends', 'more', 'tile', 'album'].every(k => b[k] && b[k][3] <= b.H), `${w}x${h}: Play, the three small buttons and the tiles are all on screen (${JSON.stringify(b)})`);
+  await P.page.tap('#moreBtn'); const m = await P.ev(box); check(m.sh <= m.H && ['keep', 'credits', 'invite'].every(k => m[k] && m[k][1] >= 0 && m[k][3] <= m.H), `${w}x${h}: More opens a sheet that is all on screen (${JSON.stringify([m.keep, m.credits, m.invite])})`); await P.page.tap('#moreX');
   check(await P.ev(hits, 'muteBtn') && (await P.ev(hits, 'fsBtn')) !== false, `${w}x${h}: a tap on the speaker (and full-screen) button reaches it, not the card under it`);
   check(await P.ev(() => { const a = document.getElementById('streakLine').getBoundingClientRect(), m = document.getElementById('muteBtn').getBoundingClientRect(), f = document.getElementById('fsBtn'), o = (p, q) => p.left < q.right && q.left < p.right && p.top < q.bottom && q.top < p.bottom; return !o(a, m) && (f.hidden || !o(a, f.getBoundingClientRect())); }), `${w}x${h}: the 'days played' line is not under those buttons`);
   if (w === 780) await P.page.screenshot({ path: 'tests/out/homefit-780.jpg', type: 'jpeg', quality: 72 });
@@ -43,25 +44,8 @@ for (const [w, h] of [[640, 360], [780, 390], [800, 360], [915, 412]]) {
 }
 {
   const P = await open(360, 640);
-  await P.page.tap('#moreBtn');
-  const clear = await P.ev(() => {
-    const home = document.getElementById('startScreen'), play = document.getElementById('startBtn');
-    if (!home.querySelector('.home.more')) return false;
-    home.scrollTop = home.scrollHeight;
-    const max = home.scrollTop;
-    for (let y = 0; y <= max; y += 5) {
-      home.scrollTop = y;
-      const r = play.getBoundingClientRect();
-      for (const id of ['muteBtn', 'fsBtn']) {
-        const b = document.getElementById(id), q = b.getBoundingClientRect();
-        if (!b.hidden && r.right > q.left - 5 && r.top < q.bottom + 5 &&
-            r.bottom > Math.max(home.getBoundingClientRect().top, q.top - 5) &&
-            home.getBoundingClientRect().top < q.bottom + 5) return false;
-      }
-    }
-    return true;
-  });
-  check(clear, '360px portrait: speaker and full-screen targets stay clear of Play while scrolling More');
+  const flat = await P.ev(() => { const s = document.getElementById('startScreen'); s.scrollTop = 999; return s.scrollTop === 0; });
+  check(flat && await P.ev(() => { const r = document.getElementById('startBtn').getBoundingClientRect(); return ['muteBtn', 'fsBtn'].every(id => { const b = document.getElementById(id), q = b.getBoundingClientRect(); return b.hidden || r.right < q.left - 5 || r.top > q.bottom + 5 || r.bottom < q.top - 5; }); }), '360px portrait: the home screen does not scroll, and the speaker and full-screen buttons are clear of Play');
   await P.ctx.close();
 }
 check(!realErrors(logs).length, 'no page errors (' + realErrors(logs).join(' | ') + ')');

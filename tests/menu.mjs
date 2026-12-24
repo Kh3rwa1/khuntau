@@ -31,29 +31,30 @@ async function open(w, h, { save = null, lang = '', url = '/?debug&q=low', nav =
   const seen = ids => ev(ids => Object.fromEntries(ids.map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [id, r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' ? Math.round(r.top) : null]; })), ids);
   return { page, ctx, ev, until, tap, seen, logs };
 }
-const HOME = ['startBtn', 'langRow', 'moreBtn', 'quickBtn', 'today', 'animalBtn', 'albumBtn', 'keepBtn'];
+const HOME = ['startBtn', 'langRow', 'moreBtn', 'quickBtn', 'friendsBtn', 'todayTile', 'animalBtn', 'albumBtn', 'keepBtn'];
 
 { // ---- home: a phone that has never played ----
   const P = await open(390, 780, { url: '/?debug&fest&q=low' }), a = await P.seen(HOME);
   check(await P.ev(() => document.getElementById('startBtn').textContent) === 'Play', 'new phone: the main button says Play');
-  check(a.startBtn !== null && a.langRow !== null && a.moreBtn !== null && a.today === null && a.quickBtn === null && a.animalBtn === null && a.keepBtn === null, 'new phone: PLAY, the language and More; today\'s panel, the quick round and the small links are not on the screen');
+  check(a.startBtn !== null && a.langRow !== null && a.moreBtn !== null && a.quickBtn !== null && a.friendsBtn !== null && a.todayTile === null && a.animalBtn === null && a.keepBtn === null, 'new phone: PLAY, the language and three small buttons; no tiles, no links');
   check(await P.ev(() => /^Into the village · Day 1 of Sohrai: Um Hilok$/.test(document.getElementById('playSub').textContent)), 'the line under PLAY names the festival day: ' + await P.ev(() => document.getElementById('playSub').textContent));
   await P.page.screenshot({ path: 'tests/out/menu-home-new.jpg', type: 'jpeg', quality: 80 });
   await P.tap('#moreBtn'); const b = await P.seen(HOME);
-  check(b.today !== null && b.animalBtn !== null && b.albumBtn !== null && b.keepBtn !== null && b.moreBtn === null, 'a tap on More: today\'s panel, the album row and the small links are there');
-  check(b.quickBtn === a.moreBtn && b.startBtn === a.startBtn && b.langRow === a.langRow, `the quick round stands where More stood, PLAY and the language did not move (PLAY ${a.startBtn} -> ${b.startBtn})`);
+  check(b.keepBtn !== null, 'a tap on More: its sheet opens with Keep my progress and the rest');
+  check(b.quickBtn === a.quickBtn && b.startBtn === a.startBtn && b.langRow === a.langRow, `nothing behind the sheet moved (PLAY ${a.startBtn} -> ${b.startBtn})`);
   await P.page.screenshot({ path: 'tests/out/menu-home-more.jpg', type: 'jpeg', quality: 80 });
+  await P.tap('#moreX'); check((await P.seen(HOME)).keepBtn === null, 'its cross closes it');
   await P.tap('#startBtn'); await P.until(() => document.documentElement.classList.contains('story-on'));
   check(true, 'PLAY opens the village'); check(!realErrors(P.logs).length, 'no page errors ' + realErrors(P.logs).join(' | ')); await P.ctx.close(); }
 
 { // ---- home: a phone held sideways keeps the panel beside PLAY ----
   const P = await open(780, 390, { url: '/?debug&fest&q=low' }), a = await P.seen(HOME);
-  check(a.today !== null && a.quickBtn !== null && a.moreBtn === null, 'new phone held sideways: the panel is beside PLAY, no More'); await P.ctx.close(); }
+  check(a.startBtn !== null && a.quickBtn !== null && a.moreBtn !== null && a.todayTile === null, 'new phone held sideways: PLAY and three small buttons, no tiles'); await P.ctx.close(); }
 
 for (const lang of ['', 'hi']) { // ---- home: a player who has been in the village ----
   const P = await open(390, 780, { save: { ...SAVE, ch: 2, fest: { day: 1, on: yesterday, sc: {} } }, lang, url: '/?debug&fest&q=low' }), a = await P.seen(HOME);
   const t = await P.ev(() => ['startBtn', 'playSub', 'tagLine', 'quickBtn'].map(id => document.getElementById(id).textContent));
-  check(a.today !== null && a.quickBtn !== null && a.moreBtn === null, (lang || 'en') + ': a returning player has today\'s panel and the quick round, no More');
+  check(a.todayTile !== null && a.animalBtn !== null && a.albumBtn !== null && a.quickBtn !== null && a.moreBtn !== null && a.keepBtn === null, (lang || 'en') + ': a returning player has the tiles too; the small links wait behind More');
   if (!lang) check(t[0] === 'Continue' && t[1] === 'Day 2 of Sohrai: Dakay Din', `returning: the button says Continue, the day is under it ("${t[0]}", "${t[1]}")`);
   else check(t[0] === 'आगे खेलो' && t.every(s => s && !/[A-Za-z]{3,}/.test(s)), 'Hindi: the button, the day, the tag line and the quick round are in Hindi: ' + t.join(' | '));
   const f = await P.ev(() => window.__first);
