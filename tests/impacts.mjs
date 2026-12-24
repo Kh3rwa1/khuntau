@@ -14,6 +14,17 @@ for (const reduced of [false, true]) {
   await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && __k.crowd.length, { timeout: 90000 });
   await page.evaluate(() => document.getElementById('quickBtn').click());
   await page.waitForFunction(() => __k.game.mode === 'play');
+  if (reduced) check(await page.evaluate(()=>{
+    const {player,story,game,THREE}=__k;
+    const elbow=player.root.getObjectByName('LowerArmR'), q=elbow.quaternion.clone();
+    const {state,t}=game.p;
+    Object.assign(game.p,{state:'grab',t:.42});
+    story.ringPose(.03,new THREE.Object3D());
+    const same=q.equals(elbow.quaternion);
+    story.restorePose();
+    Object.assign(game.p,{state,t});
+    return same;
+  }),'reduced motion leaves the sampled grab pose untouched');
   const result = await page.evaluate(async () => {
     const { game, crowd, player, camera, hitPlayer, hs, handi } = __k;
     const { p, b } = game, c = crowd.find(c => c.wrap.visible && !c.busy);

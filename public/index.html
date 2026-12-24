@@ -95,6 +95,10 @@ html, body { height: 100%; overflow: hidden; background: #c9d6df; color: var(--t
 body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 #stage { position: fixed; inset: 0; }
 #stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, transparent 60%, rgba(0, 0, 0, .28)); }
+/* The same painting already shipped with day one, including offline. Release
+   it when the first 3D frame replaces the loading card. */
+#stage.starting { background: linear-gradient(#30160559,#28150980), #482717 url('/art/day1.webp') center 52% / cover; }
+#stage.starting canvas { visibility: hidden; }
 #stage canvas { display: block; width: 100%; height: 100%; }
 
 /* HUD */
@@ -840,7 +844,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 
 </head>
 <body>
-<div id="stage"></div>
+<div id="stage" class="starting"></div>
 
 <div class="hud hud-tl" id="hudScore" hidden>
   <div id="ringCue" hidden><b></b><span><i></i></span></div>
@@ -898,7 +902,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
   <button id="gatherUndo"></button><button id="gatherDone"></button>
   <button id="gatherExit"></button>
 </section>
-<div id="controls">
+<div id="controls" hidden>
   <div id="joyzone"><div id="joy"><div id="knob"></div></div></div>
   <div id="joyGhost" aria-hidden="true"><i></i></div>
   <div class="acts">
@@ -1137,7 +1141,7 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 import * as THREE from 'three';
 import { villageEffects } from './effects.js';
 import { ease, follow, lens, orbit } from './director.js';
-import { surfaceKit, paintSurface, villageCover, ridge } from './surfaces.js';
+import { surfaceKit, paintSurface, villageCover, ridge, groveView } from './surfaces.js';
 import { impact, trajectory, launch, flightStep, rollStep, crowdResponse } from './impacts.js';
 import { tossSystem } from './toss.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -1356,13 +1360,17 @@ function awayHide() { const H = awayCull.hid; H.length = 0;
     if (c[3]) { o.visible = false; H.push(o); } }
   return H; }
 let lastShadow = -Infinity;
+let firstDraw=true, updateGrove;
 function draw() {
+  if (firstDraw) { firstDraw=false; $('stage').classList.remove('starting'); }
   // Reuse the last shadow map between updates. Input, camera and the scene still run every frame.
   if (isTouch && !QFORCED && sun.castShadow) {
     const now = performance.now();
     renderer.shadowMap.autoUpdate = false;
     if (now - lastShadow >= 32) { renderer.shadowMap.needsUpdate = true; lastShadow = now; }
   }
+  blobDraw();
+  updateGrove?.(camera,sun.castShadow);
   renderer.info.reset(); farCullTick(); const H = awayHide(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); for (let i = 0; i < H.length; i++) H[i].visible = true; }
 
 const UPV = new THREE.Vector3(0, 1, 0);
@@ -2116,10 +2124,15 @@ function buildGroves() {
   // where the leaves shade themselves. Duplicated corners get the same bump from a hash of their position, so no cracks.
   const treeM = shade(Mat({ vertexColors: true, roughness: 0.9 }), { crown: true }), LEAF = [0x649436, 0x89ad41, 0x37794b];
   const hash = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
-  const leafG = (r, k) => { const g = new THREE.IcosahedronGeometry(r, QUALITY >= 1 ? 2 : 1), p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(LEAF[k % 3]), col = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), h = hash(Math.round(x * 100), Math.round(y * 100), Math.round(z * 100)), b = 1 + (h - 0.5) * 0.2;
+  // Subdivide once per detail level. Only the positions and colours vary
+  // between crowns. Keep UVs and normals for the route and festival meshes.
+  const crownBase=new THREE.IcosahedronGeometry(1,QUALITY>=1?2:1);
+  const tuftBase=new THREE.IcosahedronGeometry(1,0).scale(1.26,.74,1);
+  const leafG = (r, k) => { const g = new THREE.BufferGeometry().copy(crownBase), p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(LEAF[k % 3]), col = new Float32Array(p.count * 3);
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i)*r, y = p.getY(i)*r, z = p.getZ(i)*r, h = hash(Math.round(x * 100), Math.round(y * 100), Math.round(z * 100)), b = 1 + (h - 0.5) * 0.2;
       const core = QUALITY >= 1 ? 0.93 : 1; p.setXYZ(i, x * b * core, y * b * 0.86 * core, z * b * core); const up = n.getY(i), sh = (0.5 + 0.5 * (up * 0.5 + 0.5)) * (QUALITY >= 1 ? 0.72 : 1); /* under a coat of leaves the ball is the shade between them */ /* no per-corner jitter: on big triangles it painted the facets back in */
       col[i * 3] = c.r * sh; col[i * 3 + 1] = c.g * sh; col[i * 3 + 2] = c.b * sh * 0.95; }
+    g.userData={crownRadius:r};
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
   const trunks = [], leaves = [[], [], []];
   // Tapered forks emerge under the crown. A wider root collar and warm
@@ -2161,21 +2174,31 @@ function buildGroves() {
     const t = new THREE.Mesh(trunkG(0.24, 0.42, h, 7), treeM); t.position.y = h / 2; g.add(t); trunks.push(t);
     for (let k = 0; k < 7; k++) { const f = new THREE.Mesh(leafG(rand(1.5, 2.4), k), treeM); f.position.set(rand(-1.3, 1.3), h + rand(-0.2, 1.8), rand(-1.3, 1.3)); g.add(f); leaves[k % 3].push(f); }
     g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); scene.add(g); villageProps.push({ x: g.position.x, z: g.position.z, r: 0.6, top: 9, cr: 2.6, cy: h - 0.6 }); } // trunk and canopy: the camera keeps clear of both
-  scene.updateMatrixWorld(true);
   // Smaller uneven tufts at the crown edge, in the existing tree batch.
   for (const tree of trunks) {
     const h=tree.position.y*2;
     for (let i=0;i<7;i++) {
       const a=i*2.4+h, r=1.65+.63*hash(h,i,5), size=.52+.43*hash(h,i,8);
-      const clump=vc(new THREE.IcosahedronGeometry(size,0).scale(1.26,.74,1),(QUALITY>=1?[0x2f5a26,0x4a6a26,0x365f2f]:[0x478138,0x739c38,0x548d48])[i%3]);
+      const clump=vc(new THREE.BufferGeometry().copy(tuftBase).scale(size,size,size),(QUALITY>=1?[0x2f5a26,0x4a6a26,0x365f2f]:[0x478138,0x739c38,0x548d48])[i%3]);
       const f=new THREE.Mesh(clump,treeM);
       f.position.set(Math.cos(a)*r,h+.14+hash(h,i,1)*1.24,Math.sin(a)*r);
       tree.parent.add(f); f.userData.r=size*1.05; leaves[i%3].push(f);
     }
   }
   scene.updateMatrixWorld(true);
-  leafCoat([].concat(...leaves).map(f => { const v = f.getWorldPosition(new THREE.Vector3()); return { x: v.x, y: v.y, z: v.z, r: f.userData.r || f.geometry.parameters.radius }; }));
-  bakeStatic(trunks.concat(...leaves));
+  leafCoat([].concat(...leaves).map(f => { const v = f.getWorldPosition(new THREE.Vector3()); return { x: v.x, y: v.y, z: v.z, r: f.userData.r || f.geometry.userData.crownRadius }; }));
+  const counts=[],parts=[];
+  for (const trunk of trunks) {
+    let count=0;
+    for(const m of trunk.parent.children) {
+      parts.push(m);
+      count+=m.geometry.attributes.position.count;
+    }
+    counts.push(count);
+  }
+  const grove=bakeStatic(parts);
+  grove.name='villageGrove';
+  if (CHEAP) updateGrove=groveView(THREE,grove,counts);
   surfaces.cover.value = villageCover(THREE, houses, villageProps, sunDir);
 }
 // diyas ring: clay cups with a pinched spout and an oil-soaked wick, and a teardrop flame that flickers and leans
@@ -2927,8 +2950,16 @@ const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true
 const blobGeo = new THREE.PlaneGeometry(1, 1);
 // every soft shadow disc in one instanced draw (they were one mesh, one draw call each: 14 in a wide village view), and
 // none for characters that are culled off screen (their discs used to be drawn anyway)
-const blobIM = new THREE.InstancedMesh(blobGeo, blobMat, 48); blobIM.frustumCulled = false; blobIM.renderOrder = 2; blobIM.count = 0; blobIM.userData.everywhere = 1; scene.add(blobIM);
-const _bz = new THREE.Matrix4().makeScale(0, 0, 0);
+// The contact and its softer projection share a texture and one draw.
+const shadowStrength=new THREE.InstancedBufferAttribute(new Float32Array(128),1);
+blobGeo.setAttribute('strength',shadowStrength);
+blobMat.onBeforeCompile=shader=>{
+  shader.vertexShader='attribute float strength; varying float vStrength;\n'+shader.vertexShader
+    .replace('#include <begin_vertex>','#include <begin_vertex>\nvStrength=strength;');
+  shader.fragmentShader='varying float vStrength;\n'+shader.fragmentShader
+    .replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a*=vStrength;');
+};
+const blobIM = new THREE.InstancedMesh(blobGeo, blobMat, shadowStrength.count); blobIM.name='contactShadows'; blobIM.frustumCulled = false; blobIM.renderOrder = 2; blobIM.count = 0; blobIM.userData.everywhere = 1; scene.add(blobIM);
 function softShadow(parent, width, depth) {
   const blob = new THREE.Object3D();
   blob.rotation.x = -Math.PI/2; blob.position.y = .035;
@@ -2936,10 +2967,42 @@ function softShadow(parent, width, depth) {
   parent.add(blob); blobs.push(blob);
   return blob;
 }
-function blobDraw() { let n = 0;
-  for (const b of blobs) { if (n >= 48) break; let o = b, vis = true; while (o) { if (!o.visible) { vis = false; break; } o = o.parent; } const ow = b.userData.owner; if (vis && ow && ow.root && !ow.root.visible) vis = false;
-    if (!vis || !b.parent) continue; b.updateWorldMatrix(true, false); blobIM.setMatrixAt(n++, b.matrixWorld); }
-  blobIM.count = n; blobIM.instanceMatrix.needsUpdate = true; }
+const castDir=new THREE.Vector3(-sunDir.x,0,-sunDir.z).normalize();
+const castRight=new THREE.Vector3(-castDir.z,0,castDir.x);
+const castMatrix=new THREE.Matrix4(), castScale=new THREE.Vector3(), contact=new THREE.Matrix4();
+function blobDraw() {
+  // Skip detached outfits and vehicles. Their parent group can be visible
+  // even after being removed from the scene.
+  const daylight=(1-(weather.state.night||0))*(1-.84*(weather.state.cloud||0));
+  let n=0;
+  for (const b of blobs) {
+    if (n>=shadowStrength.count) break;
+    let o=b;
+    while(o && o!==scene && o.visible)o=o.parent;
+    const owner=b.userData.owner;
+    if (o!==scene || (owner && !owner.root.visible)) continue;
+    b.updateWorldMatrix(true,false);
+    const e=b.matrixWorld.elements;
+    // Keep the shadow on the ground while the player jumps or celebrates.
+    const lift=owner===player ? Math.max(0,player.wrap.position.y-game.p.pos.y) : 0;
+    const y=e[13]-lift;
+    contact.copy(b.matrixWorld).elements[13]=y;
+    blobIM.setMatrixAt(n,contact);
+    shadowStrength.setX(n++,1/(1+lift*1.6));
+    if (!owner || y<0 || daylight<.08 || n===shadowStrength.count) continue;
+    const length=b.scale.y+1.55+(weather.state.dusk||0)*.7;
+    const offset=length*.28+lift*.65;
+    castMatrix.makeBasis(castRight,castDir,UPV).scale(castScale.set(b.scale.x*.88,length,1));
+    castMatrix.setPosition(e[12]+offset*castDir.x,y,e[14]+offset*castDir.z);
+    blobIM.setMatrixAt(n,castMatrix);
+    shadowStrength.setX(n++,.65*daylight/(1+lift*.4));
+  }
+  blobIM.count=n;
+  if (n) {
+    blobIM.instanceMatrix.needsUpdate=true;
+    shadowStrength.needsUpdate=true;
+  }
+}
 function setShadows(on) { on = on && !CHEAP; sun.castShadow = on; for (const b of blobs) b.visible = !on; }
 // Pose a character on top of its animation clip: list of [bone, axis, radians], applied after mixer.update each frame
 // (relative to the clip's pose, so the legs keep walking while the arms clap or chop). The stock clips have no clap,
@@ -2972,8 +3035,16 @@ function actor(gltf, height, clone) {
   const wrap = new THREE.Group(); wrap.add(root);
   root.scale.copy(fit.scale).multiplyScalar(s); root.position.set(0, fit.y - fit.minY * s, 0); root.rotation.set(0, 0, 0);
   const mixer = new THREE.AnimationMixer(root);
-  const actions = {};
-  for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
+  // Binding every bone in every clip on every villager stalls small phones.
+  // Keep the same actions lookup, including direct access from the wardrobe.
+  const actions = Object.create(null);
+  for (const clip of gltf.animations) {
+    Object.defineProperty(actions,clip.name,{enumerable:true,configurable:true,get(){
+      const action=mixer.clipAction(clip);
+      Object.defineProperty(actions,clip.name,{enumerable:true,value:action});
+      return action;
+    }});
+  }
   const a = { wrap, root, mixer, actions, current: null, mats: {} };
   root.traverse(o => {
     if (!o.isMesh) return; o.frustumCulled = false;
@@ -3567,9 +3638,18 @@ function onCrowdLoaded() {
     try { if (qs.get('room') || localStorage.getItem('khuntau-friends')) loadSocial().catch(() => {}); } catch (e) {} // friends played with before, or an invitation: have social.js in hand
     musicLoad(); setTimeout(registerSW, 2500); // the offline copy (about 7 MB) starts once the village can be entered, not while it is still loading
     if (villageWanted && !$('startScreen').hidden) enterVillage();
-  }).catch(err => { console.error(err); $('playSub').textContent = ''; $('inviteJoin').disabled = $('quickBtn').disabled = false; storyFailed = true; track('fail.story'); renderToday(); musicLoad(); setTimeout(registerSW, 2500);
-    // the village could not be loaded (asked for twice): PLAY must not wait for ever. It starts a round at the khunt, which needs nothing more
-    if (villageWanted && !$('startScreen').hidden) { villageWanted = false; $('startBtn').textContent = playLabel(); enterVillage(); } });
+  }).catch(villageUnavailable);
+}
+// A failed later download must not trap an early Play tap behind the painting.
+// The ring only needs the bull and the player, both already present.
+function villageUnavailable(err) {
+  console.error(err);
+  $('playSub').textContent = '';
+  $('inviteJoin').disabled = $('quickBtn').disabled = false;
+  storyFailed = true; track('fail.story'); renderToday(); musicLoad(); setTimeout(registerSW, 2500);
+  if (villageWanted && !$('startScreen').hidden) {
+    villageWanted = false; $('startBtn').textContent = playLabel(); enterVillage();
+  }
 }
 // Models ship as glTF JSON with the binary embedded. The artifact frame blocks fetching data: URLs,
 // so decode the buffer here and hand GLTFLoader an in-memory GLB instead.
@@ -3628,9 +3708,9 @@ loadSet(['bull', 'man']).then(() => {
   coreDone=true;onCoreLoaded();
   storyModP=importStory();storyModP.catch(()=>{});loadWords();
   if(document.hidden)track('open.bg');
-  return Promise.all([loadSet(['woman','worker']),landscapeReady()]);
-})
-  .then(() => { crowdDone = true; onCrowdLoaded(); }).catch(loadFail);
+  return Promise.all([loadSet(['woman','worker']),landscapeReady()])
+    .then(() => { crowdDone = true; onCrowdLoaded(); }, villageUnavailable);
+}).catch(loadFail);
 
 /* ---------- game state ---------- */
 const game = {
@@ -5867,9 +5947,11 @@ const clock = new THREE.Clock();
 const controlsEl = document.getElementById('controls');
 const _pm = new THREE.Matrix4(), _fr = new THREE.Frustum(), _sp = new THREE.Sphere(new THREE.Vector3(), 2.4);
 function frame() {
-  // Avoid compiling and drawing the whole empty world behind the loading
-  // screen before the two essential models can even be parsed.
-  if (!coreDone) { requestAnimationFrame(frame); return; }
+  // The menu needs no animated world during the village download. Shader
+  // compilation here blocks taps. Quick rounds and lobbies draw immediately.
+  if (!coreDone || (game.mode === 'menu' && !story && !storyFailed)) {
+    requestAnimationFrame(frame); return;
+  }
   if (cup?.frame()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   if (wardrobe && wardrobe.isOpen()) { wardrobe.frame(Math.min(clock.getDelta(), 0.05)); requestAnimationFrame(frame); return; } // the wardrobe: the world stands still, the camera is on you
   const inStory = game.mode === 'story' && story;
@@ -5927,7 +6009,7 @@ function frame() {
     bull.mixer.update(dt); bullDetail(dt); player.mixer.update(dt);
     localToss.updateToss(game.p);
     if (inStory) story.riderPose?.();
-    perf.odd = !perf.odd; perf.cdt = (perf.cdt || 0) + dt;
+    perf.odd = !perf.odd;
     // villagers and drummers the camera can't see are neither animated nor drawn
     _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); _fr.setFromProjectionMatrix(_pm);
     const seen = (a) => { _sp.center.copy(a.wrap.position); _sp.center.y += 0.9; return _fr.intersectsSphere(_sp); };
@@ -5961,14 +6043,24 @@ function frame() {
       marketPeople(dt, v); }
     updateReactions(dt);
     if (!inStory) crowdWatch(dt);
-    if (QUALITY === 2 && perf.stage < 3) { perf.cdt = 0; for (const c of crowd) if (c.wrap.visible && c.root.visible) c.mixer.update(dt); }
-    else if (perf.odd) { for (const c of crowd) if (c.wrap.visible && c.root.visible) c.mixer.update(perf.cdt); perf.cdt = 0; } // villagers animate at half rate on phones and tablets
+    // Keep close performances fluid. Spread distant villagers over alternating
+    // frames so every other frame doesn't pay for the entire crowd at once.
+    const fullCrowd=QUALITY===2 && perf.stage<3;
+    for (let i=0;i<crowd.length;i++) {
+      const c=crowd[i];
+      if (!c.wrap.visible || !c.root.visible) { c.poseDelay=0; continue; }
+      const near=c.wrap.position.distanceToSquared(camera.position)<64;
+      if (fullCrowd || near || c.busy || c.reaction || (i&1)===Number(perf.odd)) {
+        c.mixer.update(dt+(c.poseDelay||0)); c.poseDelay=0;
+      } else c.poseDelay=dt;
+    }
     if (routines) { try { routines.update(dt, inStory); } catch (e) { if (!routines.err) { routines.err = 1; console.error(e); } } } // after the mixers: their arm poses go on top of the clip
     updateDrummers(dt);
     const outdoors=inStory && !story.debugInside();
     surfaces.tick(reduceMotion?0:dt,weather.state,outdoors && !reduceMotion ? game.p.pos : null);
     if (inStory) story.finishPose(dt);
     else if (player) {
+      story?.ringPose(dt,pitha);
       const hit=game.p.state==='hit' || game.p.state==='dead';
       player.express?.(hit?-.9:player.curName==='Victory'?1:0,hit?.5:0,hit?.82:0);
     }
@@ -5983,7 +6075,7 @@ function frame() {
   effects.update(dt,game,story,weather.state,surfaces.wind.value,flames);
   rimU.rimDir.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
   positionShadows();
-  blobDraw(); draw();
+  draw();
   adaptQuality(clock.elapsedTime); voiceMix(dt);
   requestAnimationFrame(frame);
 }

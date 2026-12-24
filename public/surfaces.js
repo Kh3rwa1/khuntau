@@ -359,3 +359,51 @@ const room = `
     outgoingLight = light*occlusion;
   }
 `;
+
+// Keep one draw for the whole grove. The trunks and leaves of each tree
+// occupy one contiguous range of the baked mesh. On phones without a shadow
+// pass, only upload a new list of indices when a tree crosses the view edge.
+export function groveView(T,mesh,counts) {
+  const g=mesh.geometry, pos=g.attributes.position;
+  if (g.index || counts.reduce((n,c)=>n+c,0)!==pos.count) return;
+  const bounds=new T.Box3(), point=new T.Vector3();
+  let start=0;
+  const trees=counts.map(count=>{
+    const end=start+count;
+    bounds.makeEmpty();
+    for(let i=start;i<end;i++) bounds.expandByPoint(point.fromBufferAttribute(pos,i));
+    const sphere=bounds.getBoundingSphere(new T.Sphere());
+    sphere.radius+=1; // include the farthest sway of the branch tips
+    const tree={start,end,sphere,visible:true};
+    start=end;
+    return tree;
+  });
+  const indices=pos.count>65535 ? new Uint32Array(pos.count) : new Uint16Array(pos.count);
+  for(let i=0;i<indices.length;i++) indices[i]=i;
+  const order=new T.BufferAttribute(indices,1).setUsage(T.DynamicDrawUsage);
+  g.setIndex(order);g.setDrawRange(0,pos.count);
+  const view=new T.Frustum(), clip=new T.Matrix4();
+  return function update(camera,shadows) {
+    if (!shadows) {
+      camera.updateMatrixWorld();
+      view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    }
+    let changed=false;
+    for(const tree of trees){
+      // Trees outside the camera can still cast shadows into the scene.
+      const visible=shadows || view.intersectsSphere(tree.sphere);
+      if(visible!==tree.visible){tree.visible=visible;changed=true;}
+    }
+    if(!changed)return;
+    let n=0;
+    for(const tree of trees)if(tree.visible){
+      for(let i=tree.start;i<tree.end;i++)indices[n++]=i;
+    }
+    g.setDrawRange(0,n);
+    if(n){
+      order.clearUpdateRanges();
+      order.addUpdateRange(0,n);
+      order.needsUpdate=true;
+    }
+  };
+}

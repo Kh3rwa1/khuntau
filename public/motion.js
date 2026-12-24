@@ -135,6 +135,7 @@ export function villageMotion(C,S,W) {
   function reset() {
     restore(); talking?.express?.(); talking=null; C.player()?.express?.(); smile=mouth=0; task=null; yaw=line=lastClip=undefined;
     W.lastMealActor?.express?.(); W.lastMealActor=null;
+    lastYaw=undefined;lean=watch=strideSpeed=0;
     homeTime=supper=0; speed=push=bank=gaze=shelter=0; right=left=1;
   }
   function begin(kind,duration,target) {
@@ -381,6 +382,46 @@ export function villageMotion(C,S,W) {
       W.ball.rotation.z=turn*5;
     }
   }
+  // The mixer still owns timing and the room owns the snatch. Only the
+  // rendered upper body follows the prize, the animal and a change of heading.
+  const prize=v();
+  let lastYaw, lean=0, watch=0, strideSpeed=0;
+  function ring(dt,pitha) {
+    const p=game.p, a=C.player();
+    if (C.reduceMotion || game.mode!=='play' || game.spectator || !a?.wrap.visible ||
+        p.impact || p.flair?.on || (p.state!=='free' && p.state!=='grab')) {
+      lastYaw=undefined; lean=watch=strideSpeed=0; return;
+    }
+    if (p.state==='grab') {
+      lastYaw=undefined; lean=watch=strideSpeed=0;
+      const t=p.t, extend=ease((t-.08)/.30)*(1-ease((t-.45)/.31));
+      if (!extend) return;
+      const draw=ease((t-.42)/.25);
+      bend(a,'Abdomen',-.09*extend,-.15*extend,.08*extend);
+      bend(a,'Torso',.17*extend,-.15*extend);
+      bend(a,'Neck',-.31*extend,.12*extend);
+      pitha.getWorldPosition(prize);
+      a.wrap.worldToLocal(prize);
+      // Draw the hand back to the chest after the 420 ms contact.
+      prize.lerp(goal.set(-.16,1.28,.31),draw);
+      reach(a,'R',prize.x,prize.y,prize.z,extend);
+      bend(a,'UpperArmL',.19*extend,0,-.32*extend);
+      return;
+    }
+    const moving=sat(p.vel.length()/5.4);
+    const turn=angle(p.yaw-(lastYaw??p.yaw));lastYaw=p.yaw;
+    const accel=moving-strideSpeed;
+    strideSpeed=damp(strideSpeed,moving,8,dt);
+    lean=damp(lean,Math.max(-1,Math.min(1,turn/(7*dt+.001)))*moving,12,dt);
+    const b=game.b;
+    const bearing=angle(Math.atan2(b.pos.x-p.pos.x,b.pos.z-p.pos.z)-p.yaw);
+    const focus=b.state==='windup'||b.state==='charge'?1:.48;
+    const glance=(1-ease((Math.abs(bearing)-1.3)/.98))*focus*(1-.57*moving);
+    watch=damp(watch,Math.max(-.82,Math.min(.82,bearing))*glance,9,dt);
+    bend(a,'Abdomen',.13*accel+.065*moving,.10*lean,-.22*lean);
+    bend(a,'Torso',.035*moving,.22*watch+.14*lean);
+    bend(a,'Neck',-.075*accel,.82*watch+.21*lean,.08*lean);
+  }
   function frame(dt,fish,dance,dancers,mother) {
     const a=C.player(), p=game.p, dlg=S.dlg;
     const free=S.mode==='walk' && !W.rides.current && !S.rest && !S.join && !dlg;
@@ -460,5 +501,5 @@ export function villageMotion(C,S,W) {
       bowl.visible=true; bowl.userData.filling.material.color.set(load==='water'?0x72b6cc:0xf5c768);
     } else if (shelter>.01 && !dlg) reach(a,'L',.1,1.39,.33,shelter*idle);
   }
-  return {frame,restore,reset,begin,hit(lane) { if (lane==='T') right=0; else left=0; }};
+  return {frame,ring,restore,reset,begin,hit(lane) { if (lane==='T') right=0; else left=0; }};
 }

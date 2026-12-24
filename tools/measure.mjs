@@ -1,6 +1,7 @@
 // Performance and loading numbers for a new phone, repeatable (18 Dec, docs/perf-baseline.md).
 //   node tools/measure.mjs                    all of it, 3 load runs per quality, prints a markdown table
 //   node tools/measure.mjs --root DIR         measure another copy of public/ (e.g. `git archive <sha> public | tar -x -C /tmp/base`, then --root /tmp/base/public)
+//   node tools/measure.mjs --q low --only load --enter    also tap PLAY and time the first new-player ring frame
 //   node tools/measure.mjs --runs 5 --sruns 3 --only load|scene --q low|mid --cpu 4 --json out.json --shots tests/out   (runs: loads; sruns: scene passes)
 // It starts its own server on a free port (so it never collides with tests/serve.mjs) and serves text files gzipped (level 6),
 // as a stand-in for what the real host sends (Cloudflare sends brotli, a little smaller): bytes are what crossed the wire.
@@ -15,6 +16,7 @@
 import puppeteer from 'puppeteer'; import http from 'http'; import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i < 0 ? d : process.argv[i + 1]; };
 const ROOT = path.resolve(arg('root', 'public')), RUNS = +arg('runs', 3), SRUNS = +arg('sruns', arg('runs', 3)), ONLY = arg('only', ''), QS = arg('q', '') ? [arg('q')] : ['low', 'mid'], SHOTS = arg('shots', '');
+const ENTER = process.argv.includes('--enter'); // tap Play on a fresh phone and time the first ring frame
 const CPU = +arg('cpu', 4); // --cpu 1: no CPU throttle, to see what the machine itself costs
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.mp3': 'audio/mpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/json', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
@@ -43,13 +45,33 @@ async function load(q) {
   cdp.on('Network.requestWillBeSent', e => { if (!/^http/.test(e.request.url)) return; if (!t0) t0 = e.wallTime * 1000; req.set(e.requestId, { p: new URL(e.request.url).pathname, t: e.wallTime * 1000 - t0, off: e.wallTime - e.timestamp, done: -1, bytes: 0 }); });
   cdp.on('Network.loadingFinished', e => { const r = req.get(e.requestId); if (r) { r.done = (e.timestamp + r.off) * 1000 - t0; r.bytes = e.encodedDataLength; } });
   await page.goto(BASE + '/?test&q=' + q, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  // Timestamp inside the page, so waiting for the driver over CDP is not
+  // included after the frame. This measures a paint opportunity, not a panel.
+  let tFrame;
+  if (ENTER) {
+    await page.waitForFunction(() => window.__at.play, {timeout:180000,polling:50});
+    await page.evaluate(() => {
+      const hud=document.getElementById('hudScore');
+      const watch=new MutationObserver(()=>{
+        if(hud.hidden)return;
+        watch.disconnect();
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          window.__at.ring=performance.timeOrigin+performance.now();
+        }));
+      });
+      watch.observe(hud,{attributes:true,attributeFilter:['hidden']});
+    });
+    await page.tap('#startBtn');
+    await page.waitForFunction(() => window.__at.ring, {timeout:180000,polling:100});
+    tFrame = Math.round(await page.evaluate(()=>window.__at.ring) - t0);
+  }
   await page.waitForFunction(() => window.__at.vil, { timeout: 180000, polling: 100 }); await sleep(300);
   const at = await page.evaluate(() => window.__at), tPlay = Math.round(at.play[0] - t0), tVil = Math.round(at.vil[0] - t0);
   const long = await page.evaluate(end => window.__long.filter(l => l[0] < end).reduce((s, l) => s + Math.min(l[1], end - l[0]), 0), at.vil[1]);
   const tasks = await page.evaluate(() => window.__long.map(l => [Math.round(l[0]), Math.round(l[1])])); // every long task: start, length (ms on the page's clock)
   const all = [...req.values()].filter(r => !/^\/api\//.test(r.p)), upTo = t => ({ n: all.filter(r => r.t <= t).length, kb: all.filter(r => r.done >= 0 && r.done <= t).reduce((s, r) => s + r.bytes, 0) / 1024 });
   const js = t => all.filter(r => r.t <= t && /\.(js|html)$|^\/$/.test(r.p)).map(r => r.p);
-  await ctx.close(); return { tPlay, tVil, play: upTo(tPlay), vil: upTo(tVil), long, tasks, code: js(tVil), files: all.filter(r => r.t <= tVil).map(r => [r.p, Math.round(r.t), Math.round(r.done), +(r.bytes / 1024).toFixed(1)]) }; // files: path, asked at (ms), arrived at (ms), KB
+  await ctx.close(); return { tPlay, tVil, tFrame, play: upTo(tPlay), vil: upTo(tVil), long, tasks, code: js(tVil), files: all.filter(r => r.t <= tVil).map(r => [r.p, Math.round(r.t), Math.round(r.done), +(r.bytes / 1024).toFixed(1)]) }; // files: path, asked at (ms), arrived at (ms), KB
 }
 
 async function scene(q) {
@@ -96,6 +118,7 @@ for (const q of QS) { const o = out.q[q]; L.push(`### q=${q}`, '', '| What | Val
   if (o.load) { const l = o.load; L.push(
     `| Requests asked for before PLAY is enabled | ${f(l.map(r => r.play.n))} |`, `| KB arrived before PLAY is enabled (gzip) | ${f(l.map(r => r.play.kb))} |`, `| Time to PLAY enabled, Fast 4G + CPU 4x (s) | ${f(l.map(r => r.tPlay), 2, 0.001)} |`,
     `| Requests asked for before the village is ready | ${f(l.map(r => r.vil.n))} |`, `| KB arrived before the village is ready (gzip) | ${f(l.map(r => r.vil.kb))} |`, `| Time to village ready, Fast 4G + CPU 4x (s) | ${f(l.map(r => r.tVil), 2, 0.001)} |`,
+    ...(ENTER ? [`| First ring frame after tapping Play, from navigation (s) | ${f(l.map(r => r.tFrame), 2, 0.001)} |`] : []),
     `| Long tasks until the village is ready, CPU 4x (s) | ${f(l.map(r => r.long), 2, 0.001)} |`, `| Code files asked for before the village is ready | ${l[0].code.length}: ${l[0].code.map(p => p.replace(/^\/(vendor\/three\/)?/, '')).join(' ')} |`); }
   if (o.scene) { const S = o.scene, all = k => S.map(s => s[k]).filter(Boolean), v = n => { const a = all(n); return a.length ? `${f(a.map(x => x.calls))} calls, ${f(a.map(x => x.tris))} triangles, script ${f(a.flatMap(x => x.ms), 2)} ms a frame` : 'n/a'; }, T = S.map(s => s.trips), e = S.flatMap(s => s.errors); L.push(
     `| JS heap on the home screen, after GC (MB) | ${f(S.map(s => s.heapHome), 1)} |`, `| JS heap in the village after a visit to each place, after GC (MB) | ${f(S.map(s => s.heapVillage), 1)} |`, `| Standing in the village | ${v('village')} |`, `| At the farm | ${v('farm')} |`, `| Indoors (where a new player wakes) | ${v('indoors')} |`, `| River village | ${v('river')} |`, `| Hill village | ${v('hill')} |`,

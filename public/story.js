@@ -2999,6 +2999,7 @@ export function initStory(C) {
     dropBike: r => W.rides?.drop(r),
     riderPose: walkPose,
     restorePose: motion.restore,
+    ringPose: motion.ring,
     finishPose(dt) {
       motion.frame(dt,fish,dance,dancers,mother);
       W.team?.pose();

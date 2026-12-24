@@ -10,7 +10,7 @@ const logs = [], BASE = process.argv[2] || 'http://127.0.0.1:8791';
 
 // fail: how many times /story.js is refused (0, 1, or 9 = always)
 // failLate: how many times /routes.js is refused; hold: the three late files (routes, gatherings, house) wait until P.release(); save: a story save
-async function phone({ fail = 0, q = '?q=low', failLate = 0, hold = false, holdStory = false, save = null } = {}) {
+async function phone({ fail = 0, q = '?q=low', failVillager = false, failLate = 0, hold = false, holdStory = false, save = null } = {}) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.setDefaultNavigationTimeout(90000);
   page.on('pageerror', e => logs.push(e.message));
   await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
@@ -24,6 +24,7 @@ async function phone({ fail = 0, q = '?q=low', failLate = 0, hold = false, holdS
   if (failLate) await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
   page.on('request', r => { const u = new URL(r.url()); req.push({ p: u.pathname, query: u.search, t: Date.now() - t0 });
+    if (failVillager && u.pathname === '/models/worker_female.json') return r.abort();
     if (u.pathname === '/story.js' && refused < fail) { refused++; return r.abort(); }
     if (u.pathname === '/routes.js' && refusedLate < failLate) { refusedLate++; return r.abort(); }
     if ((holdStory && u.pathname === '/story.js') || (holding && LATE.test(u.pathname))) return held.push(r); r.continue(); });
@@ -82,6 +83,16 @@ const playReady = () => !document.getElementById('startBtn').disabled, villageRe
   await P.close();
   const Q = await phone({ fail: 9, q: '?debug&q=low' }); await Q.until(() => !document.getElementById('quickBtn').disabled, 120000); await sleep(300); await Q.page.tap('#startBtn');
   check(await Q.until(() => window.__k && __k.game.mode === 'play', 60000), 'and a PLAY tapped after the failure starts one too'); await Q.close(); }
+
+{ // Even if the worker model is missing, the two core models can still play.
+  const P=await phone({failVillager:true,q:'?debug&q=low'});
+  check(await P.until(playReady),'the core models still load without the worker');
+  await P.page.tap('#startBtn');
+  check(await P.until(()=>window.__k?.game.mode==='play' &&
+    !document.getElementById('stage').classList.contains('starting')),'missing villager falls back to a visible round');
+  check((await P.sent()).includes('fail.story'),'missing village assets are counted separately');
+  await P.close();
+}
 
 const old = { ch: 3, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 }, inVillage = () => document.documentElement.classList.contains('story-on') && window.__k && __k.game.mode === 'story' && __k.story.debug.S.lock <= 0;
 { // the three late files are slow: PLAY opens the village without them, the pause menu simply has no travel yet, and it comes by itself
