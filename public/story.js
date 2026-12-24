@@ -2452,17 +2452,39 @@ export function initStory(C) {
   const SIGHTS = [['nest', 'A nest with three eggs', 'Something is hidden in the shade tree', 2.4], ['kite', 'A kite caught on the thatch', 'Something bright is caught on a roof', 2.6], ['tortoise', 'A tortoise on the bank', 'Something is sunning itself by the pond', 2.2],
     ['cat', 'A cat asleep in the sun', 'Somebody is asleep by a wall', 2.2], ['toy', 'A clay bullock on wheels', 'A child left something in a yard', 2.0], ['hive', 'A wild honeycomb', 'Something hangs under an eave', 2.4],
     ['couple', 'Two who thought nobody was looking', 'Someone whispers behind a tree by the paddy', 0], ['dogs', 'The dogs asleep in the square', 'Somebody is asleep in the square', 2.4], ['carrier', 'The woman with the water pot', 'Somebody walks to the pump and back all day', 2.6], ['stall', 'The pork stall behind the house', 'There is a crowd behind a house', 5]];
-  let sightT = 0;
-  function sightAt(id) { const st = C.sights ? C.sights() : {}; if (W.finds && W.finds[id]) return [W.finds[id]]; if (id === 'dogs') return (st.dogs || []).map(d => Array.isArray(d) ? { x: d[0], z: d[1] } : d); if (id === 'couple') return st.couple && st.couple.caught ? [st.couple] : []; return st[id] ? [st[id]] : []; }
-  function sightsCheck(dt) { sightT -= dt; if (sightT > 0 || S.dlg || S.mode !== 'walk') return; sightT = 0.3; const seen = save.seen || (save.seen = {}), p = game.p.pos;
-    for (const [id, name, , r] of SIGHTS) { if (seen[id]) continue; const R = r || 7; if (!sightAt(id).some(q => Math.hypot(q.x - p.x, q.z - p.z) < R)) continue;
+  let nextSight = 0, sightX = 0, sightZ = 0;
+  function sightAt(id, st) {
+    if (W.finds?.[id]) return [W.finds[id]];
+    st ??= C.sights?.() || {};
+    if (id === 'dogs') return (st.dogs || []).map(d => Array.isArray(d) ? { x: d[0], z: d[1] } : d);
+    if (id === 'couple') return st.couple && st.couple.caught ? [st.couple] : [];
+    return st[id] ? [st[id]] : [];
+  }
+  function sightsCheck(tn) {
+    if (S.dlg || S.mode !== 'walk') return;
+    // Physics caps dt when frames stall. Check by real time for moving
+    // sights and by distance when the player covers ground between frames.
+    const p = game.p.pos, dx = p.x - sightX, dz = p.z - sightZ;
+    if (tn < nextSight && dx * dx + dz * dz < 1) return;
+    sightX = p.x; sightZ = p.z; nextSight = tn + .3;
+    const seen = save.seen || (save.seen = {});
+    let live;
+    for (const [id, name, , r] of SIGHTS) {
+      if (seen[id]) continue;
+      const R = r || 7, fixed = W.finds?.[id];
+      if (fixed) {
+        if (Math.hypot(fixed.x - p.x, fixed.z - p.z) >= R) continue;
+      } else {
+        live ??= C.sights?.() || {};
+        if (!sightAt(id, live).some(q => Math.hypot(q.x - p.x, q.z - p.z) < R)) continue;
+      }
       seen[id] = 1; persist(); C.social?.('sight', SIGHTS.findIndex(s => s[0] === id)); const n = SIGHTS.filter(s => seen[s[0]]).length; C.addXp(5, 'Seen in the village'); { const al = C.album && C.album(); if (al) al.stamp(id); } C.hint(tr('Seen:') + ' ' + tr(name) + ' (' + n + '/' + SIGHTS.length + ')', 3000); /* the hint bubble wraps; the big toast ran off both edges of a phone */ C.sfx.clink && C.sfx.clink(0.8); C.buzz(25); if (C.track) C.track('found');
       if (n === SIGHTS.length) setTimeout(() => { C.addXp(30, 'You know this village'); pop('+30 XP', 'You know every corner of this village'); C.crowdCheer(0.5); }, 2800); seenUi(); break; } }
   function seenUi() { const b = $('seenBtn'), l = $('seenList'); if (!b || !l) return; const seen = save.seen || {}, n = SIGHTS.filter(s => seen[s[0]]).length;
     b.hidden = !S.on; b.textContent = tr('Seen:') + ' ' + n + '/' + SIGHTS.length; /* short: it shares a row with Photo in the pause menu */ l.innerHTML = ''; for (const [id, name, clue] of SIGHTS) { const li = document.createElement('li'); li.className = seen[id] ? '' : 'no'; li.textContent = seen[id] ? '✓ ' + tr(name) : '? ' + tr(clue); l.appendChild(li); } }
   if ($('seenBtn')) $('seenBtn').addEventListener('click', () => { const al = C.album && C.album(); if (al) { al.open('pause'); return; } seenUi(); $('seenList').hidden = !$('seenList').hidden; });
   function pondUpdate(dt, tn) {
-    sightsCheck(dt);
+    sightsCheck(tn);
     { const n = save.td && save.td.fishN || 0; if (fish.flop > 0) { fish.flop = Math.max(0, fish.flop - dt); basketFish(n, fish.flop); W.catchN = n; if (fish.flop > 0.3 && C.sfx.flop && C.sfx.gate('flop', 0.3)) C.sfx.flop(0.8); } else if (n !== W.catchN) { W.catchN = n; basketFish(n); } }
 
     // Each duck keeps its own heading. Paddle back toward its usual circuit
