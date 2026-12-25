@@ -109,6 +109,11 @@ body { font-family: var(--font-ui); touch-action: none; -webkit-user-select: non
 #stage.starting::after { background: none; } /* the painting in its own bright colours: no brown wash, no vignette */
 #openingArt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 52%; }
 #stage.starting canvas { visibility: hidden; }
+/* PLAY was tapped before the world was ready: the painting says so, and the game's own buttons wait for the game */
+#openingSay { display: none; position: absolute; left: 50%; bottom: 14%; margin: 0; padding: 8px 22px; border-radius: 999px; background: var(--paste, #fff6e2); color: var(--text); font: 700 18px/26px var(--font-ui); white-space: nowrap; transform: translateX(-50%); }
+html.opening #openingSay { display: block; animation: openingSay 1.1s ease-in-out .15s infinite alternate both; }
+@keyframes openingSay { from { opacity: .82; } to { opacity: 1; } }
+html.opening :is(.hud, #controls, #hint, #joyGhost) { visibility: hidden !important; }
 #stage canvas { display: block; width: 100%; height: 100%; }
 
 /* HUD */
@@ -890,7 +895,7 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
 
 </head>
 <body>
-<div id="stage" class="starting"><img id="openingArt" src="/art/day1.webp" alt="" fetchpriority="low" decoding="async"></div>
+<div id="stage" class="starting"><img id="openingArt" src="/art/day1.webp" alt="" fetchpriority="low" decoding="async"><p id="openingSay"></p></div>
 
 <div class="hud hud-tl" id="hudScore" hidden>
   <div id="ringCue" hidden><b></b><span><i></i></span></div>
@@ -1360,9 +1365,9 @@ const fx = (() => {
   return { on: true, comp,
     setSize() { renderer.getDrawingBufferSize(sz); if (!src || src.image.width !== sz.x || src.image.height !== sz.y) { if (src) src.dispose(); src = new THREE.FramebufferTexture(sz.x, sz.y); src.minFilter = src.magFilter = THREE.LinearFilter; }
       const w = Math.max(1, sz.x >> 2), h = Math.max(1, sz.y >> 2); a.setSize(w, h); b.setSize(w, h); bright.uniforms.px.value.set(1 / sz.x, 1 / sz.y); comp.uniforms.aspect.value = sz.x / sz.y; },
-    render() {
+    render(only) { // only: just the effects, to have their shaders ready (warmStep)
       if (!src) this.setSize();
-      renderer.setRenderTarget(null); renderer.render(scene, camera); renderer.copyFramebufferToTexture(src);
+      renderer.setRenderTarget(null); if (!only) renderer.render(scene, camera); renderer.copyFramebufferToTexture(src);
       const w = a.width, h = a.height;
       quad.material = bright; bright.uniforms.t.value = src; renderer.setRenderTarget(a); renderer.render(sc, cam);
       quad.material = blur; blur.uniforms.t.value = a.texture; blur.uniforms.dir.value.set(1 / w, 0); renderer.setRenderTarget(b); renderer.render(sc, cam);
@@ -1412,7 +1417,7 @@ function awayHide() { const H = awayCull.hid; H.length = 0;
 let lastShadow = -Infinity;
 let firstDraw=true, updateGrove;
 function draw() {
-  if (firstDraw) { firstDraw=false; $('openingArt').remove(); $('stage').classList.remove('starting'); }
+  if (firstDraw) { firstDraw=false; $('openingArt').remove(); $('openingSay').remove(); $('stage').classList.remove('starting'); document.documentElement.classList.remove('opening'); }
   // Reuse the last shadow map between updates. Input, camera and the scene still run every frame.
   if (isTouch && !QFORCED && sun.castShadow) {
     const now = performance.now();
@@ -1423,6 +1428,52 @@ function draw() {
   updateGrove?.(camera,sun.castShadow);
   renderer.info.reset(); farCullTick(); const H = awayHide(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); for (let i = 0; i < H.length; i++) H[i].visible = true; }
 
+// Getting the world ready behind the menu (25 Dec). The first drawn frame used to build every shader, picture and buffer at
+// once: the screen froze right after the first tap on PLAY. Now the menu's own frames do it in small slices: each new kind of
+// material is compiled and given time to finish, then drawn once into a corner of the canvas nobody sees (the painting covers
+// it, or the real picture is drawn over it in the same frame). Things hidden for now (the house's room, effects) come last.
+// Nothing in the scene is changed: what is set for a slice is put back before it ends. A tap on PLAY simply stops it.
+const warm = { on: !/[?&]debug\b/.test(location.search) || /[?&]still\b/.test(location.search), list: null, i: 0, seen: null, wait: [], rush: 0, at: -1, fence: null, shown: false, done: false, t0: 0, again: 0, cam: null };
+const WARM_L = 31, inScene = o => { while (o.parent) o = o.parent; return o === scene; };
+const shownNow = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+function warmKey(o) { const g = o.geometry, k = m => m.uuid; return (Array.isArray(o.material) ? o.material.map(k).join() : k(o.material)) + (o.isSkinnedMesh ? 's' : '') + (o.isInstancedMesh ? 'i' : '') + (o.instanceColor ? 'c' : '') + (o.receiveShadow ? 'r' : '') + Object.keys(g.attributes).sort().join() + Object.keys(g.morphAttributes || {}).join(); }
+function warmDraw(objs) { // one small picture with only these things (and the lights) in it
+  const cam = warm.cam || (warm.cam = new THREE.PerspectiveCamera()), undo = [], shadow = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate, clear = renderer.autoClear;
+  cam.copy(camera, false); cam.layers.set(WARM_L); const vp = renderer.getViewport(new THREE.Vector4());
+  scene.traverseVisible(o => { if (o.isLight) { undo.push([o, 'mask', o.layers.mask]); o.layers.enable(WARM_L); } });
+  for (const o of objs) { undo.push([o, 'mask', o.layers.mask], [o, 'frustumCulled', o.frustumCulled]); o.layers.set(WARM_L); o.frustumCulled = false; for (let q = o; q; q = q.parent) if (!q.visible) { undo.push([q, 'visible', false]); q.visible = true; } }
+  try { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = sun.castShadow && objs.some(o => o.castShadow); lastShadow = -Infinity; /* the shadow map is drawn whole again with the next real picture */ renderer.setViewport(0, 0, 16, 16); renderer.render(scene, cam); }
+  finally { for (let i = undo.length; i--;) { const [o, k, v] = undo[i]; if (k === 'mask') o.layers.mask = v; else o[k] = v; }
+    renderer.setViewport(vp); renderer.shadowMap.autoUpdate = shadow; renderer.shadowMap.needsUpdate = need || sun.castShadow; renderer.autoClear = clear; if (firstDraw) renderer.info.reset(); } }
+function warmList() { const W = warm, a = [], b = []; W.i = 0; W.seen = W.seen || new Set(); const away = awayHide().slice(); /* indoors only the room is needed */ scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.geometry) (shownNow(o) ? a : b).push(o); }); for (const o of away) o.visible = true; W.list = a.concat(b); W.first = a.length; }
+function warmStep(ms) { // ms: how much of this frame it may take
+  const now = performance.now(), W = warm, left = () => performance.now() - now < ms;
+  if (W.done) { if (W.again && now > W.again) { W.again = 0; W.list = null; W.done = false; } else return; } // once more when the paintings have come in: they are bigger than what they replace
+  if (!W.list) { W.t0 = W.t0 || now; warmList(); }
+  // the graphics chip works behind the page's back: not another slice before it says the last one is finished, or the whole queue is still there when PLAY is tapped
+  const gl = renderer.getContext(); if (W.fence) { if (gl.getSyncParameter(W.fence, gl.SYNC_STATUS) !== gl.SIGNALED && now - W.fenceT < 1500) return; gl.deleteSync(W.fence); W.fence = null; if (W.last) { W.last = false; W.done = W.shown = true; W.ms = Math.round(now - W.t0); return; } if (W.lastSeen) W.shown = true; }
+  // the kinds that have finished compiling (or have had three seconds): one small picture each, the slow part is in there
+  for (let i = 0; i < W.wait.length && left();) { const w = W.wait[i]; if (!w.ready && now - w.t < 3000) { i++; continue; } W.wait.splice(i, 1); if (w.o.material && inScene(w.o)) warmDraw([w.o]); }
+  const batch = []; if (!W.fx) { W.fx = true; if (fx && fx.on) fx.render(true); }
+  while (W.i < W.list.length && left()) { const o = W.list[W.i];
+    if (!o.material || !inScene(o)) { W.i++; continue; } // gone since the list was made
+    const key = warmKey(o); if (W.seen.has(key)) { W.i++; batch.push(o); if (batch.length === 16) warmDraw(batch.splice(0)); continue; }
+    if (W.wait.length >= 8) break;
+    W.seen.add(key); W.i++; const had = renderer.info.programs.length, w = { o, t: now, ready: false }, kids = o.children; W.wait.push(w); o.children = []; // this thing alone
+    try { renderer.compileAsync(o, camera, scene).then(() => { w.ready = true; }, () => { w.ready = true; }); } catch (e) { w.ready = true; } finally { o.children = kids; }
+    if (renderer.info.programs.length === had && !W.wait.some(q => q !== w && !q.ready)) { W.wait.splice(W.wait.indexOf(w), 1); batch.push(o); } } // no new shader in it: only its colours and pictures
+  if (batch.length) warmDraw(batch);
+  W.lastSeen = !W.wait.length && W.i >= W.first; W.last = !W.wait.length && W.i >= W.list.length;
+  W.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); W.fenceT = now; gl.flush();
+}
+// A tap on PLAY before it is ready: the painting stays up a moment longer, still moving, instead of a frozen screen. The world
+// waits too. What will be seen first goes first; after 3.5 s the picture is drawn whatever is left.
+function warmHold(menu) { const W = warm; if (!W.on || !firstDraw || W.shown) return false; const now = performance.now();
+  if (!menu) { const at = story && story.area && game.mode === 'story' ? story.area() : 0; // the door opens a moment after the tap: what is needed indoors is another list
+    if (!W.rush) { W.rush = now; $('openingSay').textContent = homeT('Opening the village…'); document.documentElement.classList.add('opening'); }
+    if (at !== W.at) { W.at = at; if (W.list) warmList(); } }
+  return now - (menu ? W.t0 || now : W.rush) < (menu ? 6000 : 3500); }
+warm.step = warmStep;
 const UPV = new THREE.Vector3(0, 1, 0);
 const ARENA_R = 11.5, ROPE_L = 6.2, GRAB_R = 1.45, POST_H = 2.7;
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -3677,6 +3728,7 @@ function onCrowdLoaded() {
     missions: () => { rollDay(); return missionsFor(meta.day).map(m => ({ label: m.label, n: m.n, have: meta.cnt[m.k] || 0, done: !!meta.done[m.id] })); },
     ring: () => ANIMALS.map(a => ({ id: a.id, name: a.name, cur: a === animal, ...recordFor(a.id) })) }); renderToday(); inviteLine(); }).catch(e => { console.error(e); todayFailed = true; renderToday(); }); // today's list, the stamp and album cards, the invitation
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
+  nbArt.p?.then(() => { if (warm.on) warm.again = performance.now() + 1500; });
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
   import('./routines.js').then(m => { routines = m.initRoutines({ THREE, scene, kit: worldKit, mergeGeometries, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
   import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx, reduceMotion, wind: surfaces.wind }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
@@ -5821,7 +5873,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { warm, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -6032,6 +6084,10 @@ function frame() {
   if (!coreDone || (game.mode === 'menu' && !story && !storyFailed)) {
     requestAnimationFrame(frame); return;
   }
+  if (firstDraw && game.mode !== 'menu' && game.mode !== 'lobby' && !game.online && !(wardrobe && wardrobe.isOpen()) && warmHold(false)) {
+    try { warmStep(24); } catch (e) { console.error(e); warm.on = false; }
+    clock.getDelta(); requestAnimationFrame(frame); return;
+  }
   if (cup?.frame()) { clock.getDelta(); requestAnimationFrame(frame); return; }
   if (wardrobe && wardrobe.isOpen()) { wardrobe.frame(Math.min(clock.getDelta(), 0.05)); requestAnimationFrame(frame); return; } // the wardrobe: the world stands still, the camera is on you
   const inStory = game.mode === 'story' && story;
@@ -6160,7 +6216,10 @@ function frame() {
   // The wardrobe draws its own preview. Actual play always draws immediately.
   // Plain ?debug draws it, as the older tests expect; add &still to get what players get.
   const stillHome = firstDraw && isTouch && CHEAP && (!qs.has('debug') || qs.has('still')) && (game.mode === 'menu' || game.mode === 'lobby');
-  if (!stillHome) {
+  const menu = game.mode === 'menu' || game.mode === 'lobby';
+  if (warm.on && menu && story) { try { warmStep(8); } catch (e) { console.error(e); warm.on = false; warm.shown = warm.done = true; } }
+  // Better phones and laptops show the live village behind the menu as soon as it can be drawn without a freeze.
+  if (!stillHome && !(menu && warmHold(true))) {
     draw();
     adaptQuality(clock.elapsedTime);
   }
