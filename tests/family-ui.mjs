@@ -3,6 +3,7 @@ import puppeteer from 'puppeteer';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { SW, phoneViewport } from './check.mjs';
+const TAB = id => { const p = document.getElementById(id)?.closest('#farmPanel .page[hidden]'); if (p) document.querySelectorAll('#farmPanel .ptabs button')[[...p.parentElement.querySelectorAll('.page')].indexOf(p)].click(); }; // the farm and the market show one page at a time: open the one this button is on
 fs.mkdirSync('tests/out', { recursive: true });
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 try {
@@ -45,7 +46,7 @@ try {
   }
   const bini = async () => {
     await ev(() => stand(d.W.farm.sites[1]));
-    await act('TRADE'); await tap('#talkBini'); await last(); await choose(1);
+    await act('TRADE'); await page.waitForFunction(id => document.getElementById(id), {}, 'talkBini'); await page.evaluate(TAB, 'talkBini'); await tap('#talkBini'); await last(); await choose(1);
   };
   const rupi = async () => {
     await ev(() => {

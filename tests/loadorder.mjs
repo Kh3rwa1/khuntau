@@ -69,8 +69,8 @@ const playReady = () => !document.getElementById('startBtn').disabled, villageRe
   await P.close(); }
 
 { // a tap on something else on the home screen
-  const P = await phone(); await P.until(villageReady); await P.page.tap('#moreBtn'); /* a new phone: today's panel is behind More */ await P.page.tap('#boardBtn'); await sleep(300); const s = await P.sent();
-  check(s.includes('home.tap') && s.includes('home.other') && !s.includes('tap.play'), 'a tap on the board is home.other, not PLAY (' + s.filter(k => /tap|home/.test(k)).join(' ') + ')'); await P.close(); }
+  const P = await phone(); await P.until(villageReady); await P.page.tap('#moreBtn'); await sleep(300); const s = await P.sent();
+  check(s.includes('home.tap') && s.includes('home.other') && !s.includes('tap.play'), 'a tap on More is home.other, not PLAY (' + s.filter(k => /tap|home/.test(k)).join(' ') + ')'); await P.close(); }
 
 { // story.js fails once: asked again, the village comes
   const P = await phone({ fail: 1 }); check(await P.until(villageReady, 120000), 'story.js refused once: asked again, and the village is ready');

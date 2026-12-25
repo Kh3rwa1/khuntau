@@ -55,7 +55,7 @@ const done = async (P, name) => { await P.at('end'); const l = await P.ev(() => 
   check(row.some(([l, on, f]) => l === 'sat' && on && /Ol Chiki/.test(f)), 'home: the language row offers Santali once there is Santali, chosen, in the Ol Chiki font ' + JSON.stringify(row));
   check(await P.ev(() => /Ol Chiki/.test(getComputedStyle(document.getElementById('creditsBtn')).fontFamily)), 'home: in Santali the page font falls back to Ol Chiki after Baloo 2');
   await P.frames(20); await P.page.screenshot({ path: 'tests/out/sat-home.jpg', type: 'jpeg', quality: 70 });
-  await P.tap('#moreBtn').catch(() => {}); await P.at('More'); await P.frames(10);
+  await P.tap('#moreBtn'); await P.at('More'); await P.frames(10); await P.tap('#moreX'); await P.ev(() => document.documentElement.classList.remove('hs-new')); await P.frames(5); // the tiles come once somebody has played
   await P.tap('#albumBtn'); await P.until(() => document.querySelector('#album .alb-card')); await P.at('album'); await P.frames(10); await P.page.screenshot({ path: 'tests/out/sat-album.jpg', type: 'jpeg', quality: 70 });
   await P.ev(() => document.querySelector('#album .alb-card').click()); await P.frames(6); await P.at('album card'); await P.ev(() => { const b = document.querySelector('#albView .linkbtn'); if (b) b.click(); const x = document.querySelector('#album .alb-x'); if (x) x.click(); }); await P.frames(4);
   await P.tap('#lookBtn'); await P.until(() => __k.wardrobe && __k.wardrobe.isOpen()); await P.at('wardrobe'); await P.frames(10); await P.page.screenshot({ path: 'tests/out/sat-wardrobe.jpg', type: 'jpeg', quality: 70 });

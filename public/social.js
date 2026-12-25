@@ -60,7 +60,7 @@ export function initSocial(C) {
   async function recent() {
     const box = $('onlineBox'); if (!box || box.hidden) return;
     const list = readFriends(); if (!list.length || new URLSearchParams(location.search).get('room')) return;
-    if (!recentBox) { recentBox = document.createElement('div'); recentBox.id = 'socRecent'; box.insertBefore(recentBox, $('netNote')); }
+    if (!recentBox) { recentBox = document.createElement('div'); recentBox.id = 'socRecent'; $('netNote').before(recentBox); }
     const draw = (live) => { recentBox.innerHTML = ''; const h = document.createElement('b'); h.textContent = t('Play again with'); recentBox.appendChild(h);
       for (const e of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.code = e.c; const on = live.find(r => r.code === e.c);
         b.textContent = e.n.join(', ') + ' · ' + (on ? t('here now') + ' (' + on.n + ')' : t('room') + ' ' + e.c); if (on) b.dataset.live = '1';

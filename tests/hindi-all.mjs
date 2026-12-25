@@ -6,6 +6,7 @@
 //   node tests/hindi-all.mjs [base] [only-station]      needs tests/serve.mjs      V=1 prints every station's findings as it goes
 import puppeteer from 'puppeteer';
 import fs from 'fs'; import { check, finish, SW, realErrors } from './check.mjs'; fs.mkdirSync('tests/out', { recursive: true });
+const TAB = id => { const p = document.getElementById(id)?.closest('#farmPanel .page[hidden]'); if (p) document.querySelectorAll('#farmPanel .ptabs button')[[...p.parentElement.querySelectorAll('.page')].indexOf(p)].click(); }; // the farm and the market show one page at a time: open the one this button is on
 const BASE = process.argv[2] && /^http/.test(process.argv[2]) ? process.argv[2] : 'http://127.0.0.1:8791', ONLY = process.env.ONLY || '';
 const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 const day = n => { const d = new Date(Date.now() - n * 864e5); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -88,7 +89,7 @@ await station('settings and photo', async P => { await P.village(); await P.tap(
   await P.ev(() => { for (const b of document.querySelectorAll('[id^=ph] button, .ph-bar button, #photo button')) if (/shot|snap|take/i.test(b.id + b.className)) b.click(); }); await P.frames(30); await P.shot('photo2'); });
 await station('farm and market', async P => { await P.village(); await P.until(() => __k.story.debug.W.farm && __k.story.debug.W.stock && !__k.story.debug.W.stock.stub);
   for (const i of [0, 1]) { await P.ev(i => { const d = __k.story.debug; __k.game.p.pos.copy(d.W.farm.sites[i]); d.snapCam(); }, i); await P.frames(20); await P.at('farm site ' + i); await act(P); await P.frames(20); await P.shot('farm' + i);
-    for (const id of ['plant0-0', 'water0', 'expandPlot', 'buyCart', 'buyHoe', 'buyBucket', 'buyFence', 'sell0', 'buy1', 'sellEggs']) { await P.ev(id => { const b = document.getElementById(id); if (b && b.getBoundingClientRect().height) b.click(); }, id); await P.frames(6); }
+    for (const id of ['plant0-0', 'water0', 'expandPlot', 'buyCart', 'buyHoe', 'buyBucket', 'buyFence', 'sell0', 'buy1', 'sellEggs']) { await P.ev(TAB, id); await P.ev(id => { const b = document.getElementById(id); if (b && b.getBoundingClientRect().height) b.click(); }, id); await P.frames(6); }
     await P.shot('farm' + i + 'b'); await P.ev(() => { __k.story.debug.W.farm.close(); __k.story.debug.W.stock.close(); }); await P.frames(5); }
   await P.ev(() => { const d = __k.story.debug; __k.game.p.pos.copy(d.W.stock.site); d.snapCam(); }); await P.frames(20); await P.at('hens'); await act(P); await P.frames(20); await P.shot('hens');
   for (const id of ['stockCollect', 'stockFeed0', 'stockWater', 'stockBuild', 'buyHen']) { await P.ev(id => { const b = document.getElementById(id); if (b && b.getBoundingClientRect().height) b.click(); }, id); await P.frames(6); } await P.shot('hens2');

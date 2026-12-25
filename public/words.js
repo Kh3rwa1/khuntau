@@ -11,6 +11,7 @@
 // Players' own words are never touched: see KEEP.
 const HI = {
   // home screen
+  'Quick round': 'झटपट खेल', 'Friends': 'दोस्त', 'Animal': 'जानवर', 'Board': 'तालिका', 'Album': 'एल्बम', 'Village talk': 'गाँव की बातें', "Friends' room": 'दोस्तों का कमरा', 'Clothes and hair': 'कपड़े और बाल', 'Play with friends': 'दोस्तों के साथ खेलो', 'Close': 'बंद करो',
   'Level #': 'लेवल #', 'Level # · ': 'लेवल # · ', 'Play today to start a streak': 'आज खेलो, सिलसिला शुरू करो', 'Day # streak': 'लगातार # दिन', 'play to keep it': 'इसे बचाने के लिए खेलो',
   'In the ring:': 'खूँटे पर:', 'Change': 'बदलो', "Today's board": 'आज की तालिका', 'See board': 'तालिका देखो', 'Play for your village': 'अपने गाँव के लिए खेलो', 'Choose': 'चुनो',
   'Get a reminder every evening': 'हर शाम याद दिलाओ', 'Turn on': 'चालू करो', 'Keep my progress': 'मेरा खेल बचाकर रखो', 'Credits': 'आभार', 'Wardrobe': 'पहनावा', 'Village Cup': 'गाँव कप',

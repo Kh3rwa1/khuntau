@@ -184,17 +184,10 @@ check(new RegExp('[?&]room=' + inv.code + '(&|$)').test(link) && /[?&]from=Asha(
 if (OLD) { await A.tap('#walkBtn'); await A.inVillage(); await A.free(); await A.mount(1); }
 // the friend opens the link (a phone that has never played with this room)
 await B.open((link || BASE + '/?room=' + inv.code) + '&debug&q=low&test');
-const home = await B.ev(() => ({ box: !document.getElementById('onlineBox').hidden, join: document.getElementById('joinBtn').textContent, note: document.getElementById('netNote').textContent, code: document.getElementById('codeIn').value }));
-check(home.box && home.code === inv.code && /Asha invites you/.test(home.note), `the link opens the home screen with the room filled in and says who invites (${JSON.stringify(home)})`);
+const home = await B.ev(() => ({  join: document.getElementById('joinBtn').textContent, note: document.getElementById('netNote').textContent, code: document.getElementById('codeIn').value }));
+check(home.code === inv.code && /Asha invites you/.test(home.note), `the link opens the home screen with the room filled in and says who invites (${JSON.stringify(home)})`);
 check(await B.until(() => { const bar = document.getElementById('inviteBar'), b = bar && bar.querySelector('button'); if (!b || b.disabled) return false; const r = b.getBoundingClientRect(); return /Asha invites you/.test(bar.textContent) && r.top >= 0 && r.bottom <= innerHeight && r.right <= innerWidth && bar.scrollWidth <= innerWidth; }, 10000), 'on the first screen of a phone, without scrolling: who invites, and a Join button');
-check(await B.ev(() => {
-  const bar = document.querySelector('#inviteBar'), bottom = document.querySelector('#creditsBtn');
-  bottom.scrollIntoView({ block: 'end' });
-  const r = bottom.getBoundingClientRect(), hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-  const ok = bottom.contains(hit) && bar.getBoundingClientRect().bottom < r.top;
-  document.querySelector('#startScreen').scrollTop = 0;
-  return ok;
-}), 'the invitation scrolls with the menu and the bottom link is tappable');
+check(await B.ev(() => { const b = document.querySelector('#inviteBar button'), r = b.getBoundingClientRect(), s = document.getElementById('startScreen'); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) && document.getElementById('onlineBox').hidden && s.scrollHeight <= s.clientHeight + 1; }), 'nothing lies over the Join button, and the screen does not scroll');
 await B.shot('1-link'); await A.watch();
 await B.tap(OLD ? '#joinBtn' : '#inviteBar button');
 check(await B.until(() => __k.game.mode === 'story' && __k.net.village && !!__k.net.ws && document.getElementById('lobbyScreen').hidden, 30000), 'one tap on Join and the friend is in the village, not in a lobby');

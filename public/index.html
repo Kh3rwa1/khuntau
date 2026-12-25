@@ -239,6 +239,14 @@ html :is(#farmPanel,#stockPanel,#homeDecor,#eventNotice,#scalePanel) button:disa
 html :is(#farmPanel,#stockPanel,#friendBook,#scalePanel,#homeDecor,#visitList,#teamMenu,#savedMenu) { padding-inline:16px; }
 html #farmPanel .farmTop output { color:#741a05; margin-top:2px; }
 html #farmPanel { scroll-padding-top:96px; }
+/* a phone held sideways is wide and short: the panels take its width, so there is nothing to scroll */
+@media (orientation: landscape) and (max-height: 540px) {
+  html :is(#friendBook,#visitList) { width:min(792px,96vw); max-width:none; max-height:97dvh; padding-bottom:8px; }
+  html #friendBook nav { grid-template-columns:repeat(4,1fr); } html #friendBook main { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; } html #friendBook section { margin:0; padding:8px 11px; min-width:0; } html #friendBook p { margin:3px 0; font-size:14px; }
+  html #friendBook header { padding:3px 16px 12px; margin-bottom:5px; } html #friendBook header button { min-height:40px; } html #friendBook nav button { min-height:36px; } html #friendBook nav { padding:0; } html #friendBook>p { margin:3px 0; } html #friendBook section h3 { font-size:17px; line-height:21px; } html #friendBook section[data-site] h3 { font-size:15px; white-space:nowrap; letter-spacing:-.01em; } html #friendBook:has([data-site])>p { display:none; } html #friendBook section[data-site] :is(small,p) { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:13px; line-height:16px; } html #friendBook section[data-site] { padding:4px 11px; } html #friendBook section[data-site] small { margin:1px 0; } html #friendBook .task { min-height:35px; font-size:14px; line-height:17px; } html #friendBook .task button { min-height:35px; padding:3px 0; font-size:14px; line-height:17px; } html #friendBook section small { font-size:13px; line-height:16px; } html #friendBook section[data-site] small { margin:3px 0; }
+  html #friendBook main:has([data-family]) { grid-template-columns:repeat(4,1fr); } html #friendBook section[data-family] h3 { margin:0; font-size:16px; } html #friendBook section[data-family] p { font-size:13px; line-height:16px; } html #friendBook section[data-family] canvas { width:40px; height:40px; margin:0 0 0 8px; } html #friendBook section[data-family] strong { display:none; } html #friendBook section:not([data-person],[data-site],[data-family]) :is(h3,p) { margin:0; font-size:15px; line-height:18px; } html #friendBook main:has([data-family]) button { min-height:36px; padding:4px 12px; margin-top:4px; } html #friendBook footer { margin-top:5px; }
+  html #visitList section { grid-template-columns:repeat(4,1fr); } html #almanac { max-height:98dvh; }
+}
 @media (max-height:500px) { html #farmPanel .farmTop { display:flex; flex-direction:row-reverse; align-items:center; gap:14px; padding:4px 16px 12px; } html #farmPanel .farmTop header { flex:1; } html #farmPanel { scroll-padding-top:60px; } } /* a phone held sideways: the note beside the title, not under it */
 html :is(#almanac[open],#eventNotice[open])>header { margin-inline:0; }
 html #almanac[open]>header, html #eventNotice[open]>header { padding:8px 16px 16px; }
@@ -415,17 +423,7 @@ html:not(.touch) .pickup::after { content: attr(aria-keyshortcuts); position: ab
 @media (max-height: 600px) { .card .how, .card .lede, .card .olchiki, .card .vilhow { display: none; } h1 { font-size: 56px; } .card { gap: 10px; } }
 .olchiki { font-family: var(--font-olchiki); font-size: 18px; color: var(--title); letter-spacing: .08em; }
 .olchiki.day { font-size: 15px; margin: -3px 0 0; opacity: .9; }
-.home-a, .home-r, .home-b { display: contents; }
 .card.home { grid-template-columns: minmax(0, 1fr); } /* one column as wide as the card: a line that does not wrap must not widen it and push the rows sideways */
-/* laptops and monitors: the home screen was a phone column you had to scroll. Title and Play on the left, today's panel on the right. */
-@media (min-width: 900px) and (min-height: 520px) {
-  .card.home { width: min(1000px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 420px); grid-template-areas: "a r" "b r"; column-gap: 56px; align-items: center; }
-  .home-a, .home-r, .home-b { display: grid; gap: 14px; justify-items: center; width: 100%; }
-  .home-a { grid-area: a; align-self: end; } .home-b { grid-area: b; align-self: start; } .home-r { grid-area: r; }
-  .home-b { grid-template-columns: repeat(3, auto); justify-content: center; column-gap: 6px; } .home-b > * { grid-column: 1 / -1; } .home-b > .linkbtn.tiny { grid-column: auto; } /* the three small links side by side: a third row of them (Invite a friend) made the window scroll */
-  .card.home h1 { font-size: clamp(96px, 11vw, 150px); }
-  .home-r { position: relative; } .home-r #rooms { position: absolute; top: calc(100% + 14px); left: 50%; transform: translateX(-50%); box-sizing: border-box; max-width: 356px; }
-}
 h1 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(64px, 19vw, 112px); line-height: .85; color: #cb2b05; text-shadow: 2.5px 0px 0 #fff, 2.2px 1.2px 0 #fff, 1.3px 2.2px 0 #fff, 0px 2.5px 0 #fff, -1.2px 2.2px 0 #fff, -2.2px 1.2px 0 #fff, -2.5px 0px 0 #fff, -2.2px -1.2px 0 #fff, -1.3px -2.2px 0 #fff, -0px -2.5px 0 #fff, 1.3px -2.2px 0 #fff, 2.2px -1.3px 0 #fff, 0 0 8px #fff, /* the outline is shadows: a stroke lies over the letters in Android web views before 123 */ 0 4px 0 #ffd977, 0 8px 18px rgba(190, 80, 10, .35); text-wrap: balance; }
 h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(44px, 13vw, 72px); line-height: .9; color: var(--text); text-shadow: 0 1px 0 #fff; }
 .lede { margin: 0; font-size: 17px; line-height: 1.4; max-width: 34ch; opacity: .92; text-wrap: balance; }
@@ -474,13 +472,14 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 .gains div:first-child { font-weight: 800; color: var(--title); }
 .namerow { display: flex; gap: 6px; justify-content: center; }
 .namerow input { width: 150px; }
-.board-list { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 330px; display: flex; flex-direction: column; gap: 2px; font-size: 15px; text-align: left; max-height: 42vh; overflow: auto; }
+.board-list { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 330px; display: flex; flex-direction: column; gap: 2px; font-size: 15px; text-align: left; max-height: 56vh; overflow: auto; }
 .board-list li { display: grid; grid-template-columns: 28px 1fr auto; gap: 6px; padding: 4px 8px; border-radius: 8px; }
 .board-list li.me { background: rgba(255,179,71,.22); font-weight: 800; }
 .board-list li small { opacity: .6; font-weight: 600; }
 .tabs { display: flex; gap: 6px; }
 .tabs button { all: unset; cursor: pointer; padding: 5px 14px; border-radius: 999px; font-weight: 800; font-size: 14px; border: 1px solid rgba(190, 92, 24, .42); }
 .tabs button.on { background: var(--saffron); color: var(--ink); border-color: transparent; }
+.ptabs { display: flex; flex-wrap: wrap; gap: 6px; } .ptabs button { all: unset; box-sizing: border-box; cursor: pointer; min-height: 36px; padding: 6px 14px; border-radius: 12px; font: 800 14px/22px var(--font-ui); background: rgba(214, 104, 24, .13); } .ptabs button.on { background: var(--saffron); color: var(--ink); } .ptabs button[hidden] { display: none; } .ptabs button:focus-visible { outline: 2px solid #b83208; outline-offset: 2px; }
 .offline-note { margin: 0; font-size: 13px; font-weight: 800; background: rgba(255, 248, 228, .94); border: 1px dashed rgba(190, 92, 24, .49); border-radius: 12px; padding: 8px 12px; max-width: 330px; }
 .roomlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .roomlist li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
@@ -520,10 +519,10 @@ h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: c
 #startScreen .olchiki, #startScreen .tag { text-shadow: 0 0 2px #fffaeb, 0 1px 3px rgba(255, 250, 235, .95), 0 0 6px rgba(255, 250, 235, .95), 0 0 12px rgba(255, 250, 235, .8), 0 0 20px rgba(255, 250, 235, .6); } /* thin letters, wide spacing: a closer halo */
 #startScreen .langrow button { opacity: 1; background: var(--glass); }
 #startScreen .langrow button.on { background: var(--saffron); color: var(--ink); text-shadow: none; }
-.icon-btn, #langRow button, #moreBtn, #overScreen .linkbtn { position: relative; } /* #langRow, not .langrow: its buttons are 'all: unset' further down */
-#today .lookbtn { height: 34px; line-height: 32px; } .tabs button { min-width: 50px; text-align: center; box-sizing: border-box; }
-.icon-btn::before, #langRow button::before, #moreBtn::before, #overScreen .linkbtn::before { content: ""; position: absolute; inset: -5px; }
-#langRow button::before { inset: -4px -3px; } #moreBtn::before { inset: -4px -6px; } #overScreen .linkbtn::before { inset: -5px -10px; }
+.icon-btn, #langRow button, #overScreen .linkbtn { position: relative; } /* #langRow, not .langrow: its buttons are 'all: unset' further down */
+.tabs button { min-width: 50px; text-align: center; box-sizing: border-box; }
+.icon-btn::before, #langRow button::before, #overScreen .linkbtn::before { content: ""; position: absolute; inset: -5px; }
+#langRow button::before { inset: -4px -3px; } #overScreen .linkbtn::before { inset: -5px -10px; }
 #pop b { text-shadow: 1.5px 0px 0 #3a1608, 1.1px 1.1px 0 #3a1608, 0px 1.5px 0 #3a1608, -1.1px 1.1px 0 #3a1608, -1.5px 0px 0 #3a1608, -1.1px -1.1px 0 #3a1608, -0px -1.5px 0 #3a1608, 1.1px -1.1px 0 #3a1608, 0 4px 0 var(--ochre), 0 0 3px #3a1a0c, 0 0 10px rgba(0,0,0,.8), 0 0 22px rgba(0,0,0,.85), 0 0 34px rgba(0,0,0,.7), 0 10px 26px rgba(0,0,0,.5); }
 
 .combo { background: var(--ochre); }
@@ -679,7 +678,6 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 #tapQuit { position: absolute; right: calc(12px + env(safe-area-inset-right, 0px)); top: calc(60px + env(safe-area-inset-top, 0px)); min-width: 0; }
 /* The late web font must not push Village Cup onto a second line after first paint. */
 .storyrow { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; }
-.home .storyrow .linkbtn { font-size: clamp(12px,3.9vw,15px); padding-inline: 2px; }
 /* The home screen holds still while it loads: on a slow phone it is on screen for many seconds before the game's script,
    the fonts, story.js and album.js arrive, and every row that moved put an early tap on the wrong row (the rows moved
    up to 107 px in all). tests/homeshift.mjs fails if any row moves more than 1 px after the first paint. What keeps it so:
@@ -696,74 +694,112 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 .home .btn.play { line-height: 39px; white-space: nowrap; } .home .btn.play.wrap { white-space: normal; line-height: 1.2; } /* .wrap: the long line of a failed load */
 .home .playsub { line-height: 21px; height: 21px; max-width: 100%; white-space: nowrap; overflow-x: clip; text-overflow: ellipsis; }
 .home .langrow button { line-height: 21px; white-space: nowrap; }
-.home .linkbtn { line-height: 25px; white-space: nowrap; }
-.home .linkbtn.tiny { line-height: 19px; }
 .home .bestline { line-height: 22px; min-height: 22px; white-space: nowrap; }
 .home .fine { line-height: 19px; }
 .home input { line-height: 28px; height: 52px; } .home .btn.small { line-height: 24px; white-space: nowrap; } /* the join box of a room link */
 .home .offline-note { line-height: 21px; }
-#today .today-head { height: 21px; line-height: 21px; white-space: nowrap; }
-#today .today-head span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; } #today .today-head b { flex: none; }
-#today .missions { min-height: 69px; } /* three missions a day */
-#today .missions li { line-height: 21px; white-space: nowrap; } #today .missions li span:first-child { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
-#today .shirts { min-height: 26px; } #today .shirtrow { height: 30px; }
-#today .boardline { line-height: 21px; white-space: nowrap; }
-#today .boardline > span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; }
 /* the loading bar lies in the room of the line under PLAY, which is empty until the village is ready: it was a row of
    its own above PLAY and took 16 px away from under every row when it went */
 .playwrap { position: relative; display: grid; justify-items: center; }
 .playwrap .bar { position: absolute; left: 50%; top: calc(100% + 12px); transform: translateX(-50%); }
 /* rows that are not always there. Still [hidden], with their flag set: the room is kept, nothing is seen. */
 html.hs-best #bestLine[hidden], html.hs-chal #challenge[hidden] { display: block !important; visibility: hidden; }
-html.hs-remind #remindBtn[hidden], html.hs-album #albumBtn[hidden] { display: flex !important; visibility: hidden; }
 @media (min-height: 601px) { html.hs-day #dayOl[hidden] { display: block !important; visibility: hidden; } } /* shorter screens show no Ol Chiki line at all */
-html.hs-chal #quickBtn, html.hs-notalk #talkBtn, html.hs-off #friendsBtn, html.hs-off #boardBtn { display: none; }
+html.hs-chal #quickBtn, html.hs-off #friendsBtn { display: none; }
 html.hs-off #offlineNote[hidden] { display: block !important; }
 #inviteBar { display: none; width: min(360px, 100%); min-width: 0; box-sizing: border-box; align-items: center; gap: 8px; height: 62px; padding: 6px 10px 10px 14px; background: rgba(255, 248, 228, .94); border: 1px solid rgba(255,179,71,.6); border-radius: 16px; text-align: left; }
 html.hs-invite:not(.hs-off) #inviteBar { display: flex; }
 #inviteBar span { flex: 1; min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font: 700 15px/20px var(--font-ui); overflow: hidden; overflow-wrap: anywhere; }
-html.hs-room #onlineBox[hidden] { display: grid !important; }
-/* open rooms arrive from the server at any moment: on a phone they come in under "Play with friends" (they used to push
-   that link down under a thumb), on a laptop they hang under the today panel without moving the centred columns */
-/* A phone that has never played gets one thing to do: PLAY. Today's panel, the quick round and the small links wait behind
-   "More" (same place as the quick-round link, so nothing above it moves when it is tapped). Only where the home screen is one
-   column: side by side (a phone held sideways, a laptop) the panel does not stand between the player and PLAY. The flag is
-   set before the first paint (hs-new), so nothing moves while the page loads. The card stays at the top, where the long card sits. */
-#moreBtn { display: none; }
-@media (orientation: portrait) and (max-width: 899px) {
-  /* Scroll the long home card below the speaker and full-screen hit areas. */
-  #startScreen { top: calc(56px + env(safe-area-inset-top, 0px)); padding-top: 4px;  }
-  html.hs-new .card.home { margin-block: 0 auto; }
-  html.hs-new .home:not(.more) :is(#today, #quickBtn, #inviteBtn, #keepBtn, #creditsBtn, #credits) { display: none !important; }
-  html.hs-new .home:not(.more) #moreBtn { display: inline-block; }
+html.hs-room:not(.hs-invite) #onlineBox[hidden] { display: grid !important; }
+/* The home screen (24 Dec): one screen, never a page. It was a column of text rows and underlined links that scrolled wherever the phone did not
+   call itself a finger ('pointer: coarse': some Android web views do not). Now the shape of the screen alone decides, everything
+   fits its height, and what is rarely needed is on a sheet behind More. Pictures: the game's own wall paintings (art/murals.webp). */
+#startScreen { overflow: hidden; display: block; padding: calc(10px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px)); }
+.card.home { box-sizing: border-box; width: 100%; height: 100%; margin: 0; gap: 8px; justify-items: stretch; }
+.home-a { display: grid; justify-items: center; align-content: center; gap: 8px; min-width: 0; }
+.home h1 { font-size: 78px; }
+.home .btn.play { margin-top: 2px; padding: 11px 30px; min-width: 250px; font-size: 27px; }
+.home .fine:empty, .home .playsub + .fine:empty { display: none; }
+.hbtn { all: unset; box-sizing: border-box; cursor: pointer; min-height: 44px; padding: 8px 15px; border-radius: 14px; background: #fffaeb; color: var(--text); font: 800 15px/22px var(--font-ui); text-align: center; white-space: nowrap; box-shadow: inset 0 0 0 2px #ffc04d, 0 3px 0 #e39b3a; -webkit-tap-highlight-color: transparent; }
+.hbtn:active, .tile:active { transform: translateY(2px); } .hbtn:disabled { opacity: .6; } .hbtn:focus-visible, .tile:focus-visible, .sheet-x:focus-visible { outline: 3px solid #b83208; outline-offset: 2px; } .hbtn[hidden] { display: none; }
+#friendsBtn[data-n]::after { content: attr(data-n); margin-left: 7px; padding: 1px 7px; border-radius: 9px; background: #2f7d3c; color: #fff; font-size: 12px; }
+#today { display: contents; }
+.lvl { box-sizing: border-box; height: 40px; padding: 5px 12px; border-radius: 12px; background: rgba(255, 250, 235, .93); display: grid; align-content: center; gap: 4px; text-align: left; margin-right: 100px; } /* beside the speaker and full-screen buttons */
+.lvl .today-head { height: 19px; line-height: 19px; white-space: nowrap; align-items: center; } .lvl .today-head span { min-width: 0; overflow-x: clip; text-overflow: ellipsis; } .lvl .today-head b { flex: none; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 9px; min-height: 0; }
+.tile { all: unset; box-sizing: border-box; cursor: pointer; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 14px; overflow: hidden; background: #fffaeb; color: var(--text); text-align: left; box-shadow: 0 0 0 2px #fffaeb, 0 5px 0 1px #c9622a; -webkit-tap-highlight-color: transparent; }
+.tile[hidden] { display: flex; } .tile#talkBtn { visibility: visible !important; } .tile[hidden], .tile[style*="hidden"], html.hs-off #boardBtn { opacity: 1; } :is(.tile[hidden], .tile[style*="hidden"], html.hs-off #boardBtn) .pic { opacity: .5; } html:not(.hs-day) .home #dayOl, html.hs-day .home #dayOl { background: rgba(255, 248, 228, .92); border-radius: 999px; padding: 4px 12px; margin-block: -4px; box-sizing: content-box; width: max-content; color: #7a2a14; text-shadow: none; }
+.pic { flex: 1 1 0; min-height: 30px; position: relative; overflow: hidden; background: #2b2f30; display: grid; justify-content: center; }
+.pic::after { content: ""; position: absolute; inset: auto 0 0; height: 7px; background: radial-gradient(circle at 6px 7px, #ff8fb0 5.5px, transparent 6px) 0 0 / 12px 7px repeat-x; } /* the pink scallops under the black band */
+.pic i { height: 100%; background-repeat: no-repeat; opacity: 0; transition: opacity .4s; }
+html.arted .pic i { background-image: url(/art/murals.webp); opacity: 1; }
+.p-today i { aspect-ratio: 1.31; background-size: 260.6% 410.7%; background-position: 0 65.7%; }
+.p-animal i { aspect-ratio: 1.0333; background-size: 330.3% 410.7%; background-position: 0 0; }
+.p-look i { aspect-ratio: .7867; background-size: 433.9% 410.7%; background-position: 72.7% 32.8%; }
+.p-board i { aspect-ratio: .4733; background-size: 721.1% 410.7%; background-position: 45.2% 65.7%; }
+.p-album i { aspect-ratio: 1.48; background-size: 230.6% 410.7%; background-position: 0 98.5%; }
+.p-talk i { aspect-ratio: .88; background-size: 387.9% 410.7%; background-position: 72% 65.7%; }
+.tile .tl { padding: 4px 9px 0; font: 800 15px/19px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.tile > span, .tile .missions { display: block; margin: 0; padding: 0 9px 6px; height: 16px; font: 600 12px/16px var(--font-ui); color: #7a3a16; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; list-style: none; box-sizing: content-box; }
+.tile > span b { font-weight: inherit; }
+#todayTile { position: relative; } .tile .missions { position: absolute; inset: 0; height: auto; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 14px; } /* the whole tile is the button */ #todayTile::after { content: ''; display: block; height: 22px; flex: none; }
+.tile .missions li { display: block; flex: none; overflow: hidden; text-overflow: ellipsis; } .tile .missions li:nth-child(n+2), .tile .missions li span:last-child { display: none; }
+html.hs-new #today { display: none; } /* a phone that has never played: the title, PLAY and the village behind them */
+/* sheets over the home screen: More, Play with friends */
+.sheet { position: fixed; inset: 0; z-index: 12; display: none; place-items: center; padding: 10px; background: rgba(255, 236, 190, .8); }
+html.hs-remind .sheet-grid #remindBtn[hidden] { display: grid !important; visibility: hidden; } /* its room from the first paint: nothing in the sheet jumps when it comes */
+.home.more #homeMore { display: grid; } #onlineBox:not([hidden]) { display: grid; }
+.sheet-in { box-sizing: border-box; width: min(560px, 100%); padding: 0 14px 14px; border-radius: 20px; background: #fff8e4; box-shadow: 0 0 0 3px #ffb52e, 0 8px 0 2px #c9622a; display: grid; gap: 12px; }
+.sheet-top { display: flex; align-items: center; justify-content: space-between; margin: 0 -14px; padding: 5px 6px 9px 16px; border-radius: 20px 20px 0 0; font: 800 20px/26px var(--font-ui); background: radial-gradient(circle at 6px 100%, #ff6f9c 5.5px, transparent 6px) 0 100% / 12px 7px repeat-x, #ffbe4a; }
+.sheet-x { all: unset; cursor: pointer; width: 44px; height: 40px; border-radius: 12px; text-align: center; font: 800 18px/40px var(--font-ui); background: #fff8e4; }
+.sheet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .sheet-grid .hbtn { min-width: 0; min-height: 52px; /* room for two lines: a wide stand-in font wraps "Keep my progress" */ display: grid; align-content: center; white-space: normal; line-height: 18px; font-size: 14px; } .sheet-grid .hbtn[hidden] { display: none; } .sheet-grid .hbtn > * { overflow: hidden; text-overflow: ellipsis; } .sheet-grid u { text-decoration: none; color: var(--title); font-size: 13px; }
+.sheet .fine { margin: 0; }
+.online-in { display: grid; gap: 9px; justify-items: center; } .online-in #netNote { min-height: 19px; }
+.sheet-two:has(#rooms:not([hidden])) { display: grid; gap: 12px; } #rooms li:nth-child(n+4) { display: none; } .rooms[hidden] { display: none; }
+@media (orientation: landscape) {
+  #startScreen { display: grid; place-items: center; } .card.home { max-width: 1040px; max-height: 520px; margin: auto; grid-template: 40px minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 408px); column-gap: 18px; }
+  .home-a { grid-area: 1 / 1 / 3 / 2; } .lvl { grid-area: 1 / 2; } .tiles { grid-area: 2 / 2; max-height: 440px; padding-bottom: 6px; }
+  html.hs-off .home .olchiki.day { display: none !important; }
+  .sheet-two:has(#rooms:not([hidden])) { grid-template-columns: 1fr 1fr; }
 }
-#rooms { order: 1; } #loadErr, #inviteBtn, #keepBtn, #creditsBtn, #credits { order: 2; }
+@media (orientation: portrait) {
+  .card.home { max-width: 460px; margin-inline: auto; grid-template: 40px auto minmax(0, 1fr) / minmax(0, 1fr); }
+  .home-a { grid-row: 2; } .lvl { grid-row: 1; } .tiles { grid-row: 3; max-height: 330px; padding-bottom: 6px; } html.hs-new .home-a { grid-row: 2 / 4; }
+}
+@media (max-height: 600px) and (orientation: portrait) { .home h1 { font-size: 58px; } .home .tag, .home .bestline { display: none !important; } }
+@media (min-width: 1270px) { .lvl { margin-right: 0; } }
+@media (min-height: 700px) and (min-width: 900px) { .home h1 { font-size: 120px; } .home-a { gap: 14px; } }
+html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
+@media (prefers-reduced-motion: reduce) { .pic i { transition: none; } }
+/* the other full screens (room, progress, board, village): the same bright card as the pause menu, never taller than a phone held sideways */
+:is(#lobbyScreen, #keepScreen, #boardScreen, #villageScreen) { background: rgba(255, 236, 190, .8); padding: 10px; }
+:is(#lobbyScreen, #keepScreen, #boardScreen, #villageScreen) .card { box-sizing: border-box; padding: 0 16px 14px; border-radius: 20px; background: #fff8e4; box-shadow: 0 0 0 3px #ffb52e, 0 8px 0 2px #c9622a; gap: 9px; overflow: hidden; }
+:is(#lobbyScreen, #keepScreen, #boardScreen, #villageScreen) h2 { justify-self: stretch; margin: 0 -16px; padding: 9px 16px 13px; font: 800 20px/24px var(--font-ui); text-shadow: none; background: radial-gradient(circle at 6px 100%, #ff6f9c 5.5px, transparent 6px) 0 100% / 12px 7px repeat-x, #ffbe4a; }
+:is(#lobbyScreen, #keepScreen, #boardScreen, #villageScreen) .btn { font-size: 16px; padding: 10px 18px; }
+.lob { display: grid; gap: 9px; justify-items: center; align-content: start; width: 100%; min-width: 0; } .lob2 { display: flex; flex-wrap: wrap; justify-content: center; align-content: start; } .lob2 > .plist, .lob2 > .lede { flex: 0 0 100%; } #lobbyScreen .code { font-size: 48px; } #lobbyScreen .lede { font-size: 14px; max-width: none; } #lobbyScreen .btn { min-width: 0; } #lobbyScreen .plist li { padding: 5px 12px; font-size: 14px; }
+.board-list li:nth-child(n+11):not(.me) { display: none; }
+.pcard:has(#howList:not([hidden])) .pc-s { display: none; } /* How to play takes the settings' place, so the card does not grow */
+@media (orientation: landscape) and (max-height: 540px) {
+  :is(#lobbyScreen, #boardScreen) .card { width: min(680px, 100%); }
+  :is(#lobbyScreen, #keepScreen, #boardScreen, #villageScreen) { padding-block: 5px; } :is(#lobbyScreen, #keepScreen, #boardScreen, #villageScreen) .card { padding-bottom: 9px; } :is(#lobbyScreen, #boardScreen) h2 { padding: 6px 16px 11px; }
+  #lobbyScreen .plist { grid-template-columns: 1fr 1fr; } #lobbyScreen .card, #boardScreen .card { gap: 6px; } .board-list li { padding: 2px 8px; }
+  #lobbyScreen .card { grid-template-columns: 1fr 1fr; column-gap: 18px; align-items: start; } #lobbyScreen h2 { grid-column: 1 / -1; }
+  .board-list { max-width: none; max-height: none; display: grid; grid-template-columns: 1fr 1fr; gap: 1px 16px; } .card .vilhow { display: none; }
+}
+@media (max-height: 540px) and (min-width: 600px) {
+  .card.pcard { position: relative; } .pcard:has(#howList:not([hidden])) .pc-s { display: grid; visibility: hidden; }
+  .pcard #howList { position: absolute; left: 47%; right: 14px; top: 58px; width: auto; }
+}
 @media (max-width: 460px) { .hud-tl .chip small, #timerChip small { display: none; } .hud .chip { padding: 5px 9px; } .lamps svg { width: 18px; height: 18px; } }
 /* The 'pass <name>' chip has no room in the top row of a phone: with a long name it lay on the lamps, with a combo on the
    score as well. Below 760 px it sits under the pause button (the village's talk button uses that place, never in a round). */
 #rivalName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 @media (max-width: 760px) { #rivalChip { position: fixed; top: calc(58px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); max-width: 64vw; box-sizing: border-box; } }
-/* Keep both ways to play alongside the daily panel on short phone screens. */
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 519px) and (pointer: coarse) {
-  #startScreen { padding-block: 10px; }
-  .card.home { width: min(920px,100%); grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px 18px; }
-  .home-a, .home-r, .home-b { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; min-width: 0; gap: 6px; } /* one track as wide as the column: an auto track grew to the panel's unwrapped lines (485 px) and pushed it off the right edge */
-  .home-b { grid-template-columns: repeat(3, auto); justify-content: center; column-gap: 6px; } .home-b > * { grid-column: 1 / -1; } .home-b > .linkbtn.tiny { grid-column: auto; } /* the three small links side by side, as on a laptop: stacked they ran under the bottom edge */
-  .home-a, .home-b { grid-column: 1; }
-  .home-a { align-self: end; }
-  .home-b { align-self: start; }
-  .home-r { grid-column: 2; grid-row: 1 / 3; align-self: start; }
-  .home h1 { font-size: clamp(48px,16vh,76px); }
-  .home .tag { font-size: 15px; }
-  .home .btn.play { min-width: 200px; padding: 8px 30px; margin-top: 3px; }
-  .home .langrow button { padding-inline: 8px; }
-  .home .today, .home .online-box { box-sizing: border-box; max-width: 100%; }
-  #today .today-head { padding-right: 92px; } /* the level and 'days played' line keeps clear of the speaker and full-screen buttons above it */
   #controls { height: 58%; }
   #sports #sportMenu { display: grid; width: min(92%,620px); grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px; }
   #sportMenu :is(h2,p,small) { grid-column: 1 / -1; margin: 0; }
   #sports #sportMenu button { margin: 0; }
-  .home .storyrow .linkbtn { font-size: 14px; padding-inline: 2px; }
 }
 .paintedBand, .rankRail { display: none; }
 .solo .paintedBand, .solo .rankRail { display: block; }
@@ -936,52 +972,54 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     <div id="inviteBar"><span></span><button class="btn small" type="button" id="inviteJoin" disabled></button></div>
     <div class="playwrap"><button class="btn play" id="startBtn" disabled>Loading…</button><div class="bar" id="loadBar"><i></i></div></div>
     <p class="playsub" id="playSub"></p>
+    <p class="fine" id="loadErr"></p>
+    <div class="storyrow"><button class="hbtn" id="quickBtn" type="button" disabled>Quick round</button><button class="hbtn" id="friendsBtn" type="button">Friends</button><button class="hbtn" id="moreBtn" type="button" onclick="document.querySelector('#startScreen .home').classList.add('more')">More</button><!-- answers from the moment it is on screen: the game's script comes seconds later on a slow phone --><button class="linkbtn" id="gamesBtn" type="button" hidden style="display:none">Village Cup</button><!-- off the home screen since 18 Dec (Dulor); the cup is started from a friends room --></div>
     <div class="langrow" id="langRow" aria-label="Language"><button type="button" data-l="en" lang="en">English</button><button type="button" data-l="hi" lang="hi">हिन्दी</button></div>
     <p class="olchiki day" id="dayOl" lang="sat" hidden></p>
-    <div class="storyrow"><button class="linkbtn" id="moreBtn" type="button" onclick="document.querySelector('#startScreen .home').classList.add('more')">More</button><!-- answers from the moment it is on screen: the game's script comes seconds later on a slow phone --><button class="linkbtn" id="quickBtn" type="button" disabled>Quick round at the khunt</button><button class="linkbtn" id="gamesBtn" type="button" hidden style="display:none">Village Cup</button><!-- off the home screen since 18 Dec (Dulor); the cup is started from a friends room --></div>
     <p class="bestline" id="bestLine" hidden></p>
-    </div>
-    <div class="home-r">
-    <div class="today" id="today">
-      <div class="today-head"><span id="lvlLine">&nbsp;</span><b id="streakLine"></b></div><!-- filled by renderToday(): "Level 1" here showed a wrong level to everyone above it until the script ran -->
-      <div class="xpbar"><i id="xpFill"></i></div>
-      <ul class="missions" id="missions"></ul>
-      <div class="shirtrow"><div class="shirts" id="shirts" aria-label="Shirt colour"></div><button class="lookbtn" id="lookBtn" type="button">Wardrobe</button></div><!-- the wardrobe (wardrobe.js) shares the shirt dots' row: no new row, nothing moves -->
-      <!-- in the page from the first paint, unseen, so the rows under it never jump when the talk answers (talk.js shows it) -->
-      <button class="boardline" id="talkBtn" type="button" style="visibility:hidden"><span>Village talk</span><u>Talk</u></button>
-      <button class="boardline" id="animalBtn" type="button"><span>In the ring: <b id="animalName">Brown bull</b></span><u>Change</u></button>
-      <button class="boardline" id="boardBtn" type="button"><span id="boardLine">Today's board</span><u>See board</u></button>
-      <button class="boardline" id="villageBtn" type="button"><span id="villageLine">Play for your village</span><u id="villageCta">Choose</u></button>
-      <!-- hidden rows whose room is kept all the same, so nothing moves when they show: see homeHold() in the <head> -->
-      <button class="boardline" id="albumBtn" type="button" hidden><span id="albumLine">Album</span><u>Open</u></button>
-      <button class="boardline remind" id="remindBtn" type="button" hidden><span>Get a reminder every evening</span><u>Turn on</u></button>
-    </div>
     <p class="offline-note" id="offlineNote" hidden>You are offline. Solo play works; the board and friends need internet.</p>
-    <div class="today rooms" id="rooms" hidden>
-      <div class="today-head"><span>Playing now</span><b id="roomsCount"></b></div>
-      <ul class="roomlist" id="roomList"></ul>
     </div>
+    <!-- six picture buttons, painted like the black band of a Santal house wall (the game's own murals; the pictures come after the village) -->
+    <div class="today" id="today">
+      <div class="lvl"><div class="today-head"><span id="lvlLine">&nbsp;</span><b id="streakLine"></b></div><!-- filled by renderToday(): "Level 1" here showed a wrong level to everyone above it until the script ran --><div class="xpbar"><i id="xpFill"></i></div></div>
+      <div class="tiles">
+      <div class="tile" id="todayTile"><i class="pic p-today"><i></i></i><b class="tl">Today</b><ul class="missions" id="missions"></ul></div>
+      <button class="tile" id="animalBtn" type="button"><i class="pic p-animal"><i></i></i><b class="tl">Animal</b><span><b id="animalName">Brown bull</b></span></button>
+      <button class="tile" id="lookBtn" type="button"><i class="pic p-look"><i></i></i><b class="tl">Wardrobe</b><span>Clothes and hair</span></button>
+      <button class="tile" id="boardBtn" type="button"><i class="pic p-board"><i></i></i><b class="tl">Board</b><span id="boardLine">Today's board</span></button>
+      <button class="tile" id="albumBtn" type="button" hidden><i class="pic p-album"><i></i></i><b class="tl">Album</b><span id="albumLine">&nbsp;</span></button>
+      <button class="tile" id="talkBtn" type="button" style="visibility:hidden"><i class="pic p-talk"><i></i></i><b class="tl">Village talk</b><span>&nbsp;</span><u hidden></u></button>
+      </div>
     </div>
-    <div class="home-b">
-    <button class="linkbtn" id="friendsBtn" type="button">Play with friends</button>
-    <div class="online-box" id="onlineBox" hidden>
+    <div class="sheet home-b" id="homeMore"><div class="sheet-in"><div class="sheet-top"><b>More</b><button class="sheet-x" id="moreX" type="button" aria-label="Close" onclick="document.querySelector('#startScreen .home').classList.remove('more')">✕</button></div>
+      <div class="sheet-grid">
+      <button class="hbtn" id="villageBtn" type="button"><span id="villageLine">Play for your village</span><u id="villageCta">Choose</u></button>
+      <button class="hbtn remind" id="remindBtn" type="button" hidden><span>Get a reminder every evening</span><u>Turn on</u></button>
+      <button class="hbtn" id="inviteBtn" type="button">Invite a friend</button><!-- a WhatsApp message with a link that says what the first minute is (today.js) -->
+      <button class="hbtn" id="keepBtn" type="button">Keep my progress</button>
+      <button class="hbtn" id="creditsBtn" type="button">Credits</button>
+      </div>
+      <p class="fine" id="credits" hidden>Made by Dulor (Tumdah). Music: Dulor (Tumdah), all rights reserved. Bull, cow &amp; villagers: Quaternius (CC0). Sound effects via Openverse: Freesound, CC0; bull bellow by confusion_music (CC BY 4.0). three.js (MIT). Fonts: SIL Open Font License. <a href="/privacy.html" style="color:inherit">Privacy policy</a></p>
+    </div></div>
+    <div class="sheet online-box" id="onlineBox" hidden><div class="sheet-in"><div class="sheet-top"><b>Play with friends</b><button class="sheet-x" id="onlineX" type="button" aria-label="Close" onclick="document.getElementById('onlineBox').hidden=true;document.documentElement.classList.remove('hs-room')">✕</button></div>
+      <div class="sheet-two"><div class="online-in">
       <input id="nameIn" maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" aria-label="Your name">
       <button class="btn small" id="createBtn" disabled>Create a room</button>
       <div class="row join-row"><input id="codeIn" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off" aria-label="Room code"><button class="btn ghost small" id="joinBtn" disabled>Join room</button></div>
-      <button class="linkbtn" id="savedBtn" type="button" disabled>Saved villages</button>
-      <p class="fine" id="netNote">&nbsp;</p>
-    </div>
-    <p class="fine" id="loadErr"></p>
-    <button class="linkbtn tiny" id="inviteBtn" type="button">Invite a friend</button><!-- a WhatsApp message with a link that says what the first minute is (today.js) -->
-    <button class="linkbtn tiny" id="keepBtn" type="button">Keep my progress</button>
-    <button class="linkbtn tiny" id="creditsBtn" type="button">Credits</button>
-    <p class="fine" id="credits" hidden>Made by Dulor (Tumdah). Music: Dulor (Tumdah), all rights reserved. Bull, cow &amp; villagers: Quaternius (CC0). Sound effects via Openverse: Freesound, CC0; bull bellow by confusion_music (CC BY 4.0). three.js (MIT). Fonts: SIL Open Font License. <a href="/privacy.html" style="color:inherit">Privacy policy</a></p>
-    </div>
+      <button class="hbtn" id="savedBtn" type="button" disabled>Saved villages</button>
+      <p class="fine" id="netNote">&nbsp;</p></div>
+      <div class="rooms" id="rooms" hidden>
+        <div class="today-head"><span>Playing now</span><b id="roomsCount"></b></div>
+        <ul class="roomlist" id="roomList"></ul>
+      </div></div>
+    </div></div>
   </div>
 </div>
 
 <div class="overlay" id="lobbyScreen" hidden>
   <div class="card">
+    <h2>Friends' room</h2>
+    <div class="lob">
     <p class="label">Room code</p>
     <div class="code" id="roomCode">----</div>
     <div class="row">
@@ -990,13 +1028,15 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
     </div>
     <p class="fine" id="shareNote">&nbsp;</p>
     <button class="btn ghost small" id="voiceBtn" hidden>Turn on voice chat</button>
-    <ul class="plist" id="plist"></ul>
     <button class="btn ghost small" id="openBtn" type="button" hidden>Join requests: on</button>
+    </div><div class="lob lob2">
+    <ul class="plist" id="plist"></ul>
     <button class="btn" id="hostStartBtn" hidden>Start round</button>
     <button class="btn ghost" id="hostGamesBtn" type="button" hidden>Village Cup</button>
     <button class="btn ghost" id="walkBtn" type="button">Walk in the village together</button>
     <p class="lede" id="lobbyNote">Waiting for the host to start the round…</p>
     <button class="btn ghost small" id="leaveRoomBtn">Leave room</button>
+    </div>
   </div>
 </div>
 <div id="board" hidden></div>
@@ -1042,10 +1082,10 @@ html.hs-room #onlineBox[hidden] { display: grid !important; }
 <script>
 // Before the first paint: the home screen's main lines in the phone's language from the start. The game's script and the
 // story's translator come seconds later on a slow phone, and a Hindi player read "Loading…", then "Play", in English until then.
-(function () { var l = null, H = window.HOME_HI = { 'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'Opening the village…': 'गाँव खुल रहा है…', 'More': 'और देखो', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो', 'Invite a friend': 'दोस्त को बुलाओ' };
+(function () { var l = null, H = window.HOME_HI = { 'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'Opening the village…': 'गाँव खुल रहा है…', 'More': 'और देखो', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो', 'Quick round': 'झटपट खेल', 'Friends': 'दोस्त', 'Board': 'तालिका', 'Album': 'एल्बम', 'Animal': 'जानवर', 'Today': 'आज', 'Wardrobe': 'पहनावा', 'Village talk': 'गाँव की बातें', 'Invite a friend': 'दोस्त को बुलाओ' };
   try { l = localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : ''); } catch (e) {}
   var b = document.querySelectorAll('#langRow button'), i; for (i = 0; i < b.length; i++) b[i].classList.toggle('on', b[i].getAttribute('data-l') === (l || 'en'));
-  if (l === 'hi') ['startBtn', 'tagLine', 'moreBtn', 'quickBtn', 'friendsBtn', 'inviteBtn'].forEach(function (id) { var e = document.getElementById(id); if (e && H[e.textContent]) e.textContent = H[e.textContent]; }); })();
+  if (l === 'hi') ['startBtn', 'tagLine', 'moreBtn', 'quickBtn', 'friendsBtn', 'inviteBtn'].forEach(function (id) { var e = document.getElementById(id); if (e && H[e.textContent]) e.textContent = H[e.textContent]; }), document.querySelectorAll('.tile .tl').forEach(function (e) { if (H[e.textContent]) e.textContent = H[e.textContent]; }); })();
 </script>
 <div class="overlay" id="pauseScreen" hidden>
   <div class="card pcard" role="dialog" aria-labelledby="pauseTitle">
@@ -3197,7 +3237,7 @@ const playLabel = () => homeT(homeCont() && !directRing ? 'Continue' : 'Play');
 function homeSub() { if (bullFirst()) return T2('First the bull, then the village'); const parts = story.label().split(' · '), m = /^Sohrai Day (\d) of 5: (.+)$/.exec(parts[1] || ''); if (m) parts[1] = `Day ${m[1]} of Sohrai: ${m[2]}`; // the day card's own words: they have their Hindi
   if (homeCont() && parts.length > 1) parts.shift(); /* "Continue" needs no "Into the village" */ return parts.map(T2).join(' · '); }
 function homeText() { const b = $('startBtn'); if (!b.disabled && !villageWanted && !b.classList.contains('wrap')) b.textContent = playLabel();
-  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round at the khunt'); $('moreBtn').textContent = T2('More'); $('lookBtn').textContent = T2('Wardrobe'); $('friendsBtn').textContent = T2('Play with friends'); $('inviteBtn').textContent = isHi() ? HOME_HI['Invite a friend'] || 'Invite a friend' : 'Invite a friend'; }
+  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round'); $('moreBtn').textContent = T2('More'); $('lookBtn').querySelector('.tl').textContent = T2('Wardrobe'); $('friendsBtn').textContent = T2('Friends'); $('inviteBtn').textContent = isHi() ? HOME_HI['Invite a friend'] || 'Invite a friend' : 'Invite a friend'; }
 // back on the home screen after playing: a phone that has now played is no longer "new" (never while the page loads: nothing may move then)
 function homeBack() { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} if (homeCont() || best > 0 || m.xp > 0) homeHold('new', false); }
 $('moreBtn').addEventListener('click', () => track('home.more')); // the rows themselves are opened by the button's own onclick, which works before this script is in
@@ -3664,7 +3704,7 @@ function onCrowdLoaded() {
     });
     document.documentElement.classList.toggle('lang-sat', story.lang() === 'sat'); // the page's own lines in Santali find the Ol Chiki font from the home screen on
     if (story.langs && story.langs().includes('sat') && !document.querySelector('#langRow [data-l=sat]')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.l = 'sat'; b.lang = 'sat'; b.textContent = story.langName('sat'); b.classList.toggle('on', story.lang() === 'sat'); $('langRow').append(b); } // only once a Santali speaker has filled the sheet
-    $('inviteJoin').disabled = $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; villageReady(); renderStoryBtn(); loadWords();
+    $('inviteJoin').disabled = $('quickBtn').disabled = false; $('startBtn').dataset.village = 'ready'; villageReady(); { const im = new Image(); im.onload = () => document.documentElement.classList.add('arted'); im.src = '/art/murals.webp'; } /* the home buttons' paintings: the same file the village walls use */ renderStoryBtn(); loadWords();
     if (game.firstRun && game.mode === 'play') { ringLabels(); if (game.coach) $('hint').textContent = L(game.coach.say); } // the first round began before the translator was in
     $('savedBtn').disabled=false;
     launchTiming.village_ms=Math.round(performance.now());
@@ -3784,7 +3824,7 @@ inviteLine();
 $('inviteBtn').addEventListener('click', () => { if (todayList) return todayList.invite(); track('inv.share'); const text = 'Johar! Play Sohrai with me, a free game about the Santal harvest festival: ' + location.origin + '/?src=inv';
   if (window.SohraiApp && window.SohraiApp.share) { try { window.SohraiApp.share(text); } catch (e) {} return; } window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener'); });
 // a room link (?room=ABCD) opens the join box. Its room on the home screen is kept from the first paint (hs-room in the <head>)
-{ const q = qs.get('room'); if (q && /^[A-Za-z0-9]{4}$/.test(q)) { $('onlineBox').hidden = false; $('codeIn').value = q.toUpperCase(); $('joinBtn').classList.remove('ghost'); $('createBtn').classList.add('ghost'); $('joinBtn').textContent = 'Join ' + q.toUpperCase();
+{ const q = qs.get('room'); if (q && /^[A-Za-z0-9]{4}$/.test(q)) { $('onlineBox').hidden = document.documentElement.classList.contains('hs-invite'); /* an invitation has its own Join button on the first screen: no sheet over it */ $('codeIn').value = q.toUpperCase(); $('joinBtn').classList.remove('ghost'); $('createBtn').classList.add('ghost'); $('joinBtn').textContent = 'Join ' + q.toUpperCase();
   if (document.documentElement.classList.contains('hs-invite')) {
     $('inviteJoin').onclick = () => { $('codeIn').value = q.toUpperCase(); $('joinBtn').click(); };
   }
@@ -3896,10 +3936,6 @@ function renderToday() {
   const ul = $('missions'); if (!(todayList && todayList.home()) && (todayFailed || storyFailed)) { ul.innerHTML = ''; ul.classList.remove('td-home');
   for (const m of missionsFor(meta.day)) { const li = document.createElement('li'); if (meta.done[m.id]) li.className = 'done';
     const t = document.createElement('span'); t.textContent = m.label; const c = document.createElement('span'); c.textContent = meta.done[m.id] ? '+20 XP' : `${Math.min(meta.cnt[m.k] || 0, m.n)}/${m.n}`; li.append(t, c); ul.appendChild(li); } }
-  const box = $('shirts'); box.innerHTML = '';
-  SHIRTS.forEach(([need, col, name], i) => { const bt = document.createElement('button'); bt.type = 'button'; bt.style.background = '#' + col.toString(16).padStart(6, '0'); const locked = lvl < need;
-    bt.className = (i === meta.shirt ? 'on ' : '') + (locked ? 'locked' : ''); bt.dataset.lvl = 'L' + need; bt.title = bt.ariaLabel = locked ? `${name}: unlocks at level ${need}` : name;
-    bt.addEventListener('click', () => { if (locked) { toast(`${name} unlocks at level ${need}`, 1400); return; } meta.shirt = i; saveMeta(); applyShirt(); renderToday(); }); box.appendChild(bt); });
   renderBoardLine();
 }
 function renderBoardLine() { const d = boardData, el = $('boardLine');
@@ -4084,7 +4120,7 @@ if ('serviceWorker' in navigator && navigator.serviceWorker.controller) register
 // offline: solo play still works; hide what needs the internet, bring it back when the connection returns
 function netState() {
   const off = !navigator.onLine; $('offlineNote').hidden = !off; homeHold('off', off);
-  for (const id of ['friendsBtn', 'boardBtn']) $(id).hidden = off;
+  $('friendsBtn').hidden = off; $('boardBtn').disabled = off;
   if (off) { $('onlineBox').hidden = true; $('rooms').hidden = true; refreshRemind(); }
   else { refreshRemind(); loadBoard(); if (typeof loadRooms === 'function') loadRooms(); }
 }
@@ -4113,7 +4149,7 @@ renderToday(); loadBoard(); refreshRemind();
 /* ---------- open rooms on the home screen: see who is playing, ask to join, the host decides ---------- */
 const knockOut = { ws: null, id: null };
 function renderRooms(list) {
-  const box = $('rooms'), ul = $('roomList'); box.hidden = !list.length; $('roomsCount').textContent = list.length ? `${list.length} room${list.length > 1 ? 's' : ''} open` : '';
+  const box = $('rooms'), ul = $('roomList'); box.hidden = !list.length; if (list.length) $('friendsBtn').dataset.n = list.length; else delete $('friendsBtn').dataset.n; $('roomsCount').textContent = list.length ? `${list.length} room${list.length > 1 ? 's' : ''} open` : '';
   ul.innerHTML = '';
   for (const r of list) { const li = document.createElement('li'), info = document.createElement('div'), dot = document.createElement('span'), sm = document.createElement('small'), bt = document.createElement('button');
     dot.className = 'live'; info.append(dot, document.createTextNode(r.host + "'s room")); sm.textContent = `${r.n} of 6 players · ${r.phase === 'play' ? 'round on, you join the next one' : 'waiting to start'}`; info.appendChild(sm);
@@ -4501,7 +4537,9 @@ $('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if
   else if (bullFirst()) { track('play'); track('play.first'); game.storyRun = false; game.villageRun = game.firstRun = true; startGame(); }
   else enterVillage(); });
 $('quickBtn').addEventListener('click', () => { playTap(); track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); });
-$('friendsBtn').addEventListener('click', () => { const box = $('onlineBox'); box.hidden = !box.hidden; if (!box.hidden) $('nameIn').focus(); });
+$('friendsBtn').addEventListener('click', () => { const box = $('onlineBox'); box.hidden = !box.hidden; if (!box.hidden && !isTouch) $('nameIn').focus(); }); // on a phone the keyboard would cover the sheet
+for (const id of ['homeMore', 'onlineBox']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.querySelector('.sheet-x').click(); }); // a tap beside the sheet closes it
+$('todayTile').addEventListener('click', e => { if (!$('missions').contains(e.target)) $('missions').click(); });
 $('creditsBtn').addEventListener('click', () => { $('credits').hidden = !$('credits').hidden; });
 try { if (window.SohraiApp && window.SohraiApp.info) $('credits').append(' App ' + window.SohraiApp.info() + '.'); } catch (e) {} // which app build and which game files this phone is running
 $('menuBtn').addEventListener('click', () => { if (game.villageRun && story && !game.online) { story.back(); return; } const go = game.firstRun && !story && !storyFailed; game.firstRun = false; game.mode = 'menu'; resetGame(); $('overScreen').hidden = true; $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); loadBoard(); applyShirt(); setMusic('intro'); if (go) { game.villageRun = false; enterVillage(); } /* the village is still loading: it opens by itself */ });
@@ -5879,7 +5917,7 @@ function pauseText() {
   $('setLookL').textContent = T2('Look speed'); $('setSndL').textContent = T2('Sound'); $('setMusL').textContent = T2('Music'); $('setLangL').textContent = T2('Language'); $('setFsL').textContent = T2('Full screen');
   $('teamBtn').hidden=!(net.village && game.pausedFrom==='story' && net.ws);
   $('teamBtn').textContent=story?.tr('Together')||'Together';
-  $('pcInviteBtn').hidden = !(game.pausedFrom === 'story' || (net.village && game.mode === 'story')) || !navigator.onLine; $('pcInviteBtn').textContent = story?.lang?.() === 'hi' ? 'दोस्त को बुलाओ' : 'Invite a friend'; pcRow('pcInv'); $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
+  $('pcInviteBtn').hidden = !(game.pausedFrom === 'story' || (net.village && game.mode === 'story')) || !navigator.onLine; $('pcInviteBtn').textContent = story?.lang?.() === 'hi' ? 'दोस्त को बुलाओ' : 'Invite a friend'; pcRow('pcInv'); $('howBtn').textContent = T2('How to play'); $('photoBtn').textContent = T2('Photo'); $('wardBtn').textContent = $('lookBtn').querySelector('.tl').textContent = T2('Wardrobe'); $('quitBtn').textContent = T2(game.online ? 'Leave room' : 'Quit to menu'); renderFs();
   $('howList').innerHTML = ''; for (const l of HOW[game.pausedFrom === 'story' ? 'village' : 'ring'][isTouch ? 'touch' : 'keys']) { const li = document.createElement('li'); li.textContent = T2(l); $('howList').appendChild(li); } }
 $('setLook').addEventListener('input', e => { SET.look = clamp(Math.round(Math.pow(2.5, +e.target.value / 10) * 20) / 20, 0.4, 2.5); /* 40% to 250%, 100% in the middle of the track, in steps of 5% */ setPaint(); saveSet(); track('set.look'); });
 let sndBlip = 0;
@@ -5920,7 +5958,7 @@ function lookSync() { if (wardrobe) wardrobe.dressPlayer(); else if (meta.look &
 function openWardrobe(from) { if (!player || game.online) return; loadWardrobe().then(w => { if (from === 'pause') { if (game.mode !== 'paused' || !game.menuOpen) return; $('pauseScreen').hidden = true; } else { if (game.mode !== 'menu' || $('startScreen').hidden) return; $('startScreen').hidden = true; } w.open(from); }).catch(e => { console.error(e); toast(T2('Could not open. Try again.'), 1600); }); }
 $('wardBtn').addEventListener('click', () => openWardrobe('pause')); $('lookBtn').addEventListener('click', () => openWardrobe('home'));
 // the Android app's back button: pause or resume; false tells the app there was nothing to close, so it may leave
-window.__appBack = () => { if($('fpsReport')?.open){$('fpsReport').close();return true;} if(savedMenu?.close())return true; if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (wardrobe && wardrobe.isOpen()) { wardrobe.close(); return true; } if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (todayList && todayList.isOpen()) { todayList.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; }
+window.__appBack = () => { if (!$('startScreen').hidden && !document.querySelector('#talk:not([hidden]), #album:not([hidden]), #tdSheet:not([hidden]), dialog[open]')) for (const id of ['onlineBox', 'homeMore']) if ($(id).checkVisibility ? $(id).checkVisibility() : $(id).offsetParent) { $(id).querySelector('.sheet-x').click(); return true; } if($('fpsReport')?.open){$('fpsReport').close();return true;} if(savedMenu?.close())return true; if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (wardrobe && wardrobe.isOpen()) { wardrobe.close(); return true; } if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (todayList && todayList.isOpen()) { todayList.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; }
   // the home screen's own cards and the results (QA 19 Dec: back on any of them put the app in the background with the card still open)
   for (const [card, btn] of [['boardScreen', 'boardClose'], ['keepScreen', 'keepClose'], ['villageScreen', 'vilClose']]) if (!$(card).hidden) { $(btn).click(); return true; }
   if (!$('overScreen').hidden) { const b = !$('menuBtn').hidden ? $('menuBtn') : !$('copyBtn').hidden ? $('copyBtn') : null; if (b) { b.click(); return true; } }

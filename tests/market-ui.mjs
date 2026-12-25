@@ -22,7 +22,7 @@ try {
   const shot=name=>page.screenshot({path:'tests/out/market-'+name+'.jpg',quality:92});
   const fits=()=>ev(()=>{
     const panel=document.getElementById('farmPanel');
-    return panel.scrollWidth<=panel.clientWidth+1 && [...panel.querySelectorAll('button')].every(b=>b.offsetHeight>=40);
+    return panel.scrollWidth<=panel.clientWidth+1 && [...panel.querySelectorAll('button')].every(b=>!b.checkVisibility()||b.offsetHeight>=40);
   });
   await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
   await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
@@ -69,10 +69,9 @@ try {
     __k.story.setLang('hi');
     const farm=__k.story.debug.W.farm;
     farm.action(farm.sites[1]).go();
-    document.querySelector('#farmPanel details').open=true;
   });
   assert(await fits());
-  assert.equal(await ev(()=>/[A-Za-z]{2,}/.test(document.querySelector('#farmPanel .trays').innerText+document.querySelector('#farmPanel details').innerText)),false);
+  assert.equal(await ev(()=>/[A-Za-z]{2,}/.test(document.querySelector('#farmPanel .trays').textContent+document.querySelector('#farmPanel details').textContent)),false);
   await shot('buyers-hi');
   assert.deepEqual(errors,[]);
   console.log('ok   market fits the phone, Hindi prices and buyer details, no page errors');

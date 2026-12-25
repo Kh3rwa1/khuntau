@@ -20,7 +20,7 @@ for (const score of [9, 41]) {
   const response = await fetch(base + '/api/save', {method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({pid, data})});
   if (!response.ok) throw Error('save status ' + response.status);
   const {code} = await response.json();
-  await page.tap('#keepBtn');
+  await page.tap('#moreBtn'); await page.tap('#keepBtn');
   await page.type('#restoreIn',code.toLowerCase());
   const reload = page.waitForNavigation({waitUntil:'domcontentloaded'});
   await page.tap('#restoreBtn');

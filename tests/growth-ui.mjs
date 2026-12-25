@@ -3,6 +3,7 @@ import puppeteer from 'puppeteer';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import { SW, phoneViewport } from './check.mjs';
+const TAB = id => { const p = document.getElementById(id)?.closest('#farmPanel .page[hidden]'); if (p) document.querySelectorAll('#farmPanel .ptabs button')[[...p.parentElement.querySelectorAll('.page')].indexOf(p)].click(); }; // the farm and the market show one page at a time: open the one this button is on
 fs.mkdirSync('tests/out', { recursive: true });
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 try {
@@ -49,7 +50,7 @@ try {
   console.log('ok   old harvest and favour progress grows the village on first load');
   await market();
   assert(!await page.$('#dailyMaize'));
-  await page.tap('#expandPlot');
+  await page.evaluate(TAB, 'expandPlot'); await page.tap('#expandPlot');
   // A full save store must not consume the crop, pay out or grow the stall.
   assert(await ev(() => {
     const original = Storage.prototype.setItem;
@@ -61,9 +62,9 @@ try {
     return f.coins === 0 && f.stock[0] === 3 && !f.sold && W.errands.growth.total() === 8 &&
       document.querySelector('#farmPanel output').innerText.includes('Could not save');
   }));
-  await page.tap('#sell0');
+  await page.evaluate(TAB, 'sell0'); await page.tap('#sell0');
   await wait(() => document.getElementById('dailyMaize'));
-  await page.tap('#dailyMaize');
+  await page.evaluate(TAB, 'dailyMaize'); await page.tap('#dailyMaize');
   await wait(() => document.getElementById('dailyMaize').disabled);
   await ev(() => window.__appBack());
   await wait(() => __k.scene.getObjectByName('village-garland')?.visible);
