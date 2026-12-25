@@ -13,6 +13,9 @@ DOTS = {  # (x, y, radius, how): 'skin' on a forehead, 'edge' where the dot sits
     'd3.jpg': [(781, 578, 4, 'skin')],   # the elder woman watching
     'd5.jpg': [(659, 384, 4, 'skin')],   # the woman with the basket of fish
 }
+# The man oiling the horns had a white mark where his forehead meets the outline (Dulor, 25 Dec: paint it out). It lies along
+# the edge, so each row is set to what the rows just above it have there: skin, the paler rim, the dark outline.
+MARK = {'d1.jpg': (582, 492, 502, [(168, 108, 79), (167, 107, 79), (166, 109, 81), (161, 114, 91), (152, 114, 95), (80, 56, 42)])}
 CARD_DOTS = [(45, 670, 3, 'skin'), (871, 491, 3, 'skin'), (858, 570, 3, 'skin'), (858, 655, 3, 'skin')]  # four women watching the Khuntau
 
 
@@ -47,12 +50,24 @@ def paint_out(im, x, y, r, how, seed):
             px[i, j] = tuple(int(round(p[c] * (1 - k) + (skin[c] + n) * k)) for c in range(3))
 
 
+def paint_mark(im, x0, y0, y1, row):
+    px, rnd = im.load(), random.Random(7)
+    for y in range(y0, y1):
+        for i, c in enumerate(row):
+            p = px[x0 + i, y]
+            if sum(p) > sum(c) + 24:  # only what is lighter than it should be: the brow and the outline stay
+                n = rnd.randint(-2, 2)
+                px[x0 + i, y] = tuple(v + n for v in c)
+
+
 def main():
     for n in range(1, 6):
         name = f'd{n}.jpg'
         im = Image.open(os.path.join('design/days', name)).convert('RGB')
         for i, (x, y, r, how) in enumerate(DOTS.get(name, [])):
             paint_out(im, x, y, r, how, n * 10 + i)
+        if name in MARK:
+            paint_mark(im, *MARK[name])
         w, h = im.size
         th = round(w / 0.8)
         im = im.crop((0, (h - th) // 2, w, (h - th) // 2 + th))
