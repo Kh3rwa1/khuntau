@@ -61,6 +61,7 @@ jobs:
           tip=$(git ls-remote origin refs/heads/main | cut -f1)
           if [ "$tip" != "$GITHUB_SHA" ]; then echo "::notice::main is now at ${tip:0:7}; this run tested ${GITHUB_SHA:0:7}. Not deploying older code."; exit 0; fi
           npx wrangler deploy
-          sleep 5
           v=$(grep -o "VERSION = '[a-f0-9]*'" public/sw.js)
-          curl -sf https://khuntau.dulalkisku0.workers.dev/sw.js | grep -q "$v" && echo "Live site serves $v" || { echo "::error::live sw.js does not match $v"; exit 1; }
+          # Cloudflare needs a moment to serve the new files everywhere: one look after 5 s called a good deploy failed (25 Dec). Look for up to 2 minutes.
+          for i in $(seq 1 24); do sleep 5; if curl -sf --max-time 10 "https://khuntau.dulalkisku0.workers.dev/sw.js" | grep "$v" > /dev/null; then echo "Live site serves $v (after about $((i * 5)) s)"; exit 0; fi; done
+          echo "::error::live sw.js does not match $v after 2 minutes"; exit 1
