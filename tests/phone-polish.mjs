@@ -75,6 +75,17 @@ try {
   assert(stats.after<stats.before && stats.restored);
   assert(stats.rows.every(r=>r.count>0 && r.count<r.full && r.same));
   assert(stats.night>0 && stats.lit>stats.night);
-  assert.deepEqual(errors,[]);
   console.log('ok   lazy bindings, reversible reach, identical grove pixels and daylight projections');
+
+  // Returning to Friends should not compile a 3D world behind the buttons.
+  await page.reload({waitUntil:'domcontentloaded',timeout:120000});
+  await until(()=>document.getElementById('startBtn').dataset.village==='ready');
+  await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  assert(await page.evaluate(()=>document.getElementById('stage').classList.contains('starting') &&
+    __k.renderer.info.render.calls===0));
+  await page.tap('#friendsBtn');
+  await page.waitForSelector('#joinBtn',{visible:true,timeout:20000});
+  await page.screenshot({path:'tests/out/phone-friends.jpg',type:'jpeg',quality:80});
+  assert.deepEqual(errors,[]);
+  console.log('ok   a returning budget phone opens Friends before rendering a world');
 } finally { await browser.close(); }

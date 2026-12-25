@@ -6,10 +6,10 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Unreleased
 
-- The loading screen uses the Day 1 painting. Play can open the ring while village assets download. A missing villager model no longer strands a waiting player.
+- The loading screen uses the Day 1 painting. Budget phones keep it behind the initial menu and lobby so Friends stays responsive. Play can open the ring while village assets download. A missing villager model no longer strands a waiting player.
 - Phones draw fewer trees outside the camera view and prepare villagers’ animations as needed. Nearby villagers move more smoothly. Soft shadows follow the daylight and stay on the ground when you jump.
 - In the ring, the player leans into turns, glances at a charging animal and reaches for the pitha. Reduced motion keeps the original clips.
-- The village journal checks nearby discoveries as you move, even if the frame rate drops.
+- The village journal checks nearby discoveries as you move, even if the frame rate drops. Friends get your new location as soon as you step outside or change villages.
 - Follow four seasons in the **Village calendar**. Watch the fields change, sow faster crops, follow your neighbours’ changing routines and earn festival ribbons for your farm. Choose **Auto** for seasonal weather.
 - Return to Mina, Dumni and Gogo on later days. The repaired stall and Gogo’s sketchbook show the animal you chose.
 - Save building progress and eight shared game photos in an invite-only village. Regular rooms remain temporary.

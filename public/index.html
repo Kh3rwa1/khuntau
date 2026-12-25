@@ -5279,7 +5279,7 @@ function nameOf(id) { const r = net.roster.find(p => p.id === id); return r ? r.
 function connect(code, isRetry, kept=null) {
   if (!isRetry) net.kept=kept;
   initAudio(); clearTimeout(net.rT); if (!isRetry) { net.retries = 0; net.downAt = undefined; net.id = 0; net.key = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join(''); }
-  net.code = code; net.wantClose = false; net.snaps = []; net.off = undefined; net.jit = undefined; $('netNote').textContent = 'Connecting…';
+  net.code = code; net.wantClose = false; net.snaps = []; net.sentArea = undefined; net.off = undefined; net.jit = undefined; $('netNote').textContent = 'Connecting…';
   const url=(location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws/'+(net.kept?'saved-village':code)+'?k='+net.key+(isRetry && net.id?'&re='+net.id:'');
   const ws=net.kept?new WebSocket(url,'sohrai.'+net.kept.invite+'.'+net.kept.member):new WebSocket(url); // the key and the id bring the same player back after a dropped connection
   net.ws = ws; net.lastMsg = performance.now();
@@ -5679,12 +5679,15 @@ function netFrame(dt) {
   }
   if (inVil && smp) guideFriends(smp);
   if (social) social.frame(inVil ? smp : null);
-  // tell the room where I am
+  // Send a change of area before drawing the new scenery. On a slow phone
+  // the next frame can take longer than the normal position interval.
   net.sendT -= dt;
-  if ((inVil || (game.mode === 'play' && game.online)) && net.sendT <= 0) {
+  const area = inVil ? (story.onRoad() ? 5 : story.area()) : 0;
+  if ((inVil || (game.mode === 'play' && game.online)) && (net.sendT <= 0 || area !== net.sentArea)) {
+    net.sentArea = area;
     net.sendT = inVil ? 0.1 : 0.066;
     const p = game.p, ins = inVil && story.debugInside && story.debugInside();
-    netSend({ t: 'p', ...(inVil && !ins ? story.ridePacket() : {}), x: +p.pos.x.toFixed(2), z: +(p.pos.z-(inVil ? story.roadOffset() : 0)).toFixed(2), yaw: +p.yaw.toFixed(2), a: player.curName || 'Idle', st: p.state, v: inVil ? (story.onRoad()?5:story.area()) : 0 });
+    netSend({ t: 'p', ...(inVil && !ins ? story.ridePacket() : {}), x: +p.pos.x.toFixed(2), z: +(p.pos.z-(inVil ? story.roadOffset() : 0)).toFixed(2), yaw: +p.yaw.toFixed(2), a: player.curName || 'Idle', st: p.state, v: area });
     if(inVil && net.ws?.readyState===1){
       if(team)team.sync();
       else if(!teamLoading && Date.now()>teamRetry)loadTeam().catch(()=>{});
@@ -6151,8 +6154,15 @@ function frame() {
   effects.update(dt,game,story,weather.state,surfaces.wind.value,flames);
   rimU.rimDir.value.copy(sunDir).transformDirection(camera.matrixWorldInverse);
   positionShadows();
-  draw();
-  adaptQuality(clock.elapsedTime); voiceMix(dt);
+  // Keep the painting through the initial home screen and room on budget
+  // phones. Compiling the whole village behind Friends can block a rejoin.
+  // The wardrobe draws its own preview. Actual play always draws immediately.
+  const stillHome = firstDraw && isTouch && CHEAP && (game.mode === 'menu' || game.mode === 'lobby');
+  if (!stillHome) {
+    draw();
+    adaptQuality(clock.elapsedTime);
+  }
+  voiceMix(dt);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
