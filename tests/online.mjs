@@ -178,8 +178,8 @@ function player(name, url = `${WS}/ws/${code}`) {
   P.open = new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   return P;
 }
-const A = player('Asha'), B = player('Biru');
-await Promise.all([A.open, B.open]);
+const A = player('Asha'); await A.open; await sleep(150); // one after the other: whoever is in first is the host
+const B = player('Biru'); await B.open;
 await setV(pid, `${vtag} Room`);
 A.send({ t: 'hello', name: 'Asha<script>' }); B.send({ t: 'hello', name: 'Biru' });
 A.send({ t: 'me', pid, lvl: 3 }); B.send({ t: 'me', pid: rid(), lvl: 1 });
@@ -246,6 +246,7 @@ check(!B.msgs.some(m => m.t === 'ev' && m.e === 'grab' && m.id === B.id), 'grab 
   check(A.msgs.filter(m => m.e === 'hit' && m.id === B.id).length === 1, 'one lamp per charge even on duplicate reports');
 }
 // handi turns up after ~12 s; walk onto it
+B.x = 11.2; B.z = 0; // out of reach of every place it can land (3.2 to 9.5 m from the post): at 7 m it now and then landed on them and was drunk before anyone saw it (CI, 25 Dec)
 const hs = await (async () => { const t = Date.now(); while (Date.now() - t < 16000) { if (A.snap && A.snap.h) return A.snap.h; await sleep(100); } return null; })();
 check(!!hs, 'a handi pot appears during the round');
 if (hs) {
