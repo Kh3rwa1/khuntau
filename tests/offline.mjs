@@ -19,7 +19,7 @@ const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, 
 const page = await browser.newPage(), logs = []; page.on('pageerror', e => logs.push(e.message));
 await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
 const URL = 'http://127.0.0.1:8792/?debug&q=low';
-const boot = () => page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 }).then(() => true, () => false);
+const boot = () => page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 }).then(() => true, () => false);
 await page.goto(URL, { waitUntil: 'domcontentloaded' }); await boot();
 // first visit: wait until the service worker has saved everything and controls the page
 await page.evaluate(() => navigator.serviceWorker.ready);

@@ -12,7 +12,7 @@ const shot = name => page.screenshot({ path: 'tests/out/marks-' + name + '.jpg',
 const size = (width, height) => page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: width > height });
 const load = async () => {
   await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 100000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 100000 });
   await ev(() => document.getElementById('quickBtn').click());
   await wait(() => __k.game.mode === 'play' && __k.story);
 };

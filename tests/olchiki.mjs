@@ -46,7 +46,7 @@ const shown = (b, min = 11) => !!b && b.w > 0 && b.h > 0 && !b.cut && b.left >= 
 
 { // ---- a small phone, a returning player on day 2: every string and every code point, then the real places
   const P = await open(360, 640, { ch: 2, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, fest: { day: 1, on: day(1), sc: {} } }), { ev, until, frames } = P;
-  await until(() => document.getElementById('startBtn').dataset.village === 'ready');
+  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn));
   await ev((strings, points) => { const d = document.createElement('div'); d.id = 'olProbe'; d.style.cssText = 'position:fixed;left:0;top:0;opacity:.01;pointer-events:none;font:600 20px var(--font-olchiki)';
     [...strings, ...points].forEach((s, i) => { const p = document.createElement('span'); p.id = 'olp' + i; p.textContent = s; p.style.display = 'block'; d.append(p); }); document.body.append(d); }, strings, points);
   const all = [...strings, ...points], bad = []; for (let i = 0; i < all.length; i++) { const f = await P.fonts('#olp' + i), n = (f || []).reduce((a, x) => a + x.glyphCount, 0); if (!P.own(f) || n < 1) bad.push(`${all[i]} (U+${[...all[i]].map(c => c.codePointAt(0).toString(16).toUpperCase()).join(' ')}): ${JSON.stringify(f)}`); }
@@ -74,7 +74,7 @@ const shown = (b, min = 11) => !!b && b.w > 0 && b.h > 0 && !b.cut && b.left >= 
 
 { // ---- a taller phone: the day name on the home screen, the album, and what the canvases draw
   const P = await open(390, 780, { ch: 5, done: 1, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1, fest: { day: 3, on: day(1), sc: {} } }), { ev, until, frames } = P;
-  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && window.__k && __k.album);
+  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn) && window.__k && __k.album);
   { const b = await P.box('#dayOl'); check(shown(b, 12) && /^[\u1C50-\u1C7F ]+$/.test(b.text) && P.own(await P.fonts('#dayOl')), `home at 390x780: the festival day's name (${b && b.text}) from the font, whole, ${b && b.px} px`); }
   await P.page.tap('#albumBtn'); await until(() => document.querySelector('#album .alb-card small[lang=sat]')); await frames(5);
   { const r = await ev(() => [...document.querySelectorAll('#album .alb-card small[lang=sat]')].filter(e => e.textContent).map(e => { const b = e.getBoundingClientRect(), c = getComputedStyle(e); return { t: e.textContent, px: parseFloat(c.fontSize), cut: e.scrollWidth > e.clientWidth + 1, fam: c.fontFamily, w: b.width }; }));
@@ -92,7 +92,7 @@ const shown = (b, min = 11) => !!b && b.w > 0 && b.h > 0 && !b.cut && b.left >= 
 
 { // ---- the photo frame (its own canvas), sideways
   const P = await open(780, 390, { ch: 3, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 }, '/?debug&q=low'), { ev, until, frames } = P;
-  await until(() => document.getElementById('startBtn').dataset.village === 'ready'); await ev(() => document.getElementById('startBtn').click()); await until(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0);
+  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn)); await ev(() => document.getElementById('startBtn').click()); await until(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0);
   await ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; d.S.mode = 'walk'; }); await ev(() => document.getElementById('pauseBtn').click()); await frames(3);
   await ev(() => document.getElementById('photoBtn').click()); await until(() => document.getElementById('photoShot') && !document.getElementById('photoUi').hidden);
   { const b = await P.box('#photoUi .pf-band i'); check(!!b && b.w > 0 && b.text === 'ᱥᱚᱦᱨᱟᱭ' && /Ol Chiki/.test(b.fam) && P.own(await P.fonts('#photoUi .pf-band i')), `photo mode: the frame's Ol Chiki name on screen is drawn by the font (${b && b.px} px)`); }
@@ -101,7 +101,7 @@ const shown = (b, min = 11) => !!b && b.w > 0 && b.h > 0 && !b.cut && b.left >= 
   await P.page.screenshot({ path: 'tests/out/ol-photo-780.jpg', type: 'jpeg', quality: 80 }); check(!realErrors(P.logs).length, 'no page errors ' + realErrors(P.logs).join(' | ')); await P.page.close(); }
 
 { // ---- offline: the service worker has saved the font; with the server gone the title is still Ol Chiki from the font
-  const P = await open(390, 780, null), { ev, until } = P; await until(() => document.getElementById('startBtn').dataset.village === 'ready');
+  const P = await open(390, 780, null), { ev, until } = P; await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn));
   await ev(() => navigator.serviceWorker.ready); await P.page.waitForFunction(async () => { const ks = await caches.keys(); if (!ks.length) return false; const c = await caches.open(ks[0]); return !!(await c.match('/fonts/noto-sans-ol-chiki-ol-chiki.woff2')) && !!(await c.match('/')); }, { timeout: 90000, polling: 500 });
   await down(); await P.page.reload({ waitUntil: 'domcontentloaded' }); await P.cdp.send('DOM.enable'); await P.cdp.send('CSS.enable');
   await until(() => document.querySelector('#startScreen .olchiki') && document.fonts.status === 'loaded'); const f = await P.fonts('#startScreen .olchiki');

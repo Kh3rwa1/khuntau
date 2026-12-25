@@ -151,7 +151,7 @@ async function phone(tag, name, meta, url, fresh) {
   P.until = (f, ms = 30000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 100 }, ...a).then(() => true, () => false);
   P.shot = n => page.screenshot({ path: `tests/out/social-${tag}-${n}.jpg`, type: 'jpeg', quality: 70 });
   P.tap = async sel => { await page.waitForSelector(sel, { visible: true, timeout: 20000 }); await page.tap(sel); };
-  P.open = async (u) => { await page.goto(u, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => !document.getElementById('createBtn').disabled && document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 }); };
+  P.open = async (u) => { await page.goto(u, { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => !document.getElementById('createBtn').disabled && document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 }); };
   P.free = () => P.ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; if (d.S.inside) { d.S.inside = false; d.W.room.visible = false; __k.game.p.pos.set(2, 0, 16); } d.S.mode = 'walk'; }); // out of the house, nobody talking
   P.inVillage = () => P.until(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0, 40000);
   P.remote = (name, f = 'vis') => P.ev((name, f) => { const id = (__k.net.roster.find(p => p.name === name) || {}).id, r = __k.net.remotes.get(id); if (!r) return null;

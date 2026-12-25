@@ -40,7 +40,7 @@ async function open(w, h, { save = SAVE, url = '/?debug&q=low', store = {}, mobi
     if (save) { localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-best', '14'); } for (const k in store) localStorage.setItem(k, typeof store[k] === 'string' ? store[k] : JSON.stringify(store[k])); }, save, store);
   await page.goto(BASE + url, { waitUntil: 'domcontentloaded' });
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ...a) => page.waitForFunction(f, { timeout: 60000 }, ...a);
-  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && document.documentElement.dataset.words === 'hi'); // the game and words.js are up
+  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn) && document.documentElement.dataset.words === 'hi'); // the game and words.js are up
   const early = await page.evaluate(() => { const l = [...window.__latin.keys()]; window.__latin.clear(); window.__scan(); return l; }); // what a slow phone reads in English until then: reported, not failed
   const tap = async sel => { await page.waitForSelector(sel, { visible: true, timeout: 20000 }); await page.tap(sel); };
   const frames = n => ev(n => new Promise(r => { (function f() { n-- > 0 ? requestAnimationFrame(f) : r(); })(); }), n); // waits on drawn frames, not the wall clock

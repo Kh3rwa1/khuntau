@@ -56,7 +56,7 @@ try{
   });
   const wait=f=>page.waitForFunction(f,{timeout:120000,polling:100});
   await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-  await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
+  await wait(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn));
   await page.tap('#startBtn');
   await wait(()=>__k.game.mode==='story' && __k.story.debug.W.errands?.rain && __k.story.debug.S.lock<=0);
   await page.evaluate(()=>{
@@ -108,7 +108,7 @@ try{
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('khuntau-meta')).afterRain.visits),day);
   }
   await page.reload({waitUntil:'domcontentloaded'});
-  await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
+  await wait(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn));
   await page.tap('#startBtn');
   await wait(()=>__k.game.mode==='story'&&__k.story.debug.W.errands?.rain&&__k.story.debug.S.lock<=0);
   const label=await page.evaluate(()=>{

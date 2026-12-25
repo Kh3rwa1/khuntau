@@ -8,7 +8,7 @@ page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') lo
 await page.emulate({ viewport: { width: W, height: Hh, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' });
 if (process.env.HI) await watchLatin(page); // HI=1: the whole story in Hindi, and no English may show
 await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
 const shot = async n => { await page.screenshot({ path: `tests/out/${tag}-${n}.jpg`, type: 'jpeg', quality: 72 }); };
 const ev = f => page.evaluate(f);
 const st = () => ev(() => { const s = __k.story.debug; return { ch: s.save.ch, mode: s.S.mode, inside: s.S.inside, near: s.S.near && s.S.near.label, dlg: !!s.S.dlg, pos: [__k.game.p.pos.x, __k.game.p.pos.y, __k.game.p.pos.z].map(v => +v.toFixed(1)), gm: __k.game.mode }; });

@@ -41,7 +41,7 @@ async function open(url = '/?debug&q=low') { const ctx = await browser.createBro
   await page.goto('http://127.0.0.1:8796' + url, { waitUntil: 'domcontentloaded' });
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ...a) => page.waitForFunction(f, { timeout: 60000 }, ...a);
   const frames = n => ev(n => new Promise(r => { (function f() { n-- > 0 ? requestAnimationFrame(f) : r(); })(); }), n);
-  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && document.documentElement.dataset.words === 'sat');
+  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn) && document.documentElement.dataset.words === 'sat');
   await ev(() => { window.__latin.clear(); }); // the seconds before words.js is in are the same as in Hindi (hindi-all.mjs reports them)
   const at = async name => { await frames(3); await ev(name => { window.__scan(); window.__station = name; }, name); };
   const tap = async sel => { await page.waitForSelector(sel, { visible: true, timeout: 20000 }); await page.tap(sel); };

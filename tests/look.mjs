@@ -14,7 +14,7 @@ async function open(q) {
   await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   await page.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-name', 'Look Test'); localStorage.setItem('khuntau-animal', 'brown'); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); });
   await page.goto(`http://127.0.0.1:8791/?debug&q=${q}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 });
   return { page, logs };
 }
 // what the bull's reshaping did, read from its bind-pose geometry

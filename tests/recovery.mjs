@@ -12,7 +12,7 @@ await page.evaluateOnNewDocument(() => {
   if (!localStorage.getItem('khuntau-best')) localStorage.setItem('khuntau-best', '28');
 });
 await page.goto(base + '/?debug&q=low', {waitUntil:'domcontentloaded'});
-const ready = () => page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready');
+const ready = () => page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn));
 await ready();
 for (const score of [9, 41]) {
   const pid = randomBytes(8).toString('hex');

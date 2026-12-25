@@ -19,7 +19,7 @@ try {
     if(!r.isInterceptResolutionHandled())await r.continue();
   });
   const until=fn=>page.waitForFunction(fn,{timeout:120000,polling:100});
-  await page.goto('http://127.0.0.1:8791/?debug&bull&coach&test&q=low',{waitUntil:'domcontentloaded',timeout:120000});
+  await page.goto('http://127.0.0.1:8791/?debug&still&bull&coach&test&q=low',{waitUntil:'domcontentloaded',timeout:120000});
   await until(()=>!document.getElementById('startBtn').disabled);
   assert(await page.evaluate(()=>document.getElementById('controls').hidden && document.getElementById('stage').classList.contains('starting')));
   await page.screenshot({path:'tests/out/phone-loading.jpg',type:'jpeg',quality:80});

@@ -10,7 +10,7 @@ await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, 
 await page.evaluateOnNewDocument(() => { if (!localStorage.getItem('khuntau-story')) localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); });
 if (HI) await watchLatin(page); // HI=1: the daily round in Hindi, no English may show
 await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
 const shot = n => page.screenshot({ path: `tests/out/a-${n}.jpg`, type: 'jpeg', quality: 72 });
 const ev = (f, ...a) => page.evaluate(f, ...a);
 const near = async (l) => { await page.evaluate(() => { __k.story.debug.S.near = null; }); return page.waitForFunction((l) => { const n = __k.story.debug.S.near; return n && n.label === l; }, { timeout: 40000 }, l); }; // never trust a prompt from before a teleport

@@ -11,7 +11,7 @@ for (const reduced of [false, true]) {
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }]);
   await page.evaluateOnNewDocument(() => localStorage.setItem('khuntau-played', '1'));
   await page.goto(base + '/?debug&q=low', { waitUntil: 'domcontentloaded', timeout: 90000 });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && __k.crowd.length, { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn) && __k.crowd.length, { timeout: 90000 });
   await page.evaluate(() => document.getElementById('quickBtn').click());
   await page.waitForFunction(() => __k.game.mode === 'play');
   if (reduced) check(await page.evaluate(()=>{

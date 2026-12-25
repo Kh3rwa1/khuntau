@@ -17,7 +17,7 @@ async function open(view, mobile) {
   else await page.setViewport(view);
   await page.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-name', 'Wall Test'); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); });
   await page.goto('http://127.0.0.1:8791/?debug' + (mobile ? '' : '&q=low'), { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   await page.evaluate(() => document.getElementById('startBtn').click());
   await page.waitForFunction(() => __k.game.mode === 'story' && !__k.story.debug.S.inside, { timeout: 20000 });
   await page.evaluate(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; });

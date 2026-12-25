@@ -16,7 +16,7 @@ async function phone(name, { lang = 'en', view = null, story = true } = {}) {
   await page.evaluateOnNewDocument((name, lang, story) => { if (name) localStorage.setItem('khuntau-name', name); localStorage.setItem('khuntau-lang', lang);
     if (story) localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); }, name, lang, story);
   await page.goto(BASE + '/?debug&q=low', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   await page.waitForFunction(() => window.__k && __k.talk && __k.talk.state.on, { timeout: 30000 });
   const P = { page, ev: (f, ...a) => page.evaluate(f, ...a), until: (f, ms = 15000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 100 }, ...a).then(() => true, () => false) };
   P.village = async () => { await P.ev(() => document.getElementById('startBtn').click()); await P.until(() => __k.game.mode === 'story' && !__k.story.debug.S.inside, 30000);

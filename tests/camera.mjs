@@ -12,7 +12,7 @@ const page = await browser.newPage(), logs = []; page.on('pageerror', e => logs.
 await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
 await page.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-name', 'Cam Test'); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); });
 await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
 await page.evaluate(() => document.getElementById('startBtn').click());
 await page.waitForFunction(() => __k.game.mode === 'story' && !__k.story.debug.S.inside, { timeout: 20000 });
 await page.waitForFunction(() => __k.life, { timeout: 30000 });
@@ -134,7 +134,7 @@ check(await page.evaluate(() => /khuntau\.mp3$/.test(__k.music.game.src) && __k.
 // reduced motion: no cinematic shots at all
 { const pg2 = await browser.newPage(); await pg2.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
   await pg2.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]); await pg2.evaluateOnNewDocument(() => localStorage.setItem('khuntau-played', '1'));
-  await pg2.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' }); await pg2.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await pg2.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' }); await pg2.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   await pg2.evaluate(() => document.getElementById('quickBtn').click()); await pg2.waitForFunction(() => __k.game.mode === 'play');
   await pg2.evaluate(() => { __k.hs.next = 999; __k.game.p.pos.set(0.4, 0, 1.0); __k.game.p.state = 'free'; __k.input.grab = true; window.__shot = 0; (function f() { if (__k.cine.shot) window.__shot = 1; if (__k.game.mode === 'play') requestAnimationFrame(f); })(); });
   await pg2.waitForFunction(() => __k.game.pitha === 1, { timeout: 5000 }).catch(() => {}); await sleep(800);

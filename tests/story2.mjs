@@ -9,7 +9,7 @@ async function run(W, H, tag, mobile, ch) {
   await page.evaluateOnNewDocument((ch) => { localStorage.setItem('khuntau-story', JSON.stringify({ ch, painted: ch > 1 ? [1, 1, 1] : [1, 0, 0], chosen: ch > 2 ? 1 : 0, oiled: ch > 2 ? 1 : 0, garland: ch > 2 ? 1 : 0 })); }, ch);
   // CI has no GPU: full-quality desktop renders at 1-3 fps there, which no real device does, so CI uses low quality
   await page.goto('http://127.0.0.1:8791/?debug' + (mobile || process.env.CI ? '&q=low' : ''), { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   const shot = n => page.screenshot({ path: `tests/out/${tag}-${n}.jpg`, type: 'jpeg', quality: 72 });
   const pos = () => page.evaluate(() => [__k.game.p.pos.x, __k.game.p.pos.z].map(v => +v.toFixed(1)));
   console.log(tag, 'label:', await page.$eval('#playSub', e => e.textContent));

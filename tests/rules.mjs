@@ -13,7 +13,7 @@ async function open(query, vp = { width: 390, height: 780 }, store = {}) {
   await page.emulate({ viewport: { ...vp, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   await page.evaluateOnNewDocument((st) => { localStorage.setItem('khuntau-seen-tips', '1'); localStorage.setItem('khuntau-name', 'Rules Test'); for (const k in st) localStorage.setItem(k, st[k]); }, store);
   await page.goto('http://127.0.0.1:8791/?' + query, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   const ev = (f, ...a) => page.evaluate(f, ...a);
   const until = (f, ms = 30000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 50 }, ...a).then(() => true, () => false);
   return { page, ev, until };

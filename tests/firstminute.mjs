@@ -21,7 +21,7 @@ async function open({ lang = '', story = null, phone = true, pre = null } = {}) 
   if (phone) await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' }); else await page.setViewport({ width: 1280, height: 720 });
   await page.evaluateOnNewDocument((lang, story, pre) => { if (lang) localStorage.setItem('khuntau-lang', lang); if (story) localStorage.setItem('khuntau-story', JSON.stringify(story)); if (pre) for (const k in pre) localStorage.setItem(k, pre[k]); }, lang, story, pre);
   await page.goto(URL0, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 });
   const P = { page, close: () => ctx.close(), ev: (f, ...a) => page.evaluate(f, ...a), until: (f, ms = 20000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 80 }, ...a).then(() => true, () => false) };
   P.shown = id => P.ev(id => { const e = document.getElementById(id); return !!e && !e.hidden && getComputedStyle(e).display !== 'none' && (id !== 'hint' || e.classList.contains('show')) && (id !== 'joyGhost' || e.classList.contains('show')); }, id);
   P.hint = () => P.ev(() => { const h = document.getElementById('hint'); return h.classList.contains('show') ? h.textContent : ''; });

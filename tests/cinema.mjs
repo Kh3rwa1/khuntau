@@ -50,7 +50,7 @@ try {
       localStorage.setItem('khuntau-story',JSON.stringify({ch:0,done:0}));
     });
     await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-    await until(()=>document.getElementById('startBtn').dataset.village==='ready');
+    await until(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn));
     await ev(()=>document.getElementById('startBtn').click());
     await until(()=>!!window.__k?.story?.debug.S.dlg);
     const wake=await ev(()=>{

@@ -15,7 +15,7 @@ async function open(w, h, store = { 'khuntau-story': JSON.stringify({ ch: 1, w: 
   await page.emulate({ viewport: { width: w, height: h, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: w > h }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   if (+process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => { const e = performance.now() + ms; while (performance.now() < e); f(t); }); }, +process.env.SLOW); // SLOW=90: about 9 frames a second, like a busy CI runner
   await page.evaluateOnNewDocument((store) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const k in store) localStorage.setItem(k, store[k]); } }, store);
-  const load = async () => { await page.goto(BASE + '/?debug&fest&q=low', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 }); };
+  const load = async () => { await page.goto(BASE + '/?debug&fest&q=low', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 }); };
   await load(); return { page, ctx, load, ev: (f, ...a) => page.evaluate(f, ...a) };
 }
 const box = () => { const s = document.getElementById('startScreen'), r = id => { const e = document.getElementById(id); if (!e || e.hidden || !e.offsetParent) return null; const q = e.getBoundingClientRect(); return [Math.round(q.left), Math.round(q.top), Math.round(q.right), Math.round(q.bottom)]; };

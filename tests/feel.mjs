@@ -11,7 +11,7 @@ async function open(q, pre = {}, reduce = false) {
   await page.emulate({ viewport: { width: 780, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   await page.evaluateOnNewDocument(p => { for (const k in p) if (!localStorage.getItem(k)) localStorage.setItem(k, p[k]); }, pre);
   await page.goto('http://127.0.0.1:8791/?debug&q=low' + q, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready');
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn));
   await page.evaluate(() => { window.__log = []; const s = __k.snd; for (const k of ['gasp', 'groan', 'ooh', 'chime', 'heart']) { const f = s[k]; s[k] = function (...a) { __log.push([k, ...a]); return f.apply(s, a); }; } });
   return { page, ctx, ev: (f, ...a) => page.evaluate(f, ...a), until: (f, ms = 60000) => page.waitForFunction(f, { timeout: ms, polling: 50 }).then(() => true, () => false) };
 }

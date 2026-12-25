@@ -14,7 +14,7 @@ async function boot({ w = 390, h = 780, touch = true, q = 'low', lang = 'en' } =
   if (process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const e = performance.now() + ms; while (performance.now() < e); cb(t); }); }, +process.env.SLOW); // SLOW=90 node tests/...: every frame takes 90 ms longer, about 9 frames a second, like a busy CI runner (the game then runs in slow motion: its clock steps at most 50 ms a frame)
   await page.evaluateOnNewDocument((lang) => { localStorage.setItem('khuntau-seen-tips', '1'); localStorage.setItem('khuntau-lang', lang); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 3, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); }, lang);
   await page.goto('http://127.0.0.1:8791/?debug&q=' + q, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 });
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ms = 30000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 50 }, ...a).then(() => true, () => false);
   await ev(() => document.getElementById('startBtn').click()); await until(() => __k.game.mode === 'story'); await sleep(2500);
   await ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; d.S.mode = 'walk'; });

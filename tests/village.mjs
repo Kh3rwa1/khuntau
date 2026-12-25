@@ -19,7 +19,7 @@ async function run(W, H, t, mobile) {
   await page.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-played', '1'); localStorage.setItem('khuntau-name', 'Tester');
     navigator.canShare = () => false; navigator.share = (d) => { window.__shared = d; return Promise.resolve(); }; });
   await page.goto(BASE + '/?debug&q=low', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   const shot = n => page.screenshot({ path: `tests/out/vil-${t}-${n}.jpg`, type: 'jpeg', quality: 72 });
   check(/Play for your village/.test(await page.$eval('#villageLine', e => e.textContent)), `${t}: home invites you to play for your village`);
   // a scoring round asks for the village

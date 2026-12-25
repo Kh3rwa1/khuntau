@@ -13,7 +13,7 @@ async function phone(tag, name) {
   await page.emulate({ viewport: phoneViewport, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
   await page.evaluateOnNewDocument((n) => { localStorage.setItem('khuntau-name', n); localStorage.setItem('khuntau-tutorial', '1'); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); }, name);
   await page.goto(BASE + '/?debug&q=low', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => !document.getElementById('createBtn').disabled && document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
+  await page.waitForFunction(() => !document.getElementById('createBtn').disabled && document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 });
   const until = (f, ms = 20000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 100 }, ...a).then(() => true, () => false);
   return { page, logs, until, shot: n => page.screenshot({ path: `tests/out/shared-${tag}-${n}.jpg`, type: 'jpeg', quality: 70 }), ev: (f, ...a) => page.evaluate(f, ...a), click: id => page.evaluate(id => document.getElementById(id).click(), id) };
 }

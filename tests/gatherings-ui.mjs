@@ -19,7 +19,7 @@ const shot=async name=>{
 };
 const ready=id=>wait(id=>__k.game.mode==='story'&&__k.story.area()===id&&__k.story.debug.S.lock<=0,id);
 async function start(){
-  await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
+  await wait(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn));
   await tap('#startBtn');await ready(1);
   await ev(()=>{__k.story.debug.S.dlg=null;document.getElementById('dlg').hidden=true;});
 }

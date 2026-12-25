@@ -17,7 +17,7 @@ async function open({ w = 390, h = 780, save = {}, lang = 'en', name = 'Asha', q
     navigator.canShare = () => true; navigator.share = async (d) => { window.__shared = { files: (d.files || []).map(f => ({ name: f.name, type: f.type, size: f.size })), text: d.text || '' }; };
     navigator.sendBeacon = (u, b) => { (b && b.text ? b.text() : Promise.resolve(String(b))).then(t => (window.__beacons = window.__beacons || []).push(u + ' ' + t)); return true; }; }, save, lang, name);
   await page.goto('http://127.0.0.1:8791/?' + query, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__k && __k.album && document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await page.waitForFunction(() => window.__k && __k.album && document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ms = 30000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 60 }, ...a).then(() => true, () => false);
   const shown = (sel) => ev((sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).display !== 'none'; }, sel);
   const inside = (sel) => ev((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && r.width > 20; }, sel);
@@ -50,7 +50,9 @@ const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.ge
   check(/tortoise/i.test(st.text) && /1\/10/.test(st.text) && st.on && st.covers.length === 0 && /finds\.webp/.test(st.pic), `the stamp names it, counts 1/10, and sits clear of the buttons (${st.text})` + (st.covers.length ? ' - on ' + st.covers : ''));
   await page.screenshot({ path: 'tests/out/album-stamp.jpg', type: 'jpeg', quality: 78 });
   check(await ev(async () => { const i = new Image(); i.src = 'art/finds.webp'; await i.decode(); return i.naturalWidth === 1600 && i.naturalHeight === 640; }), 'the stamp sheet is ten squares (1600x640)');
-  await page.tap('#albStamp');
+  // the stamp stays 4 s, less than the pictures above and page.tap's own look round take on a busy machine: slide it in again, tap where it is
+  const at = await ev(() => { __k.album.stamp('tortoise'); const s = document.getElementById('albStamp'); return [s.offsetLeft + s.offsetWidth / 2, s.offsetTop + s.offsetHeight / 2]; }); // where it rests: it may still be sliding
+  await sleep(500); await page.touchscreen.tap(...at); await until(() => !document.getElementById('album').hidden, 8000);
   check(await P.shown('#album') && await ev(() => __k.game.menuOpen && document.querySelector('#album .alb-find.new') && /tortoise/i.test(document.querySelector('#album .alb-find.new').textContent)), 'tapping the stamp pauses and opens the album on the new stamp');
   check(await ev(() => /1 of 16/.test(document.querySelector('#album .alb-top span').textContent) && document.querySelectorAll('#album .alb-find:not(.no)').length === 1), 'one of sixteen');
   // keys must not reach the game while the album is up
@@ -152,7 +154,7 @@ for (const [w, h, tag] of [[780, 390, 'landscape'], [1280, 720, 'laptop'], [360,
   await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: PHONE });
   await page.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-seen-tips', '1'); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 3, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, seen: { nest: 1, cat: 1 } })); });
   await page.setRequestInterception(true); page.on('request', r => /\/album\.js/.test(r.url()) ? r.abort() : r.continue());
-  await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__k && document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__k && document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   const ev = (f, ...a) => page.evaluate(f, ...a);
   check(await ev(() => !__k.album && document.getElementById('albumBtn').hidden), 'without album.js: no album row on the home screen');
   await ev(() => document.getElementById('startBtn').click()); await page.waitForFunction(() => __k.game.mode === 'story', { timeout: 30000 }); await sleep(2200);

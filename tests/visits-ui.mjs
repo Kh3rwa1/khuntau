@@ -58,7 +58,7 @@ try {
     localStorage.setItem('khuntau-story',JSON.stringify({ch:3,w:1,kh:1,painted:[1,1,1],chosen:1,oiled:1,garland:1}));
   });
   await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-  await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
+  await wait(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn));
   await tap('#startBtn');
   await wait(()=>__k.game.mode==='story' && __k.story.debug.W.visits && __k.story.debug.S.lock<=0);
   await ev(()=>{

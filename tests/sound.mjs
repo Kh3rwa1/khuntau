@@ -13,7 +13,7 @@ async function phone(story) {
   if (process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const e = performance.now() + ms; while (performance.now() < e); cb(t); }); }, +process.env.SLOW); // SLOW=90: about 9 frames a second, like a busy CI runner
   await page.evaluateOnNewDocument((st) => { localStorage.setItem('khuntau-name', 'Sound Test'); localStorage.setItem('khuntau-played', '1'); if (st) localStorage.setItem('khuntau-story', JSON.stringify(st)); }, story);
   await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   return { page, logs, ev: (f, ...a) => page.evaluate(f, ...a), until: (f, ms = 15000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 50 }, ...a).then(() => true, () => false) };
 }
 const heard = (P, name, ms = 15000) => /* returns as soon as it fires; long timeouts are for slow CI runners where game time crawls */ P.until((n) => (window.__sfxLog || []).includes(n), ms, name);

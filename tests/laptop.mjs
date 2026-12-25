@@ -5,7 +5,7 @@ const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...(pro
 const page = await browser.newPage(); const logs = []; page.on('pageerror', e => logs.push(e.message));
 await page.setViewport({ width: 1280, height: 720 });
 await page.goto('http://127.0.0.1:8791/?debug' + (process.env.CI ? '&q=low' : ''), { waitUntil: 'domcontentloaded' }); // CI has no GPU (see story2.mjs)
-await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
 await page.click('#startBtn'); await sleep(2500);
 // press Enter through Gogo's lines until the dialogue is really closed (it opens a moment after arrival)
 await page.waitForFunction(() => !!__k.story.debug.S.dlg, { timeout: 8000 }).catch(() => {});

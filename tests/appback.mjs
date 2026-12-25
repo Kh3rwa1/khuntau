@@ -14,7 +14,7 @@ if (+process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = wi
 await page.evaluateOnNewDocument(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 1, w: 1, kh: 1, painted: [0, 0, 0] })); localStorage.setItem('khuntau-coach', '1'); localStorage.setItem('khuntau-best', '5'); localStorage.setItem('khuntau-seen-tips', '1'); }
   try { delete Navigator.prototype.share; delete Navigator.prototype.canShare; } catch (e) {} window.SohraiApp = { share() {}, ready() {}, info: () => '' }; });
 await page.goto(BASE + '/?debug&q=low', { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && window.__k && __k.today, { timeout: 120000 });
+await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn) && window.__k && __k.today, { timeout: 120000 });
 const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ms = 30000) => page.waitForFunction(f, { timeout: ms, polling: 80 }).then(() => true, () => false);
 const open = () => ev(() => [...document.querySelectorAll('.overlay, #tdSheet')].filter(e => !e.hidden).map(e => e.id).sort().join(','));
 const back = async () => { const r = await ev(() => window.__appBack()); await sleep(300); return r; };

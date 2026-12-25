@@ -20,7 +20,7 @@ page.on('request',req=>{
   })});
 });
 await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' });
-await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
 const click=id=>page.evaluate(id=>document.getElementById(id).click(),id);
 const until=f=>page.waitForFunction(f,{timeout:30000});
 await click('startBtn');
@@ -95,7 +95,7 @@ await page.screenshot({path:'tests/out/weather-ring.jpg',type:'jpeg'});
 await page.close();
 const fresh=await (await browser.createBrowserContext()).newPage(); // a phone with nothing saved
 await fresh.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-await fresh.waitForFunction(()=>document.getElementById('startBtn').dataset.village==='ready',{timeout:90000});
+await fresh.waitForFunction(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn),{timeout:90000});
 const asked=[]; fresh.on('request',r=>{if(/weather\.js|games\.js|sports\.js/.test(r.url()))asked.push(r.url());});
 check(await fresh.evaluate(()=>performance.getEntriesByType('resource').every(e=>!/weather\.js|games\.js|sports\.js/.test(e.name))),'a new player has not fetched the weather or the Village Cup');
 await fresh.evaluate(()=>document.getElementById('startBtn').click());

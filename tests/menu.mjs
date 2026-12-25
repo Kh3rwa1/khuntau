@@ -26,7 +26,7 @@ async function open(w, h, { save = null, lang = '', url = '/?debug&q=low', nav =
     if (save) { localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-best', '14'); } if (lang) localStorage.setItem('khuntau-lang', lang); }, save, lang);
   await page.goto(BASE + url, { waitUntil: 'domcontentloaded' });
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ...a) => page.waitForFunction(f, { timeout: 90000 }, ...a);
-  await until(() => document.getElementById('startBtn').dataset.village === 'ready');
+  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn));
   const tap = async sel => { await page.waitForSelector(sel, { visible: true, timeout: 25000 }); await page.tap(sel); };
   const seen = ids => ev(ids => Object.fromEntries(ids.map(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return [id, r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden' ? Math.round(r.top) : null]; })), ids);
   return { page, ctx, ev, until, tap, seen, logs };

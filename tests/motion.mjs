@@ -29,7 +29,7 @@ try {
     localStorage.setItem('khuntau-story',JSON.stringify({ch:5,done:1,w:1,painted:[1,1,1],chosen:1,oiled:1,garland:1}));
   });
   await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>document.getElementById('startBtn').dataset.village==='ready',{timeout:120000});
+  await page.waitForFunction(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn),{timeout:120000});
   await page.evaluate(()=>document.getElementById('startBtn').click());
   await page.waitForFunction(()=>__k.game.mode==='story' && __k.story.debug.W.water,{timeout:90000});
   const result=await page.evaluate(()=>{

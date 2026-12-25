@@ -20,7 +20,7 @@ const frames = n => ev(async n => { for (let i = 0; i < n; i++) await new Promis
 const info = () => ev(() => ({ calls: __k.renderer.info.render.calls, tris: __k.renderer.info.render.triangles }));
 const shot = name => page.screenshot({ path: `tests/out/look2-t-${name}.jpg`, type: 'jpeg', quality: 78 });
 await page.goto('http://127.0.0.1:8791/?debug&test&q=low', { waitUntil: 'domcontentloaded' });
-await until(() => document.getElementById('startBtn').dataset.village === 'ready', 120000);
+await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), 120000);
 check(await ev(() => performance.getEntriesByType('resource').every(e => !/soundscape\.js|weather\.js/.test(e.name))), 'before PLAY neither the weather nor the sounds of places have been asked for');
 await page.tap('#startBtn');
 await until(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0);

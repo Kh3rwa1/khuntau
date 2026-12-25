@@ -19,7 +19,7 @@ async function phone(meta, { w = 390, h = 780, touch = true, lang = '' } = {}) {
   }, meta, lang, +process.env.SLOW || 0);
   const P = { page, ctx, ev: (f, ...a) => page.evaluate(f, ...a), wait: (f, ...a) => page.waitForFunction(f, { timeout: 60000 }, ...a) };
   P.start = async () => { await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' });
-    await P.wait(() => document.getElementById('startBtn').dataset.village === 'ready'); await P.ev(() => document.getElementById('startBtn').click());
+    await P.wait(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn)); await P.ev(() => document.getElementById('startBtn').click());
     await P.wait(() => window.__k && __k.game.mode === 'story' && __k.story.debug.W.stock && !__k.story.debug.W.stock.stub);
     await P.wait(() => { const d = __k.story.debug; if (d.S.dlg) { d.S.dlg = null; document.getElementById('dlg').hidden = true; } if (d.S.dayCard) return false; if (d.S.mode !== 'walk') d.S.mode = 'walk'; return d.S.lock <= 0; }); };
   P.go = async (what, label) => { await P.ev(what => { const d = __k.story.debug, W = d.W; __k.game.p.pos.copy(what === 'hens' ? W.stock.site : W.farm.sites[what === 'market' ? 1 : 0]); d.snapCam(); }, what);

@@ -16,7 +16,7 @@ async function play(store) {
   if (+process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => { const e = performance.now() + ms; while (performance.now() < e); f(t); }); }, +process.env.SLOW); // SLOW=90: about 9 frames a second, like a busy CI runner
   await page.evaluateOnNewDocument((store) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); for (const k in store) localStorage.setItem(k, typeof store[k] === 'string' ? store[k] : JSON.stringify(store[k])); } }, store);
   await page.goto(BASE + '/?debug&fest&q=low', { waitUntil: 'domcontentloaded' });
-  const ready = await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 }).then(() => true, () => false);
+  const ready = await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 }).then(() => true, () => false);
   const ev = (f, ...a) => page.evaluate(f, ...a); let inVillage = false;
   if (ready) { await ev(() => document.getElementById('startBtn').click()); inVillage = await page.waitForFunction(() => __k.game.mode === 'story' && __k.story.active(), { timeout: 60000 }).then(() => true, () => false); await sleep(1500); }
   return { ready, inVillage, ev, logs, close: () => ctx.close() };

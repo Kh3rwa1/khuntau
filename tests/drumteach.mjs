@@ -12,7 +12,7 @@ async function open({ w = 390, h = 780, q = '?debug&coach&q=low', save, lang }) 
   await page.evaluateOnNewDocument((save, lang) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', 1); localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-lang', lang); }
     window.__sent = []; window.__pend = 0; navigator.sendBeacon = (u, b) => { if (!/api\/ev/.test(u)) return true; window.__pend++; b.text().then(t => { window.__sent.push(...JSON.parse(t).k); window.__pend--; }); return true; }; }, save, lang || 'en');
   await page.goto('http://127.0.0.1:8791/' + q, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 90000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   await page.evaluate(() => document.getElementById('startBtn').click()); await sleep(2500);
   await page.evaluate(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; const c = document.getElementById('dayCard'); if (c) c.hidden = true; });
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ms = 15000, ...a) => page.waitForFunction(f, { timeout: ms }, ...a).then(() => true, () => false);

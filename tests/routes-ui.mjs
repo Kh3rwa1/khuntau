@@ -33,7 +33,7 @@ const made=()=>ev(()=>{
 });
 const frames=n=>ev(async n=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);},n);
 async function start(){
-  await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
+  await wait(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn));
   await tap('#startBtn');await ready(1);
   await ev(()=>{__k.story.debug.S.dlg=null;document.getElementById('dlg').hidden=true;});
 }

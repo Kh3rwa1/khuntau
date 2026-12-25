@@ -13,7 +13,7 @@ async function open({ app = 0, yes = 1, pre = {}, w = 780, h = 390, q = '' } = {
     navigator.sendBeacon = (u, b) => { (b && b.text ? b.text() : Promise.resolve(String(b))).then(t => __b.push(t)); return true; };
     if (app) window.SohraiApp = { ready() {}, info: () => '', share() {}, remindOn: () => !!window.__on, remind() { window.__asked = (window.__asked || 0) + 1; window.__on = !!yes; setTimeout(() => __appRemind(!!yes), 50); }, remindPlan(j) { window.__plan = JSON.parse(j); } }; }, app, yes, pre);
   await page.goto('http://127.0.0.1:8791/?debug&fest&q=low' + q, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__k && __k.album && document.getElementById('startBtn').dataset.village === 'ready');
+  await page.waitForFunction(() => window.__k && __k.album && document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn));
   return { page, ctx, ev: (f, ...a) => page.evaluate(f, ...a), until: (f, ms = 40000) => page.waitForFunction(f, { timeout: ms, polling: 60 }).then(() => true, () => false) };
 }
 const shown = (P, id) => P.ev(id => { const e = document.getElementById(id), r = e.getBoundingClientRect(); return !e.hidden && r.width > 20 && r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1; }, id);

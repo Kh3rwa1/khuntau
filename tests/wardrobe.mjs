@@ -21,7 +21,7 @@ async function open({ w = 390, h = 780, story = null, meta = null, best = 0, lan
     addEventListener('DOMContentLoaded', () => { const b = document.getElementById('startBtn'), mark = () => { if (!window.__playAt && !b.disabled) window.__playAt = performance.now(); }; new MutationObserver(mark).observe(b, { attributes: true }); mark(); });
   }, story, meta, best, lang, SLOW);
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ms = 40000, ...a) => page.waitForFunction(f, { timeout: ms * (SLOW ? 3 : 1), polling: 60 }, ...a).then(() => true, () => false);
-  const ready = async () => { await page.waitForFunction(() => window.__k && document.getElementById('startBtn').dataset.village === 'ready', { timeout: 180000 }); };
+  const ready = async () => { await page.waitForFunction(() => window.__k && document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 180000 }); };
   await page.goto('http://127.0.0.1:8791/?' + query, { waitUntil: 'domcontentloaded' }); await ready();
   const frames = (n = 3) => page.evaluate(n => new Promise(r => { const f0 = __k.renderer.info.render.frame; (function w() { __k.renderer.info.render.frame - f0 >= n ? r() : requestAnimationFrame(w); })(); }), n); // the game has drawn n frames
   const wframes = (n = 3) => page.evaluate(n => new Promise(r => { const u = __k.wardrobe.debug.ui, f0 = u.frames || 0; (function w() { (u.frames || 0) - f0 >= n ? r() : requestAnimationFrame(w); })(); }), n); // the wardrobe has drawn n pictures

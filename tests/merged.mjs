@@ -22,7 +22,7 @@ const act = (P) => P.ev(() => document.getElementById('actBtn').dispatchEvent(ne
   await page.goto(BASE + '/?debug&q=low', { waitUntil: 'domcontentloaded' });
   check(await until(() => !document.getElementById('startBtn').disabled, 90000), 'PLAY unlocks');
   check(await ev(() => { const q = document.getElementById('quickBtn'); return !q.hidden && q.getBoundingClientRect().height > 0; }), 'a quick-round link is offered under PLAY, on a new phone too');
-  await until(() => document.getElementById('startBtn').dataset.village === 'ready', 60000);
+  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), 60000);
   await ev(() => document.getElementById('startBtn').click());
   check(await until(() => __k.game.mode === 'story' && __k.story.debug.S.inside), 'PLAY opens the village (a new player wakes in the house)');
   // Gogo is a woman and dressed as one: a sari (skirt, border, pallu) in her own colours over a blouse; the worker
@@ -82,7 +82,7 @@ const act = (P) => P.ev(() => document.getElementById('actBtn').dispatchEvent(ne
 { const P = await phone('hi'); const { page, ev, until } = P;
   await page.evaluateOnNewDocument(() => localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })));
   await page.goto(BASE + '/?debug&q=low', { waitUntil: 'domcontentloaded' });
-  await until(() => document.getElementById('startBtn').dataset.village === 'ready', 90000);
+  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), 90000);
   await ev(() => document.getElementById('startBtn').click()); await until(() => __k.game.mode === 'story');
   await ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; __k.game.p.pos.set(0, 0, 9.5); d.S.near = null; });
   await until(() => { const n = __k.story.debug.S.near; return n && n.label === 'RING'; });

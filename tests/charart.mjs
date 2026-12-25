@@ -15,7 +15,7 @@ async function open(q, block) {
   if (block) { await page.setRequestInterception(true); page.on('request', r => r.url().includes(block) ? r.abort() : r.continue()); }
   await page.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-animal', 'white'); localStorage.setItem('khuntau-story', JSON.stringify({ ch: 3, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1, w: 1, kh: 1 })); });
   await page.goto('http://127.0.0.1:8791/?debug&test' + q, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 });
   return { page, logs };
 }
 // one body up close from our own camera, drawn twice in the same frame (painting off, then on), so nothing moves between

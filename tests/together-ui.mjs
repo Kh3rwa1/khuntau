@@ -22,7 +22,7 @@ async function phone(name){
     if(n==='Asha')localStorage.setItem('khuntau-meta',JSON.stringify({house:{owned:['indigo','flags'],active:['indigo','bare','flags','earth']}}));
   },name);
   await page.goto(url,{waitUntil:'domcontentloaded'});
-  await wait(()=>document.getElementById('startBtn').dataset.village==='ready');
+  await wait(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn));
   await ev(n=>{
     window.el=id=>document.getElementById(id);
     window.btn=key=>document.querySelector('[data-work="'+key+'"]');

@@ -29,7 +29,7 @@ async function open({ w = 390, h = 780, store = {}, lang = 'en', query = 'debug&
   }, store, lang, share, SLOW);
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ms = 45000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 60 }, ...a).then(() => true, () => false);
   const P = { page, ctx, ev, until };
-  P.load = async (q = query) => { await page.goto(BASE + '/?' + q, { waitUntil: 'domcontentloaded' }); if (wait) await page.waitForFunction(() => window.__k && __k.album && __k.today && document.getElementById('startBtn').dataset.village === 'ready' && document.querySelector('#missions.td-home'), { timeout: 120000 }); };
+  P.load = async (q = query) => { await page.goto(BASE + '/?' + q, { waitUntil: 'domcontentloaded' }); if (wait) await page.waitForFunction(() => window.__k && __k.album && __k.today && document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn) && document.querySelector('#missions.td-home'), { timeout: 120000 }); };
   P.frames = (n = 3) => ev(n => new Promise(r => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), n);
   P.shown = (sel) => ev((sel) => { const e = document.querySelector(sel); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility !== 'hidden'; }, sel);
   P.inside = (sel) => ev((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && r.width > 20; }, sel);
@@ -194,13 +194,13 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
 }
 
 { // ---- the links, opened: counted, and the invitation says who asks and what comes first; a machine's visit counts nothing ----
-  let P = await open({ lang: '', query: 'q=low&src=inv&from=Mina', wait: false }); await P.until(() => document.getElementById('startBtn').dataset.village === 'ready', 120000);
+  let P = await open({ lang: '', query: 'q=low&src=inv&from=Mina', wait: false }); await P.until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), 120000);
   const c = await P.ev(() => { const e = document.getElementById('challenge'), r = e.getBoundingClientRect(); return { t: e.textContent, on: !e.hidden && r.height > 0 && r.height < 50 && r.right <= innerWidth, quick: getComputedStyle(document.getElementById('quickBtn')).display, play: document.getElementById('startBtn').textContent }; });
   check(c.on && /^Mina invites you: the village, then the bull$/.test(c.t) && c.quick === 'none' && /Play/.test(c.play), 'an invitation link: one line, who asks and what comes first, above one PLAY button (' + c.t + ')');
   let s = await P.sent(); check(s.includes('open.inv') && s.includes('open.new'), 'counted as open.inv'); await shot(P, 'invited'); await P.ctx.close();
-  P = await open({ lang: 'hi', query: 'q=low&src=inv', wait: false }); await P.until(() => document.getElementById('startBtn').dataset.village === 'ready', 120000);
+  P = await open({ lang: 'hi', query: 'q=low&src=inv', wait: false }); await P.until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), 120000);
   check(await P.ev(() => /एक दोस्त ने बुलाया है/.test(document.getElementById('challenge').textContent)), 'in Hindi, and without a name: "a friend"'); await P.ctx.close();
-  P = await open({ lang: '', query: 'q=low&src=card', wait: false }); await P.until(() => document.getElementById('startBtn').dataset.village === 'ready', 120000);
+  P = await open({ lang: '', query: 'q=low&src=card', wait: false }); await P.until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), 120000);
   s = await P.sent(); check(s.includes('open.card') && !s.includes('open.inv') && await P.ev(() => document.getElementById('challenge').hidden), 'a card\'s link: counted as open.card, no line'); await P.ctx.close();
   P = await open({ store: BACK, query: 'debug&fest&q=low&test' }); await P.tap('#todayTile'); await P.tap('#tdInvite'); await P.tap('.td-x');
   s = await P.sent(); check(s.length === 0 && await P.ev(() => window.__noCount === true), 'with ?test in the address nothing at all is counted'); await P.ctx.close();

@@ -24,7 +24,7 @@ try {
     await page.tap('#actBtn');
   };
   await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' });
-  await wait(() => document.getElementById('startBtn').dataset.village === 'ready');
+  await wait(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn));
   await ev(() => document.getElementById('startBtn').click());
   await wait(() => __k.game.mode === 'story' && __k.story.debug.W.errands && __k.life);
   await ev(() => {

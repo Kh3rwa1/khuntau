@@ -14,7 +14,7 @@ async function open({ w = 780, h = 390, pre = {}, holdStory = false } = {}) {
   if (holdStory) { const gate = new Promise(r => release = r); await page.setRequestInterception(true); page.on('request', async r => { if (/\/story\.js/.test(r.url())) await gate; r.continue().catch(() => {}); }); }
   await page.goto(REAL, { waitUntil: 'domcontentloaded' });
   const P = { page, release, close: () => ctx.close(), ev: (f, ...a) => page.evaluate(f, ...a), until: (f, ms = 60000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 80 }, ...a).then(() => true, () => false) };
-  P.village = () => P.until(() => document.getElementById('startBtn').dataset.village === 'ready', 120000);
+  P.village = () => P.until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), 120000);
   P.play = async () => { await P.until(() => !document.getElementById('startBtn').disabled, 120000); await page.tap('#startBtn'); };
   P.shot = n => page.screenshot({ path: `tests/out/new-${n}.jpg`, type: 'jpeg', quality: 78 });
   // the tip against the player's body, the score row and the buttons, all in screen pixels

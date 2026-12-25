@@ -16,7 +16,7 @@ const balance=()=>ev(()=>__k.story.debug.W.farm.balance());
 const saved=()=>ev(()=>JSON.parse(localStorage.getItem('khuntau-meta')));
 const visible=id=>ev(id=>__k.story.debug.W.room.getObjectByName('Home '+id)?.visible,id);
 async function start() {
-  await until(()=>document.getElementById('startBtn').dataset.village==='ready');
+  await until(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn));
   await tap('#startBtn');
   await until(()=>__k.game.mode==='story' && __k.story.debug.S.lock<=0);
   await ev(()=>{__k.story.debug.S.dlg=null;document.getElementById('dlg').hidden=true;});

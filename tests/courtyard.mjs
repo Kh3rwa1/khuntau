@@ -44,7 +44,7 @@ try {
   });
   const base = process.argv[2] || 'http://127.0.0.1:8791';
   await page.goto(base+'/?debug&q=low',{waitUntil:'domcontentloaded',timeout:90000});
-  await until(() => document.getElementById('startBtn').dataset.village === 'ready');
+  await until(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn));
   await ev(() => document.getElementById('startBtn').click());
   await until(() => __k.game.mode === 'story' && __k.story.debug.W.court && __k.life);
   await ev(() => {

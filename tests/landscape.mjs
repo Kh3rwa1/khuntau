@@ -29,7 +29,7 @@ try {
     },denied);
     await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
     const wait = f => page.waitForFunction(f,{timeout:120000});
-    await wait(() => document.getElementById('startBtn').dataset.village === 'ready');
+    await wait(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn));
     const visible = (...ids) => page.evaluate(list => list.every(id => {
       const b = document.getElementById(id), r = b.getBoundingClientRect();
       return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight &&

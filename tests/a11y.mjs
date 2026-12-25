@@ -65,7 +65,7 @@ async function open(lang, { save = SAVE, url = '/?debug&q=low', store = {}, w = 
     if (save) { localStorage.setItem('khuntau-story', JSON.stringify(save)); localStorage.setItem('khuntau-best', '14'); } for (const k in store) localStorage.setItem(k, JSON.stringify(store[k])); }, save, store, lang);
   await page.goto(BASE + url, { waitUntil: 'domcontentloaded' });
   const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ...a) => page.waitForFunction(f, { timeout: 60000 }, ...a);
-  await until(lang => document.getElementById('startBtn').dataset.village === 'ready' && (lang === 'en' || document.documentElement.dataset.words === lang), lang);
+  await until(lang => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn) && (lang === 'en' || document.documentElement.dataset.words === lang), lang);
   const frames = n => ev(n => new Promise(r => { (function f() { n-- > 0 ? requestAnimationFrame(f) : r(); })(); }), n);
   const tap = async sel => { await page.waitForSelector(sel, { visible: true, timeout: 20000 }); await page.tap(sel); };
   const village = async () => { await ev(() => document.getElementById('startBtn').click()); await until(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0); await ev(() => { const c = document.getElementById('dayCard'); if (c && !c.hidden) c.click(); }); await frames(5);

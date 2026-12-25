@@ -19,8 +19,8 @@ async function open(q, block) {
 }
 { // mid phone: everything swaps in
   const { page, logs, asked } = await open('&q=mid');
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
-  check(!asked.length || await page.evaluate(() => document.getElementById('startBtn').dataset.village === 'ready'), 'nothing of the art is asked for before the village is ready');
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 });
+  check(!asked.length || await page.evaluate(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn)), 'nothing of the art is asked for before the village is ready');
   const before = await page.evaluate(() => ({ early: __k.nbArt.done.slice(), grass: __k.NB_TEX.grass.image.width, paddy: __k.NB_TEX.paddy.image.width, users: (window.__users = () => { const out = {}; __k.scene.traverse(o => { for (const m of o.material ? [].concat(o.material) : []) for (const [n, t] of Object.entries(__k.NB_TEX)) if (m.map === t) (out[n] = out[n] || new Set()).add(m.uuid); }); return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].sort().join()])); })() }));
   await page.evaluate(() => document.getElementById('startBtn').click());
   check(await page.waitForFunction(n => __k.nbArt.done.length >= n, { timeout: 90000 }, ALL.length).then(() => true, () => false), `all ${ALL.length} painted textures arrive (the people and animals too)`);
@@ -48,14 +48,14 @@ async function open(q, block) {
 }
 { // ?nonb: the drawn textures stay; a missing file: the drawn one stays and the rest still come
   const { page, asked } = await open('&q=mid&nonb');
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 });
   await page.evaluate(() => document.getElementById('startBtn').click()); await sleep(4000);
   check(!asked.length && await page.evaluate(() => __k.nbArt.done.length === 0 && __k.sky.material.uniforms.panoK.value === 0), '?nonb: nothing painted is fetched, the drawn sky stays');
   await page.close();
 }
 {
   const { page, logs } = await open('&q=mid', '/art/nb/grass.webp');
-  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready', { timeout: 120000 });
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 120000 });
   await page.evaluate(() => document.getElementById('startBtn').click());
   check(await page.waitForFunction(n => __k.nbArt.done.length >= n, { timeout: 90000 }, ALL.length - 1).then(() => true, () => false), 'grass missing: the others still arrive');
   check(await page.evaluate(() => __k.NB_TEX.grass.image.tagName === 'CANVAS' && !__k.nbArt.done.includes('grass')), 'grass missing: the drawn grass stays');
