@@ -147,7 +147,7 @@ for (const reduced of [false, true]) {
   });
   const ev = (f,...args) => page.evaluate(f,...args), tag = reduced ? 'reduced motion: ' : '';
   await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
-  await page.waitForFunction(()=>window.__k?.life && document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn),{timeout:60000});
+  await page.waitForFunction(()=>window.__k?.life && __k.routines && document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn),{timeout:60000});
   await ev(()=>document.getElementById('startBtn').click());
   await page.waitForFunction(()=>__k.game.mode==='story' && __k.story.debug.S.lock<=0,{timeout:60000});
   // mount the motorcycle and listen for bumps
@@ -157,7 +157,7 @@ for (const reduced of [false, true]) {
   // during a long run. Hold those clocks while checking collisions. Motion
   // and impacts still advance on the game's own animation frames.
   const meta = await ev(()=>{
-    if(__k.routines)__k.routines.debug.dbg.hold=true;
+    __k.routines.debug.dbg.hold=true; // there for sure: waited for above (26 Dec, CI: on a slow machine it was not, the hold was skipped and a shopper's purchase was saved)
     const now=Date.now(); Date.now=()=>now;
     return localStorage.getItem('khuntau-meta');
   });
