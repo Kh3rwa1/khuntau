@@ -1249,23 +1249,24 @@ const surfaces = surfaceKit(THREE);
 // point's place on the cloth (metres; made in tools/people). base = the cloth's colour, acc = its second one. Every line is as wide as at
 // least a pixel and fades into the cloth's average further off, so nothing shimmers. kind: 2 saree, 3 its shoulder end, 4 gamchha, 5 dhoti.
 const WEAVE = `
-      float wLine(float x, float p, float w) { float a = fwidth(x) + 1e-5, d = abs(fract(x / p - .5) - .5) * p; return mix(clamp((w * .5 - d) / a + .5, 0., 1.) * min(1., w / a), w / p, smoothstep(.3, .7, a / p)); }
-      float wBand(float x, float a, float b) { float f = fwidth(x) + 1e-5; return clamp((x - a) / f + .5, 0., 1.) * clamp((b - x) / f + .5, 0., 1.); }
-      vec3 wStripes(vec3 c, float x, vec3 acc, vec3 two, vec3 pale) { // a narrow band of many threads, x from its middle in units of its half width
-        c = mix(c, acc, wBand(x, -1., 1.)); c = mix(c, two, wBand(x, -.68, -.22) + wBand(x, .22, .68)); return mix(c, pale, wBand(x, -.16, .16)); }
-      vec3 weave(vec3 base, vec3 acc, int kind, vec2 q) {
+      float wLine(float x, float p, float w, float a) { float d = abs(fract(x / p - .5) - .5) * p; return mix(clamp((w * .5 - d) / a + .5, 0., 1.) * min(1., w / a), w / p, smoothstep(.3, .7, a / p)); }
+      float wBand(float x, float a, float b, float f) { return clamp((x - a) / f + .5, 0., 1.) * clamp((b - x) / f + .5, 0., 1.); }
+      vec3 wStripes(vec3 c, float x, float f, vec3 acc, vec3 two, vec3 pale) { // a narrow band of many threads, x from its middle in units of its half width
+        c = mix(c, acc, wBand(x, -1., 1., f)); c = mix(c, two, wBand(x, -.68, -.22, f) + wBand(x, .22, .68, f)); return mix(c, pale, wBand(x, -.16, .16, f)); }
+      vec3 weave(vec3 base, vec3 acc, int kind, vec2 q, vec2 px) { // px = how much of the cloth one pixel covers: measured once, by the caller. Asking inside an if (fwidth) has no defined answer, and gave some machines another picture each time
+        px += 1e-5;
         float u = q.x, v = q.y, lum = dot(base, vec3(.3, .6, .1)); vec3 c = base, pale = vec3(.83, .76, .62), two = lum > .4 ? vec3(.02, .15, .09) : acc.g > .4 ? vec3(.55, .28, .03) : vec3(.66, .38, .06);
-        if (kind == 2) { bool top = v < .604; float ck = max(wLine(u, .1335, .009), wLine(v + .03, .105, .010));
+        if (kind == 2) { bool top = v < .604; float ck = max(wLine(u, .1335, .009, px.x), wLine(v + .03, .105, .010, px.y));
           c = mix(c, acc, ck * .82);
-          if (top) { for (int i = 0; i < 3; i++) c = wStripes(c, (u - (float(i) * .115 - .15)) / .024, acc, two, pale);
+          if (top) { for (int i = 0; i < 3; i++) c = wStripes(c, (u - (float(i) * .115 - .15)) / .024, px.x / .024, acc, two, pale);
             vec2 cell = floor(vec2((u + .0925) / .115, (v + .0225) / .105)), f = vec2(fract((u + .0925) / .115) - .5, fract((v + .0225) / .105) - .5) * vec2(.115, .105);
-            float d = abs(f.x) / .010 + abs(f.y) / .017, on = step(.5, fract((cell.x + cell.y) * .5)) * step(abs(u), .24); c = mix(c, lum > .4 ? vec3(.10, .03, .30) : pale, on * clamp((1. - d) / (fwidth(d) + 1e-4) + .5, 0., 1.)); }
-          else c = mix(c, acc, wBand(u, .035, .115));
-          float b = wBand(v, .395, .460) + wBand(v, .545, .620); c = mix(c, acc, b * .93); c = mix(c, pale, (wBand(v, .388, .393) + wBand(v, .538, .543)) * .6); }
-        else if (kind == 3) { c = mix(c, acc, max(wLine(v, .105, .010), wBand(u, .33, .36)) * .8); c = mix(c, acc, wBand(u, -1., .20) + wBand(u, .84, 2.)); float e = wBand(v, -1., .10); c = mix(c, mix(acc, two, wLine(v, .034, .010)), e); }
+            float d = abs(f.x) / .010 + abs(f.y) / .017, on = step(.5, fract((cell.x + cell.y) * .5)) * step(abs(u), .24); c = mix(c, lum > .4 ? vec3(.10, .03, .30) : pale, on * clamp((1. - d) / (px.x / .010 + px.y / .017) + .5, 0., 1.)); }
+          else c = mix(c, acc, wBand(u, .035, .115, px.x));
+          float b = wBand(v, .395, .460, px.y) + wBand(v, .545, .620, px.y); c = mix(c, acc, b * .93); c = mix(c, pale, (wBand(v, .388, .393, px.y) + wBand(v, .538, .543, px.y)) * .6); }
+        else if (kind == 3) { c = mix(c, acc, max(wLine(v, .105, .010, px.y), wBand(u, .33, .36, px.x)) * .8); c = mix(c, acc, wBand(u, -1., .20, px.x) + wBand(u, .84, 2., px.x)); float e = wBand(v, -1., .10, px.y); c = mix(c, mix(acc, two, wLine(v, .034, .010, px.y)), e); }
         else if (kind == 4) { float zig = abs(fract(u * 3.) - .5) * .03; // woven ends: red fields and green rows between thin lines
-          vec3 grn = lum > .4 ? vec3(.02, .20, .10) : pale; c = mix(c, acc, wBand(v, .085, .165) * .9); c = mix(c, base, wBand(v, .085, .165) * wLine(v + zig, .020, .006)); c = mix(c, grn, wBand(v + zig * .5, .058, .070) + wBand(v - zig * .5, .180, .192)); c = mix(c, acc, wBand(v, .036, .042) + wBand(v, .046, .050) + wBand(v, .206, .211)); c = mix(c, acc, wLine(u, .25, .035) * step(.21, v) * .55); }
-        else if (kind == 5) { c = mix(c, acc, max(wLine(u + .06, .1335, .009), wLine(v, .088, .011)) * .88); float x = u / .030; c = mix(c, vec3(.03, .20, .08), wBand(x, -1., 1.)); c = mix(c, vec3(.80, .42, .03), wBand(x, -.72, -.36) + wBand(x, .36, .72)); c = mix(c, vec3(.16, .03, .26), wBand(x, -.2, .2)); c = mix(c, pale, wBand(x, -.30, -.24) + wBand(x, .24, .30)); }
+          vec3 grn = lum > .4 ? vec3(.02, .20, .10) : pale; c = mix(c, acc, wBand(v, .085, .165, px.y) * .9); c = mix(c, base, wBand(v, .085, .165, px.y) * wLine(v + zig, .020, .006, px.y + px.x * .09)); c = mix(c, grn, wBand(v + zig * .5, .058, .070, px.y + px.x * .09) + wBand(v - zig * .5, .180, .192, px.y + px.x * .09)); c = mix(c, acc, wBand(v, .036, .042, px.y) + wBand(v, .046, .050, px.y) + wBand(v, .206, .211, px.y)); c = mix(c, acc, wLine(u, .25, .035, px.x) * step(.21, v) * .55); }
+        else if (kind == 5) { c = mix(c, acc, max(wLine(u + .06, .1335, .009, px.x), wLine(v, .088, .011, px.y)) * .88); float x = u / .030; c = mix(c, vec3(.03, .20, .08), wBand(x, -1., 1., px.x / .030)); c = mix(c, vec3(.80, .42, .03), wBand(x, -.72, -.36, px.x / .030) + wBand(x, .36, .72, px.x / .030)); c = mix(c, vec3(.16, .03, .26), wBand(x, -.2, .2, px.x / .030)); c = mix(c, pale, wBand(x, -.30, -.24, px.x / .030) + wBand(x, .24, .30, px.x / .030)); }
         return c; }`;
 function shade(m, o) {
   const fx = m.userData.fx = Object.assign({}, m.userData.fx, o), key = JSON.stringify(fx);
@@ -1293,7 +1294,7 @@ function shade(m, o) {
       sh.fragmentShader = `uniform sampler2D peopleTex; uniform sampler2D skinTex; uniform float skinOn; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk; varying vec3 vAcc;
       ${WEAVE}
       float skinAt(vec2 cell, vec2 uv) { return texture2D(skinTex, cell + clamp(uv, 0.003, 0.997) * 0.5).r; }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      if (vBk.x > 2.5) { if (vBk.y > 1.5) diffuseColor.rgb = weave(diffuseColor.rgb, vAcc, int(vBk.y + .5), vec2(vBp.z, vBk.z)); vec3 t = texture2D(peopleTex, vBp.xy).rgb; diffuseColor.rgb *= 4.0 * t * t; } // people: art/people.webp
+      vec2 clothPx = fwidth(vec2(vBp.z, vBk.z)); if (vBk.x > 2.5) { if (vBk.y > 1.5) diffuseColor.rgb = weave(diffuseColor.rgb, vAcc, int(vBk.y + .5), vec2(vBp.z, vBk.z), clothPx); vec3 t = texture2D(peopleTex, vBp.xy).rgb; diffuseColor.rgb *= 4.0 * t * t; } // people: art/people.webp
       else { vec3 n = normalize(vBn); vec3 w = n * n; w *= w; w /= w.x + w.y + w.z; // animals: art/chars.webp from the side, front, back and top
         float s = skinAt(vec2(0.0, 0.5), vec2(1.0 - vBp.z, vBp.y));
         float f = skinAt(n.z > 0.0 ? vec2(0.5, 0.5) : vec2(0.0), vec2(n.z > 0.0 ? vBp.x : 1.0 - vBp.x, vBp.y));
@@ -3178,7 +3179,7 @@ function tint(a, map) {
     if (m.part && col) { _tc.set(v); for (let i = m.part.start, e = i + m.part.count; i < e; i++) col.setXYZ(i, _tc.r, _tc.g, _tc.b); col.needsUpdate = true; }
     else if (m.color) { m.color.set(v); if (m.map) m.map = null; m.needsUpdate = true; } }
   if (col && a.body.geometry.userData.mo) weaveOn(a, map);
-  if (col && a.face !== undefined && ('Skin' in map || 'Hair' in map)) { a.wore = { ...a.wore, ...map }; const s = a.mats.Skin?.part, w = a.paint; // the moustache takes the hair's colour, over the skin's
+  if (col && a.face !== undefined && ('Skin' in map || 'Hair' in map)) { a.wore = { ...a.wore }; for (const k of ['Skin', 'Hair']) if (k in map) a.wore[k] = map[k]; /* only these: a face that comes late (giveFace) puts them on again, and must not bring back clothes changed since */ const s = a.mats.Skin?.part, w = a.paint; // the moustache takes the hair's colour, over the skin's
     if (w && s && a.wore.Skin !== undefined) { const hair = new THREE.Color(a.wore.Hair ?? 0x15100c); _tc.set(a.wore.Skin); for (let i = s.start; i < s.start + s.count; i++) if (w[i]) col.setXYZ(i, _tc.r + (hair.r - _tc.r) * w[i], _tc.g + (hair.g - _tc.g) * w[i], _tc.b + (hair.b - _tc.b) * w[i]); } }
 }
 function shadows(a) { a.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); }

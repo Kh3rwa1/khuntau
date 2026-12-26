@@ -40,4 +40,13 @@ const on = await legs(); await B.page.evaluate(() => __k.player.fitSari(true)); 
 check(on.d > 0 && on.p === 0 && on.acc > 0 && ride.d === 0 && ride.p > 0 && off.d === on.d, 'on foot the dhoti, on a cycle tucked up, back again when he gets off ' + JSON.stringify([on, ride, off]));
 check(B.logs.length === 0, 'no errors ' + B.logs.join(' | ')); await B.ctx.close();
 const C = await open(null, true); check(await C.page.evaluate(() => __k.crowd.length > 0) && C.logs.length === 0, 'without faces.json the village is there, with plain faces ' + C.logs.join(' | '));
+// a slow network: everyone is dressed before their faces come. The face used to put the first colours back on (CI, 26 Dec: Gogo lost her border)
+{ const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); await page.setViewport({ width: 780, height: 390 }); let let_go; const gate = new Promise(r => let_go = r);
+  await page.setRequestInterception(true); page.on('request', async r => { if (/faces\.json/.test(r.url())) await gate; r.continue().catch(() => {}); });
+  await page.goto('http://127.0.0.1:8791/?debug&q=low&test', { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__k && document.getElementById('startBtn').dataset.village === 'ready' && __k.crowd.length > 5 && __k.drawn, { timeout: 120000 });
+  const clothes = () => page.evaluate(() => __k.crowd.map(c => { const g = c.body.geometry, col = g.attributes.color, acc = g.attributes.acc; return g.userData.parts.filter(p => p.name !== 'Skin').map(p => p.name + [0, 1, 2].map(j => col.getComponent(p.start, j).toFixed(3)) + '/' + acc.getX(p.start)).join(' '); }));
+  const before = await clothes(), early = await page.evaluate(() => !!__k.faceKit.data); let_go(); await page.waitForFunction(() => __k.faceKit.data && !__k.faceKit.waiting.length, { timeout: 60000 }); const after = await clothes();
+  check(!early && before.length > 5 && before.every((b, i) => b === after[i]), `faces that come late change nobody's clothes (${before.filter((b, i) => b !== after[i]).length} of ${before.length} changed)`); await ctx.close(); }
+{ const src = await (await fetch('http://127.0.0.1:8791/')).text(), w = src.slice(src.indexOf('const WEAVE'), src.indexOf('return c; }`;')); check(w.length > 1000 && !/(fwidth|dFdx|dFdy)\(/.test(w), 'the weave asks for no pixel derivatives inside its branches (undefined there: the picture changed from draw to draw)'); }
 await finish(browser);

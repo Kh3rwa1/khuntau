@@ -87,10 +87,12 @@ async function away(pg, q, max) {
   const pic = () => pg.evaluate(() => { const c = __k.awayCull, r = __k.renderer, d = __k.story.debug, out = { same: 0, was: 0, now: 0, tris: 0, trisWas: 0, n: 0 };
     for (let k = 0; k < 4; k++) { d.S.camYaw = k * Math.PI / 2 + 0.3; d.snapCam(); __k.scene.updateMatrixWorld(true); __k.farCull.t = 0; __k.draw(); __k.farCull.t = performance.now() + 1e9; /* the far-things tick (every 280 ms) must not fall between the two pictures */
       c.off = true; __k.draw(); const a = r.domElement.toDataURL(), ca = r.info.render.calls, ta = r.info.render.triangles; c.off = false; c.area = 0; __k.draw(); const b = r.domElement.toDataURL();
+      if (a !== b && !out.bad) { c.off = true; __k.draw(); const a2 = r.domElement.toDataURL(); c.off = false; c.area = 0; __k.draw(); out.bad = { a, b, steady: a === a2 && b === r.domElement.toDataURL() }; } /* steady = each of the two draws the same picture again: then something hidden is really missing; if not, the drawing itself is not repeatable */
       out.n++; if (a === b && a.length > 3000) out.same++; out.was = Math.max(out.was, ca); out.now = Math.max(out.now, r.info.render.calls); out.trisWas = Math.max(out.trisWas, ta); out.tris = Math.max(out.tris, r.info.render.triangles); }
     __k.farCull.t = 0; return out; });
   const there = id => pg.waitForFunction(id => __k.story.area() === id && (id < 3 || __k.story.debug.W.routes.built) && __k.story.debug.S.lock <= 0 && (id !== 2 || __k.game.p.pos.y < -10) && (id !== 1 || __k.game.p.pos.y > -10) && document.getElementById('fade').style.opacity !== '1', { timeout: 30000 }, id);
   const see = async (name, budget) => { const o = await pic();
+    if (o.bad) { for (const k of ['a', 'b']) fs.writeFileSync(`tests/out/away-${q}-${name}-${k}.png`.replace(/ /g, '_'), Buffer.from(o.bad[k].split(',')[1], 'base64')); console.log(`     pictures saved; ${o.bad.steady ? 'each one repeats: something visible was left out' : 'the same draw does not repeat itself'}`); }
     check(o.same === o.n, `${q} ${name}: the picture is the same to the pixel with the home village left out (${o.same} of ${o.n} views)`);
     check(o.now <= budget && o.now < o.was, `${q} ${name}: ${o.now} draw calls (were ${o.was}; budget ${budget}), ${o.tris} triangles (were ${o.trisWas})`); };
   await pg.evaluate(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; __k.game.p.pos.set(0, 0, 13); d.snapCam(); });
