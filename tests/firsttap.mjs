@@ -4,16 +4,19 @@ import fs from 'node:fs';
 import puppeteer from 'puppeteer';
 import { SW, check, finish } from './check.mjs';
 fs.mkdirSync('tests/out', { recursive: true });
-const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 const errors = [];
 async function open(q, { story = null, lang = 'en' } = {}) {
-  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(); page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (/Shader Error|VALIDATE_STATUS|ERROR: 0:/.test(m.text())) errors.push(m.text().slice(0, 200)); });
+  // Every case is its own phone: its own browser. (26 Dec, CI: with one browser for all, the second page never loaded, opened right after
+  // the first had closed in the middle of its drawing; not reproduced in 15 runs.) A page that stays stuck still fails, and says on what.
+  const browser = await puppeteer.launch({ protocolTimeout: 240000, args: [...SW, '--no-sandbox', '--mute-audio'] }), page = await browser.newPage(), waiting = new Set();
+  page.on('request', r => waiting.add(r.url())); for (const e of ['requestfinished', 'requestfailed']) page.on(e, r => waiting.delete(r.url()));
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (/Shader Error|VALIDATE_STATUS|ERROR: 0:/.test(m.text())) errors.push(m.text().slice(0, 200)); });
   await page.setViewport({ width: 780, height: 390, isMobile: true, isLandscape: true, hasTouch: true, deviceScaleFactor: 1 });
   await page.evaluateOnNewDocument((story, lang) => { localStorage.setItem('khuntau-lang', lang); if (story) { localStorage.setItem('khuntau-seen-tips', '1'); localStorage.setItem('khuntau-story', JSON.stringify(story)); } }, story, lang);
-  await page.goto('http://127.0.0.1:8791/?debug&still&fest&bull&coach&mercy&test&' + q, { waitUntil: 'domcontentloaded', timeout: 120000 });
+  await page.goto('http://127.0.0.1:8791/?debug&still&fest&bull&coach&mercy&test&' + q, { waitUntil: 'domcontentloaded', timeout: 120000 }).catch(e => { console.log(q + ' did not load; still waiting for: ' + ([...waiting].join(' ') || 'no file, so the page or the browser itself is stuck')); throw e; });
   const until = (f, ms = 90000) => page.waitForFunction(f, { timeout: ms, polling: 50 }).then(() => true, () => false);
   check(await until(() => window.__k && document.getElementById('startBtn').dataset.village === 'ready', 120000), q + ': the village is ready');
-  return { page, until, ev: (f, ...a) => page.evaluate(f, ...a), close: () => ctx.close() };
+  return { page, until, ev: (f, ...a) => page.evaluate(f, ...a), close: () => browser.close() };
 }
 { // a player who looks at the menu first
   const P = await open('q=low');
@@ -48,4 +51,4 @@ async function open(q, { story = null, lang = 'en' } = {}) {
   await P.close();
 }
 check(errors.length === 0, 'no page or shader errors ' + errors.join(' | '));
-await finish(browser);
+await finish();
