@@ -1547,7 +1547,7 @@ export function initStory(C) {
     W.floatHome = POND.clone().addScaledVector(W.fIn, 1.3).setY(0.03);
     W.fishM = new THREE.Group(); { const fm = Mat({ color: 0xc9d3d8, roughness: 0.35 }); const b = mesh(new THREE.SphereGeometry(0.2, 10, 8), fm, 0, 0, 0, W.fishM); b.scale.set(0.45, 0.6, 1.3); const tl = mesh(new THREE.ConeGeometry(0.13, 0.22, 4).rotateX(-Math.PI / 2), fm, 0, 0, -0.33, W.fishM); tl.scale.x = 0.3; } W.fishM.visible = false; scene.add(W.fishM);
     // Sarpa enej: a line of women who sing and dance on the village road at the next stop (in saris, holding the line)
-    W.sarpa = [['woman', 0xc0562a, 0x1f5e8a], ['worker', 0xe8c547, 0x8a2a22], ['woman', 0x2f7a46, 0xf1ead9]].map(([kind, sari, edge]) => { const a = C.actor(C.loaded[kind], rand(1.55, 1.68), true); C.giveFace?.(a, kind);
+    W.sarpa = [['woman', 0xf1ead9, 0xb8231f], ['worker', 0xb0148c, 0x1f6b45], ['woman', 0xe0489a, 0x3a1a78]].map(([kind, sari, edge]) => { const a = C.actor(C.loaded[kind], rand(1.55, 1.68), true); C.giveFace?.(a, kind);
       C.tint(a, { Skin: [0x704428, 0x5f3b23, 0x6a4026][(Math.random() * 3) | 0], Hair: 0x120c08, Sari: sari, SariBorder: edge, Pallu: sari, Shirt: edge, Vest: edge, Pants: sari }); a.play('Walk', { ts: 0.6 }); a.wrap.visible = false; scene.add(a.wrap); return a; });
     // a marigold string over each door that still wants a song today
     W.jale = JALE.map(j => { const s2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: C.glowTex, color: 0xffc21c, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); s2.scale.setScalar(1.1); s2.position.copy(j.stand).setY(2.3); scene.add(s2); return s2; });

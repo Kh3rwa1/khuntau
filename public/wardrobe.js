@@ -24,9 +24,11 @@ export function initWardrobe(C) {
   const CLOTH = [0xc8372d, 0xf1ead9, 0x2f7a46, 0x3a6db8, 0xe8b33c];
   const BEADS = [0xd8352a, 0xf2b134, 0x2f7ad9, 0xf1ead9, 0x2f7a46], BANGLES = [0xf2b134, 0xd8352a, 0x2f7ad9, 0xc9c9c9];
   const FLOWERS = [null, [0xf4f1e6, 0xf4f1e6, 0xf4f1e6], [0xf2a01e, 0xf5b62e, 0xf2a01e], [0xf4f1e6, 0xc9302a, 0xf4f1e6]];
+  // lower: shorts in LOWER's colours, then the panchi dhotis (C.DHOTI: cloth, lines). On a cycle he tucks it up: shorts of the same colour.
+  const lower = L => (L.lo < LOWER.length ? LOWER[L.lo] : C.DHOTI[L.lo - LOWER.length][0]), isDhoti = L => L.lo >= LOWER.length;
   // the look as a short code: "1" then one base-36 digit per field, in this order (the Worker's LOOK_MAX is the same list)
   const FIELDS = ['m', 'sk', 'hc', 'hs', 'lo', 'ed', 'cp', 'cc', 'ck', 'vs', 'wf', 'nk', 'bg', 'fl', 'top'];
-  const MAX = { m: 1, sk: SKIN.length - 1, hc: HAIR.length - 1, hs: 2, lo: LOWER.length - 1, ed: EDGE.length - 1, cp: 3, cc: CLOTH.length - 1, ck: 1, vs: 1, wf: 1, nk: BEADS.length, bg: BANGLES.length, fl: 3, top: C.SHIRTS.length - 1 };
+  const MAX = { m: 1, sk: SKIN.length - 1, hc: HAIR.length - 1, hs: 2, lo: LOWER.length + C.DHOTI.length - 1, ed: EDGE.length - 1, cp: 3, cc: CLOTH.length - 1, ck: 1, vs: 1, wf: 1, nk: BEADS.length, bg: BANGLES.length, fl: 3, top: C.SHIRTS.length - 1 };
   const DEF = { m: 0, sk: 0, hc: 0, hs: 0, lo: 0, ed: 0, cp: 0, cc: 0, ck: 0, vs: 0, wf: 0, nk: 1, bg: 1, fl: 0, top: 0 };
   const parse = (code) => { const L = { ...DEF }; if (typeof code !== 'string' || code[0] !== '1') return L;
     FIELDS.forEach((f, i) => { const n = parseInt(code[i + 1], 36); if (n >= 0 && n <= MAX[f]) L[f] = n; }); return L; };
@@ -102,7 +104,7 @@ export function initWardrobe(C) {
       if (L.cp === 1) worn('XCloth', 'Shawl', cloth, L.ck && band);
       if (L.cp === 2) worn('XCloth', 'Turban', cloth, L.ck && ((P, i) => Math.floor((Math.atan2(P.getX(i), P.getZ(i) + 0.03) + Math.PI) / (Math.PI * 2) * 14) + 1));
       if (L.vs) { worn('XVest', 'Vest', opt.col || top); worn('XVestSkin', 'VestSkin', SKIN[L.sk]); }
-      if (L.wf) worn('XFold', 'Fold', LOWER[L.lo]);
+      if (L.wf && !isDhoti(L)) worn('XFold', 'Fold', lower(L));
       if (L.hs === 2) worn('XHair', 'HairBack', HAIR[L.hc]);
     } else {
       if (L.hs === 1) add('XHair', [ball(K.bun.c, K.bun.r, 1.05, 0.95, 0.85, K)], K.iHead, HAIR[L.hc]); // a bun at the back of the head
@@ -170,15 +172,15 @@ export function initWardrobe(C) {
       K.bun = { tail, r: K.hh * 0.2, c: c.addScaledVector(K.fwd, 0.03).addScaledVector(K.up, K.hh * 0.06) }; }
     const cur = a.body.geometry, n = B.n, C0 = B.g.attributes.color.array;
     if (cur !== B.g) C0.set(cur.attributes.color.array.subarray(0, n * 3)); // colours the game gave it since (a room's player colour)
-    const seated = kind === 'woman' && !!a.onSaddle;
-    if (kind === 'woman') a.fitSari = on => {
+    const seated = kind === 'woman' && !!a.onSaddle, dhoti = kind === 'man' && isDhoti(L) && !a.onSaddle && a.src?.userData.dhoti;
+    a.fitSari = on => {
       if (!!a.onSaddle === on) return;
       a.onSaddle = on;
       dress(a, kind, L, opt);
     };
-    const plain = kind === 'man' ? L.cp === 0 && !L.ck && !L.vs && !L.wf && L.hs === 0 : !seated && L.hs === 0 && !L.fl && L.nk > 0 && L.bg > 0;
+    const plain = kind === 'man' ? !dhoti && L.cp === 0 && !L.ck && !L.vs && !L.wf && L.hs === 0 : !seated && L.hs === 0 && !L.fl && L.nk > 0 && L.bg > 0;
     // the same look as last time (a new round, a new roster): the mesh stays, only the colours are written again
-    const key = kind + (seated ? 'seat' : '') + encode(L) + '|' + (opt.top != null ? opt.top : '') + '|' + (opt.col || ''), same = a.wkey === key && cur === (plain ? B.g : a.wg); a.wkey = key;
+    const key = kind + (seated ? 'seat' : dhoti ? 'dhoti' : '') + encode(L) + '|' + (opt.top != null ? opt.top : '') + '|' + (opt.col || ''), same = a.wkey === key && cur === (plain ? B.g : a.wg); a.wkey = key;
     let g = same ? cur : B.g, col = same ? cur.attributes.color.array : C0, pos = null;
     if (!same) { for (const nm of a.wx || []) delete a.mats[nm]; a.wx = []; }
     if (!plain && !same) {
@@ -188,7 +190,7 @@ export function initWardrobe(C) {
       pos = cp('position', Float32Array, 3); const nor = cp('normal', Float32Array, 3), si = cp('skinIndex', Uint16Array, 4), sw = cp('skinWeight', Float32Array, 4), bp = cp('bp', Float32Array, 3), bk = cp('bk', Float32Array, 3); col = cp('color', Float32Array, 3);
       // the triangles that stay
       const drop = []; if (kind === 'man') { if (L.cp !== 0) drop.push(K.part('Gamchha')); if (L.vs) drop.push(K.part('Shirt')); if (L.hs === 2) drop.push(K.part('Hair')); } else { if (!L.nk) drop.push(K.part('Necklace')); if (!L.bg) drop.push(K.part('Bangles')); }
-      const gone = i => drop.some(p => K.inPart(p, i)), bi = B.g.index.array, idx = [];
+      const gone = i => drop.some(p => K.inPart(p, i)), bi = (dhoti || B.g.index).array, idx = [];
       if (seated) {
         seatedDrape(K, pos, si, sw);
         drop.push(K.part('Pants'));
@@ -229,13 +231,15 @@ export function initWardrobe(C) {
     const paint = (p, c) => { if (!p) return; hex.set(c); for (let i = p.start, e = i + p.count; i < e; i++) { col[i * 3] = hex.r; col[i * 3 + 1] = hex.g; col[i * 3 + 2] = hex.b; } };
     const P = nm => K.part(nm), skin = SKIN[L.sk], hairC = HAIR[L.hc], top = opt.top != null ? opt.top : C.SHIRTS[L.top][1];
     paint(P('Skin'), skin); paint(P('Hair'), hairC);
-    if (kind === 'man') { paint(P('Shirt'), opt.col || top); paint(P('Pants'), LOWER[L.lo]); paint(P('Belt'), EDGE[L.ed]); paint(P('Gamchha'), CLOTH[L.cc]);
+    if (kind === 'man') { paint(P('Shirt'), opt.col || top); paint(P('Pants'), lower(L)); paint(P('Dhoti'), lower(L)); paint(P('Belt'), EDGE[L.ed]); paint(P('Gamchha'), CLOTH[L.cc]);
       if (L.ck && L.cp === 0) { const p = P('Gamchha'); for (let i = p.start; i < p.start + p.count; i++) { hex.set(band(B.g.attributes.position, i) & 1 ? other(CLOTH[L.cc]) : CLOTH[L.cc]); hex.toArray(col, i * 3); } }
     }
     else { const edge = opt.col || (kind === 'worker' ? 0xf1ead9 : EDGE[L.ed]); for (const nm of ['Sari', 'Pallu', 'Pants']) paint(P(nm), top); for (const nm of ['SariBorder', 'Shirt', 'Vest', 'Belt']) paint(P(nm), edge);
       if (L.nk) paint(P('Necklace'), BEADS[L.nk - 1]); if (L.bg) paint(P('Bangles'), BANGLES[L.bg - 1]); }
     if (cur !== g) { a.body.geometry = g; if (cur !== B.g) cur.dispose(); }
-    g.attributes.color.needsUpdate = true; a.look = L; return true; }
+    g.attributes.color.needsUpdate = true; a.look = L;
+    if (kind === 'man') C.weaveOn(a, { Gamchha: CLOTH[L.cc], ...(isDhoti(L) ? { Dhoti: lower(L), DhotiLine: C.DHOTI[L.lo - LOWER.length][1] } : {}) }); else C.weaveOn(a, { Sari: top, SariBorder: opt.col || (kind === 'worker' ? 0xf1ead9 : EDGE[L.ed]), Pallu: top });
+    return true; }
 
   // the player
   let tries = 0;
@@ -254,13 +258,13 @@ export function initWardrobe(C) {
   const STR = {
     en: { title: 'Wardrobe', done: 'Done', body: 'Body', hair: 'Hair', clothes: 'Clothes', extras: 'Extras', model: 'Body', man: 'Man', woman: 'Woman', skin: 'Skin', hcol: 'Hair colour', hstyle: 'Hair',
       stock: 'As it is', short: 'Short', swept: 'Swept back', braid: 'Braid', bun: 'Bun', loose: 'Tied back', flowers: 'Flowers in the hair', none: 'None', white: 'White', marigold: 'Marigold', redwhite: 'Red and white',
-      shirt: 'Shirt', sari: 'Sari', shorts: 'Shorts', belt: 'Belt', border: 'Border and blouse', top: 'Top', sleeves: 'Shirt', vest: 'Vest', cloth: 'Cloth (gamchha)', neck: 'Neck', shoulder: 'Shoulder', headc: 'Head', ccol: 'Cloth colour', pattern: 'Cloth pattern', plainp: 'Plain', stripes: 'Stripes',
+      shirt: 'Shirt', sari: 'Sari', shorts: 'Shorts', dhoti: 'Panchi dhoti', belt: 'Belt', border: 'Border and blouse', top: 'Top', sleeves: 'Shirt', vest: 'Vest', cloth: 'Cloth (gamchha)', neck: 'Neck', shoulder: 'Shoulder', headc: 'Head', ccol: 'Cloth colour', pattern: 'Cloth pattern', plainp: 'Plain', stripes: 'Stripes',
       fold: 'Waist fold', off: 'Off', on: 'On', beads: 'Bead necklace', bangles: 'Bangles', pose: ['Stand', 'Walk', 'Run'], drag: 'Drag to turn · pinch to look closer', worn: 'You wear this',
       lvl: (n, h) => `Reach level ${n} to wear this (you are level ${h})`, best: (n, h) => `Score ${n} in one round at the khunt to wear this (your best: ${h})`, days: (n, h) => n >= 5 ? `Keep all five festival days to wear this (kept: ${h})` : `Keep ${n} festival day${n > 1 ? 's' : ''} to wear this (kept: ${h})`, finds: (n, h) => `Find ${n} things in the village to wear this (found: ${h})`,
       count: (a, b) => `${a} of ${b} earned`, online: 'In a room your player colour shows on your shirt or sari border.' },
     hi: { title: 'पहनावा', done: 'हो गया', body: 'शरीर', hair: 'बाल', clothes: 'कपड़े', extras: 'और चीज़ें', model: 'शरीर', man: 'पुरुष', woman: 'महिला', skin: 'रंगत', hcol: 'बालों का रंग', hstyle: 'बाल',
       stock: 'जैसे हैं', short: 'छोटे', swept: 'पीछे सँवारे', braid: 'चोटी', bun: 'जूड़ा', loose: 'पीछे बँधे', flowers: 'बालों में फूल', none: 'नहीं', white: 'सफ़ेद', marigold: 'गेंदा', redwhite: 'लाल और सफ़ेद',
-      shirt: 'कमीज़', sari: 'साड़ी', shorts: 'निकर', belt: 'पेटी', border: 'किनारी और ब्लाउज़', top: 'ऊपर', sleeves: 'कमीज़', vest: 'बनियान', cloth: 'गमछा', neck: 'गले में', shoulder: 'कंधे पर', headc: 'सिर पर', ccol: 'गमछे का रंग', pattern: 'गमछे का नमूना', plainp: 'सादा', stripes: 'धारीदार',
+      shirt: 'कमीज़', sari: 'साड़ी', shorts: 'निकर', dhoti: 'पांची धोती', belt: 'पेटी', border: 'किनारी और ब्लाउज़', top: 'ऊपर', sleeves: 'कमीज़', vest: 'बनियान', cloth: 'गमछा', neck: 'गले में', shoulder: 'कंधे पर', headc: 'सिर पर', ccol: 'गमछे का रंग', pattern: 'गमछे का नमूना', plainp: 'सादा', stripes: 'धारीदार',
       fold: 'कमर की चुन्नट', off: 'नहीं', on: 'हाँ', beads: 'मोतियों की माला', bangles: 'चूड़ियाँ', pose: ['खड़े', 'चलते', 'दौड़ते'], drag: 'घुमाने के लिए खींचो · पास से देखने के लिए चुटकी', worn: 'तुमने यह पहना है',
       lvl: (n, h) => `इसे पहनने के लिए लेवल ${n} तक पहुँचो (अभी लेवल ${h})`, best: (n, h) => `इसे पहनने के लिए खूँटे पर एक दौर में ${n} अंक बनाओ (तुम्हारा सबसे अच्छा: ${h})`, days: (n, h) => n >= 5 ? `इसे पहनने के लिए पर्व के पाँचों दिन मनाओ (मनाए: ${h})` : `इसे पहनने के लिए पर्व के ${n} दिन मनाओ (मनाए: ${h})`, finds: (n, h) => `इसे पहनने के लिए गाँव में ${n} चीज़ें खोजो (खोजीं: ${h})`,
       count: (a, b) => `${b} में से ${a} मिल चुके`, online: 'कमरे में तुम्हारा खिलाड़ी-रंग कमीज़ या साड़ी की किनारी पर दिखता है।' },
@@ -268,8 +272,8 @@ export function initWardrobe(C) {
   // Hindi from the table above; Santali, once a speaker has given the words (design/santali-strings.csv, rows ui.wardrobe), through the story's translator; English otherwise
   const lang = () => (C.lang() === 'hi' ? 'hi' : 'en'), sat = v => { const st = C.story(); return typeof v === 'string' && C.lang() === 'sat' && st && st.tr ? st.tr(v) : v; }, t = k => sat(STR[lang()][k]);
   // the plain name of a colour, for screen readers and the line under the choices
-  const CN = { en: { [0xf3ede2]: 'Paste white', [0xffb347]: 'Saffron', [0x3f8a4f]: 'Sal green', [0xc8372d]: 'Red', [0x2f5fa8]: 'Indigo', [0xe8b33c]: 'Gold', [0x2f6b3a]: 'Green', [0xf1ead9]: 'Cream', [0x8a5a2b]: 'Brown', [0x3b3a36]: 'Charcoal', [0x1f5e8a]: 'Blue', [0xe8c547]: 'Yellow', [0xb8302a]: 'Red', [0x2f7a46]: 'Green', [0xe0b552]: 'Gold', [0x1c1a18]: 'Black', [0x3a6db8]: 'Blue', [0xd8352a]: 'Red', [0xf2b134]: 'Yellow', [0x2f7ad9]: 'Blue', [0xc9c9c9]: 'Silver grey', [0x15100c]: 'Black', [0x2e1c10]: 'Dark brown', [0x6f6a64]: 'Grey', [0xd2cdc4]: 'White' },
-    hi: { [0xf3ede2]: 'सफ़ेद', [0xffb347]: 'केसरिया', [0x3f8a4f]: 'साल हरा', [0xc8372d]: 'लाल', [0x2f5fa8]: 'नीला', [0xe8b33c]: 'सुनहरा', [0x2f6b3a]: 'हरा', [0xf1ead9]: 'मलाई', [0x8a5a2b]: 'भूरा', [0x3b3a36]: 'स्लेटी', [0x1f5e8a]: 'नीला', [0xe8c547]: 'पीला', [0xb8302a]: 'लाल', [0x2f7a46]: 'हरा', [0xe0b552]: 'सुनहरा', [0x1c1a18]: 'काला', [0x3a6db8]: 'नीला', [0xd8352a]: 'लाल', [0xf2b134]: 'पीला', [0x2f7ad9]: 'नीला', [0xc9c9c9]: 'चाँदी', [0x15100c]: 'काले', [0x2e1c10]: 'गहरे भूरे', [0x6f6a64]: 'खिचड़ी', [0xd2cdc4]: 'सफ़ेद' } };
+  const CN = { en: { [0xf3ede2]: 'Paste white', [0xffb347]: 'Saffron', [0x3f8a4f]: 'Sal green', [0xc8372d]: 'Red', [0x2f5fa8]: 'Indigo', [0xe8b33c]: 'Gold', [0x2f6b3a]: 'Green', [0xf1ead9]: 'Cream', [0x8a5a2b]: 'Brown', [0x3b3a36]: 'Charcoal', [0x1f5e8a]: 'Blue', [0xe8c547]: 'Yellow', [0xb8302a]: 'Red', [0x2f7a46]: 'Green', [0xe0b552]: 'Gold', [0x1c1a18]: 'Black', [0x3a6db8]: 'Blue', [0xd8352a]: 'Red', [0xf2b134]: 'Yellow', [0x2f7ad9]: 'Blue', [0xc9c9c9]: 'Silver grey', [0x15100c]: 'Black', [0x2e1c10]: 'Dark brown', [0x6f6a64]: 'Grey', [0xd2cdc4]: 'White', [0x2430a8]: 'Blue', [0x4aa3d8]: 'Sky blue', [0xf0b41e]: 'Yellow', [0x8a1f3a]: 'Maroon' },
+    hi: { [0xf3ede2]: 'सफ़ेद', [0xffb347]: 'केसरिया', [0x3f8a4f]: 'साल हरा', [0xc8372d]: 'लाल', [0x2f5fa8]: 'नीला', [0xe8b33c]: 'सुनहरा', [0x2f6b3a]: 'हरा', [0xf1ead9]: 'मलाई', [0x8a5a2b]: 'भूरा', [0x3b3a36]: 'स्लेटी', [0x1f5e8a]: 'नीला', [0xe8c547]: 'पीला', [0xb8302a]: 'लाल', [0x2f7a46]: 'हरा', [0xe0b552]: 'सुनहरा', [0x1c1a18]: 'काला', [0x3a6db8]: 'नीला', [0xd8352a]: 'लाल', [0xf2b134]: 'पीला', [0x2f7ad9]: 'नीला', [0xc9c9c9]: 'चाँदी', [0x15100c]: 'काले', [0x2e1c10]: 'गहरे भूरे', [0x6f6a64]: 'खिचड़ी', [0xd2cdc4]: 'सफ़ेद', [0x2430a8]: 'नीला', [0x4aa3d8]: 'आसमानी', [0xf0b41e]: 'पीला', [0x8a1f3a]: 'मैरून' } };
   const cname = c => sat(CN[lang()][c] || '');
 
   /* ---------- the screen ---------- */
@@ -309,6 +313,7 @@ export function initWardrobe(C) {
   .wd-panel { border-top: 0; border-left: 3px solid #eaa2a6; padding-right: env(safe-area-inset-right, 0px); }
   .wd-pose { right: auto; left: max(10px, env(safe-area-inset-left, 0px)); }
 }
+@media (orientation: landscape) { .wd-list { grid-template-columns: 1fr 1fr; } .wd-row { grid-column: 1 / -1; } .wd-row[data-f="ck"], .wd-row[data-f="wf"] { grid-column: auto; } }
 @media (max-height: 420px) { .wd-head { padding-top: 4px; padding-bottom: 2px; } .wd-tabs { padding-bottom: 4px; } .wd-tabs button { min-height: 34px; } .wd-sw { width: 36px; height: 36px; } .wd-chip { min-height: 36px; } .wd-note { min-height: 30px; padding-bottom: 4px; font-size: 12px; line-height: 15px; } .wd-list { gap: 6px; } }
 `;
   doc.head.appendChild(css);
@@ -326,9 +331,9 @@ export function initWardrobe(C) {
       [[t('model'), 'm', chips('man', 'woman')], [t('skin'), 'sk', sw(SKIN)]],
       [[t('hcol'), 'hc', sw(HAIR)], [t('hstyle'), 'hs', w ? chips('loose', 'bun', 'braid') : chips('stock', 'short', 'swept')], ...(w ? [[t('flowers'), 'fl', chips('none', 'white', 'marigold', 'redwhite')]] : [])],
       w ? [[t('sari'), 'top', C.SHIRTS.map((s, i) => [i, { col: s[1] }])], [t('border'), 'ed', sw(EDGE)]]
-        : [[t('shirt'), 'top', C.SHIRTS.map((s, i) => [i, { col: s[1] }])], [t('top'), 'vs', chips('sleeves', 'vest')], [t('shorts'), 'lo', sw(LOWER)], [t('belt'), 'ed', sw(EDGE)]],
+        : [[t('shirt'), 'top', C.SHIRTS.map((s, i) => [i, { col: s[1] }])], [t('top'), 'vs', chips('sleeves', 'vest')], [t('shorts'), 'lo', sw(LOWER)], [t('dhoti'), 'lo', C.DHOTI.map(([c, line], i) => [i + LOWER.length, { col: c, line }])]],
       w ? [[t('beads'), 'nk', [[0, { none: 1 }], ...sw(BEADS, 1)]], [t('bangles'), 'bg', [[0, { none: 1 }], ...sw(BANGLES, 1)]]]
-        : [[t('cloth'), 'cp', [[0, { text: t('neck') }], [1, { text: t('shoulder') }], [2, { text: t('headc') }], [3, { text: t('none') }]]], [t('ccol'), 'cc', sw(CLOTH)], [t('pattern'), 'ck', chips('plainp', 'stripes')], [t('fold'), 'wf', chips('off', 'on')]],
+        : [[t('cloth'), 'cp', [[0, { text: t('neck') }], [1, { text: t('shoulder') }], [2, { text: t('headc') }], [3, { text: t('none') }]]], [t('ccol'), 'cc', sw(CLOTH)], [t('pattern'), 'ck', chips('plainp', 'stripes')], [t('fold'), 'wf', chips('off', 'on')], [t('belt'), 'ed', sw(EDGE)]],
     ]; }
   function render() { const S = ui.S = stats(), L = ui.L, R = rows();
     // Replacing the options used to send keyboard focus back to the page.
@@ -338,7 +343,7 @@ export function initWardrobe(C) {
     tabsEl.replaceChildren(...['body', 'hair', 'clothes', 'extras'].map((k, i) => { const b = el('button', i === ui.tab ? 'on' : '', t(k)); b.type = 'button'; b.dataset.tab = i; b.setAttribute('aria-pressed', i === ui.tab); return b; }));
     list.replaceChildren(...R[ui.tab].map(([label, f, opts]) => { const row = el('div', 'wd-row'), box = el('div', 'wd-opts'); row.append(el('b', '', label), box); row.dataset.f = f;
       for (const [v, o] of opts) { const b = el('button', (o.text ? 'wd-chip' : 'wd-sw' + (o.none ? ' none' : '')) + (L[f] === v ? ' on' : '') + (earned(f, v, S) ? '' : ' wd-lock'), o.text || null); b.type = 'button'; b.dataset.f = f; b.dataset.v = v;
-        if (o.col != null) b.style.background = hx(o.col); const nm = o.text || (o.none ? t('none') : cname(o.col)); b.title = nm; b.setAttribute('aria-label', label + ': ' + nm); b.setAttribute('aria-pressed', L[f] === v); box.appendChild(b); }
+        if (o.col != null) b.style.background = o.line != null ? `repeating-linear-gradient(0deg, ${hx(o.line)} 0 2px, transparent 2px 10px), repeating-linear-gradient(90deg, ${hx(o.line)} 0 2px, transparent 2px 10px), ${hx(o.col)}` : hx(o.col); const nm = o.text || (o.none ? t('none') : cname(o.col)); b.title = nm; b.setAttribute('aria-label', label + ': ' + nm); b.setAttribute('aria-pressed', L[f] === v); box.appendChild(b); }
       return row; }));
     if (focus?.tab != null) tabsEl.children[ui.tab].focus({ preventScroll: true });
     else if (focus?.f) list.querySelector(`button[data-f="${focus.f}"][data-v="${focus.v}"]`)?.focus({ preventScroll: true });

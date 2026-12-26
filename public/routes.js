@@ -167,6 +167,7 @@ export function villager(C,i,height=1.64){
   const a=C.actor(model,height,true);C.giveFace?.(a,kind);
   C.tint(a,colors);
   if(kind!=='man')C.tint(a,{Sari:colors.Shirt,SariBorder:colors.Pants,Pallu:colors.Shirt,Shirt:colors.Pants,Vest:colors.Pants,Pants:colors.Shirt});
+  else if(i%4!==2)C.wearDhoti?.(a,...C.DHOTI[i%5]);
   a.play('Idle');a.actions.Idle.time=i*.37;
   return a;
 }

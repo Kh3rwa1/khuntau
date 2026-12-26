@@ -24,3 +24,7 @@ python <repo>/tools/people/build.py man      # a picture only: out/b-man.jpg
 Faces and builds are the `OPT` table at the foot of `build.py`. Each part keeps the name `tint()` and the wardrobe look for
 (Skin, Shirt, Pants, Belt, Gamchha, Hair, Face = the eyeballs, Sari, SariBorder, Pallu, Necklace, Bangles). Phones cache the
 model files, so give a changed model a new file name if its vertex layout and the page must change together.
+
+## Faces and woven cloth (26 Dec)
+- `faces.py man|woman|worker` (one after another or together), then `faces.py join`: `public/models/faces.json`. The vertex order must match the people models, so run it again after every `export.py`.
+- `build.py` `skirt()` makes the stepped saree and the dhoti. Each point carries its place on the cloth in metres (`Part.cl`, exported as `_CL`); the game's shader draws the panchi weave from it.

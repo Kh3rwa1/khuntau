@@ -30,7 +30,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check(kept.length === 0, `not a look: dropped, and the player is shown plain (${Object.keys(bad).join('; ')}) ${kept.join(' | ')}`);
   check(await lookOf(GOOD + 'zz9<') === GOOD, 'extra characters after the last choice are cut off');
   check(await lookOf('11') === '11' && await lookOf('1') === undefined, 'a shorter code is kept as it is (later choices are the plain ones); taking the look off works');
-  check(await lookOf('1143265341115435') === '1143265341115435', 'every choice at its top value is allowed');
+  check(await lookOf('11432b5341115435') === '11432b5341115435', 'every choice at its top value is allowed');
   check(JSON.stringify(B.roster).length < 400, `the roster stays small (${JSON.stringify(B.roster).length} characters for two players)`);
   // a page that keeps changing its look cannot make the room chatter for ever
   let last; for (let i = 0; i < 50; i++) { A.send({ t: 'me', look: '1' + (i % 2) + (i % 4) }); } await sleep(500); last = of(B, A.id).look; const n0 = B.n;

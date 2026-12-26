@@ -1245,6 +1245,28 @@ const rimU = { rimDir: { value: new THREE.Vector3() }, rimCol: { value: new THRE
 const skinU = { peopleTex: { value: grey1() }, skinTex: { value: null }, skinOn: { value: 0 } };
 function grey1() { const t = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1); t.needsUpdate = true; return t; }
 const surfaces = surfaceKit(THREE);
+// The panchi weave (Dulor's photos, 26 Dec, design/cloth/): checks, broad borders, bands of many stripes, small diamonds, drawn from each
+// point's place on the cloth (metres; made in tools/people). base = the cloth's colour, acc = its second one. Every line is as wide as at
+// least a pixel and fades into the cloth's average further off, so nothing shimmers. kind: 2 saree, 3 its shoulder end, 4 gamchha, 5 dhoti.
+const WEAVE = `
+      float wLine(float x, float p, float w) { float a = fwidth(x) + 1e-5, d = abs(fract(x / p - .5) - .5) * p; return mix(clamp((w * .5 - d) / a + .5, 0., 1.) * min(1., w / a), w / p, smoothstep(.3, .7, a / p)); }
+      float wBand(float x, float a, float b) { float f = fwidth(x) + 1e-5; return clamp((x - a) / f + .5, 0., 1.) * clamp((b - x) / f + .5, 0., 1.); }
+      vec3 wStripes(vec3 c, float x, vec3 acc, vec3 two, vec3 pale) { // a narrow band of many threads, x from its middle in units of its half width
+        c = mix(c, acc, wBand(x, -1., 1.)); c = mix(c, two, wBand(x, -.68, -.22) + wBand(x, .22, .68)); return mix(c, pale, wBand(x, -.16, .16)); }
+      vec3 weave(vec3 base, vec3 acc, int kind, vec2 q) {
+        float u = q.x, v = q.y, lum = dot(base, vec3(.3, .6, .1)); vec3 c = base, pale = vec3(.83, .76, .62), two = lum > .4 ? vec3(.02, .15, .09) : acc.g > .4 ? vec3(.55, .28, .03) : vec3(.66, .38, .06);
+        if (kind == 2) { bool top = v < .604; float ck = max(wLine(u, .1335, .009), wLine(v + .03, .105, .010));
+          c = mix(c, acc, ck * .82);
+          if (top) { for (int i = 0; i < 3; i++) c = wStripes(c, (u - (float(i) * .115 - .15)) / .024, acc, two, pale);
+            vec2 cell = floor(vec2((u + .0925) / .115, (v + .0225) / .105)), f = vec2(fract((u + .0925) / .115) - .5, fract((v + .0225) / .105) - .5) * vec2(.115, .105);
+            float d = abs(f.x) / .010 + abs(f.y) / .017, on = step(.5, fract((cell.x + cell.y) * .5)) * step(abs(u), .24); c = mix(c, lum > .4 ? vec3(.10, .03, .30) : pale, on * clamp((1. - d) / (fwidth(d) + 1e-4) + .5, 0., 1.)); }
+          else c = mix(c, acc, wBand(u, .035, .115));
+          float b = wBand(v, .395, .460) + wBand(v, .545, .620); c = mix(c, acc, b * .93); c = mix(c, pale, (wBand(v, .388, .393) + wBand(v, .538, .543)) * .6); }
+        else if (kind == 3) { c = mix(c, acc, max(wLine(v, .105, .010), wBand(u, .33, .36)) * .8); c = mix(c, acc, wBand(u, -1., .20) + wBand(u, .84, 2.)); float e = wBand(v, -1., .10); c = mix(c, mix(acc, two, wLine(v, .034, .010)), e); }
+        else if (kind == 4) { float zig = abs(fract(u * 3.) - .5) * .03; // woven ends: red fields and green rows between thin lines
+          vec3 grn = lum > .4 ? vec3(.02, .20, .10) : pale; c = mix(c, acc, wBand(v, .085, .165) * .9); c = mix(c, base, wBand(v, .085, .165) * wLine(v + zig, .020, .006)); c = mix(c, grn, wBand(v + zig * .5, .058, .070) + wBand(v - zig * .5, .180, .192)); c = mix(c, acc, wBand(v, .036, .042) + wBand(v, .046, .050) + wBand(v, .206, .211)); c = mix(c, acc, wLine(u, .25, .035) * step(.21, v) * .55); }
+        else if (kind == 5) { c = mix(c, acc, max(wLine(u + .06, .1335, .009), wLine(v, .088, .011)) * .88); float x = u / .030; c = mix(c, vec3(.03, .20, .08), wBand(x, -1., 1.)); c = mix(c, vec3(.80, .42, .03), wBand(x, -.72, -.36) + wBand(x, .36, .72)); c = mix(c, vec3(.16, .03, .26), wBand(x, -.2, .2)); c = mix(c, pale, wBand(x, -.30, -.24) + wBand(x, .24, .30)); }
+        return c; }`;
 function shade(m, o) {
   const fx = m.userData.fx = Object.assign({}, m.userData.fx, o), key = JSON.stringify(fx);
   m.onBeforeCompile = sh => {
@@ -1252,10 +1274,10 @@ function shade(m, o) {
     if (fx.skin) { Object.assign(sh.uniforms, skinU);
       sh.uniforms.lidTime=surfaces.flow;
       sh.uniforms.clothWind=surfaces.wind;
-      sh.vertexShader = `attribute vec3 bp, bk; attribute vec2 lid; uniform float lidTime; uniform vec4 clothWind;
-        varying vec3 vBp, vBn, vBk;
+      sh.vertexShader = `attribute vec3 bp, bk; attribute vec2 lid; attribute float acc; uniform float lidTime; uniform vec4 clothWind;
+        varying vec3 vBp, vBn, vBk, vAcc;
       ` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        vBp = bp; vBn = normal; vBk = bk;
+        vBp = bp; vBn = normal; vBk = bk; { vec3 q = floor(mod(vec3(acc / 65536., acc / 256., acc), 256.)) / 255.; vAcc = q * q * (.7 + .3 * q); } // the cloth's second colour, packed
         if (lid.y>0. && lidTime>0.) {
           float t=mod(lidTime+lid.y,3.7+lid.y*.32);
           float blink=smoothstep(0.,.061,t)*(1.-smoothstep(.078,.17,t));
@@ -1268,9 +1290,10 @@ function shade(m, o) {
           float gust=sin(phase)+.38*sin(phase*1.7+position.x*5.);
           transformed.xz+=lid.x*gust*vec2(.65+.24*clothWind.z,.36);
         }`);
-      sh.fragmentShader = `uniform sampler2D peopleTex; uniform sampler2D skinTex; uniform float skinOn; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk;
+      sh.fragmentShader = `uniform sampler2D peopleTex; uniform sampler2D skinTex; uniform float skinOn; varying vec3 vBp; varying vec3 vBn; varying vec3 vBk; varying vec3 vAcc;
+      ${WEAVE}
       float skinAt(vec2 cell, vec2 uv) { return texture2D(skinTex, cell + clamp(uv, 0.003, 0.997) * 0.5).r; }\n` + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      if (vBk.x > 2.5) { vec3 t = texture2D(peopleTex, vBp.xy).rgb; diffuseColor.rgb *= 4.0 * t * t; } // people: art/people.webp
+      if (vBk.x > 2.5) { if (vBk.y > 1.5) diffuseColor.rgb = weave(diffuseColor.rgb, vAcc, int(vBk.y + .5), vec2(vBp.z, vBk.z)); vec3 t = texture2D(peopleTex, vBp.xy).rgb; diffuseColor.rgb *= 4.0 * t * t; } // people: art/people.webp
       else { vec3 n = normalize(vBn); vec3 w = n * n; w *= w; w /= w.x + w.y + w.z; // animals: art/chars.webp from the side, front, back and top
         float s = skinAt(vec2(0.0, 0.5), vec2(1.0 - vBp.z, vBp.y));
         float f = skinAt(n.z > 0.0 ? vec2(0.5, 0.5) : vec2(0.0), vec2(n.z > 0.0 ? vBp.x : 1.0 - vBp.x, vBp.y));
@@ -2821,16 +2844,20 @@ const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t
 // People (26 Dec): real bodies, made by tools/people (MakeHuman, CC0) on the stock skeleton with longer legs. Skin, clothes, hair, eyes and
 // beads arrive as parts of one model with uvs into art/people.webp, which holds how much lighter, darker or redder each spot is than its
 // part's own colour. `mo`: how far each face vertex moves up or down for a blink, a smile, an open mouth and raised brows.
-const PEOPLE_FIT = 1.8;
+const PEOPLE_FIT = 1.8, WOVEN = { Sari: 2, Pallu: 3, Gamchha: 4, Dhoti: 5 }; // which weave a part carries (see WEAVE)
 function mergePerson(gltf, meshes) {
   const geos = [], parts = []; let v = 0;
-  for (const m of meshes) { const g = m.geometry, n = g.attributes.position.count, c = new THREE.BufferGeometry(), uv = g.attributes.uv, mo = g.attributes._mo, bp = new Float32Array(n * 3), bk = new Float32Array(n * 3), mv = new Float32Array(n * 4);
+  for (const m of meshes) { const g = m.geometry, n = g.attributes.position.count, c = new THREE.BufferGeometry(), uv = g.attributes.uv, mo = g.attributes._mo, cl = g.attributes._cl, wv = cl ? WOVEN[m.material.name] || 1 : 1, bp = new Float32Array(n * 3), bk = new Float32Array(n * 3), mv = new Float32Array(n * 4);
     parts.push({ name: m.material.name, start: v, count: n, color: m.material.color.clone() }); v += n;
     for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) c.setAttribute(k, plain(g.attributes[k], k));
-    for (let i = 0; i < n; i++) { bp[i * 3] = uv.getX(i); bp[i * 3 + 1] = uv.getY(i); bp[i * 3 + 2] = 0.5; bk[i * 3] = 3; bk[i * 3 + 1] = 1; if (mo) for (let j = 0; j < 4; j++) mv[i * 4 + j] = mo.getComponent(i, j) * 0.05; }
+    for (let i = 0; i < n; i++) { bp[i * 3] = uv.getX(i); bp[i * 3 + 1] = uv.getY(i); bp[i * 3 + 2] = cl ? cl.getX(i) * 2 : 0; bk[i * 3] = 3; bk[i * 3 + 1] = wv; bk[i * 3 + 2] = cl ? cl.getY(i) * 2 : 0; if (mo) for (let j = 0; j < 4; j++) mv[i * 4 + j] = mo.getComponent(i, j) * 0.05; }
     c.setAttribute('bp', new THREE.BufferAttribute(bp, 3)); c.setAttribute('bk', new THREE.BufferAttribute(bk, 3)); c.setAttribute('mo', new THREE.BufferAttribute(mv, 4));
     c.setIndex(new THREE.BufferAttribute(new Uint32Array(g.index.array), 1)); geos.push(c); }
   const merged = mergeGeometries(geos, false), col = new Float32Array(v * 3); for (const p of parts) for (let i = p.start; i < p.start + p.count; i++) p.color.toArray(col, i * 3);
+  // shorts or a dhoti: one body, two lists of triangles. The dhoti's leaves out the shorts and the thighs and knees it covers.
+  const dh = parts.find(p => p.name === 'Dhoti'); if (dh) { const ix = merged.index.array, P = merged.attributes.position, inP = (p, i) => i >= p.start && i < p.start + p.count, sh = parts.find(p => p.name === 'Pants'), be = parts.find(p => p.name === 'Belt'), sk = parts.find(p => p.name === 'Skin'), a = [], b = [], under = i => P.getY(i) < 0 && P.getY(i) > -0.60 && Math.abs(P.getX(i)) < 0.3;
+    for (let t = 0; t < ix.length; t += 3) { const i = ix[t], tri = [i, ix[t + 1], ix[t + 2]]; if (!inP(dh, i)) a.push(...tri); if (!inP(sh, i) && !inP(be, i) && !(inP(sk, i) && tri.every(under))) b.push(...tri); }
+    merged.setIndex(new THREE.BufferAttribute(new Uint32Array(a), 1)); merged.userData.dhoti = new THREE.BufferAttribute(new Uint32Array(b), 1); }
   const mo = merged.attributes.mo; merged.deleteAttribute('mo'); merged.setAttribute('color', new THREE.BufferAttribute(col, 3)); merged.userData.parts = parts;
   { const list = []; for (let i = 0; i < v; i++) { const x = mo.getX(i), y = mo.getY(i), z = mo.getZ(i), w = mo.getW(i); if (Math.abs(x) + Math.abs(y) + Math.abs(z) + Math.abs(w) > 6e-4) list.push([i, x, y, z, w]); } merged.userData.mo = list; }
   meshes[0].geometry = merged; meshes[0].material = charMat; for (const m of meshes.slice(1)) m.parent.remove(m);
@@ -3061,10 +3088,11 @@ function actor(gltf, height, clone) {
   const a = { wrap, root, mixer, actions, current: null, mats: {} };
   root.traverse(o => {
     if (!o.isMesh) return; o.frustumCulled = false;
-    const parts = o.geometry.userData.parts;
+    const parts = (clone && gltf.userData.body || o.geometry).userData.parts;
     if (!parts) { if (clone) o.material = o.material.clone(); a.mats[o.material.name] = o.material; return; }
     // share the heavy data, keep a private copy of the colours so each person can wear their own
-    const src = o.geometry, g = new THREE.BufferGeometry();
+    const src = clone && gltf.userData.body || o.geometry, g = new THREE.BufferGeometry(); // a copy starts from the body as it was made, not from what the player has put on since
+    if (gltf.userData.person && !gltf.userData.body) gltf.userData.body = src;
     for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'bp', 'bk']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
     g.setIndex(src.index); g.setAttribute('color', new THREE.BufferAttribute(src.attributes.color.array.slice(), 3)); a.src = src;
     // Positive channel = eye, -1 = facial offset, <= -2 = loose material. Signed distance from the
@@ -3136,11 +3164,20 @@ function actor(gltf, height, clone) {
   return a;
 }
 const _tc = new THREE.Color();
+// The second colour of a woven cloth: a saree's is its border's; a gamchha's and a dhoti's can be given (GamchhaLine, DhotiLine), else red on a
+// light cloth and off-white on a coloured one. The body keeps it in an attribute of its own (`acc`), packed.
+function weaveOn(a, map) { const g = a.body.geometry, L = a.lines = { ...a.lines, ...map }, n = g.attributes.position.count; if (!g.attributes.acc || g.attributes.acc.count !== n) { g.setAttribute('acc', new THREE.BufferAttribute(new Float32Array(n), 1)); map = L; }
+  const acc = g.attributes.acc, alt = c => { _tc.set(c); return _tc.r * 0.3 + _tc.g * 0.6 + _tc.b * 0.1 > 0.4 ? 0xb8231f : 0xf1ead9; };
+  for (const [p, k] of [['Sari', 'SariBorder'], ['Pallu', 'SariBorder'], ['Gamchha', 'GamchhaLine'], ['Dhoti', 'DhotiLine']]) { const m = a.mats[p]?.part; if (!m || !(p in map || k in map)) continue; const v = L[k] ?? (L[p] !== undefined ? alt(L[p]) : null); if (v === null || v === undefined) continue; acc.array.fill(_tc.set(v).getHex(), m.start, m.start + m.count); acc.needsUpdate = true; } }
+// a man in the panchi dhoti instead of shorts
+function wearDhoti(a, colour, line) { const ix = a.src?.userData.dhoti; if (!ix || a.wb) return false; a.body.geometry.setIndex(ix); a.dhoti = true; tint(a, { Dhoti: colour, ...(line === undefined ? {} : { DhotiLine: line }) }); return true; }
+const DHOTI = [[0x2430a8, 0xf1ead9], [0x4aa3d8, 0xb8231f], [0xf0b41e, 0x2f7a3a], [0xf1ead9, 0xb8231f], [0x8a1f3a, 0xf1ead9]]; // the colours in Dulor's photos, and two more of the same weave
 function tint(a, map) {
   const col = a.body && a.body.geometry.attributes.color;
   for (const [k, v] of Object.entries(map)) { const m = a.mats[k]; if (!m) continue;
     if (m.part && col) { _tc.set(v); for (let i = m.part.start, e = i + m.part.count; i < e; i++) col.setXYZ(i, _tc.r, _tc.g, _tc.b); col.needsUpdate = true; }
     else if (m.color) { m.color.set(v); if (m.map) m.map = null; m.needsUpdate = true; } }
+  if (col && a.body.geometry.userData.mo) weaveOn(a, map);
   if (col && a.face !== undefined && ('Skin' in map || 'Hair' in map)) { a.wore = { ...a.wore, ...map }; const s = a.mats.Skin?.part, w = a.paint; // the moustache takes the hair's colour, over the skin's
     if (w && s && a.wore.Skin !== undefined) { const hair = new THREE.Color(a.wore.Hair ?? 0x15100c); _tc.set(a.wore.Skin); for (let i = s.start; i < s.start + s.count; i++) if (w[i]) col.setXYZ(i, _tc.r + (hair.r - _tc.r) * w[i], _tc.g + (hair.g - _tc.g) * w[i], _tc.b + (hair.b - _tc.b) * w[i]); } }
 }
@@ -3257,7 +3294,7 @@ function buildDrummers(nCrowd) {
   const layout = [['madal', mid - 0.11], ['dhamsa', mid], ['madal', mid + 0.11]];
   for (const [type, a] of layout) {
     const d = actor(loaded.man, rand(1.62, 1.74), true); giveFace(d, 'man', [1, 4, 6][drummers.length % 3]);
-    tint(d, { Skin: [0x5e3a22, 0x6b4126, 0x553420][drummers.length % 3], Shirt: 0xf1ead9, Pants: 0xf1ead9, Belt: 0xc8372d, Hair: 0x15100c });
+    tint(d, { Skin: [0x5e3a22, 0x6b4126, 0x553420][drummers.length % 3], Shirt: 0xf1ead9, Pants: 0xf1ead9, Belt: 0xc8372d, Hair: 0x15100c, Gamchha: 0xf1ead9 }); wearDhoti(d, ...DHOTI[drummers.length % 3]);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     d.wrap.position.set(x, 0, z); d.wrap.rotation.y = Math.atan2(-x, -z);
     d.type = type; d.base = type === 'dhamsa' ? 0.85 : 1.1;
@@ -3544,7 +3581,7 @@ function onCrowdLoaded() {
     ['woman', { Skin: 0x704428, Shirt: 0xf1ead9, Pants: 0xb8302a, Belt: 0xb8302a, Hair: 0x120c08 }],
     ['worker', { Skin: 0x5e3a22, Shirt: 0x2f7a46, Vest: 0xf1ead9, Pants: 0x2f7a46, Hat: 0xf1ead9, Hair: 0x120c08 }],
     ['man', { Skin: 0x5a3720, Shirt: 0xf1ead9, Pants: 0x8a5a2b, Belt: 0xe0b552, Hair: 0x1a120c }],
-    ['woman', { Skin: 0x5f3b23, Shirt: 0xe8c547, Pants: 0x1f5e8a, Belt: 0x1f5e8a, Hair: 0x120c08 }],
+    ['woman', { Skin: 0x5f3b23, Shirt: 0xe0489a, Pants: 0x3a1a78, Belt: 0x3a1a78, Hair: 0x120c08 }],
   ];
   for (let i = 0; i < nCrowd; i++) {
     const [kind, colors] = looks[i % looks.length];
@@ -3553,8 +3590,9 @@ function onCrowdLoaded() {
     tint(c, { Necklace: pick(BEADS, i), Bangles: pick(BANGLES, i + 1), Gamchha: pick(GAMCHHA, i) }); // their own beads, bangles, cloth
     // women wear a sari in their own colours: sari and pallu from the shirt colour, border and blouse from the trousers
     // (or the vest when they match); the trousers under it take the sari colour so nothing shows at the hem
-    if (kind !== 'man') { const edge = colors.Pants !== colors.Shirt ? colors.Pants : colors.Vest || colors.Belt, own = i < looks.length ? colors.Shirt : pick([0xd9b54a, 0x8a3b6e, 0x2f6f8a, 0xc0562a], i); // second time round the looks: her own sari colour, so nobody dresses exactly like Gogo
+    if (kind !== 'man') { const edge = colors.Pants !== colors.Shirt ? colors.Pants : colors.Vest || colors.Belt, own = i < looks.length ? colors.Shirt : pick([0xd9b54a, 0xb0148c, 0x2f6f8a, 0xe0489a], i); // second time round the looks: her own sari colour, so nobody dresses exactly like Gogo
       tint(c, { Sari: own, SariBorder: edge, Pallu: own, Shirt: edge, Vest: edge, Pants: own }); }
+    if (kind === 'man' && (i === 2 || i % 3 === 0)) wearDhoti(c, ...DHOTI[i === 2 ? 3 : i % 5]); // the Majhi in white and red
     // budget phones get only 6 people: spread round 360 degrees the camera saw one or two and the ring looked empty, so
     // there they gather in an arc on the far side, the side the camera looks at from the start
     const slot = [...Array(nCrowd).keys()].sort((x, y) => Math.abs(x - (nCrowd - 1) / 2) - Math.abs(y - (nCrowd - 1) / 2) || x - y)[i]; // centre first: crowdBudget keeps the lowest indices
@@ -3572,7 +3610,7 @@ function onCrowdLoaded() {
     const who = [['man', { Skin: 0x5a3720, Shirt: 0x8a2a22, Pants: 0x3b3a36, Hair: 0x1a120c }, 0, LB + 0.55, 'butcher'], ['woman', { Skin: 0x6a4026, Shirt: 0x2f7a46, Pants: 0xe8c547, Hair: 0x120c08 }, -1.5, LB + 1.15, 'weigher'],
       ['woman', { Skin: 0x704428, Shirt: 0xc0562a, Pants: 0x1f5e8a, Hair: 0x120c08 }, 0.9, LB - 0.95, 'buyer'], ['man', { Skin: 0x5e3a22, Shirt: 0xf1ead9, Pants: 0x8a5a2b, Hair: 0x1a120c }, 0.1, LB - 1.05, 'buyer'],
       ['worker', { Skin: 0x5f3b23, Shirt: 0x8a3b6e, Vest: 0xe8c547, Pants: 0x8a3b6e, Hair: 0x120c08 }, 1.75, LB - 0.7, 'buyer'], ['man', { Skin: 0x6e4630, Shirt: 0x2f6f8a, Pants: 0x3b3a36, Hair: 0x15100c }, -0.6, LB - 0.95, 'buyer']].slice(0, [4, 5, 6][QUALITY]);
-    for (const [kind, colors, lx, lb, role] of who) { const a = actor(loaded[kind], rand(1.58, 1.74), true); giveFace(a, kind); tint(a, colors);
+    for (const [kind, colors, lx, lb, role] of who) { const a = actor(loaded[kind], rand(1.58, 1.74), true); giveFace(a, kind); tint(a, { Gamchha: 0xf1ead9, ...colors }); if (kind === 'man' && role === 'buyer' && lx > 0) wearDhoti(a, ...DHOTI[1]);
       if (kind !== 'man') { const edge = colors.Pants !== colors.Shirt ? colors.Pants : colors.Vest; tint(a, { Sari: colors.Shirt, SariBorder: edge, Pallu: colors.Shirt, Shirt: edge, Vest: edge, Pants: colors.Shirt }); }
       const [x, z] = B(lx, lb); a.wrap.position.set(x, 0, z); a.role = role; scene.add(a.wrap); market.people.push(a); villageProps.push({ x, z, r: 0.35, top: 1.8 }); }
     const [bx, bz] = B(0, LB), [sx2, sz2] = B(-1.5, LB + 0.4), [tx, tz] = B(1.2, LB);
@@ -3615,7 +3653,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); loadWords(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ positionShadows, giveFace, reach, point: pointHand, words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ positionShadows, giveFace, wearDhoti, DHOTI, reach, point: pointHand, words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -5769,7 +5807,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { warm, mkActor: actor, tintActor: tint, giveFace, faceKit, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { warm, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -5906,7 +5944,7 @@ let wearP = null;
 function loadWear() { return wearP = wearP || loadModel('models/wear.json').then(g => { const out = {};
   g.scene.traverse(o => { if (o.isSkinnedMesh) { const a = o.geometry.attributes, c = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'uv']) c.setAttribute(k, plain(a[k], k)); c.setIndex(new THREE.BufferAttribute(new Uint32Array(o.geometry.index.array), 1)); out[o.material.name] = c; } });
   return out; }).catch(e => { wearP = null; throw e; }); }
-function loadWardrobe() { return wardrobeP = wardrobeP || import('./wardrobe.js').then(m => (wardrobe = m.initWardrobe({ $, THREE, loadWear, mergeGeometries, scene, camera, renderer, game, meta, saveMeta, backupProgress, track, tint, sun, isTouch, QUALITY, SHIRTS, levelOf, loaded,
+function loadWardrobe() { return wardrobeP = wardrobeP || import('./wardrobe.js').then(m => (wardrobe = m.initWardrobe({ $, THREE, loadWear, mergeGeometries, scene, camera, renderer, game, meta, saveMeta, backupProgress, track, tint, weaveOn, DHOTI, sun, isTouch, QUALITY, SHIRTS, levelOf, loaded,
   player: () => player, swapPlayer, remoteBody, best: () => best, story: () => story, lang: () => (story && story.lang ? story.lang() : (() => { try { return localStorage.getItem('khuntau-lang') || 'en'; } catch (e) { return 'en'; } })()),
   online: () => !!game.online, net, sendMe: () => { if (net.ws) sendMe(); }, renderToday, toast,
   closed: from => { if (from === 'pause' && game.menuOpen) { $('pauseScreen').hidden = false; $('resumeBtn').focus(); } else if (from === 'home') $('startScreen').hidden = false; } }))).catch(e => { wardrobeP = null; throw e; }); }

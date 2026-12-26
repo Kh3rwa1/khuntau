@@ -34,6 +34,7 @@ def write(kind,parts,sk,clips=True):
     A['NORMAL']=padded(nn,5120,'VEC3',True);A['TEXCOORD_0']=padded(np.round(np.clip(uv,0,1)*65535).astype(np.uint16),5123,'VEC2',True)
     A['JOINTS_0']=padded(top.astype(np.uint8),5121,'VEC4',False);A['WEIGHTS_0']=padded(wi.astype(np.uint8),5121,'VEC4',True)
     if np.abs(p.mo).max()>1e-5: A['_MO']=padded(np.round(np.clip(p.mo[vi]/.05,-1,1)*127).astype(np.int8),5120,'VEC4',True)
+    if p.cl is not None: A['_CL']=padded(np.round(np.clip(p.cl[vi]/2,-1,1)*32767).astype(np.int16),5122,'VEC2',True) # its place on the woven cloth, metres / 2
     prims.append({'attributes':A,'indices':add(f.reshape(-1).astype(np.uint16),5123,'SCALAR',34963),'material':len(mats)});mats.append({'name':p.name,'pbrMetallicRoughness':{'baseColorFactor':COLS.get(p.name,[.8,.8,.8])+[1],'metallicFactor':0}})
   nodes.append({'name':'People','mesh':0,'skin':0});anims=[]
   def reduce(t,v,eps):
@@ -63,7 +64,7 @@ def write(kind,parts,sk,clips=True):
   j={'asset':{'version':'2.0','generator':'tools/people'},'scene':0,'scenes':[{'nodes':[0,len(nodes)-1]}],'nodes':nodes,'meshes':[{'name':'People','primitives':prims}],'materials':mats,'skins':[{'joints':[ix[n] for n in names],'inverseBindMatrices':ibm}],**({'animations':anims} if anims else {}),'accessors':acc,'bufferViews':views,'buffers':[{'byteLength':len(buf),'uri':'data:application/octet-stream;base64,'+base64.b64encode(bytes(buf)).decode()}]}
   j['extensionsUsed']=['KHR_mesh_quantization'];j['extensionsRequired']=['KHR_mesh_quantization']
   f=dump.ROOT+'public/models/'+{'man':'man','woman':'woman','worker':'elder','wear':'wear'}[kind]+'.json';open(f,'w').write(json.dumps(j,separators=(',',':')));print(f,len(open(f).read())//1024,'KB',{p.name:len(p.F) for p in parts},sum(len(p.F) for p in parts))
-COLS={'Necklace':[.68,.05,.03],'Bangles':[.88,.45,.05],'Skin':[.25,.12,.07],'Shirt':[.9,.85,.75],'Pants':[.03,.14,.04],'Belt':[.55,.04,.03],'Gamchha':[.55,.04,.03],'Hair':[.01,.008,.006],'Face':[1,1,1],'Sari':[.85,.78,.62],'SariBorder':[.48,.03,.02],'Pallu':[.85,.78,.62]}
+COLS={'Dhoti':[.03,.05,.45],'Necklace':[.68,.05,.03],'Bangles':[.88,.45,.05],'Skin':[.25,.12,.07],'Shirt':[.9,.85,.75],'Pants':[.03,.14,.04],'Belt':[.55,.04,.03],'Gamchha':[.55,.04,.03],'Hair':[.01,.008,.006],'Face':[1,1,1],'Sari':[.85,.78,.62],'SariBorder':[.48,.03,.02],'Pallu':[.85,.78,.62]}
 def decal(info,eb,lash):
   """brows and lashes laid on the face as seen from the front: alpha map over (x,y) of the raw head"""
   S=1400;o=np.zeros((S,S));Vr=info['Vraw'];ey=cube(Vr,'joint-l-eye')[1];x0,y0,k=-1.,ey+1.,S/2.
