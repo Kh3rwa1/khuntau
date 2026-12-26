@@ -17,7 +17,7 @@ export function initWardrobe(C) {
   const el = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
   /* ---------- what can be worn ---------- */
-  const SKIN = [0x7a5038, 0x8f6044, 0x6e4630, 0x5e3a22, 0x4b2e1c];
+  const SKIN = [0x7a5038, 0x8f6044, 0x6e4630, 0x5e3a22, 0x4b2e1c, 0xa87150, 0xb98463]; // new tones go at the end: a saved look keeps its number
   const HAIR = [0x15100c, 0x2e1c10, 0x6f6a64, 0xd2cdc4];
   const LOWER = [0x2f6b3a, 0xf1ead9, 0x8a5a2b, 0x3b3a36, 0x1f5e8a, 0xe8c547, 0xb8302a];
   const EDGE = [0xc8372d, 0x2f7a46, 0xf1ead9, 0x1f5e8a, 0xe0b552, 0x1c1a18];
@@ -251,7 +251,7 @@ export function initWardrobe(C) {
   // a friend in the room: their look came with the roster (p.look); none = as before the wardrobe existed
   function dressRemote(r, p) { const has = typeof p.look === 'string' && p.look[0] === '1', L = parse(has ? p.look : ''), kind = has ? (L.m ? 'woman' : 'man') : (p.id % 2 ? 'man' : 'woman');
     if (!C.loaded[kind]) return; C.remoteBody(r, kind); const a = r.a; baseOf(a);
-    if (!has) { L.sk = [2, 0, 3][p.id % 3]; L.nk = 1; L.bg = 1; dress(a, kind, L, { col: p.col, top: kind === 'man' ? null : 0xefe6cf }); if (kind === 'man') C.tint(a, { Pants: p.id % 2 ? 0x3b3a36 : 0xefe6cf }); return; }
+    if (!has) { L.sk = (kind === 'woman' ? [5, 1, 6] : [2, 0, 3])[p.id % 3]; L.nk = 1; L.bg = 1; dress(a, kind, L, { col: p.col, top: kind === 'man' ? null : 0xefe6cf }); if (kind === 'man') C.tint(a, { Pants: p.id % 2 ? 0x3b3a36 : 0xefe6cf }); return; }
     dress(a, kind, L, { col: p.col }); }
 
   /* ---------- the words ---------- */
@@ -351,7 +351,7 @@ export function initWardrobe(C) {
   function say(text, warn) { note.textContent = text || ''; note.classList.toggle('warn', !!warn); }
   function choose(f, v) { const S = ui.S, n = need(f, v);
     if (n && S[n[0]] < n[1]) { say(t(n[0])(n[1], S[n[0]]), true); C.track('look.locked'); return; }
-    if (ui.L[f] === v) return; ui.L[f] = v; ui.changed = true;
+    if (ui.L[f] === v) return; ui.L[f] = v; ui.changed = true; if (f === 'm' && v === 1 && ui.L.sk === 0) ui.L.sk = 5; /* a woman starts from the village women's tone, unless a tone was chosen */
     if (f === 'top') C.meta.shirt = v; C.meta.look = encode(ui.L); C.saveMeta(); C.track('look.set'); if (f === 'm') C.track(v ? 'look.woman' : 'look.man');
     dressPlayer(); render(); say(''); }
   root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;

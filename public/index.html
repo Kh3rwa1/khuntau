@@ -1316,7 +1316,7 @@ function shade(m, o) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { float y = vPlace.y < -20.0 ? vPlace.y + 40.0 : vPlace.y, ao = 1.0; ${f} diffuseColor.rgb *= ao; }`)
       .replace('#include <opaque_fragment>', (fx.rim ? `{ vec3 vd = normalize(vViewPosition); float fr = pow(1.0 - clamp(dot(normal, vd), 0.0, 1.0), 3.0);
-      float back = clamp(dot(rimDir, -vd), 0.0, 1.0); outgoingLight += rimCol * fr * (0.3 + 0.7 * back) * smoothstep(-0.35, 0.45, dot(normal, rimDir)); }\n` : '') + '#include <opaque_fragment>');
+      float back = clamp(dot(rimDir, -vd), 0.0, 1.0); outgoingLight += rimCol * fr * (0.3 + 0.7 * back) * smoothstep(-0.35, 0.45, dot(normal, rimDir))${fx.skin ? ' * (vBk.x > 2.5 ? mix(0.2, 1.0, smoothstep(0.01, 0.09, dot(diffuseColor.rgb, vec3(0.3333)))) : 1.0)' : ''}; }\n` : '') + '#include <opaque_fragment>');
     paintSurface(sh, fx, surfaces, skyMesh.material.uniforms);
   };
   m.customProgramCacheKey = () => fx.plant ? key+'|'+fx.plant : key; m.needsUpdate = true; return m;
@@ -3579,10 +3579,10 @@ const BEADS = [0xd8352a, 0xf2b134, 0x2f7ad9, 0xf1ead9, 0x2f7a46], BANGLES = [0xf
 const pick = (a, i) => a[i % a.length];
 function onCrowdLoaded() {
   const looks = [
-    ['woman', { Skin: 0x704428, Shirt: 0xf1ead9, Pants: 0xb8302a, Belt: 0xb8302a, Hair: 0x120c08 }],
-    ['worker', { Skin: 0x5e3a22, Shirt: 0x2f7a46, Vest: 0xf1ead9, Pants: 0x2f7a46, Hat: 0xf1ead9, Hair: 0x120c08 }],
+    ['woman', { Skin: 0xa66f4c, Shirt: 0xf1ead9, Pants: 0xb8302a, Belt: 0xb8302a, Hair: 0x120c08 }],
+    ['worker', { Skin: 0x9a6646, Shirt: 0x2f7a46, Vest: 0xf1ead9, Pants: 0x2f7a46, Hat: 0xf1ead9, Hair: 0x120c08 }],
     ['man', { Skin: 0x5a3720, Shirt: 0xf1ead9, Pants: 0x8a5a2b, Belt: 0xe0b552, Hair: 0x1a120c }],
-    ['woman', { Skin: 0x5f3b23, Shirt: 0xe0489a, Pants: 0x3a1a78, Belt: 0x3a1a78, Hair: 0x120c08 }],
+    ['woman', { Skin: 0xb07754, Shirt: 0xe0489a, Pants: 0x3a1a78, Belt: 0x3a1a78, Hair: 0x120c08 }],
   ];
   for (let i = 0; i < nCrowd; i++) {
     const [kind, colors] = looks[i % looks.length];
@@ -3608,9 +3608,9 @@ function onCrowdLoaded() {
   crowdBudget();
   // the pork stall's people: a butcher chopping at the block, a seller weighing at the scale, villagers gathered to buy
   if (market.spot) { const B = market.B, LB = 2.6, faceTo = (a, x, z) => { a.wrap.rotation.y = Math.atan2(x - a.wrap.position.x, z - a.wrap.position.z); };
-    const who = [['man', { Skin: 0x5a3720, Shirt: 0x8a2a22, Pants: 0x3b3a36, Hair: 0x1a120c }, 0, LB + 0.55, 'butcher'], ['woman', { Skin: 0x6a4026, Shirt: 0x2f7a46, Pants: 0xe8c547, Hair: 0x120c08 }, -1.5, LB + 1.15, 'weigher'],
-      ['woman', { Skin: 0x704428, Shirt: 0xc0562a, Pants: 0x1f5e8a, Hair: 0x120c08 }, 0.9, LB - 0.95, 'buyer'], ['man', { Skin: 0x5e3a22, Shirt: 0xf1ead9, Pants: 0x8a5a2b, Hair: 0x1a120c }, 0.1, LB - 1.05, 'buyer'],
-      ['worker', { Skin: 0x5f3b23, Shirt: 0x8a3b6e, Vest: 0xe8c547, Pants: 0x8a3b6e, Hair: 0x120c08 }, 1.75, LB - 0.7, 'buyer'], ['man', { Skin: 0x6e4630, Shirt: 0x2f6f8a, Pants: 0x3b3a36, Hair: 0x15100c }, -0.6, LB - 0.95, 'buyer']].slice(0, [4, 5, 6][QUALITY]);
+    const who = [['man', { Skin: 0x5a3720, Shirt: 0x8a2a22, Pants: 0x3b3a36, Hair: 0x1a120c }, 0, LB + 0.55, 'butcher'], ['woman', { Skin: 0x9f6a49, Shirt: 0x2f7a46, Pants: 0xe8c547, Hair: 0x120c08 }, -1.5, LB + 1.15, 'weigher'],
+      ['woman', { Skin: 0xb07a56, Shirt: 0xc0562a, Pants: 0x1f5e8a, Hair: 0x120c08 }, 0.9, LB - 0.95, 'buyer'], ['man', { Skin: 0x5e3a22, Shirt: 0xf1ead9, Pants: 0x8a5a2b, Hair: 0x1a120c }, 0.1, LB - 1.05, 'buyer'],
+      ['worker', { Skin: 0x9a6646, Shirt: 0x8a3b6e, Vest: 0xe8c547, Pants: 0x8a3b6e, Hair: 0x120c08 }, 1.75, LB - 0.7, 'buyer'], ['man', { Skin: 0x6e4630, Shirt: 0x2f6f8a, Pants: 0x3b3a36, Hair: 0x15100c }, -0.6, LB - 0.95, 'buyer']].slice(0, [4, 5, 6][QUALITY]);
     for (const [kind, colors, lx, lb, role] of who) { const a = actor(loaded[kind], rand(1.58, 1.74), true); giveFace(a, kind); tint(a, { Gamchha: 0xf1ead9, ...colors }); if (kind === 'man' && role === 'buyer' && lx > 0) wearDhoti(a, ...DHOTI[1]);
       if (kind !== 'man') { const edge = colors.Pants !== colors.Shirt ? colors.Pants : colors.Vest; tint(a, { Sari: colors.Shirt, SariBorder: edge, Pallu: colors.Shirt, Shirt: edge, Vest: edge, Pants: colors.Shirt }); }
       const [x, z] = B(lx, lb); a.wrap.position.set(x, 0, z); a.role = role; scene.add(a.wrap); market.people.push(a); villageProps.push({ x, z, r: 0.35, top: 1.8 }); }
@@ -3621,7 +3621,7 @@ function onCrowdLoaded() {
   // a woman carrying a clay water pot on her head between the hand pump and house 3's door, pausing at each end
   { const gA = (i) => 0.35 + (2 * Math.PI / 9) * i, pump = [Math.cos(gA(2.5)) * 21.4, Math.sin(gA(2.5)) * 21.4], h = houses[3], door = [h.x + Math.sin(h.rot) * (h.d / 2 + 1.0), h.z + Math.cos(h.rot) * (h.d / 2 + 1.0)];
     const mid = [Math.cos(gA(2.7)) * 19.6, Math.sin(gA(2.7)) * 19.6], a = actor(loaded.woman, 1.62, true); giveFace(a, 'woman', 2);
-    tint(a, { Skin: 0x6a4026, Shirt: 0xe8c547, Pants: 0x8a2a22, Hair: 0x120c08, Necklace: 0xd8352a, Bangles: 0xf2b134, Sari: 0xe8c547, SariBorder: 0x8a2a22, Pallu: 0xe8c547 });
+    tint(a, { Skin: 0xa87150, Shirt: 0xe8c547, Pants: 0x8a2a22, Hair: 0x120c08, Necklace: 0xd8352a, Bangles: 0xf2b134, Sari: 0xe8c547, SariBorder: 0x8a2a22, Pallu: 0xe8c547 });
     const pot = new THREE.Mesh(mergeGeometries([vc(new THREE.SphereGeometry(0.17, 18, 12).scale(1, 0.9, 1), 0x9a4c2a), vc(new THREE.CylinderGeometry(0.07, 0.09, 0.08, 18).translate(0, 0.17, 0), 0x8a4222), vc(new THREE.TorusGeometry(0.1, 0.03, 4, 10).rotateX(Math.PI / 2).translate(0, -0.15, 0), 0xc9b07a)]), houseVC);
     scene.add(a.wrap); scene.add(pot); a.wrap.position.set(pump[0], 0, pump[1]); a.play('Idle');
     market.carrier = { a, pot, route: [pump, mid, door], i: 0, dir: 1, wait: 2, head: a.root.getObjectByName('Head') }; }
@@ -3631,7 +3631,7 @@ function onCrowdLoaded() {
   { const ang = 0.35 + (2 * Math.PI / 9) * 0.5 + 0.075, r = 30.0, cx = Math.cos(ang) * r, cz = Math.sin(ang) * r, tan = [-Math.sin(ang), Math.cos(ang)];
     const boy = actor(loaded.man, 1.72, true), girl = actor(loaded.woman, 1.58, true); giveFace(boy, 'man', 3); giveFace(girl, 'woman', 4);
     tint(boy, { Skin: 0x6a4026, Shirt: 0x2f6f8a, Pants: 0x2a2622, Hair: 0x120c08, Gamchha: 0xe8c547 });
-    tint(girl, { Skin: 0x704428, Hair: 0x120c08, Sari: 0xc0397a, SariBorder: 0xe8c547, Pallu: 0xc0397a, Shirt: 0xe8c547, Pants: 0xc0397a, Necklace: 0xf2b134, Bangles: 0x2f7a46 });
+    tint(girl, { Skin: 0xb57d5a, Hair: 0x120c08, Sari: 0xc0397a, SariBorder: 0xe8c547, Pallu: 0xc0397a, Shirt: 0xe8c547, Pants: 0xc0397a, Necklace: 0xf2b134, Bangles: 0x2f7a46 });
     for (const a of [boy, girl]) { scene.add(a.wrap); a.play('Idle'); a.actions.Idle.time = rand(0, 2); }
     market.couple = { boy, girl, x: cx, z: cz, tan, out: [Math.cos(ang), Math.sin(ang)], k: 0, away: 9, seenBy: false }; }
   import('./talk.js').then(m => { talk = m.initTalk({ $, meta, game, track, sfx, spot: talkSpot, story: () => story, project: toScreen, named: n => { if ($('nameIn') && !$('nameIn').value) $('nameIn').value = n; } }); }).catch(e => console.error(e)); // village talk
@@ -5394,7 +5394,7 @@ function syncRemotes() {
     }
     if (p.id === net.id || ex) continue;
     const a = actor(loaded[p.id % 2 ? 'man' : 'woman'], 1.72, true);
-    tint(a, { Skin: [0x6e4630, 0x7a5038, 0x5e3a22][p.id % 3], Shirt: p.col, Pants: p.id % 2 ? 0x3b3a36 : 0xefe6cf, Hair: 0x15100c, SariBorder: p.col }); // a woman's sari border carries her player colour too
+    tint(a, { Skin: (p.id % 2 ? [0x6e4630, 0x7a5038, 0x5e3a22] : [0xa87150, 0x9f6a49, 0xb57d5a])[p.id % 3], Shirt: p.col, Pants: p.id % 2 ? 0x3b3a36 : 0xefe6cf, Hair: 0x15100c, SariBorder: p.col }); // a woman's sari border carries her player colour too
     if (QUALITY > 0) shadows(a); a.play('Idle'); giveHide(a);
     const tag = nameTag(p.name, p.col); a.wrap.add(tag);
     a.wrap.visible = false; // wait for a position in the current area

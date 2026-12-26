@@ -30,6 +30,10 @@ const cloth = await ev(() => { const k = __k, kinds = {}, out = { woven: {}, sho
   return out; });
 const w = cloth.woven; check(['man.Gamchha', 'man.Dhoti', 'woman.Sari', 'woman.Pallu', 'worker.Sari', 'worker.Pallu'].every(n => w[n] && w[n][1] > 0), 'saree, its shoulder end, gamchha and dhoti are woven with a second colour ' + JSON.stringify(w));
 check(cloth.wore && cloth.dhoti > 1000 && cloth.pants === 0 && cloth.shared && cloth.other, 'a dhoti replaces the shorts on that man only ' + JSON.stringify({ d: cloth.dhoti, p: cloth.pants }));
+// the women's skin: warm brown and fairer than the men's (Dulor, 26 Dec), never washed out; their black hair stays black
+const tone = await ev(() => { const k = __k, lum = (a, n) => { const g = a.body.geometry, p = g.userData.parts.find(p => p.name === n), c = g.attributes.color, m = [0, 1, 2].map(j => c.getComponent(p.start + (p.count >> 1), j)); return { l: .2126 * m[0] + .7152 * m[1] + .0722 * m[2], warm: m[0] / m[2] }; };
+  const all = [...k.crowd, ...k.market.people, k.market.carrier.a, k.market.couple.girl, k.market.couple.boy], isW = a => a.body.geometry.userData.parts.some(p => p.name === 'Sari'); return { w: all.filter(isW).map(a => lum(a, 'Skin')), m: all.filter(a => !isW(a)).map(a => lum(a, 'Skin')) }; });
+{ const lo = Math.min(...tone.w.map(t => t.l)), hi = Math.max(...tone.w.map(t => t.l)), men = Math.max(...tone.m.map(t => t.l)); check(tone.w.length >= 4 && lo > men * 1.5 && hi < .3 && tone.w.every(t => t.warm > 1.8), `the women's skin is a warm brown, fairer than the men's (women ${lo.toFixed(3)} to ${hi.toFixed(3)}, men up to ${men.toFixed(3)})`); }
 check(A.logs.length === 0, 'no errors ' + A.logs.join(' | ')); await A.ctx.close();
 // the player's own dhoti: kept in the save, tucked up on a cycle
 const B = await open({ pid: 'folk0folk0folk', xp: 9999, cnt: {}, done: {}, shirt: 0, look: '1000070000001100' });

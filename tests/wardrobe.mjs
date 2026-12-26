@@ -83,7 +83,7 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   // choices from the start, and locks that say how
   const counts = await ev(() => { const out = {}; const W = __k.wardrobe.debug, S = W.stats(); for (const f of W.FIELDS) { let free = 0; for (let v = 0; v <= W.MAX[f]; v++) if (W.earned(f, v, S)) free++; out[f] = [free, W.MAX[f] + 1]; } return out; });
   const freeN = Object.values(counts).reduce((a, c) => a + c[0], 0), allN = Object.values(counts).reduce((a, c) => a + c[1], 0);
-  check(counts.m[0] === 2 && counts.sk[0] === 5 && counts.hc[0] === 4 && counts.hs[0] === 3 && counts.cp[0] >= 3 && counts.nk[0] >= 4 && freeN >= 34 && freeN < allN, `a new player may wear ${freeN} of the ${allN} things at once (body 2, skin 5, hair colours 4, hair 3, cloth worn ${counts.cp[0]} ways…); the rest is earned`);
+  check(counts.m[0] === 2 && counts.sk[0] === 7 && counts.hc[0] === 4 && counts.hs[0] === 3 && counts.cp[0] >= 3 && counts.nk[0] >= 4 && freeN >= 34 && freeN < allN, `a new player may wear ${freeN} of the ${allN} things at once (body 2, skin 7, hair colours 4, hair 3, cloth worn ${counts.cp[0]} ways…); the rest is earned`);
   check(counts.top[0] === 1, 'the shirts keep their levels: a new player has the first one');
   await P.tab(2);
   check(await ev(() => document.querySelectorAll('.wd-opts button[data-f="top"]').length === 6 && document.querySelectorAll('.wd-opts button[data-f="top"].wd-lock').length === 5), 'clothes: six shirt colours, five still locked at level 1');

@@ -154,11 +154,11 @@ const onStep=(x,z)=>{const k=terrace(x,z),e=Math.max(HX-x,HZ-z)-5*(k-1);return !
 const shore=(x,z)=>{const dx=x-BEND.x,dz=z-BEND.z;return dx<0 && dz<0?Math.hypot(dx,dz):Math.max(-dx,-dz);};
 const LOOKS=[
   ['man',{Skin:0x5a3720,Shirt:0xf1ead9,Pants:0x8a5a2b,Belt:0xe0b552,Hair:0x1a120c,Gamchha:0xc8372d}],
-  ['woman',{Skin:0x704428,Shirt:0xd9b54a,Pants:0x8a2a22,Hair:0x120c08,Necklace:0xd8352a,Bangles:0xf2b134}],
+  ['woman',{Skin:0xa66f4c,Shirt:0xd9b54a,Pants:0x8a2a22,Hair:0x120c08,Necklace:0xd8352a,Bangles:0xf2b134}],
   ['man',{Skin:0x5e3a22,Shirt:0x2f6f8a,Pants:0x3b3a36,Hair:0x15100c,Gamchha:0xf1ead9}],
-  ['woman',{Skin:0x6a4026,Shirt:0x2f7a46,Pants:0xe8c547,Hair:0x120c08,Necklace:0xf2b134,Bangles:0xd8352a}],
+  ['woman',{Skin:0xb07a56,Shirt:0x2f7a46,Pants:0xe8c547,Hair:0x120c08,Necklace:0xf2b134,Bangles:0xd8352a}],
   ['man',{Skin:0x6e4630,Shirt:0x8a3b6e,Pants:0x8a5a2b,Hair:0x1a120c,Gamchha:0xe8b33c}],
-  ['woman',{Skin:0x5f3b23,Shirt:0xc0562a,Pants:0x1f5e8a,Hair:0x120c08,Necklace:0x2f7ad9,Bangles:0xc9c9c9}]];
+  ['woman',{Skin:0x9a6646,Shirt:0xc0562a,Pants:0x1f5e8a,Hair:0x120c08,Necklace:0x2f7ad9,Bangles:0xc9c9c9}]];
 // A villager from the game's own character models, dressed the way index.html dresses the home crowd. Null until the
 // models are in (they load after PLAY): the caller then has nobody rather than a stand-in.
 export function villager(C,i,height=1.64){

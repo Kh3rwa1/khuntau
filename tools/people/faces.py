@@ -29,24 +29,24 @@ MEN=[
  # big smile lines, wide mouth, wide-set eyes, ears that stand out
  F(.15,0,.2,t={'head/head-triangular':.45,'mouth/mouth-scale-horiz-incr':.8,'mouth/mouth-dimples-in':.5,'eyes/=eye-trans-out':.4,'ears/=ear-wing-incr':.6,'nose/nose-width2-incr':.5,'nose/nose-scale-horiz-incr':.35,'chin/chin-cleft-incr':.3,'forehead/forehead-scale-vert-incr':.5}),
 ]
-WOMEN=[
- # round, full cheeks
- F(.15,t={'head/head-round':.8,'head/head-fat-incr':.4,'cheek/=cheek-volume-incr':.6,'chin/chin-height-decr':.3,'nose/nose-point-up':.4,'mouth/mouth-scale-horiz-decr':.2}),
- # long, high cheekbones
- F(-.2,t={'head/head-oval':.4,'head/head-scale-vert-incr':.4,'cheek/=cheek-bones-incr':.8,'cheek/=cheek-volume-decr':.5,'nose/nose-scale-vert-incr':.4,'chin/chin-height-incr':.3}),
- # broad nose, wide mouth, strong jaw
- F(.1,t={'head/head-square':.45,'chin/chin-width-incr':.35,'nose/nose-scale-horiz-incr':.45,'nose/nose-flaring-incr':.4,'mouth/mouth-scale-horiz-incr':.6,'mouth/mouth-lowerlip-volume-incr':.3,'eyes/=eye-scale-decr':.2}),
+WOMEN=[ # each one her own, all soft: no square jaws, no heavy brows
+ # round, soft cheeks, dimples
+ F(.06,t={'head/head-round':.55,'cheek/=cheek-volume-incr':.4,'chin/chin-height-decr':.25,'nose/nose-point-up':.35,'mouth/mouth-dimples-in':.5,'mouth/mouth-scale-horiz-decr':.15}),
+ # long oval, high cheekbones
+ F(-.1,t={'head/head-oval':.4,'head/head-scale-vert-incr':.25,'cheek/=cheek-bones-incr':.6,'cheek/=cheek-volume-decr':.25,'nose/nose-scale-vert-incr':.25,'eyes/=eye-corner2-up':.3}),
+ # wide smile, full lips, a rounder nose
+ F(.06,t={'head/head-oval':.2,'nose/nose-scale-horiz-incr':.25,'mouth/mouth-scale-horiz-incr':.45,'mouth/mouth-lowerlip-volume-incr':.3,'mouth/mouth-dimples-in':.3,'cheek/=cheek-bones-incr':.3}),
  # small chin, large eyes, young
- F(.25,t={'head/head-age-decr':.6,'head/head-invertedtriangular':.45,'chin/chin-width-decr':.4,'eyes/=eye-scale-incr':.3,'eyebrows/eyebrows-trans-up':.3,'nose/nose-scale-vert-decr':.3,'mouth/mouth-scale-horiz-decr':.3}),
- # diamond face, eyes that tilt up
- F(0,t={'head/head-diamond':.7,'cheek/=cheek-bones-incr':.5,'eyes/=eye-corner2-up':.6,'eyebrows/eyebrows-angle-up':.4,'nose/nose-width2-incr':.35,'mouth/mouth-cupidsbow-incr':.5}),
- # heavier, soft jaw, lines by the mouth
- F(-.1,t={'head/head-fat-incr':.7,'head/head-age-incr':.45,'mouth/mouth-laugh-lines-in':.5,'eyes/=eye-eyefold-down':.4,'nose/nose-volume-incr':.4,'chin/chin-jaw-drop-incr':.3,'mouth/mouth-dimples-in':.4}),
+ F(.1,t={'head/head-age-decr':.4,'head/head-invertedtriangular':.35,'chin/chin-width-decr':.3,'eyes/=eye-scale-incr':.3,'eyebrows/eyebrows-trans-up':.2,'nose/nose-scale-vert-decr':.25,'mouth/mouth-scale-horiz-decr':.2}),
+ # heart face, eyes that tilt up
+ F(0,t={'head/head-diamond':.35,'cheek/=cheek-bones-incr':.4,'eyes/=eye-corner2-up':.55,'eyebrows/eyebrows-angle-up':.35,'chin/chin-triangle':.25,'mouth/mouth-cupidsbow-incr':.4}),
+ # a little older and fuller, kind lines by the mouth (Gogo)
+ F(-.04,t={'head/head-fat-incr':.35,'head/head-age-incr':.3,'mouth/mouth-laugh-lines-in':.35,'eyes/=eye-eyefold-down':.2,'mouth/mouth-dimples-in':.3}),
 ]
 ELDERS=[
- F(-.25,t={'head/head-age-incr':1.,'head/head-fat-decr':.6,'cheek/=cheek-volume-decr':.6,'eyes/=eye-bag-incr':.8,'mouth/mouth-laugh-lines-in':.8,'mouth/mouth-upperlip-volume-decr':.5,'chin/chin-prominent-incr':.4,'nose/nose-scale-vert-incr':.3}),
- F(.1,t={'head/head-age-incr':.6,'head/head-fat-incr':.7,'cheek/=cheek-volume-incr':.4,'nose/nose-volume-incr':.5,'nose/nose-scale-horiz-incr':.3,'eyes/=eye-eyefold-down':.6,'mouth/mouth-scale-horiz-incr':.4,'chin/chin-width-incr':.3}),
- F(-.1,t={'head/head-square':.5,'head/head-age-incr':.5,'cheek/=cheek-bones-incr':.5,'eyes/=eye-scale-decr':.3,'eyebrows/eyebrows-trans-down':.4,'mouth/mouth-angles-down':.4,'nose/nose-hump-incr':.4}),
+ F(-.12,t={'head/head-age-incr':.75,'head/head-fat-decr':.3,'cheek/=cheek-volume-decr':.3,'eyes/=eye-bag-incr':.45,'mouth/mouth-laugh-lines-in':.6,'mouth/mouth-upperlip-volume-decr':.25,'nose/nose-scale-vert-incr':.2}),
+ F(.05,t={'head/head-age-incr':.5,'head/head-fat-incr':.45,'cheek/=cheek-volume-incr':.3,'nose/nose-scale-horiz-incr':.2,'eyes/=eye-eyefold-down':.35,'mouth/mouth-scale-horiz-incr':.35}),
+ F(-.05,t={'head/head-age-incr':.4,'cheek/=cheek-bones-incr':.5,'mouth/mouth-laugh-lines-in':.3,'mouth/mouth-dimples-in':.4,'nose/nose-hump-incr':.2}),
 ]
 FACES={'man':MEN,'woman':WOMEN,'worker':ELDERS}
 UNIT=.05

@@ -33,7 +33,7 @@ def make(kind,opt):
   E={}
   for k,l in {'blink':['eye-left-closure','eye-right-closure'],'smile':['mouth-corner-puller'],'open':['mouth-open'],'brow':['eyebrows-left-up','eyebrows-right-up','eyebrows-left-inner-up','eyebrows-right-inner-up']}.items():
     E[k]=sum(w*target(f'expression/units/{r}/{t}') for r,w in race.items() for t in l)
-  V=V+.46*E['smile']+.30*E['brow']-.06*E['blink'];Vraw=V.copy()
+  V=V+opt.get('smile',.46)*E['smile']+opt.get('brow',.30)*E['brow']-.06*E['blink'];Vraw=V.copy()
   isb=G=='body';B=F[isb];BT=FT[isb]
   X,W,I=fit.curl_and_fit(V,sk,B,head_k=opt.get('head',1.14),lat=opt.get('lat',.90));Hs=I['Hm'][1,1];N=vnormals(X,B);nb=13380
   # ease the inner thighs apart / flatten nothing: the body is only seen at the limbs, neck and head
@@ -259,23 +259,47 @@ def make(kind,opt):
   ear=ears>.004;earz=X[ear&(x>x[ear].max()-.02),2].mean() if ear.any() else -.03
   zf=X[:nb][headw[:nb]>.5][:,2].max();zz=(z-earz)/(zf-earz)
   line=np.interp(zz,[-1.5,-.35,-.05,.12,.30,.52,.8,1.1],[-.62,-.50,-.12,-.02,.20,.47,.56,.56] if man else [-.72,-.56,-.10,.06,.20,.40,.50,.50])*hh+ey
-  if not man: line=line+hh*ss(.35,.8,zz)*(.17*np.exp(-(X[:,0]/.035)**2)-.20*ss(.035,.075,x))
+  if not man: line=line+hh*ss(.35,.8,zz)*(.27*np.exp(-np.abs(X[:,0]/.024)**1.5)-.20*ss(.035,.075,x))
   score=np.where(Hv&~ear,y-line,-1.);score=np.where(ear,-1,score)
   sm=score.copy()
-  for _ in range(2): sm=np.where(score>-.5,.5*sm+.5*(AD@np.where(sm>-.5,sm,score.min()*0-.01)),-1)
+  for _ in range(2 if man else 4): sm=np.where(score>-.5,.5*sm+.5*(AD@np.where(sm>-.5,sm,score.min()*0-.01)),-1)
   ctr=np.array([0,ey+.02,earz]);rel=X-ctr;ang=np.arctan2(rel[:,0],rel[:,2]);el=np.arctan2(rel[:,1],np.hypot(rel[:,0],rel[:,2]))
   rng=np.random.RandomState(4)
   if man:
     th_=.006+.017*ss(0,.09,sm)*(.55+.45*ss(ey+.02,topY,y));th_*=1+.22*np.sin(ang*9+el*7)*np.sin(el*11+1.3)+.12*np.sin(ang*23+el*5)
   else:
-    bk_=ss(.03,-.10,rel[:,2]);th_=.004+.024*ss(0,.06,sm)+.012*bk_*ss(0,.08,sm);part_=np.exp(-(X[:,0]/.008)**2)*ss(ey+.05,ey+.09,y)*(rel[:,2]>-.05);th_=th_*(1-.8*part_)*(1+.09*np.sin(rel[:,2]*150+np.abs(X[:,0])*60))
+    bk_=ss(.03,-.10,rel[:,2]);hk_=opt.get('hair',1.);th_=.004+.024*hk_*ss(0,.06,sm)+.012*bk_*ss(0,.08,sm);part_=np.exp(-(X[:,0]/.008)**2)*ss(ey+.05,ey+.09,y)*(rel[:,2]>-.05);th_=th_*(1-.8*part_)*(1+.09*np.sin(rel[:,2]*150+np.abs(X[:,0])*60))
   hx=np.where(sm>-.5,sm,-1);er=ear*1.
   for _ in range(2): er=np.maximum(er,(AD@er>0)*1.)
   nearear=er>0;hx=np.where(ear&(y-line>-.01),.0,hx)
   m=hx[B].min(1)>-.012;f=B[m];Y=X+smooth(N,2)*np.where(hx>0,th_,.0015)[:,None]
   Y=np.where((hx<0)[:,None],X-N*.004,Y)
-  a_=compact(Y,f,np.stack([ang,el],1),W);u_=np.stack([.5+.49*np.sin(a_[2][:,0]*2.0),np.clip(a_[2][:,1]/1.6*.5+.5,0,1)],-1)
-  v,f2,u2=decimate(a_[0],a_[1],u_[a_[1]],.42 if man else .34)
+  a_=compact(Y,f,np.stack([ang,el],1),W,np.exp(-(hx/.012)**2)*(rel[:,2]>.0));u_=np.stack([.5+.49*np.sin(a_[2][:,0]*2.0),np.clip(a_[2][:,1]/1.6*.5+.5,0,1)],-1)
+  if not man: # cut exactly along the hairline, then even the edge out: the body's own triangles made a row of scallops
+    pv,pf,pu,pk=a_[0],a_[1],u_,a_[4];ps_=compact(Y,f,hx+.0)[2];base=compact(X,f,N);nv,nu_,nk,nf,new=list(pv),list(pu),list(pk),[],{}
+    def cut(a,b):
+      k_=(min(a,b),max(a,b))
+      if k_ not in new: t_=ps_[a]/(ps_[a]-ps_[b]);new[k_]=len(nv);nv.append((base[0][a]*(1-t_)+base[0][b]*t_)+(base[2][a]*(1-t_)+base[2][b]*t_)*.0022);nu_.append(pu[a]*(1-t_)+pu[b]*t_);nk.append(1.)
+      return new[k_]
+    for t in pf:
+      q=[]
+      for i in range(3):
+        a,b=t[i],t[(i+1)%3]
+        if ps_[a]>=0: q.append(a)
+        if (ps_[a]>=0)!=(ps_[b]>=0): q.append(cut(a,b))
+      for k in range(1,len(q)-1): nf.append([q[0],q[k],q[k+1]])
+    nv,nf,nu_,nk=compact(np.array(nv),np.array(nf),np.array(nu_),np.array(nk));ed={(t[i],t[(i+1)%3]) for t in nf.tolist() for i in range(3)};nb_={}
+    for a,b in ed:
+      if (b,a) not in ed: nb_.setdefault(a,[]).append(b);nb_.setdefault(b,[]).append(a)
+    front_=nv[:,2]>earz
+    for _ in range(8):
+      vv=nv.copy()
+      for a,l in nb_.items():
+        if len(l)==2 and front_[a]: vv[a]=.5*nv[a]+.25*(nv[l[0]]+nv[l[1]])
+      nv=vv
+    e_=[a for a in nb_ if front_[a]];d_,i_=cKDTree(X[onb]).query(nv[e_],k=4);n_=N[onb][i_].mean(1);h_=np.einsum('ijk,ik->ij',nv[e_][:,None]-X[onb][i_],n_).min(1);nv[e_]+=n_*np.maximum(0,.0018-h_)[:,None]
+    a_=(nv,nf,a_[2],a_[3],nk);u_=nu_
+  v,f2,u2=decimate(a_[0],a_[1],u_[a_[1]],.42 if man else .33,None if man else a_[4]) # a woman's hairline keeps its points: it was a row of spikes
   parts.append(Part('Hair',v,f2,cell('hair',u2),near(X[onb],v,W[onb],3)))
   if not man: # hair gathered low at the back: a knot, wound round
     from math import pi
@@ -353,8 +377,9 @@ def make(kind,opt):
   if opt.get('wear') and man: info['wear']=wear()
   return parts,sk,info
 OPT={'man':dict(gender='male',rig='casual_male',muscle=.56,weight=.36,face={'nose/nose-scale-horiz-incr':.4,'mouth/mouth-lowerlip-volume-incr':.35,'mouth/mouth-upperlip-volume-incr':.3,'eyes/l-eye-scale-incr':.45,'eyes/r-eye-scale-incr':.45}),
- 'woman':dict(gender='female',rig='casual_female',muscle=.45,weight=.45,face={'chin/chin-width-decr':.45,'chin/chin-prominent-decr':.4,'chin/chin-height-decr':.25,'head/head-oval':.45,'neck/neck-scale-horiz-decr':.7,'neck/neck-scale-depth-decr':.5,'eyes/l-eye-height2-incr':.05,'eyes/r-eye-height2-incr':.05,'eyebrows/eyebrows-angle-down':.2,'nose/nose-scale-vert-decr':.25,'nose/nose-scale-depth-decr':.3,'nose/nose-hump-decr':.4,'eyebrows/eyebrows-trans-up':.35,'eyebrows/eyebrows-trans-backward':.5,'nose/nose-scale-horiz-incr':.12,'mouth/mouth-lowerlip-volume-incr':.5,'mouth/mouth-upperlip-volume-incr':.5,'eyes/l-eye-scale-incr':.55,'eyes/r-eye-scale-incr':.55,'cheek/l-cheek-volume-incr':.35,'cheek/r-cheek-volume-incr':.35}),
- 'worker':dict(gender='female',rig='worker_female',muscle=.5,weight=.55,face={'chin/chin-width-decr':.45,'chin/chin-prominent-decr':.4,'chin/chin-height-decr':.25,'head/head-round':.5,'neck/neck-scale-horiz-decr':.7,'neck/neck-scale-depth-decr':.5,'eyes/l-eye-height2-incr':.05,'eyes/r-eye-height2-incr':.05,'eyebrows/eyebrows-angle-down':.2,'nose/nose-scale-vert-decr':.25,'nose/nose-scale-depth-decr':.3,'nose/nose-hump-decr':.4,'eyebrows/eyebrows-trans-up':.35,'eyebrows/eyebrows-trans-backward':.5,'nose/nose-scale-horiz-incr':.35,'mouth/mouth-lowerlip-volume-incr':.4,'mouth/mouth-upperlip-volume-incr':.35,'cheek/l-cheek-bones-incr':.5,'cheek/r-cheek-bones-incr':.5,'eyes/l-eye-scale-incr':.45,'eyes/r-eye-scale-incr':.45})}
+ # women: an oval face with a small soft chin, large eyes, fine brows that do not frown, full lips with a smile; hair combed close to the head
+ 'woman':dict(gender='female',rig='casual_female',muscle=.40,weight=.42,head=1.05,smile=.72,brow=.10,hair=.52,face={'head/head-oval':.6,'head/head-scale-horiz-decr':.45,'chin/chin-width-decr':.65,'chin/chin-prominent-decr':.25,'chin/chin-height-incr':.15,'chin/chin-bones-decr':.4,'neck/neck-scale-horiz-decr':.95,'neck/neck-scale-depth-decr':.75,'eyebrows/eyebrows-trans-up':.35,'eyebrows/eyebrows-trans-backward':.7,'eyebrows/eyebrows-angle-up':.15,'nose/nose-scale-horiz-decr':.25,'nose/nose-width3-decr':.3,'nose/nose-volume-decr':.3,'nose/nose-scale-vert-decr':.25,'nose/nose-scale-depth-decr':.25,'nose/nose-hump-decr':.5,'mouth/mouth-lowerlip-volume-incr':.12,'mouth/mouth-upperlip-volume-incr':.2,'mouth/mouth-trans-backward':.45,'mouth/mouth-cupidsbow-incr':.4,'eyes/l-eye-scale-incr':.75,'eyes/r-eye-scale-incr':.75,'eyes/l-eye-corner2-up':.3,'eyes/r-eye-corner2-up':.3,'cheek/l-cheek-bones-incr':.3,'cheek/r-cheek-bones-incr':.3,'cheek/l-cheek-volume-incr':.15,'cheek/r-cheek-volume-incr':.15}),
+ 'worker':dict(gender='female',rig='worker_female',muscle=.45,weight=.52,head=1.07,smile=.66,brow=.12,hair=.6,face={'chin/chin-width-decr':.5,'chin/chin-prominent-decr':.3,'chin/chin-height-decr':.2,'head/head-oval':.45,'head/head-scale-horiz-decr':.35,'neck/neck-scale-horiz-decr':.9,'neck/neck-scale-depth-decr':.7,'eyebrows/eyebrows-trans-up':.35,'eyebrows/eyebrows-trans-backward':.6,'nose/nose-scale-vert-decr':.25,'nose/nose-scale-depth-decr':.25,'nose/nose-hump-decr':.4,'nose/nose-width3-decr':.15,'mouth/mouth-lowerlip-volume-incr':.1,'mouth/mouth-upperlip-volume-incr':.15,'mouth/mouth-trans-backward':.4,'cheek/l-cheek-bones-incr':.45,'cheek/r-cheek-bones-incr':.45,'eyes/l-eye-scale-incr':.6,'eyes/r-eye-scale-incr':.6})}
 if __name__=='__main__':
   from prev import *
   COL={'Skin':(.55,.36,.25),'Shirt':(.9,.88,.82),'Pants':(.2,.42,.23),'Dhoti':(.15,.2,.7),'Necklace':(.8,.1,.1),'Bangles':(.8,.5,.1),'Belt':(.75,.2,.17),'Gamchha':(.78,.22,.18),'Hair':(.12,.1,.09),'Face':(1,1,1),'Sari':(.9,.86,.78),'SariBorder':(.7,.2,.15),'Pallu':(.9,.8,.6)}

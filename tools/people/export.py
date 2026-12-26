@@ -65,7 +65,7 @@ def write(kind,parts,sk,clips=True):
   j['extensionsUsed']=['KHR_mesh_quantization'];j['extensionsRequired']=['KHR_mesh_quantization']
   f=dump.ROOT+'public/models/'+{'man':'man','woman':'woman','worker':'elder','wear':'wear'}[kind]+'.json';open(f,'w').write(json.dumps(j,separators=(',',':')));print(f,len(open(f).read())//1024,'KB',{p.name:len(p.F) for p in parts},sum(len(p.F) for p in parts))
 COLS={'Dhoti':[.03,.05,.45],'Necklace':[.68,.05,.03],'Bangles':[.88,.45,.05],'Skin':[.25,.12,.07],'Shirt':[.9,.85,.75],'Pants':[.03,.14,.04],'Belt':[.55,.04,.03],'Gamchha':[.55,.04,.03],'Hair':[.01,.008,.006],'Face':[1,1,1],'Sari':[.85,.78,.62],'SariBorder':[.48,.03,.02],'Pallu':[.85,.78,.62]}
-def decal(info,eb,lash):
+def decal(info,eb,lash,fem=False):
   """brows and lashes laid on the face as seen from the front: alpha map over (x,y) of the raw head"""
   S=1400;o=np.zeros((S,S));Vr=info['Vraw'];ey=cube(Vr,'joint-l-eye')[1];x0,y0,k=-1.,ey+1.,S/2.
   for name,d in ((eb,'eyebrows'),(lash,'eyelashes')):
@@ -77,22 +77,30 @@ def decal(info,eb,lash):
       gx,gy=np.meshgrid(np.arange(mn[0],mx[0])+.5,np.arange(mn[1],mx[1])+.5);(ax,ay),(bx,by),(cx,cy)=P;q=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
       if abs(q)<1e-9: continue
       A_=((by-cy)*(gx-cx)+(cx-bx)*(gy-cy))/q;B_=((cy-ay)*(gx-cx)+(ax-cx)*(gy-cy))/q;C_=1-A_-B_;m=(A_>=0)&(B_>=0)&(C_>=0);uu=A_*U[0,0]+B_*U[1,0]+C_*U[2,0];vv=A_*U[0,1]+B_*U[1,1]+C_*U[2,1]
-      s_=im[np.clip(((1-vv)*H).astype(int),0,H-1),np.clip((uu*Wd).astype(int),0,Wd-1)]*(1 if d=='eyebrows' else .75);sub=o[mn[1]:mx[1],mn[0]:mx[0]];sub[m]=np.maximum(sub[m],s_[m])
+      s_=im[np.clip(((1-vv)*H).astype(int),0,H-1),np.clip((uu*Wd).astype(int),0,Wd-1)]*(1 if d=='eyebrows' else 1. if fem else .75);sub=o[mn[1]:mx[1],mn[0]:mx[0]];sub[m]=np.maximum(sub[m],s_[m])
   return o,x0,y0,k
 def atlas(infos):
   out=np.full((AT,AT,3),.5)
   enc=lambda r:np.sqrt(np.clip(r,0,4)/4)
   for kind,skin,eb in (('man','young_african_male/young_darkskinned_male_diffuse','eyebrow002'),('woman','young_african_female/young_darkskinned_female_diffuse','eyebrow009')):
     im=pic('sys/skins/'+skin+'.png');n=im.shape[0];ref=np.median(im[int(.2*n):int(.4*n),int(.3*n):int(.45*n)].reshape(-1,3),0);info=infos[kind];r=im/ref;yy_,xx_=np.mgrid[0:n,0:n]/n;fm=np.median(im[int(.44*n):int(.60*n),int(.80*n):int(.90*n)].reshape(-1,3),0)/ref;fz=np.clip((xx_-.70)/.06,0,1)*((yy_>.17)&(yy_<.86));r=r*(1+fz[...,None]*(1.22/fm-1));print(kind,'face to chest',fm.round(2))
-    if kind=='woman': # its patches are a shade redder than the face: bring the whole picture's hue to one tone
-      pass
+    fem=kind=='woman'
+    if fem: # smoother, evener skin on the face: the photo's pores and blotches read as roughness at game size
+      from scipy.ndimage import gaussian_filter;bl=lambda a,q:np.stack([gaussian_filter(a[...,c_],q*n/2048) for c_ in range(3)],-1)
+      r=r+fz[...,None]*.6*(bl(r,7)-r)
+      vl=lambda *t:np.clip(sum(np.linalg.norm(target('mouth/'+a_),axis=1)/np.linalg.norm(target('mouth/'+a_),axis=1).max() for a_ in t),0,1)
+      lips=vl('mouth-upperlip-volume-incr','mouth-lowerlip-volume-incr');ck=np.linalg.norm(target('cheek/l-cheek-bones-incr'),axis=1)+np.linalg.norm(target('cheek/r-cheek-bones-incr'),axis=1);ck/=ck.max()
     # brows and lashes, onto the picture through the position of every texel
-    B,BT,T,V=info['B'],info['BT'],info['T'],info['Vraw'];h=info['headw'][B].min(1)>.6;h&=V[B][:,:,2].mean(1)>.35;dm,x0,y0,k=decal(info,eb,'eyelashes02')
+    B,BT,T,V=info['B'],info['BT'],info['T'],info['Vraw'];h=info['headw'][B].min(1)>.6;h&=V[B][:,:,2].mean(1)>.35;dm,x0,y0,k=decal(info,eb,'eyelashes02',fem)
     for a,b in zip(B[h],BT[h]):
       U=T[b]*[n,-n]+[0,n];mn=np.maximum(np.floor(U.min(0)).astype(int),0);mx=np.minimum(np.ceil(U.max(0)).astype(int)+1,n);gx,gy=np.meshgrid(np.arange(mn[0],mx[0])+.5,np.arange(mn[1],mx[1])+.5);(ax,ay),(bx,by),(cx,cy)=U;q=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy)
       if abs(q)<1e-9 or gx.size==0: continue
       A_=((by-cy)*(gx-cx)+(cx-bx)*(gy-cy))/q;B_=((cy-ay)*(gx-cx)+(ax-cx)*(gy-cy))/q;C_=1-A_-B_;m=(A_>=-.02)&(B_>=-.02)&(C_>=-.02)
-      px=((A_*V[a[0],0]+B_*V[a[1],0]+C_*V[a[2],0])-x0)*k;py=(y0-(A_*V[a[0],1]+B_*V[a[1],1]+C_*V[a[2],1]))*k;al=dm[np.clip(py.astype(int),0,1399),np.clip(px.astype(int),0,1399)][...,None];sub=r[mn[1]:mx[1],mn[0]:mx[0]];nv=sub*(1-.93*al)+.05*al;sub[m]=nv[m]
+      px=((A_*V[a[0],0]+B_*V[a[1],0]+C_*V[a[2],0])-x0)*k;py=(y0-(A_*V[a[0],1]+B_*V[a[1],1]+C_*V[a[2],1]))*k;al=dm[np.clip(py.astype(int),0,1399),np.clip(px.astype(int),0,1399)][...,None];sub=r[mn[1]:mx[1],mn[0]:mx[0]];
+      if fem:
+        lw=(A_*lips[a[0]]+B_*lips[a[1]]+C_*lips[a[2]])[...,None];lw=np.clip((lw-.35)/.3,0,1);cw=(A_*ck[a[0]]+B_*ck[a[1]]+C_*ck[a[2]])[...,None]
+        sub=sub*(1+.85*lw*(np.array([.92,.56,.60])-1))*(1+.5*cw*(np.array([1.12,.95,.95])-1))
+      nv=sub*(1-.93*al)+.05*al;r[mn[1]:mx[1],mn[0]:mx[0]][m]=nv[m]
     lum=r.mean(-1,keepdims=True);r=np.where((lum>1.35)&(yy_[...,None]>.78),r*(1.35+.30*(lum-1.35))/np.maximum(lum,1e-6),r) # palms and soles: paler than the skin, not another skin
     I=Image.fromarray((enc(r)*255).astype(np.uint8))
     c=CELL['face_'+kind];x_=I.crop([int(FC[0]*n),int(FC[1]*n),int(FC[2]*n),int(FC[3]*n)]).resize(c[2:],Image.LANCZOS).filter(ImageFilter.UnsharpMask(1.2,60,0));out[c[1]:c[1]+c[3],c[0]:c[0]+c[2]]=np.asarray(x_)/255

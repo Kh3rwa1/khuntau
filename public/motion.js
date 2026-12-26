@@ -324,7 +324,7 @@ export function villageMotion(C,S,W) {
       if (!C.loaded.man || !C.loaded.woman) return;
       W.cousins=W.seats.map((x,i)=>{
         const child=C.actor(C.loaded[i?'woman':'man'],i?1.09:1.15,true);
-        C.tint(child,{Skin:0x76462c,Hair:0x25140e,Shirt:i?0xeeb545:0x317886,
+        C.tint(child,{Skin:i?0xa87150:0x76462c,Hair:0x25140e,Shirt:i?0xeeb545:0x317886,
           Pants:0x6f2f25,Sari:0xb83e29,Pallu:0xb83e29,SariBorder:0xffdd87});
         child.wrap.position.set(x,0,1.76);
         child.wrap.rotation.y=i?-Math.PI/2:Math.PI/2;
