@@ -2002,7 +2002,7 @@ for (let i = 0; i < 9; i++) {
     at(0, LB, 0.3, new THREE.CylinderGeometry(0.34, 0.38, 0.6, 12), 0x6e5238); at(0, LB, 0.605, new THREE.CylinderGeometry(0.33, 0.33, 0.012, 12), 0x8a3a2a); // block, stained top
     at(0.02, LB + 0.05, 0.645, new THREE.BoxGeometry(0.34, 0.06, 0.22), 0xb0564a, 0.2); at(0.02, LB + 0.05, 0.68, new THREE.BoxGeometry(0.32, 0.018, 0.2), 0xe2c6ad, 0.2); // a slab of pork on the block, fat on top
     for (let k = 0; k < 4; k++) at(-0.2 + rand(-0.04, 0.04), LB - 0.12 + k * 0.05, 0.63, new THREE.BoxGeometry(0.07, 0.04, 0.06), k % 2 ? 0xe2c6ad : 0xb0564a, rand(0, 3)); // pieces already cut
-    at(0.2, LB - 0.12, 0.64, new THREE.BoxGeometry(0.26, 0.02, 0.13), 0x8a8e92, 0.4); at(-0.06, LB + 0.04, 0.64, new THREE.CylinderGeometry(0.018, 0.018, 0.16, 5).rotateZ(Math.PI / 2), 0x5e4630, 0.4); // cleaver
+    market.meat = B(0.02, LB + 0.05); // (the cleaver is in the butcher's hand: butcherHands)
     for (const [dx, db] of [[-0.42, -0.25], [0.42, -0.25], [-0.42, 0.25], [0.42, 0.25]]) at(1.2 + dx, LB + db, 0.25, new THREE.CylinderGeometry(0.03, 0.035, 0.5, 5), 0x8a6a46);
     at(1.2, LB, 0.51, new THREE.BoxGeometry(1.0, 0.04, 0.62), 0xb89a5a); // bamboo table
     for (let k = 0; k < 5; k++) { const lx = 0.85 + (k % 3) * 0.32, lb = LB - 0.15 + (k > 2 ? 0.3 : 0);
@@ -3551,7 +3551,8 @@ function onCrowdLoaded() {
       const [x, z] = B(lx, lb); a.wrap.position.set(x, 0, z); a.role = role; scene.add(a.wrap); market.people.push(a); villageProps.push({ x, z, r: 0.35, top: 1.8 }); }
     const [bx, bz] = B(0, LB), [sx2, sz2] = B(-1.5, LB + 0.4), [tx, tz] = B(1.2, LB);
     market.table = [tx, tz]; for (const a of market.people) { a.home = a.wrap.position.clone(); a.st = 'stand'; a.tm = rand(0.5, 3); a.goal = null; }
-    for (const a of market.people) { if (a.role === 'butcher') { faceTo(a, bx, bz); a.play('Idle'); a.chops = 0; a.tm = 1; a.ph = -1; } else if (a.role === 'weigher') { faceTo(a, sx2, sz2); a.play('Idle'); a.actions.Idle.time = rand(0, 2); } else { faceTo(a, tx + rand(-0.4, 0.4), tz); a.play('Idle'); a.actions.Idle.time = rand(0, 2); } } }
+    for (const a of market.people) { if (a.role === 'butcher') { faceTo(a, bx, bz); a.play('Idle'); a.chops = 0; a.tm = 1; a.ph = -1;
+        a.cleaver = new THREE.Mesh(mergeGeometries([vc(new THREE.BoxGeometry(0.008, 0.11, 0.21).translate(0, -0.025, 0.235), 0x9a9ea2), vc(new THREE.CylinderGeometry(0.015, 0.017, 0.13, 7).rotateX(Math.PI / 2).translate(0, 0.005, 0.075), 0x5e4630)]), houseVC); a.cleaver.name = 'cleaver'; a.cleaver.visible = false; scene.add(a.cleaver); } else if (a.role === 'weigher') { faceTo(a, sx2, sz2); a.play('Idle'); a.actions.Idle.time = rand(0, 2); } else { faceTo(a, tx + rand(-0.4, 0.4), tz); a.play('Idle'); a.actions.Idle.time = rand(0, 2); } } }
   // a woman carrying a clay water pot on her head between the hand pump and house 3's door, pausing at each end
   { const gA = (i) => 0.35 + (2 * Math.PI / 9) * i, pump = [Math.cos(gA(2.5)) * 21.4, Math.sin(gA(2.5)) * 21.4], h = houses[3], door = [h.x + Math.sin(h.rot) * (h.d / 2 + 1.0), h.z + Math.cos(h.rot) * (h.d / 2 + 1.0)];
     const mid = [Math.cos(gA(2.7)) * 19.6, Math.sin(gA(2.7)) * 19.6], a = actor(loaded.woman, 1.62, true);
@@ -4985,6 +4986,22 @@ const ringFov = () => camera.aspect < 1 ? 62 : 50;
 // the pork stall's people behave like people waiting for meat, not like a dance: the butcher chops in uneven bursts with
 // pauses; buyers stand and shift their weight, glance at each other, wander a step, whisper, and one at a time step up
 // to the table, take their meat and step back
+// down: 1 = the blade is in the meat, 0 = over his head. The arms are bent to where the work is, whatever their length
+const _bh = { t: new THREE.Vector3(), d: new THREE.Vector3(), r: new THREE.Vector3(), u: new THREE.Vector3(), p: new THREE.Vector3(), m: new THREE.Matrix4() };
+function butcherHands(a, down) {
+  const c = a.cleaver; c.visible = a.wrap.visible && a.root.visible; if (!c.visible) return;
+  const b = a.bones, get = n => b[n] || (b[n] = a.root.getObjectByName(n)), { t, d, r, u, p, m } = _bh, [mx, mz] = market.meat;
+  a.wrap.updateMatrixWorld(true); const y = a.wrap.rotation.y, fx = Math.sin(y), fz = Math.cos(y); // forward; his left is (fz, -fx)
+  const UR = get('UpperArmR'), LR = get('LowerArmR'), FR = get('FistR'), UL = get('UpperArmL'), LL = get('LowerArmL'), FL = get('FistL');
+  FR.getWorldPosition(t).lerp(p.set(mx - fx * 0.235, 0.805, mz - fz * 0.235), down);
+  reach(UR, LR, FR, t, p.set(-fz * 0.8 - fx * 0.5, -0.3, fx * 0.8 - fz * 0.5));
+  FR.getWorldPosition(t); LR.getWorldPosition(d); d.subVectors(t, d).normalize().lerp(p.set(fx, 0, fz), down).normalize();
+  pointHand(LR, FR, p.copy(t).add(d));
+  r.set(fz, 0, -fx); u.crossVectors(d, r).normalize(); r.crossVectors(u, d); c.quaternion.setFromRotationMatrix(m.makeBasis(r, u, d)); c.position.copy(t).addScaledVector(u, -0.035).addScaledVector(d, 0.012);
+  t.set(mx + fz * 0.13 - fx * 0.17, 0.76, mz - fx * 0.13 - fz * 0.17); reach(UL, LL, FL, t, p.set(fz * 0.8 - fx * 0.5, -0.3, -fx * 0.8 - fz * 0.5)); // the left holds the meat still
+  pointHand(LL, FL, p.set(mx + fz * 0.09, 0.71, mz - fx * 0.09));
+  for (const B of [UR, LR, UL, LL]) B.userData.poseQ.copy(B.quaternion); // still "our" pose for poseFrame, not a new base
+}
 function marketPeople(dt, v) {
   const T = market.table, buying = market.people.some(a => a.st === 'toTable' || a.st === 'take' || a.st === 'back'), ss2 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   for (const a of market.people) { a.tm -= dt; const p = a.wrap.position;
@@ -4992,15 +5009,15 @@ function marketPeople(dt, v) {
       // a real chop: the cleaver rises slowly, comes down hard into the meat (the thock lands on impact), rests there, and
       // the left hand keeps the meat steady. Bursts of 2-4 chops with a pause between them.
       if (a.ph < 0 && a.tm <= 0) { a.chops = 2 + (Math.random() * 3 | 0); a.ph = 0; }
-      let ua = 1.1, la = 0.25, bend = 0.12;
+      let ua = 1.1, la = 0.25, bend = 0.12, down = 1;
       if (a.ph >= 0) { const ph0 = a.ph; a.ph += dt / 1.45; const ph = a.ph;
-        if (ph < 0.62) { const k = ss2(0, 0.62, ph); ua = 1.1 + 1.45 * k; la = 0.25 + 0.4 * k; bend = 0.12 - 0.06 * k; }
-        else if (ph < 0.71) { const k = (ph - 0.62) / 0.09; ua = 2.55 - 1.45 * k * k; la = 0.65 - 0.4 * k; bend = 0.06 + 0.24 * k; }
+        if (ph < 0.62) { const k = ss2(0, 0.62, ph); ua = 1.1 + 1.45 * k; la = 0.25 + 0.4 * k; bend = 0.12 - 0.06 * k; down = 1 - k; }
+        else if (ph < 0.71) { const k = (ph - 0.62) / 0.09; ua = 2.55 - 1.45 * k * k; la = 0.65 - 0.4 * k; bend = 0.06 + 0.24 * k; down = k * k; }
         else { const k = ss2(0.71, 1, ph); bend = 0.3 - 0.18 * k; }
         if (ph0 < 0.7 && ph >= 0.7) { if (v > 0) sfx.chop(v); a.hits = (a.hits || 0) + 1; }
         if (ph >= 1) { if (--a.chops > 0) a.ph = 0; else { a.ph = -1; a.tm = rand(2.5, 5); } } }
       if (a.curName !== 'Idle') a.play('Idle', { fade: 0.3 });
-      poseFrame(a, [['Abdomen', 'x', bend], ['UpperArmR', 'z', ua], ['LowerArmR', 'z', la], ['UpperArmL', 'z', -1.0], ['LowerArmL', 'z', -0.35]]); continue; }
+      poseFrame(a, [['Abdomen', 'x', bend + 0.2], ['UpperArmR', 'z', ua], ['LowerArmR', 'z', la], ['UpperArmL', 'z', -1.0], ['LowerArmL', 'z', -0.35]]); butcherHands(a, down); continue; }
     if (a.role === 'weigher') {
       // holds the scale's beam up with her right hand; now and then her left hand adds a piece to the pan
       if (a.tm < 0) { a.tm = rand(4, 8); a.add = 1.4; } a.add = Math.max(0, (a.add || 0) - dt); const k = Math.sin(Math.min(1, (1.4 - a.add) / 1.4) * Math.PI) * (a.add > 0 ? 1 : 0);

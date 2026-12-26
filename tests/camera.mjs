@@ -61,14 +61,14 @@ check(await page.evaluate(() => { const v = __k.villageProps; return v.filter(o 
       __k.game.p.pos.set(M.spot[0] + 3, 0, M.spot[1] + 3); b.tm = 0; b.chops = Math.max(1, b.chops); /* start a burst now */
       /* poll until a chop and a pause have both been seen and a buyer has moved: game time crawls on a software-GL runner */
       const movedNow = () => { let m = 0; buyers.forEach((a, i) => { m = Math.max(m, a.wrap.position.distanceTo(p0[i])); }); return m; };
-      let fy0 = 9, fy1 = -9, odd = false; const fv = new __k.THREE.Vector3();
-      for (let i = 0; i < 600 && (!(seen.has('chop') && seen.has('rest')) || movedNow() <= 0.15 || i < 90 || fy1 <= 1.15 || fy0 >= 0.85); i++) { /* also until the arm has been seen up and down: starting on the tail of a chop, his 2.5-5 s rest could outlast the 9 s on a slow runner */ seen.add(b.ph >= 0 ? 'chop' : 'rest'); b.root.getObjectByName('FistR').getWorldPosition(fv); fy0 = Math.min(fy0, fv.y); fy1 = Math.max(fy1, fv.y);
+      let fy0 = 9, fy1 = -9, odd = false, blade = 9; const bv = new __k.THREE.Vector3(); const fv = new __k.THREE.Vector3();
+      for (let i = 0; i < 600 && (!(seen.has('chop') && seen.has('rest')) || movedNow() <= 0.15 || i < 90 || fy1 <= 1.15 || fy0 >= 0.85); i++) { /* also until the arm has been seen up and down: starting on the tail of a chop, his 2.5-5 s rest could outlast the 9 s on a slow runner */ seen.add(b.ph >= 0 ? 'chop' : 'rest'); b.root.getObjectByName('FistR').getWorldPosition(fv); fy0 = Math.min(fy0, fv.y); fy1 = Math.max(fy1, fv.y); if (b.cleaver.visible) blade = Math.min(blade, b.cleaver.localToWorld(bv.set(0, -0.08, 0.235)).y);
         if (M.people.some(a => a.curName === 'SwordSlash' || a.curName === 'PickUp')) odd = true; await new Promise(r => setTimeout(r, 100)); }
       buyers.forEach((a, i) => { moved = Math.max(moved, a.wrap.position.distanceTo(p0[i])); });
       const dancersNear = (__k.story.debug.W.sarpa || []).some(a => a.wrap.visible && Math.hypot(a.wrap.position.x - M.spot[0], a.wrap.position.z - M.spot[1]) < 9);
-      return { chop: seen.has('chop'), pause: seen.has('rest'), moved, dancersNear, fy0, fy1, odd, pig: !!M.pig, hits: b.hits || 0 }; });
+      return { chop: seen.has('chop'), pause: seen.has('rest'), moved, dancersNear, fy0, fy1, blade, odd, pig: !!M.pig, hits: b.hits || 0 }; });
     check(r.chop && r.pause, 'the butcher chops in bursts with pauses (not a steady drum beat)');
-    check(r.fy1 > 1.15 && r.fy0 < 0.85 && r.hits > 0, `the cleaver rises over his head and comes down into the meat (fist ${r.fy0.toFixed(2)} to ${r.fy1.toFixed(2)} m, ${r.hits} chops landed)`);
+    check(r.fy1 > 1.15 && r.fy0 < 0.85 && r.hits > 0 && Math.abs(r.blade - 0.69) < 0.05, `the cleaver rises over his head and comes down into the meat (blade's edge at ${r.blade.toFixed(2)} m, meat 0.69; fist ${r.fy0.toFixed(2)} to ${r.fy1.toFixed(2)} m, ${r.hits} chops landed)`);
     check(!r.odd, 'nobody at the stall swings a sword or stoops to the floor (stock clips replaced by posed arms)');
     check(r.pig, 'the singed pig lies on banana leaves beside the block');
     check(r.moved > 0.15, `buyers wait like people: shifting, wandering a step, stepping up to the table (moved ${r.moved.toFixed(2)} m)`);
