@@ -49,7 +49,7 @@ async function run(W, H, t, mobile) {
   await shot('4-tab');
   // share names our village and the one above
   await page.evaluate(() => document.getElementById('boardClose').click());
-  await page.evaluate(() => { __k.game.score = 4; }); await page.evaluate(() => document.getElementById('shareScoreBtn').click()); await page.waitForFunction(() => !!window.__shared, { timeout: 8000 }).catch(() => {});
+  await page.evaluate(() => { __k.game.score = 4; }); await page.evaluate(() => document.getElementById('shareScoreBtn').click()); const t0 = Date.now(); await page.waitForFunction(() => !!window.__shared, { timeout: 45000 }).catch(() => {}); console.log(`  the share card took ${((Date.now() - t0) / 1000).toFixed(1)} s`); // drawing the card on a machine without a graphics chip took over 8 s once (CI, 26 Dec)
   const sh = await page.evaluate(() => window.__shared && window.__shared.text || '');
   const above = ((await (await fetch(BASE + '/api/vboard?pid=' + me)).json()).today.me || {}).above; // the village right above ours on today's board
   if (!(above && sh.includes(`Help us pass ${above.v}!`))) console.log('  share text was:', sh, '| above:', JSON.stringify(above));

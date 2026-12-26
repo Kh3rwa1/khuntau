@@ -47,12 +47,12 @@ async function open(q, block) {
   check(!logs.length, 'no page errors ' + logs.join(' | '));
   await page.close();
 }
-for (const [q, most] of [['low', 17], ['mid', 17]]) { // no bald trees: thrown at random, the leaf sprays left smooth green balls showing (Dulor's village until 26 Dec)
+for (const [q, most] of [['low', 17], ['mid', 20]]) { // no bald trees: thrown at random, the leaf sprays left smooth green balls showing (Dulor's village until 26 Dec)
   const { page } = await open('&q=' + q);
   await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && __k.drawn, { timeout: 120000 });
   const bare = await page.evaluate(() => { let im; __k.scene.traverse(o => { if (o.userData.leaves && (!im || o.count > im.count)) im = o; });
     const T = __k.THREE, m = new T.Matrix4(), at = [], p = new T.Vector3(), s = new T.Vector3(), Q = new T.Quaternion(); for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, m); m.decompose(p, Q, s); at.push([p.x, p.y, p.z, s.x]); }
-    let seen = 0, bald = 0; const B = im.userData.balls; // points all over the crowns that nothing hides: how many have no spray close by? (old coat 24 to 31%, this one 6 to 11%)
+    let seen = 0, bald = 0; const B = im.userData.balls; // points all over the crowns that nothing hides: how many have no spray close by? (over 21 random villages: low 4 to 8%, mid 7 to 16%; the old coat 24 to 31%)
     for (const f of B) { if (f.x * f.x + f.z * f.z > 900) continue; for (let k = 0; k < 60; k++) { const y = 1 - 1.6 * (k + .5) / 60, w = Math.sqrt(1 - y * y), a = k * 2.39996, x = f.x + w * Math.cos(a) * f.r, Y = f.y + y * f.r * .9, z = f.z + w * Math.sin(a) * f.r;
       if (B.some(o => o !== f && (o.x - x) ** 2 + ((o.y - Y) / .86) ** 2 + (o.z - z) ** 2 < o.r * o.r)) continue; seen++; if (!at.some(c => (c[0] - x) ** 2 + (c[1] - Y) ** 2 + (c[2] - z) ** 2 < (c[3] * .3) ** 2)) bald++; } }
     return { seen, pct: 100 * bald / seen }; });
