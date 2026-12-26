@@ -36,7 +36,7 @@ const pair = (page, who, dx, dy, dz, ty) => page.evaluate((who, dx, dy, dz, ty) 
   await page.evaluate(async () => { await __k.setAnimal('redcow'); await __k.setAnimal('white'); }); // the cow is built only when picked
   const o = await page.evaluate(() => { const out = {};
     for (const k of ['bull', 'cow', 'man', 'woman', 'worker']) { let m; __k.loaded[k].scene.traverse(o => { if (o.isSkinnedMesh && !m) m = o; }); const g = m.geometry, bp = g.attributes.bp, bk = g.attributes.bk, parts = g.userData.parts;
-      let lo = 9, hi = -9; for (const v of bp.array) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      let lo = 9, hi = -9; const person = bk.getX(0) > 2.5; /* a person's third number is a place on the woven cloth, in metres */ for (let i = 0; i < bp.array.length; i++) { if (person && i % 3 === 2) continue; const v = bp.array[i]; lo = Math.min(lo, v); hi = Math.max(hi, v); }
       const k0 = n => { const p = parts.find(q => q.name === n); return p ? bk.getY(p.start) : null; };
       out[k] = { lo, hi, ch: bk.getX(0), eye: k0('Eye_White'), main: k0('Main') }; }
     return out; });

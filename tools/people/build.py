@@ -157,7 +157,7 @@ def make(kind,opt):
     """cloth round both legs. The panchi saree: an upper cloth whose two edges end in steps over the long one. The panchi dhoti (dh): full at the
     thighs, gathered to a pleated fall in front, its edge at the calf. Every point keeps its place on the cloth (cl) for the woven checks and borders"""
     nonlocal hidden
-    NA=56 if dh else 48;yt=hipY+(.075 if dh else .10);yb=-1+(.235 if dh else .045);cz=float(P['Hips'][2])
+    NA=56 if dh else 40;yt=hipY+(.075 if dh else .10);yb=-1+(.235 if dh else .045);cz=float(P['Hips'][2])
     legm=onb&(arm<.2)&(y<yt+.05)&(headw<.1);LV=X[legm];th=-np.pi+np.arange(NA)/NA*2*np.pi;dirs=np.stack([np.sin(th),np.cos(th)],1);rr=[];TG=np.linspace(0,1,17)
     for t in TG:
       yy=yt+(yb-yt)*t;m=np.abs(LV[:,1]-yy)<.05;Q=LV[m][:,[0,2]]-[0,cz]
