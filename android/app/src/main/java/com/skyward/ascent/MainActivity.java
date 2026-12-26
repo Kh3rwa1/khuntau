@@ -68,9 +68,12 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (Build.VERSION.SDK_INT >= 28) {
+        // The picture runs under the camera hole. Android 15+ does that by itself for an app that targets it; the page keeps its
+        // buttons clear with env(safe-area-inset-*). Android 9 and 10 have only SHORT_EDGES for this, which Play reports as
+        // deprecated (26 Dec), so there a plain bar stays beside the hole.
+        if (Build.VERSION.SDK_INT >= 30 && Build.VERSION.SDK_INT < 35) {
             WindowManager.LayoutParams lp = getWindow().getAttributes();
-            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
             getWindow().setAttributes(lp);
         }
         startedAt = SystemClock.elapsedRealtime();
@@ -191,7 +194,7 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     void immersive() {
         if (Build.VERSION.SDK_INT >= 30) {
-            getWindow().setDecorFitsSystemWindows(false);
+            if (Build.VERSION.SDK_INT < 35) getWindow().setDecorFitsSystemWindows(false); // 15+: always edge to edge
             WindowInsetsController c = getWindow().getInsetsController();
             if (c != null) {
                 c.hide(WindowInsets.Type.systemBars());

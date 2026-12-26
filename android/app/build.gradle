@@ -2,7 +2,7 @@
 // game's real address, so it starts with no network. No libraries; only the Android framework.
 plugins { id 'com.android.application' }
 android {
-    namespace 'com.skyward.ascent'
+    namespace = 'com.skyward.ascent'
     compileSdk 36 // Google Play takes only apps that target Android 16 (API 36) since 31 Aug 2026
     defaultConfig {
         applicationId 'com.skyward.ascent'
@@ -16,14 +16,14 @@ android {
             // R8: shrinks and obfuscates the app's own code and drops unused resources. The mapping file goes into the
             // bundle, so Play can turn crash reports back into readable ones (Play warned it was missing, 25 Nov).
             minifyEnabled true
-            shrinkResources true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     sourceSets { main { assets.srcDirs = [layout.buildDirectory.dir('webassets').get().asFile] } }
     androidResources { noCompress 'mp3', 'woff2', 'jpg', 'png', 'webp' } // already compressed: stored as they are, read without unpacking
-    lint { abortOnError false; checkReleaseBuilds false }
+    lint { abortOnError = false; checkReleaseBuilds = false }
 }
 tasks.register('copyWeb', Copy) {
     from '../../public'
