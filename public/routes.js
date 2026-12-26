@@ -164,7 +164,7 @@ const LOOKS=[
 export function villager(C,i,height=1.64){
   const [kind,colors]=LOOKS[i%LOOKS.length], model=C.loaded?.[kind];
   if(!model || !C.actor)return null;
-  const a=C.actor(model,height,true);
+  const a=C.actor(model,height,true);C.giveFace?.(a,kind);
   C.tint(a,colors);
   if(kind!=='man')C.tint(a,{Sari:colors.Shirt,SariBorder:colors.Pants,Pallu:colors.Shirt,Shirt:colors.Pants,Vest:colors.Pants,Pants:colors.Shirt});
   a.play('Idle');a.actions.Idle.time=i*.37;

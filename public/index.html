@@ -2225,8 +2225,9 @@ function loadMurals() {
   })).catch(e => { console.warn('murals:', e.message); return null; });
 }
 // Leaves: the canopies were smooth green balls. Each ball carries a coat of leaf sprays (alpha-cut cards facing outward,
-// lit like the ball under them, lighter on top), one instanced draw per call. Not on budget phones.
-function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const per = QUALITY === 2 ? 34 : 20;
+// lit like the ball under them, lighter on top), one instanced draw per call. Budget phones (since 26 Dec): fewer and larger sprays,
+// and none on the far side of the trees outside the village, which nobody walks behind.
+function leafCoat(balls) { if (!balls.length) return null; const per = [13, 20, 34][QUALITY], big = QUALITY ? 1 : 1.22;
     const leafTex = leafCoat.tex || (leafCoat.tex = canvasTex(128, 128, (c, w, h) => { c.clearRect(0, 0, w, h); for (let i = 0; i < 46; i++) { const x = rand(14, w - 14), y = rand(14, h - 14), a = rand(0, 6.28), l = rand(9, 16), g = 105 + rand(-28, 40) | 0;
         c.save(); c.translate(x, y); c.rotate(a); c.fillStyle = `rgb(${g * 0.62 | 0},${g},${g * 0.36 | 0})`; c.beginPath(); c.moveTo(-l, 0); c.quadraticCurveTo(0, -l * 0.5, l, 0); c.quadraticCurveTo(0, l * 0.5, -l, 0); c.fill();
         c.strokeStyle = 'rgba(30,50,16,.5)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); c.stroke(); c.restore(); } }));
@@ -2235,9 +2236,9 @@ function leafCoat(balls) { if (QUALITY < 1 || !balls.length) return null; const 
     for (const f of balls) { wp.set(f.x, f.y, f.z); const r = f.r;
       const near = balls.filter(o => o !== f && (o.x - f.x) ** 2 + (o.y - f.y) ** 2 + (o.z - f.z) ** 2 < (o.r + r) ** 2); // a spray inside the next ball is never seen: put it where it shows
       for (let k = 0, m = Math.ceil(per * Math.min(1, r / 1.6)); k < m; k++) { let hid = true; for (let t = 0; t < 7 && hid; t++) { dir.set(rand(-1, 1), rand(-0.7, 1), rand(-1, 1)).normalize(); ps.copy(wp).addScaledVector(dir, r * 1.03); ps.y = wp.y + dir.y * r * 0.9;
-          hid = near.some(o => (o.x - ps.x) ** 2 + ((o.y - ps.y) / 0.86) ** 2 + (o.z - ps.z) ** 2 < (o.r * 0.9) ** 2); } if (hid) continue;
+          hid = near.some(o => (o.x - ps.x) ** 2 + ((o.y - ps.y) / 0.86) ** 2 + (o.z - ps.z) ** 2 < (o.r * 0.9) ** 2); } if (hid || (!QUALITY && f.x * f.x + f.z * f.z > 900 && (dir.x * f.x + dir.z * f.z) / Math.hypot(f.x, f.z) > 0.35)) continue;
         q.setFromUnitVectors(Z, dir); q2.setFromAxisAngle(Z, rand(0, 6.28)); q.multiply(q2); q2.setFromAxisAngle(tmpV.set(1, 0, 0), rand(-0.5, 0.5)); q.multiply(q2);
-        const s2 = r * rand(0.8, 1.2); sc.set(s2, s2, s2); im.setMatrixAt(n, m4.compose(ps, q, sc)); const b = (0.62 + 0.52 * (dir.y * 0.5 + 0.5)) * rand(0.88, 1.16); col.setRGB(b, b * rand(0.95, 1.08), b * 0.9); im.setColorAt(n, col); n++; } }
+        const s2 = r * rand(0.8, 1.2) * big; sc.set(s2, s2, s2); im.setMatrixAt(n, m4.compose(ps, q, sc)); const b = (0.62 + 0.52 * (dir.y * 0.5 + 0.5)) * rand(0.88, 1.16); QUALITY ? col.setRGB(b, b * rand(0.95, 1.08), b * 0.9) : col.setRGB(b * 0.92, b * rand(1.22, 1.45), b * 0.75); /* the plain light leaves the painted leaves olive */ im.setColorAt(n, col); n++; } }
     im.count = n; im.frustumCulled = false; im.userData.leaves = true; scene.add(im); return im; }
 function buildGroves() {
   // trunks and leaves in three greens share one vertex-coloured mesh: one draw for every tree (it was four)
@@ -2251,7 +2252,7 @@ function buildGroves() {
   const tuftBase=new THREE.IcosahedronGeometry(1,0).scale(1.26,.74,1);
   const leafG = (r, k) => { const g = new THREE.BufferGeometry().copy(crownBase), p = g.attributes.position, n = g.attributes.normal, c = new THREE.Color(LEAF[k % 3]), col = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) { const x = p.getX(i)*r, y = p.getY(i)*r, z = p.getZ(i)*r, h = hash(Math.round(x * 100), Math.round(y * 100), Math.round(z * 100)), b = 1 + (h - 0.5) * 0.2;
-      const core = QUALITY >= 1 ? 0.93 : 1; p.setXYZ(i, x * b * core, y * b * 0.86 * core, z * b * core); const up = n.getY(i), sh = (0.5 + 0.5 * (up * 0.5 + 0.5)) * (QUALITY >= 1 ? 0.72 : 1); /* under a coat of leaves the ball is the shade between them */ /* no per-corner jitter: on big triangles it painted the facets back in */
+      const core = 0.93; p.setXYZ(i, x * b * core, y * b * 0.86 * core, z * b * core); const up = n.getY(i), sh = (0.5 + 0.5 * (up * 0.5 + 0.5)) * 0.72; /* under a coat of leaves the ball is the shade between them */ /* no per-corner jitter: on big triangles it painted the facets back in */
       col[i * 3] = c.r * sh; col[i * 3 + 1] = c.g * sh; col[i * 3 + 2] = c.b * sh * 0.95; }
     g.userData={crownRadius:r};
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; };
@@ -2284,9 +2285,9 @@ function buildGroves() {
   for (let i = 0; i < 24; i++) {
     const a = rand(0, Math.PI * 2), r = rand(31, 55), g = new THREE.Group();
     if (nearFarm(Math.cos(a)*r, Math.sin(a)*r) || (Math.sin(a)<0 && Math.abs(Math.cos(a)-.2*Math.sin(a))*r<4)) continue;
-    const h = rand(3, 5);
+    const kind = i % 3, h = kind === 0 ? rand(3, 4) : kind === 1 ? rand(3.6, 5) : rand(3, 5); // broad like a mahua, tall and narrow like a sal, round
     const t = new THREE.Mesh(trunkG(0.18, 0.3, h, 6), treeM); t.position.y = h / 2; t.castShadow = QUALITY >= 1; g.add(t); trunks.push(t);
-    for (let k = 0; k < 6; k++) { const f = new THREE.Mesh(leafG(rand(1.3, 2.2), k), treeM); f.position.set(rand(-1, 1), h + rand(0, 1.6), rand(-1, 1)); f.castShadow = QUALITY >= 1; g.add(f); leaves[k % 3].push(f); }
+    for (let k = 0; k < 6; k++) { const f = new THREE.Mesh(leafG(kind === 0 ? rand(1.2, 1.8) : kind === 1 ? 1.75 - k * 0.17 : rand(1.3, 2.2), k), treeM), wa = k * 1.05 + i; if (kind === 0) f.position.set(Math.cos(wa) * (k ? 1.75 : 0), h + (k ? rand(-0.1, 0.5) : 1.1), Math.sin(wa) * (k ? 1.75 : 0)); else if (kind === 1) f.position.set(rand(-0.5, 0.5), h + k * 0.72, rand(-0.5, 0.5)); else f.position.set(rand(-1, 1), h + rand(0, 1.6), rand(-1, 1)); f.castShadow = QUALITY >= 1; g.add(f); leaves[k % 3].push(f); }
     g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); scene.add(g);
     if (r < 49) villageProps.push({ x: g.position.x, z: g.position.z, r: 0.5, top: 8, cr: 2.2, cy: h + 0.4, tree: 1 }); // inside the walkable land since 25 Nov
   }
@@ -2300,7 +2301,7 @@ function buildGroves() {
     const h=tree.position.y*2;
     for (let i=0;i<7;i++) {
       const a=i*2.4+h, r=1.65+.63*hash(h,i,5), size=.52+.43*hash(h,i,8);
-      const clump=vc(new THREE.BufferGeometry().copy(tuftBase).scale(size,size,size),(QUALITY>=1?[0x2f5a26,0x4a6a26,0x365f2f]:[0x478138,0x739c38,0x548d48])[i%3]);
+      const clump=vc(new THREE.BufferGeometry().copy(tuftBase).scale(size,size,size),[0x2f5a26,0x4a6a26,0x365f2f][i%3]);
       const f=new THREE.Mesh(clump,treeM);
       f.position.set(Math.cos(a)*r,h+.14+hash(h,i,1)*1.24,Math.sin(a)*r);
       tree.parent.add(f); f.userData.r=size*1.05; leaves[i%3].push(f);
@@ -3010,6 +3011,29 @@ function poseFrame(a, list) { const bones = a.bones || (a.bones = {});
     else if (!b.quaternion.equals(u.poseQ)) u.baseQ.copy(b.quaternion); /* the mixer wrote a fresh pose: that is the new base */
     b.quaternion.copy(u.baseQ); }
   pose(a, list); for (const [bn] of list) { const b = bones[bn]; if (b) b.userData.poseQ.copy(b.quaternion); } }
+// Sixteen other faces for the villagers (tools/people/faces.py): how far each vertex of the head moves from the body's own face, and how
+// much of the hair's colour it takes (a moustache). Everyone with the same face shares its buffers; nothing is added to a draw.
+// The player and friends keep the plain face: the wardrobe rebuilds their bodies. Fetched beside the villagers' models; without it all look as before.
+const faceKit = { data: null, made: new Map(), waiting: [], next: { man: 0, woman: 0, worker: 0 } };
+function loadFaces() { return fetch('models/faces.json').then(r => { if (!r.ok) throw new Error('faces ' + r.status); return r.json(); }).then(j => { faceKit.data = j; for (const [a, k, n] of faceKit.waiting.splice(0)) giveFace(a, k, n); }).catch(e => console.warn(e.message)); }
+function makeFace(g, kind, n) { const key = kind + n; if (faceKit.made.has(key)) return faceKit.made.get(key);
+  const D = faceKit.data[kind], P = g.attributes.position, N0 = g.attributes.normal, pos = P.array.slice(), paint = new Float32Array(P.count), bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); let last = 0;
+  for (const part of g.userData.parts) { const e = D.n[part.name]; if (!e) continue; if (e[0] !== part.count) return faceKit.made.set(key, null), null; // another build of the body: leave it alone
+    const on = new Uint16Array(bytes(e[1]).buffer), d = new Int8Array(bytes(e[2]).buffer), m = on.length, at = (c, i) => d[(c * D.f + n - 1) * m + i];
+    for (let i = 0; i < m; i++) { const v = part.start + on[i]; for (let c = 0; c < 3; c++) pos[v * 3 + c] += at(c, i) * faceKit.data.unit; paint[v] = at(3, i) / 127; } }
+  // the light on the new shape: each vertex's normal turns by as much as its faces did (seams share one point, so they stay closed)
+  const ix = g.index.array, id = faceKit['weld' + kind] || (faceKit['weld' + kind] = (() => { const seen = new Map(), o = new Uint32Array(P.count); for (const part of g.userData.parts) for (let i = part.start; i < part.start + part.count; i++) { const k = part.name + Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4); if (!seen.has(k)) seen.set(k, i); o[i] = seen.get(k); } return o; })());
+  const sum = p => { const o = new Float32Array(p.length); for (let t = 0; t < ix.length; t += 3) { const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+      for (const i of [ix[t], ix[t + 1], ix[t + 2]]) { const k = id[i] * 3; o[k] += x; o[k + 1] += y; o[k + 2] += z; } }
+    for (let i = 0; i < o.length; i += 3) { const l = Math.hypot(o[i], o[i + 1], o[i + 2]) || 1; o[i] /= l; o[i + 1] /= l; o[i + 2] /= l; } return o; };
+  const was = faceKit['sum' + kind] || (faceKit['sum' + kind] = sum(P.array)), now = sum(pos), nor = N0.array.slice();
+  for (let i = 0; i < P.count; i++) { const k = id[i] * 3; let x = nor[i * 3] + now[k] - was[k], y = nor[i * 3 + 1] + now[k + 1] - was[k + 1], z = nor[i * 3 + 2] + now[k + 2] - was[k + 2]; const l = Math.hypot(x, y, z) || 1; nor[i * 3] = x / l; nor[i * 3 + 1] = y / l; nor[i * 3 + 2] = z / l; }
+  const f = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 3), paint: paint.some(x => x) ? paint : null }; faceKit.made.set(key, f); return f; }
+// n: 0 = the body's own face; left out = the next one along, so people who stand together differ
+function giveFace(a, kind, n) { if (n === undefined) n = ++faceKit.next[kind]; a.face = n;
+  if (!faceKit.data) { faceKit.waiting = faceKit.waiting.filter(w => w[0] !== a); faceKit.waiting.push([a, kind, n]); return; }
+  n = a.face = n % (faceKit.data[kind].f + 1); const g = a.body.geometry, src = a.src.attributes, f = n ? makeFace(a.src, kind, n) : null;
+  g.setAttribute('position', f ? f.position : src.position); g.setAttribute('normal', f ? f.normal : src.normal); a.paint = f && f.paint; if (a.wore) tint(a, a.wore); }
 function actor(gltf, height, clone) {
   const root = clone ? SkeletonUtils.clone(gltf.scene) : gltf.scene;
   if (clone) { const extra = []; root.traverse(o => { if (o.name === 'hideHolder') extra.push(o); }); extra.forEach(o => o.parent.remove(o)); } // props belong to their owner, not every copy
@@ -3042,7 +3066,7 @@ function actor(gltf, height, clone) {
     // share the heavy data, keep a private copy of the colours so each person can wear their own
     const src = o.geometry, g = new THREE.BufferGeometry();
     for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'bp', 'bk']) if (src.attributes[k]) g.setAttribute(k, src.attributes[k]);
-    g.setIndex(src.index); g.setAttribute('color', new THREE.BufferAttribute(src.attributes.color.array.slice(), 3));
+    g.setIndex(src.index); g.setAttribute('color', new THREE.BufferAttribute(src.attributes.color.array.slice(), 3)); a.src = src;
     // Positive channel = eye, -1 = facial offset, <= -2 = loose material. Signed distance from the
     // iris centre in bind space, plus an independent blink phase per actor.
     const lid=new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2);
@@ -3117,6 +3141,8 @@ function tint(a, map) {
   for (const [k, v] of Object.entries(map)) { const m = a.mats[k]; if (!m) continue;
     if (m.part && col) { _tc.set(v); for (let i = m.part.start, e = i + m.part.count; i < e; i++) col.setXYZ(i, _tc.r, _tc.g, _tc.b); col.needsUpdate = true; }
     else if (m.color) { m.color.set(v); if (m.map) m.map = null; m.needsUpdate = true; } }
+  if (col && a.face !== undefined && ('Skin' in map || 'Hair' in map)) { a.wore = { ...a.wore, ...map }; const s = a.mats.Skin?.part, w = a.paint; // the moustache takes the hair's colour, over the skin's
+    if (w && s && a.wore.Skin !== undefined) { const hair = new THREE.Color(a.wore.Hair ?? 0x15100c); _tc.set(a.wore.Skin); for (let i = s.start; i < s.start + s.count; i++) if (w[i]) col.setXYZ(i, _tc.r + (hair.r - _tc.r) * w[i], _tc.g + (hair.g - _tc.g) * w[i], _tc.b + (hair.b - _tc.b) * w[i]); } }
 }
 function shadows(a) { a.root.traverse(o => { if (o.isMesh) o.castShadow = true; }); }
 
@@ -3230,7 +3256,7 @@ function buildDrummers(nCrowd) {
   const r = ARENA_R + 2.3;
   const layout = [['madal', mid - 0.11], ['dhamsa', mid], ['madal', mid + 0.11]];
   for (const [type, a] of layout) {
-    const d = actor(loaded.man, rand(1.62, 1.74), true);
+    const d = actor(loaded.man, rand(1.62, 1.74), true); giveFace(d, 'man', [1, 4, 6][drummers.length % 3]);
     tint(d, { Skin: [0x5e3a22, 0x6b4126, 0x553420][drummers.length % 3], Shirt: 0xf1ead9, Pants: 0xf1ead9, Belt: 0xc8372d, Hair: 0x15100c });
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     d.wrap.position.set(x, 0, z); d.wrap.rotation.y = Math.atan2(-x, -z);
@@ -3522,8 +3548,8 @@ function onCrowdLoaded() {
   ];
   for (let i = 0; i < nCrowd; i++) {
     const [kind, colors] = looks[i % looks.length];
-    const c = actor(loaded[kind], rand(1.55, 1.75), true);
-    tint(c, colors); if (i === 0) tint(c, { Hair: 0x4a4541 }); // Gogo is about 50 (Dulor, 19 Dec): her hair is going grey
+    const c = actor(loaded[kind], rand(1.55, 1.75), true); giveFace(c, kind, i === 0 ? 6 : i === 2 ? 4 : undefined); // Gogo about 50, the Majhi an older man
+    tint(c, colors); if (i === 0) tint(c, { Hair: 0x4a4541 }); if (i === 2) tint(c, { Hair: 0x77736c }); /* the Majhi, as in his portrait */ // Gogo is about 50 (Dulor, 19 Dec): her hair is going grey
     tint(c, { Necklace: pick(BEADS, i), Bangles: pick(BANGLES, i + 1), Gamchha: pick(GAMCHHA, i) }); // their own beads, bangles, cloth
     // women wear a sari in their own colours: sari and pallu from the shirt colour, border and blouse from the trousers
     // (or the vest when they match); the trousers under it take the sari colour so nothing shows at the hem
@@ -3546,7 +3572,7 @@ function onCrowdLoaded() {
     const who = [['man', { Skin: 0x5a3720, Shirt: 0x8a2a22, Pants: 0x3b3a36, Hair: 0x1a120c }, 0, LB + 0.55, 'butcher'], ['woman', { Skin: 0x6a4026, Shirt: 0x2f7a46, Pants: 0xe8c547, Hair: 0x120c08 }, -1.5, LB + 1.15, 'weigher'],
       ['woman', { Skin: 0x704428, Shirt: 0xc0562a, Pants: 0x1f5e8a, Hair: 0x120c08 }, 0.9, LB - 0.95, 'buyer'], ['man', { Skin: 0x5e3a22, Shirt: 0xf1ead9, Pants: 0x8a5a2b, Hair: 0x1a120c }, 0.1, LB - 1.05, 'buyer'],
       ['worker', { Skin: 0x5f3b23, Shirt: 0x8a3b6e, Vest: 0xe8c547, Pants: 0x8a3b6e, Hair: 0x120c08 }, 1.75, LB - 0.7, 'buyer'], ['man', { Skin: 0x6e4630, Shirt: 0x2f6f8a, Pants: 0x3b3a36, Hair: 0x15100c }, -0.6, LB - 0.95, 'buyer']].slice(0, [4, 5, 6][QUALITY]);
-    for (const [kind, colors, lx, lb, role] of who) { const a = actor(loaded[kind], rand(1.58, 1.74), true); tint(a, colors);
+    for (const [kind, colors, lx, lb, role] of who) { const a = actor(loaded[kind], rand(1.58, 1.74), true); giveFace(a, kind); tint(a, colors);
       if (kind !== 'man') { const edge = colors.Pants !== colors.Shirt ? colors.Pants : colors.Vest; tint(a, { Sari: colors.Shirt, SariBorder: edge, Pallu: colors.Shirt, Shirt: edge, Vest: edge, Pants: colors.Shirt }); }
       const [x, z] = B(lx, lb); a.wrap.position.set(x, 0, z); a.role = role; scene.add(a.wrap); market.people.push(a); villageProps.push({ x, z, r: 0.35, top: 1.8 }); }
     const [bx, bz] = B(0, LB), [sx2, sz2] = B(-1.5, LB + 0.4), [tx, tz] = B(1.2, LB);
@@ -3555,7 +3581,7 @@ function onCrowdLoaded() {
         a.cleaver = new THREE.Mesh(mergeGeometries([vc(new THREE.BoxGeometry(0.008, 0.11, 0.21).translate(0, -0.025, 0.235), 0x9a9ea2), vc(new THREE.CylinderGeometry(0.015, 0.017, 0.13, 7).rotateX(Math.PI / 2).translate(0, 0.005, 0.075), 0x5e4630)]), houseVC); a.cleaver.name = 'cleaver'; a.cleaver.visible = false; scene.add(a.cleaver); } else if (a.role === 'weigher') { faceTo(a, sx2, sz2); a.play('Idle'); a.actions.Idle.time = rand(0, 2); } else { faceTo(a, tx + rand(-0.4, 0.4), tz); a.play('Idle'); a.actions.Idle.time = rand(0, 2); } } }
   // a woman carrying a clay water pot on her head between the hand pump and house 3's door, pausing at each end
   { const gA = (i) => 0.35 + (2 * Math.PI / 9) * i, pump = [Math.cos(gA(2.5)) * 21.4, Math.sin(gA(2.5)) * 21.4], h = houses[3], door = [h.x + Math.sin(h.rot) * (h.d / 2 + 1.0), h.z + Math.cos(h.rot) * (h.d / 2 + 1.0)];
-    const mid = [Math.cos(gA(2.7)) * 19.6, Math.sin(gA(2.7)) * 19.6], a = actor(loaded.woman, 1.62, true);
+    const mid = [Math.cos(gA(2.7)) * 19.6, Math.sin(gA(2.7)) * 19.6], a = actor(loaded.woman, 1.62, true); giveFace(a, 'woman', 2);
     tint(a, { Skin: 0x6a4026, Shirt: 0xe8c547, Pants: 0x8a2a22, Hair: 0x120c08, Necklace: 0xd8352a, Bangles: 0xf2b134, Sari: 0xe8c547, SariBorder: 0x8a2a22, Pallu: 0xe8c547 });
     const pot = new THREE.Mesh(mergeGeometries([vc(new THREE.SphereGeometry(0.17, 18, 12).scale(1, 0.9, 1), 0x9a4c2a), vc(new THREE.CylinderGeometry(0.07, 0.09, 0.08, 18).translate(0, 0.17, 0), 0x8a4222), vc(new THREE.TorusGeometry(0.1, 0.03, 4, 10).rotateX(Math.PI / 2).translate(0, -0.15, 0), 0xc9b07a)]), houseVC);
     scene.add(a.wrap); scene.add(pot); a.wrap.position.set(pump[0], 0, pump[1]); a.play('Idle');
@@ -3564,7 +3590,7 @@ function onCrowdLoaded() {
   // tree with a field behind it). Standing close, talking low; when you walk up they jump apart and pretend: he studies the
   // paddy and scratches his head, she turns away behind her pallu and giggles. They drift back when you have gone.
   { const ang = 0.35 + (2 * Math.PI / 9) * 0.5 + 0.075, r = 30.0, cx = Math.cos(ang) * r, cz = Math.sin(ang) * r, tan = [-Math.sin(ang), Math.cos(ang)];
-    const boy = actor(loaded.man, 1.72, true), girl = actor(loaded.woman, 1.58, true);
+    const boy = actor(loaded.man, 1.72, true), girl = actor(loaded.woman, 1.58, true); giveFace(boy, 'man', 3); giveFace(girl, 'woman', 4);
     tint(boy, { Skin: 0x6a4026, Shirt: 0x2f6f8a, Pants: 0x2a2622, Hair: 0x120c08, Gamchha: 0xe8c547 });
     tint(girl, { Skin: 0x704428, Hair: 0x120c08, Sari: 0xc0397a, SariBorder: 0xe8c547, Pallu: 0xc0397a, Shirt: 0xe8c547, Pants: 0xc0397a, Necklace: 0xf2b134, Bangles: 0x2f7a46 });
     for (const a of [boy, girl]) { scene.add(a.wrap); a.play('Idle'); a.actions.Idle.time = rand(0, 2); }
@@ -3589,7 +3615,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); loadWords(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ positionShadows, reach, point: pointHand, words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ positionShadows, giveFace, reach, point: pointHand, words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -3692,6 +3718,7 @@ loadSet(['bull', 'man']).then(() => {
   coreDone=true;onCoreLoaded();
   storyModP=importStory();storyModP.catch(()=>{});loadWords();
   if(document.hidden)track('open.bg');
+  loadFaces();
   return Promise.all([loadSet(['woman','worker']),landscapeReady()])
     .then(() => { crowdDone = true; onCrowdLoaded(); }, villageUnavailable);
 }).catch(loadFail);
@@ -5742,7 +5769,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { warm, mkActor: actor, tintActor: tint, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { warm, mkActor: actor, tintActor: tint, giveFace, faceKit, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
