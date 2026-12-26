@@ -104,14 +104,26 @@ try {
   assert(await ev(() => !__k.life.goats[0].friend));
   await ev(() => {
     const d = __k.story.debug;
+    window.clumps = [];
     for (const plant of __k.cutWorld.plants) {
       if (plant.kind || Math.hypot(plant.x,plant.z) < 31 || Math.hypot(plant.x,plant.z) > 34.5 || Math.hypot(plant.x-__k.market.couple.x,plant.z-__k.market.couple.z)<9) continue;
       const v = new __k.THREE.Vector3(plant.x,0,plant.z-.75);
       d.collide(v);
       if (Math.hypot(plant.x-v.x,plant.z-v.z-.75)<.2 && !__k.villageProps.some(o => Math.hypot(o.x-v.x,o.z-v.z)<2.5)) {
-        positionAt(v); __k.game.p.yaw = 0; break;
+        clumps.push(v);
       }
     }
+  });
+  // The village is laid out at random: a clump can stand beside a neighbour's door or a talking villager, and there the
+  // button rightly offers that instead (CI, 26 Dec). Go on to the next clump until cutting grass is what is offered (not paddy: it is for the goat).
+  await ev(() => {
+    let i = -1, frames = 0;
+    const next = () => {
+      if (__k.story.debug.S.near?.text === 'Cut the grass' && frames > 2) return;
+      if (i < 0 || ++frames > 6) { if (++i >= clumps.length) return; frames = 0; positionAt(clumps[i]); __k.game.p.yaw = 0; }
+      requestAnimationFrame(next);
+    };
+    next();
   });
   await act('CUT');
   await until(() => __k.story.debug.S.grass && !__k.story.debug.S.cut);
