@@ -58,7 +58,7 @@ export function surfaceKit(T) {
     } else t.set(9999,9999,9999,9999);
     for (const mark of steps.value) mark.w=p?Math.max(0,mark.w-dt/(1.9+sky.z*6)):0;
   }
-  return { grain: {value:tile}, cover: {value:null}, flow, wind, track, steps, climate, tick, landStep };
+  return { grain: {value:tile}, barkTex:{value:tile}, barkOn:{value:0}, cover: {value:null}, flow, wind, track, steps, climate, tick, landStep };
 }
 
 // One static contact map instead of another shadow pass. The outer white margin
@@ -115,7 +115,7 @@ const land = `
   // Light shifts through the leaves only where the baked canopy casts shade.
   shade += (1.-shade)*.43*smoothstep(.38,.76,texture2D(grain,vPlace.xz*.33-breeze.xy*flow*.074).g);
   shade = mix(1.,shade,1.-.62*skyCycle.z);
-  outgoingLight *= mix(vec3(.19,.33,.51),vec3(1.),shade);
+  outgoingLight *= mix(vec3(.25,.34,.41),vec3(1.),shade);
   outgoingLight *= .78 + terrain.b*.32 + seed*.18;
   vec2 nearWalker=vPlace.xz-track.xy;
   if (dot(nearWalker,nearWalker)<100.) {
@@ -151,7 +151,7 @@ const sheen = `
 `;
 const season = `
   // Cool sage, parched grass, rain-green leaves, ripe gold.
-  outgoingLight*=climate.w<.5 ? vec3(.95,1.03,1.48) :
+  outgoingLight*=climate.w<.5 ? vec3(.95,1.03,1.1) :
     climate.w<1.5 ? vec3(1.66,.85,.61) :
     climate.w<2.5 ? vec3(.6,1.16,.84) : vec3(1.92,1.09,.46);
 `;
@@ -168,11 +168,18 @@ const paddies = `
   }
 `;
 const grass = `
-  outgoingLight *= mix(vec3(.43,1.03,1.36),vec3(1.55,1.23,.87),dry);
+  outgoingLight *= mix(vec3(.66,1.02,.8),vec3(1.55,1.23,.87),dry);
 `;
 const crown = `
-  if (vPlace.y>1.6 && diffuseColor.g > diffuseColor.r) {
+  // Bark and a thick layer of leaves (nb/bark.webp) laid on from the two sides, in world space: no UVs needed.
+  float wood = step(diffuseColor.g,diffuseColor.r), scale = mix(.55,.62,wood);
+  vec3 flat3 = abs(cross(dFdx(vPlace),dFdy(vPlace)));
+  float side = smoothstep(.3,.7,flat3.x/(flat3.x+flat3.z+1e-7));
+  vec2 skin2 = mix(texture2D(barkTex,vPlace.xy*scale).rg,texture2D(barkTex,vPlace.zy*scale+.37).rg,side);
+  if (wood>.5) outgoingLight *= mix(vec3(1.),vec3(1.02,1.3,1.5)*pow(2.*skin2.r,1.35),barkOn);
+  if (vPlace.y>1.6 && wood<.5) {
     ${season}
+    outgoingLight *= mix(1.,.12+2.3*pow(skin2.g,1.6),barkOn);
     vec3 leaf = texture2D(grain,(vPlace.xz + vPlace.y*vec2(.57,1.))*.22).rgb;
     vec3 fleck = texture2D(grain,vec2(vPlace.x-vPlace.z,vPlace.y)*.53).rgb;
     float light = smoothstep(.31,.68,dot(leaf+fleck,vec3(.14,.15,.21)));
@@ -268,7 +275,11 @@ export function paintSurface(sh, fx, u, sky) {
     const ground=fx.land==='grass'?grass+season:fx.land==='field'?paddies+sheen:sheen;
     body=land+ground+drifting;
   }
-  if (fx.crown) body = crown+drifting;
+  if (fx.crown) {
+    Object.assign(sh.uniforms,{barkTex:u.barkTex,barkOn:u.barkOn});
+    declarations += 'uniform sampler2D barkTex; uniform float barkOn;\n';
+    body = crown+drifting;
+  }
   if (fx.hills) body = hills;
   if (fx.outside) body = outside;
   if (fx.room || fx.rim) body = room;
