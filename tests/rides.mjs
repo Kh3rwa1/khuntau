@@ -176,7 +176,7 @@ for (const reduced of [false, true]) {
       // where you are must always be a place the village lets you stand: never in or through what was hit
       probe.copy(p.pos); d.collide(probe,undefined,0,true); o.inside=Math.max(o.inside,Math.hypot(probe.x-p.pos.x,probe.z-p.pos.z));
       if (hit) {
-        o.rise=Math.max(o.rise,pl.wrap.position.y-.345);
+        o.rise=Math.max(o.rise,pl.wrap.position.y-.31);
         o.off=Math.max(o.off,Math.hypot(pl.wrap.position.x-p.pos.x,pl.wrap.position.z-p.pos.z));
         o.wob=Math.max(o.wob,Math.abs(v.mesh.rotation.z)); o.nose=Math.max(o.nose,Math.abs(v.mesh.rotation.x));
         o.kick=Math.max(o.kick,Math.abs(W.rides.kick)); o.dust=Math.max(o.dust,k.dustPool.live);
@@ -185,7 +185,7 @@ for (const reduced of [false, true]) {
     }
     await new Promise(requestAnimationFrame); // the frame on which the shudder ends still draws its last 0.002 rad of nose dip; the next one is level. Read then (19 Dec: read a frame early, this failed about every other run)
     o.bump=__bumps[n0]; o.same=__evs.length===__bumps.length; o.sounds=__sfxLog.slice(log0).filter(x=>x==='thud').length;
-    o.seated=Math.abs(pl.wrap.position.y-.345)<1e-6 && pl.wrap.rotation.x===0 && v.mesh.rotation.x===0;
+    o.seated=Math.abs(pl.wrap.position.y-.31)<1e-6 && pl.wrap.rotation.x===0 && v.mesh.rotation.x===0;
     o.riding=W.rides.current===v; o.speed=v.speed;
     return o;
   }, target, from);

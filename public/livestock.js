@@ -1,3 +1,4 @@
+import {creatures} from './creatures.js';
 // Hens and eggs, the day's orders, and the long buys for the farm. Fetched after the village is up (story.js `later()`).
 // Coins are the farm's own (farm.js); everything here is saved beside it in khuntau-meta as `live`, in the same write.
 //
@@ -234,18 +235,7 @@ export function villageStock(C,S,W,tr,{words,toast}){
   const back=new T.Vector3(0,0,-1.45).applyAxisAngle(new T.Vector3(0,1,0),group.rotation.y).add(site);
   const solid={x:back.x,z:back.z,r:.55,top:1.7};
   C.props?.push(solid);
-  const henGeo=(()=>{
-    const P=(g,hex)=>col(g.index?g:g,hex);
-    const list=[
-      P(new T.SphereGeometry(.16,7,5).scale(1,.85,1.25).translate(0,.2,0),0xffffff),
-      P(new T.ConeGeometry(.09,.2,5).rotateX(-.9).translate(0,.3,-.2),0xffffff),
-      P(new T.SphereGeometry(.075,6,5).translate(0,.36,.17),0xffffff),
-      P(new T.BoxGeometry(.025,.06,.08).translate(0,.44,.17),0xd8352a),
-      P(new T.ConeGeometry(.025,.07,4).rotateX(Math.PI/2).translate(0,.35,.26),0xf2b134),
-      P(new T.CylinderGeometry(.012,.012,.12,4).translate(-.05,.06,.02),0xf2b134),
-      P(new T.CylinderGeometry(.012,.012,.12,4).translate(.05,.06,.02),0xf2b134)];
-    const g=C.mergeGeometries(list,false);list.forEach(p=>p.dispose());return g;
-  })();
+  const henGeo=creatures(T,C.mergeGeometries).hen();
   const MAXH=TUNE.HENS[3],hens=new T.InstancedMesh(henGeo,mat,MAXH),flock=[];
   hens.frustumCulled=false;group.add(hens);
   [0xa0522d,0xf4efe4,0x6b3a1e,0xd39b5a,0x2b2420,0xf4efe4,0xa0522d,0xd39b5a].forEach((c,i)=>hens.setColorAt(i,new T.Color(c)));

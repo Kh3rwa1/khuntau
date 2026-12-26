@@ -6,7 +6,7 @@ import { tossSystem } from '../public/toss.js';
 import { impact, trajectory, advance, launch, rollStep, flightStep, crowdResponse } from '../public/impacts.js';
 
 const game = { mode: 'play' };
-function setup(reduceMotion, emit, model = 'casual_male') {
+function setup(reduceMotion, emit, model = 'man') {
   const root = new THREE.Group(), wrap = new THREE.Group();
   const rig = JSON.parse(fs.readFileSync('public/models/' + model + '.json'));
   for (const n of rig.nodes) {
@@ -53,7 +53,7 @@ for (const reduced of [true, false]) for (const state of ['hit', 'dead']) {
   }
 }
 console.log('OK: 32 impact cases including reduced motion, landing and interrupted rounds');
-for (const model of ['casual_male', 'casual_female']) {
+for (const model of ['man', 'woman']) {
   let dust = 0;
   const fx = setup(false, () => dust++, model);
   const r = { a: fx.actor, fx };

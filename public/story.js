@@ -9,6 +9,7 @@ function later() { // one request group; if it fails, once more under another ad
     optional('errands.js'), optional('livestock.js'), optional('visits.js'), optional('seasons.js')])
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
+import { creatures } from './creatures.js';
 import { follow, ease, lens, conversationShot } from './director.js';
 import { outdoors } from './outdoors.js';
 import { villageMotion } from './motion.js';
@@ -1481,11 +1482,7 @@ export function initStory(C) {
       // all three instance pools behind the yard camera on every frame.
       W.rip.boundingSphere = new THREE.Sphere(POND.clone(),4); W.rip.visible = false; W.rip.renderOrder = 2; W.ripples = []; for (let i = 0; i < RN; i++) { W.ripples.push({ t: 9, x: 0, z: 0, s: 1 }); W.rip.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); W.rip.setColorAt(i, new THREE.Color(0)); } scene.add(W.rip);
       // ducks paddling round the pond (one instanced draw; the second is a brown one)
-      { const parts = [], add2 = (g, hex) => parts.push(vcol(g, hex));
-        add2(new THREE.SphereGeometry(0.17, 8, 6).scale(0.85, 0.6, 1.25), 0xf2efe6); add2(new THREE.SphereGeometry(0.085, 8, 6).translate(0, 0.17, 0.17), 0xf2efe6);
-        add2(new THREE.ConeGeometry(0.035, 0.09, 5).rotateX(Math.PI / 2).translate(0, 0.16, 0.28), 0xe08a2a); add2(new THREE.ConeGeometry(0.07, 0.14, 4).rotateX(-Math.PI / 2 - 0.5).translate(0, 0.07, -0.22), 0xe6e2d6);
-        for (const sx of [-1, 1]) add2(new THREE.SphereGeometry(0.018, 5, 4).translate(sx * 0.06, 0.2, 0.22), 0x15120e);
-        const dg = C.mergeGeometries ? C.mergeGeometries(parts) : null;
+      { const dg = C.mergeGeometries ? creatures(THREE, C.mergeGeometries).duck().translate(0, -0.1, 0) : null;
         if (dg) { W.ducks = new THREE.InstancedMesh(dg, Mat({ vertexColors: true, roughness: 0.7 }), 3); W.ducks.boundingSphere = new THREE.Sphere(POND.clone(),3.1); W.duckS = [[2.15, 0.16, 0], [1.75, -0.12, 2.1], [2.45, 0.1, 4.2]];
           [0xffffff, 0xa98a62, 0xffffff].forEach((c, i) => W.ducks.setColorAt(i, new THREE.Color(c))); scene.add(W.ducks); } }
       // the rest is one vertex-coloured draw: reeds and cattails, lily pads with lotus, stones, a washing stone and a pot

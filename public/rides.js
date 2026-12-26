@@ -411,12 +411,13 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     if(!ride)return;
     seat(ride,C.player(),game.p.pos,game.p.yaw);
   }
+  const tip=new T.Vector3(), pole=new T.Vector3();
   function seat(v,pl,position,yaw){
     pl.fitSari?.(true);
     const k=v.motor?0:.38*Math.sin(v.angle*.55);
     pl.wrap.rotation.order='YXZ';pl.wrap.rotation.z=v.mesh.rotation.z;
     pl.wrap.position.copy(position);
-    pl.wrap.position.y+=.345+(v.front+v.rear)*.5+.2*v.load;
+    pl.wrap.position.y+=.31+(v.front+v.rear)*.5+.2*v.load;
     pl.wrap.position.x-=Math.sin(yaw)*.2;
     pl.wrap.position.z-=Math.cos(yaw)*.2;
     // bucked off the saddle: up, a little back, arms flung out, and down onto it again. Only the drawn rider moves;
@@ -437,6 +438,18 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     C.pose(pl,[['Abdomen','x',.23-.3*up],['UpperArmR','z',1.27-1.9*up+scramble],['UpperArmL','z',-1.27+1.9*up+scramble],
       ['LowerArmR','z',.24],['LowerArmL','z',-.24],['UpperLegL','x',-1.14+k+.7*up+scramble],['UpperLegR','x',-1.14-k+.5*up-scramble],
       ['LowerLegL','x',1.05-k],['LowerLegR','x',1.05+k]]);
+    if(v.fall)return;
+    // Hands close on the grips and feet stay on the pedals, whatever the length of the rider's arms and legs.
+    const B=pl.rideB || (pl.rideB=Object.fromEntries(['UpperArm','LowerArm','Fist','UpperLeg','LowerLeg','Foot'].flatMap(n=>['L','R'].map(s=>[n+s,pl.root.getObjectByName(n+s)]))));
+    if(!B.FistL || !B.FootL)return;
+    pl.wrap.updateMatrixWorld(true); v.mesh.updateMatrixWorld(true);
+    const ride=(v.front+v.rear)*.5, at=(x,y,z)=>v.mesh.localToWorld(tip.set(x,y,z)), way=(x,y,z)=>pole.set(x,y,z).applyQuaternion(pl.wrap.quaternion);
+    for(const [s,side] of [['L',1],['R',-1]]){
+      C.reach(B['UpperArm'+s],B['LowerArm'+s],B['Fist'+s],at(side*.31,1.215+ride,.255),way(side*.75,-.65,-.2));
+      C.point(B['LowerArm'+s],B['Fist'+s],at(side*.27,1.17+ride,.37));
+      const a=v.angle*.55+(side>0?0:Math.PI), y=v.motor?.375:.42+.115*Math.sin(a), z=v.motor?-.02:-.035+.115*Math.cos(a);
+      C.reach(B['UpperLeg'+s],B['LowerLeg'+s],B['Foot'+s],at(side*(v.motor?.25:.16),y+ride,z),way(side*.12,.3,1));
+    }
   }
   function show(outside){
     for(const v of fleet) {

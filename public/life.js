@@ -2,6 +2,7 @@
 // Everything is built from simple shapes (no downloads) and drawn as one instanced mesh per kind, so the whole
 // set costs about six draw calls. Counts scale with QUALITY; smoke and butterflies switch off on slow phones.
 // Loaded with import() after the villagers, like story.js; gets what it needs as one object C.
+import { creatures } from './creatures.js';
 export function initLife(C) {
   const { THREE, scene, game, houses, QUALITY, perf, Mat, mergeGeometries, bakeStatic } = C;
   const rand = (a, b) => a + Math.random() * (b - a), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -17,9 +18,9 @@ export function initLife(C) {
     return g;
   };
   const build = (parts) => { const g = mergeGeometries(parts, false); parts.forEach(p => p.dispose()); return g; };
-  const vmat = Mat({ vertexColors: true, roughness: 1, flatShading: true });
+  const vmat = Mat({ vertexColors: true, roughness: 1, flatShading: true }), smooth = Mat({ vertexColors: true, roughness: 1 }), shapes = creatures(THREE, mergeGeometries);
   const herd = (geo, count, tints) => {
-    const m = new THREE.InstancedMesh(geo, vmat, count); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
+    const m = new THREE.InstancedMesh(geo, smooth, count); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
     for (let i = 0; i < count; i++) m.setColorAt(i, new THREE.Color(tints[i % tints.length]));
     scene.add(m); return m;
   };
@@ -38,15 +39,7 @@ export function initLife(C) {
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S3 = V(), P3 = V(), E = new THREE.Euler();
 
   /* ---------- chickens: wander, peck, scatter from people and the bull ---------- */
-  const chickGeo = build([
-    part(new THREE.SphereGeometry(0.16, 7, 5), 0xffffff, 0, 0.2, 0, 1, 0.85, 1.25),          // body (tinted per bird)
-    part(new THREE.ConeGeometry(0.09, 0.2, 5), 0xffffff, 0, 0.3, -0.2, 1, 1, 1, -0.9),         // tail
-    part(new THREE.SphereGeometry(0.075, 6, 5), 0xffffff, 0, 0.36, 0.17),                     // head
-    part(new THREE.BoxGeometry(0.025, 0.06, 0.08), 0xd8352a, 0, 0.44, 0.17),                  // comb
-    part(new THREE.ConeGeometry(0.025, 0.07, 4), 0xf2b134, 0, 0.35, 0.26, 1, 1, 1, Math.PI / 2), // beak
-    part(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 4), 0xf2b134, -0.05, 0.06, 0.02),      // legs
-    part(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 4), 0xf2b134, 0.05, 0.06, 0.02),
-  ]);
+  const chickGeo = shapes.hen();
   const nChick = n(6, 10, 14);
   const chicks = herd(chickGeo, nChick, [0xf4efe4, 0xa0522d, 0x6b3a1e, 0xf4efe4, 0x2b2420, 0xd39b5a]);
   const flock = [];
@@ -54,15 +47,7 @@ export function initLife(C) {
     for (let i = 0; i < nChick; i++) { const p = near(home[i % home.length], 2.5, 1.0); flock.push({ home: p.clone(), p, t: near(p, 3, 1.0), yaw: rand(0, 6.28), st: 'peck', w: rand(0.5, 3), bob: rand(0, 6) }); } }
 
   /* ---------- goats: graze slowly near the houses ---------- */
-  const goatGeo = build([
-    part(new THREE.BoxGeometry(0.34, 0.3, 0.62), 0xffffff, 0, 0.5, 0),                       // body (tinted)
-    part(new THREE.BoxGeometry(0.2, 0.22, 0.28), 0xffffff, 0, 0.68, 0.38, 1, 1, 1, 0.35),      // head
-    part(new THREE.ConeGeometry(0.03, 0.18, 4), 0x3a3028, -0.06, 0.86, 0.32, 1, 1, 1, -0.5),   // horns
-    part(new THREE.ConeGeometry(0.03, 0.18, 4), 0x3a3028, 0.06, 0.86, 0.32, 1, 1, 1, -0.5),
-    part(new THREE.BoxGeometry(0.05, 0.12, 0.04), 0xe8dcc6, 0, 0.5, 0.52),                      // beard
-    ...[[-0.11, 0.22], [0.11, 0.22], [-0.11, -0.22], [0.11, -0.22]].map(([x, z]) => part(new THREE.CylinderGeometry(0.035, 0.03, 0.36, 5), 0x3a3028, x, 0.18, z)), // legs
-    part(new THREE.ConeGeometry(0.04, 0.12, 4), 0xffffff, 0, 0.66, -0.33, 1, 1, 1, -1.1),      // tail
-  ]);
+  const goatGeo = shapes.goat();
   const nGoat = n(3, 5, 7);
   const goats = herd(goatGeo, nGoat, [0x4a3a2e, 0xf1ead9, 0x8a5a2b, 0x2a2420, 0xbfa27a]);
   const herdG = []; for (let i = 0; i < nGoat; i++) { const p = spot(1.4); herdG.push({ p, t: near(p, 4, 1.4), yaw: rand(0, 6.28), w: rand(1, 6), graze: rand(0, 6) }); }
@@ -105,29 +90,28 @@ export function initLife(C) {
   smoke.frustumCulled = false; scene.add(smoke);
 
   /* ---------- paddy-straw stacks beside some houses (baked into one mesh) ---------- */
-  { const straw = Mat({ color: 0xcaa858, roughness: 1, flatShading: true }), list = [];
+  { const list = [];
     houses.slice(1, 1 + n(3, 5, 7)).forEach((h, i) => { const c = Math.cos(h.rot), s = Math.sin(h.rot), lx = (i % 2 ? -1 : 1) * (h.w / 2 + 1.4), lz = -h.d * 0.15;
       const x = h.x + lx * c + lz * s, z = h.z - lx * s + lz * c; if (Math.hypot(x, z) < RING + 1) return;
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.85, 1.3, 9), straw); body.position.set(x, 0.65, z);
-      const top = new THREE.Mesh(new THREE.ConeGeometry(0.95, 1.1, 9), straw); top.position.set(x, 1.85, z);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.6, 5), straw); pole.position.set(x, 2.6, z);
-      [body, top, pole].forEach(m => { scene.add(m); list.push(m); }); if (C.props) C.props.push({ x, z, r: 0.85, top: 2.9 }); }); // solid, and the camera keeps out of it
-    if (list.length) bakeStatic(list); }
+      list.push(shapes.stack().translate(x, 0, z)); if (C.props) C.props.push({ x, z, r: 0.85, top: 2.9 }); }); // solid, and the camera keeps out of it
+    if (list.length) { const m = new THREE.Mesh(mergeGeometries(list, false), smooth); m.castShadow = m.receiveShadow = true; scene.add(m); } }
 
   /* ---------- front yards: clay pots by the door, a rope cot, firewood (baked: one draw per material) ---------- */
-  { const clay = Mat({ color: 0xa4552c, roughness: 0.9, flatShading: true }), wood = Mat({ color: 0x6a5541, roughness: 1, flatShading: true }), rope = Mat({ color: 0xd9c48f, roughness: 1 });
+  { const clay = Mat({ color: 0xa4552c, roughness: 0.9, side: THREE.DoubleSide }), wood = Mat({ color: 0x6a5541, roughness: 1 }), potLine = [[.10, 0], [.18, .03], [.255, .12], [.275, .22], [.25, .32], [.18, .40], [.125, .435], [.118, .47], [.15, .505], [.165, .515], [.15, .50], [.105, .45]].map(p => new THREE.Vector2(...p)), rope = Mat({ color: 0xd9c48f, roughness: 1 });
     const pots = [], woods = [], ropes = [], add = (list, geo, mat, p, y, ry = 0, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(p.x, y, p.z); m.rotation.set(0, ry, rz); scene.add(m); list.push(m); };
     houses.slice(0, n(4, 6, 9)).forEach((h, i) => {
       // two pots beside the door
-      for (const [lx, sc] of [[1.0, 1], [1.35, 0.75]]) { const p = yard(h, lx, 0.45); add(pots, new THREE.SphereGeometry(0.26 * sc, 9, 7), clay, p, 0.24 * sc); add(pots, new THREE.CylinderGeometry(0.12 * sc, 0.16 * sc, 0.12 * sc, 9), clay, p, 0.5 * sc); }
+      for (const [lx, sc] of [[1.0, 1], [1.35, 0.75]]) { const p = yard(h, lx, 0.45); add(pots, new THREE.LatheGeometry(potLine, 16).scale(sc, sc, sc), clay, p, 0); }
       if (i % 2 === 0) { // a khatia (rope cot) in the yard
         const p = yard(h, -1.7, 1.3), ry = h.rot + 0.3;
         add(ropes, new THREE.BoxGeometry(0.9, 0.04, 1.8), rope, p, 0.42, ry);
         const c = Math.cos(ry), s = Math.sin(ry);
-        for (const [a, b] of [[-0.42, -0.85], [0.42, -0.85], [-0.42, 0.85], [0.42, 0.85]]) add(woods, new THREE.CylinderGeometry(0.04, 0.05, 0.42, 5), wood, V(p.x + a * c + b * s, 0, p.z - a * s + b * c), 0.21);
+        for (const [a, b] of [[-0.42, -0.85], [0.42, -0.85], [-0.42, 0.85], [0.42, 0.85]]) add(woods, new THREE.CylinderGeometry(0.035, 0.048, 0.5, 8), wood, V(p.x + a * c + b * s, 0, p.z - a * s + b * c), 0.25);
+        for (const a of [-0.45, 0.45]) add(woods, new THREE.CylinderGeometry(0.032, 0.032, 1.86, 7).rotateX(Math.PI / 2), wood, V(p.x + a * c, 0, p.z - a * s), 0.43, ry);
+        for (const b of [-0.9, 0.9]) add(woods, new THREE.CylinderGeometry(0.032, 0.032, 0.96, 7).rotateZ(Math.PI / 2), wood, V(p.x + b * s, 0, p.z + b * c), 0.43, ry);
       } else { // a firewood pile against the wall
         const p = yard(h, -1.6, 0.5);
-        for (let k = 0; k < 7; k++) add(woods, new THREE.CylinderGeometry(0.06, 0.06, 1.1, 5), wood, V(p.x + (k % 3 - 1) * 0.14, 0, p.z), 0.08 + Math.floor(k / 3) * 0.12, h.rot, Math.PI / 2);
+        for (let k = 0; k < 7; k++) add(woods, new THREE.CylinderGeometry(0.055, 0.065, 1.1, 8), wood, V(p.x + (k % 3 - 1) * 0.14, 0, p.z), 0.08 + Math.floor(k / 3) * 0.12, h.rot, Math.PI / 2);
       }
     });
     for (const l of [pots, woods, ropes]) if (l.length) bakeStatic(l); }
@@ -184,11 +168,8 @@ export function initLife(C) {
   let t = 0;
   /* ---------- two village dogs asleep in the square: breathing, and one lifts a little when you come close ---------- */
   const DOG_GAPS = [[0.78, 17.6, 0.6], [5.2, 16.6, -1.2]], dogPos = [];
-  const dogs = (() => { const sand = 0xb08a55;
-    const g = build([part(new THREE.SphereGeometry(0.32, 8, 6).scale(0.75, 0.5, 1.35).translate(0, 0.17, 0), sand), part(new THREE.SphereGeometry(0.15, 8, 6).scale(1, 0.85, 1.25).translate(0.08, 0.13, 0.44), sand),
-      part(new THREE.ConeGeometry(0.05, 0.1, 4).translate(0.02, 0.24, 0.42), 0x6a4a2c), part(new THREE.ConeGeometry(0.05, 0.1, 4).translate(0.16, 0.24, 0.42), 0x6a4a2c), part(new THREE.SphereGeometry(0.04, 5, 4).translate(0.1, 0.12, 0.6), 0x1a1410),
-      part(new THREE.TorusGeometry(0.18, 0.035, 4, 10, Math.PI * 1.1).rotateX(Math.PI / 2).translate(-0.05, 0.08, -0.32), sand), part(new THREE.BoxGeometry(0.1, 0.06, 0.32).translate(0.12, 0.04, 0.42), sand)]);
-    const m = herd(g, 2, [0xffffff, 0x8a7a68]);
+  const dogs = (() => {
+    const m = herd(shapes.dog(), 2, [0xffffff, 0x9a8a78]);
     DOG_GAPS.forEach(([gi, r, ry], i) => { const a = 0.35 + (2 * Math.PI / 9) * gi; dogPos.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, ry, lift: 0 }); if (C.props) C.props.push({ x: dogPos[i].x, z: dogPos[i].z, r: 0.5, top: 0.5 }); });
     return m; })();
   // Only draw a bowl or scattered kernels for the few seconds they are in use.

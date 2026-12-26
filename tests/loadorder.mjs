@@ -24,7 +24,7 @@ async function phone({ fail = 0, q = '?q=low', failVillager = false, failLate = 
   if (failLate) await page.setBypassServiceWorker(true);
   await page.setRequestInterception(true);
   page.on('request', r => { const u = new URL(r.url()); req.push({ p: u.pathname, query: u.search, t: Date.now() - t0 });
-    if (failVillager && u.pathname === '/models/worker_female.json') return r.abort();
+    if (failVillager && u.pathname === '/models/elder.json') return r.abort();
     if (u.pathname === '/story.js' && refused < fail) { refused++; return r.abort(); }
     if (u.pathname === '/routes.js' && refusedLate < failLate) { refusedLate++; return r.abort(); }
     if ((holdStory && u.pathname === '/story.js') || (holding && LATE.test(u.pathname))) return held.push(r); r.continue(); });
@@ -41,7 +41,7 @@ const playReady = () => !document.getElementById('startBtn').disabled, villageRe
   // (on this machine the village is ready a moment after PLAY, so the clock cannot tell them apart: the order of the requests can.
   // The villager models and story.js are asked for when PLAY is ready; the music must come after them)
   const idx = re => P.req.findIndex(r => re.test(r.p)), firstMp3 = idx(/\.mp3$/);
-  check(firstMp3 < 0 || (firstMp3 > idx(/worker_female\.json$/) && firstMp3 > idx(/^\/story\.js$/) && idx(/worker_female\.json$/) > 0), 'no music or sound is asked for until PLAY is ready and the village files are on their way');
+  check(firstMp3 < 0 || (firstMp3 > idx(/elder\.json$/) && firstMp3 > idx(/^\/story\.js$/) && idx(/elder\.json$/) > 0), 'no music or sound is asked for until PLAY is ready and the village files are on their way');
   check(await P.until(villageReady), 'the village becomes ready'); const tVil = P.at(); await sleep(400);
   const story = P.asked(/^\/story\.js$/)[0], late = P.asked(/^\/(talk|album|life)\.js$/)[0];
   check(!!story && !!late && story.t <= late.t, 'story.js is asked for before talk, album and life, not after them');

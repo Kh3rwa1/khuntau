@@ -44,17 +44,22 @@ try {
       const body=actor.body, {skinIndex,skinWeight}=body.geometry.attributes;
       const driven=new Set();
       for (let i=hem.start;i<hem.start+hem.count;i++) for(let j=0;j<4;j++) {
-        if(skinWeight.getComponent(i,j)>.9)
+        if(skinWeight.getComponent(i,j)>.4)
           driven.add(body.skeleton.bones[skinIndex.getComponent(i,j)].name);
       }
       if (!driven.has('LowerLegL') || !driven.has('LowerLegR')) throw Error(kind+' hem does not follow both legs');
+      // the hem's top edge and the cloth above it share their places in the rest pose
+      const at=body.geometry.attributes.position, seam=[];
+      for (let i=hem.start;i<hem.start+hem.count;i++) for (let j=main.start;j<main.start+main.count;j++)
+        if (Math.hypot(at.getX(i)-at.getX(j),at.getY(i)-at.getY(j),at.getZ(i)-at.getZ(j))<1e-5) { seam.push([j,i]); break; }
+      if (seam.length<20) throw Error(kind+' hem is not sewn on ('+seam.length+')');
       actor.play('Walk',{fade:0});
       for(let sample=0;sample<16;sample++) {
         actor.mixer.update(actor.current.getClip().duration/16);
         actor.wrap.updateMatrixWorld(true);
-        for (let j=0;j<19;j++) {
-          const fabric=body.getVertexPosition(main.start+main.count-19+j,vec());
-          const trim=body.getVertexPosition(hem.start+j,vec());
+        for (const [f,t] of seam) {
+          const fabric=body.getVertexPosition(f,vec());
+          const trim=body.getVertexPosition(t,vec());
           if (!(fabric.distanceTo(trim)<.0001)) throw Error(kind+' separated hem');
         }
       }
@@ -109,7 +114,8 @@ try {
     const {story,player:a,game,THREE:T}=__k, {W,S}=story.debug;
     story.restorePose();
     const {lid}=a.body.geometry.attributes;
-    const mouth=a.mats.Mouth.part.start+13, hair=a.mats.Hair.part;
+    // a vertex of the lower lip, and the cloth round his neck (his hair is short: it does not sway)
+    const mouth=a.body.geometry.userData.mo.reduce((m,v)=>Math.abs(v[3])>Math.abs(m[3])?v:m)[0], hair=a.mats.Gamchha.part;
     const offset=lid.getX(mouth);
     a.express(.9,.8);
     const changed=Math.abs(lid.getX(mouth)-offset);

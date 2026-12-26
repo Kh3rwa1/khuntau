@@ -21,11 +21,10 @@ const res = await page.evaluate(() => {
     cam.position.set(cx + d[0] * 10, cy + d[1] * 10, cz + d[2] * 10); cam.up.set(...up); cam.lookAt(cx, cy, cz); cam.updateProjectionMatrix();
     dl.position.copy(cam.position).add(new T.Vector3(...up).multiplyScalar(4)); R.render(sc, cam); sc.remove(mesh); return R.domElement.toDataURL('image/png'); };
   const VIEWS = { side: [[1, 0, 0], [0, 1, 0]], front: [[0, 0, 1], [0, 1, 0]], back: [[0, 0, -1], [0, 1, 0]], top: [[0, 1, 0], [0, 0, 1]] };
-  for (const [k, fi] of [['bull', 0], ['man', 1], ['woman', 2]]) /* the women's paintings serve the worker model too */ {
+  for (const k of ['bull']) { /* people have real uvs and their own picture since 26 Dec (tools/people) */
     let m; __k.loaded[k].scene.traverse(o => { if (o.isSkinnedMesh && !m) m = o; });
     const g = m.geometry, b = g.userData.skinBox, mesh = body(g), [cx, cy, cz] = b.c;
-    for (const [v, [d, up]] of Object.entries(VIEWS)) if (k === 'bull' || v !== 'top') out[`${k}-${v}`] = shot(mesh, cx, cy, cz, b.h, d, up);
-    if (fi) { const fr = __k.skinU.skinFace.value[fi]; out[`${k}-face`] = shot(mesh, cx + (fr.x - 0.5) * 2 * b.h, cy + (fr.y - 0.5) * 2 * b.h, cz, b.h * fr.z, [0, 0, 1], [0, 1, 0]); }
+    for (const [v, [d, up]] of Object.entries(VIEWS)) out[`${k}-${v}`] = shot(mesh, cx, cy, cz, b.h, d, up);
   }
   return out;
 });

@@ -37,7 +37,7 @@ await ev(() => { __k.hs.next = 999; }); // keep the handi for its own check
     await new Promise(requestAnimationFrame); // bullDetail runs once per rendered frame
   });
   const e1 = await hex('Eye_White'), h1 = await hex('Hooves');
-  check(e1[1] < e0[1] - 0.15, 'his eyes redden as his fury rises');
+  check(e1[0] > e0[0] + 0.15 && e1[0] > e1[1] * 4, 'his eyes redden as his fury rises');
   check(Math.abs(h1[0] - h0[0]) + Math.abs(h1[1] - h0[1]) > 0.1, 'his hooves gather dust after charges');
   await ev(() => { __k.game.score = 0; __k.game.charges = 0; });
   await sleep(1500); check(await ev(() => [1, 2, 3, 4, 5].every(i => { const b = __k.bull.root.getObjectByName('Tail' + i); return !b || (Math.abs(b.rotation.x) < 3.2 && Math.abs(b.rotation.z) < 3.2); })), 'the tail swishes without winding up'); }

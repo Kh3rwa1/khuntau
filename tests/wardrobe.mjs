@@ -146,8 +146,8 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
       const pl = __k.player, g = pl.body.geometry, K = __k.wardrobe.debug.kits.woman;
       const border = K.part('SariBorder'), legs = new Set(['LowerLegL', 'LowerLegR'].map(K.bi));
       const ids = new Set(g.index.array);
-      const knees = K.pos.map((v, j) => legs.has(K.dom[j]) && v.clone().sub(K.hips).dot(K.up) > -.5 * K.T && K.inPart(K.part('Skin'), j) ? j : -1).filter(j => j !== -1);
-      if (!knees.length || knees.some(j => ids.has(j))) return false;
+      const knees = K.pos.map((v, j) => legs.has(K.dom[j]) && v.dot(K.up) > K.at('LowerLeg.L').dot(K.up) - .25 * K.T && K.inPart(K.part('Skin'), j) ? j : -1).filter(j => j !== -1);
+      if (knees.some(j => ids.has(j))) return false; // (her model has no skin at all under the cloth)
       for (let j = border.start; j < border.start + border.count; j++) {
         const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
         if (!legs.has(si.getZ(j)) || !legs.has(si.getW(j)) || sw.getZ(j) + sw.getW(j) < .999) return false;
@@ -224,7 +224,7 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   check(latin.length === 0, 'Hindi: no English word on any of the four tabs, button names included ' + latin.slice(0, 6).join(','));
   check(await ev(() => document.querySelectorAll('.wd-lock').length === 0), 'everything earned: no lock left');
   // the last row of the longest tab can be reached and tapped
-  await P.tab(3); await P.pick('wf', 1); await P.pick('cc', 4); const b = await P.body();
+  await P.tab(3); await P.pick('wf', 1); await P.pick('cc', 4); await until(() => __k.player.mats.XFold, 20000); const b = await P.body();
   check((await P.look()).wf === 1 && b.parts.includes('XFold') && b.cloth === '#e8b33c', 'the last row of the longest tab is reached by scrolling and tapped (waist fold; gold cloth)');
   await P.tab(1); await P.pick('hs', 1); await ev(() => { __k.wardrobe.debug.ui.yaw = -0.7; __k.wardrobe.debug.ui.zoom = 1.5; }); await P.wframes(3); await shot(P, 'land-man');
   await P.pick('hs', 2);
@@ -250,10 +250,9 @@ const shot = (P, name) => P.page.screenshot({ path: `tests/out/wardrobe-${name}.
   check(await ev(() => document.activeElement.dataset.v === '2' && __k.player.look.hs === 2), 'keyboard selection keeps focus on swept hair');
   await shot(P, 'laptop-swept');
   await P.tab(2); await P.pick('vs', 1);
-  check(await ev(() => {
-    const pl = __k.player, K = __k.wardrobe.debug.kits.man, g = pl.body.geometry, part = K.part('Shirt');
-    return K.pos.some((v, i) => K.inPart(part, i) && K.armB.has(K.dom[i]) && v.distanceTo(new __k.THREE.Vector3().fromBufferAttribute(g.attributes.position, i)) > .005 * K.T);
-  }), 'the vest changes the sleeve shape as well as its colour');
+  check(await page.waitForFunction(() => { const m = __k.player.mats; return m.XVest && m.XVestSkin; }, { timeout: 20000 }).then(() => true, () => false) && await ev(() => {
+    const pl = __k.player, K = __k.wardrobe.debug.kits.man, g = pl.body.geometry, part = K.part('Shirt'), ix = g.index.array; for (const i of ix) if (K.inPart(part, i)) return false; return true;
+  }), 'the vest is a sleeveless cut of its own with bare shoulders; the shirt comes off under it');
   // every item on, both bodies, for the eye
   await P.tab(0); await page.keyboard.press('Tab'); // keys reach the buttons
   check(await ev(() => document.activeElement && document.getElementById('wardrobe').contains(document.activeElement)), 'Tab stays inside the wardrobe');

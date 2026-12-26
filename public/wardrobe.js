@@ -71,7 +71,9 @@ export function initWardrobe(C) {
     const set = names => new Set(names.map(bi).filter(i => i >= 0));
     const chestB = set(['Abdomen', 'Torso', 'Neck', 'Shoulder.L', 'Shoulder.R']), hipB = set(['Hips', 'Abdomen', 'UpperLeg.L', 'UpperLeg.R', 'Body']), armB = set(['UpperArm.L', 'UpperArm.R', 'LowerArm.L', 'LowerArm.R', 'Fist.L', 'Fist.R']);
     const skull = [], headAll = [], chest = [], hipV = [], coreP = ['Skin', 'Shirt', 'Pants', 'Belt', 'Vest'].map(part).filter(Boolean), core = i => coreP.some(p => inPart(p, i)); // the body itself, not what it already wears
-    for (let i = 0; i < n; i++) { if (dom[i] === iHead) { if (inPart(skin, i)) skull.push(pos[i]); if (inPart(skin, i) || inPart(hair, i)) headAll.push(pos[i]); } if (!core(i)) continue; if (chestB.has(dom[i])) chest.push(pos[i]); if (hipB.has(dom[i])) hipV.push(pos[i]); }
+    for (let i = 0; i < n; i++) { if (dom[i] === iHead) { if (inPart(skin, i) || inPart(hair, i)) headAll.push(pos[i]); } if (!core(i)) continue; if (chestB.has(dom[i])) chest.push(pos[i]); if (hipB.has(dom[i])) hipV.push(pos[i]); }
+    // the skull is the whole head but a woman's knot of hair (it stands out behind)
+    let back = 1e9; for (const v of headAll) back = Math.min(back, v.dot(fwd)); if (kind !== 'man') back += 0.062; for (const v of headAll) if (v.dot(fwd) >= back) skull.push(v);
     const hc = new V3(); let t0 = 1e9, t1 = -1e9; for (const v of skull) { hc.add(v); const y = v.dot(up); t0 = Math.min(t0, y); t1 = Math.max(t1, y); } hc.divideScalar(skull.length || 1);
     const hh = t1 - t0;
     // how far the body reaches along dir from c (looking only near that ray: within dh along axis, lat sideways)
@@ -91,53 +93,17 @@ export function initWardrobe(C) {
   const other = c => (c === 0xf1ead9 ? 0xc8372d : 0xf1ead9);
 
   // the pieces a look adds: [{ geo, bone, color, name }]
-  function extras(K, kind, L) { const out = [], { up, right, fwd, T, H, hh, hc } = K, add = (name, geos, bone, colors) => geos.forEach((g, i) => out.push({ name, geo: g, bone, color: Array.isArray(colors) ? colors[i % colors.length] : colors }));
+  const band = (P, i) => Math.floor((P.getY(i) + 2) / 0.055);
+  function extras(K, kind, L, opt, top) { const out = [], { up, right, fwd, T, H, hh, hc } = K, add = (name, geos, bone, colors) => geos.forEach((g, i) => out.push({ name, geo: g, bone, color: Array.isArray(colors) ? colors[i % colors.length] : colors }));
     const iTorso = K.bi('Torso'), iNeck = K.bi('Neck'), iHips = K.bi('Hips'), cloth = CLOTH[L.cc], two = L.ck ? [cloth, other(cloth)] : cloth;
     if (kind === 'man') {
-      if (L.cp === 0 && L.ck) { // round the neck, in stripes (the plain one is the body's own)
-        const c = K.neck.clone().addScaledVector(up, -H * 0.1), N = 12, r = T * 0.2, ring = [];
-        for (let j = 0; j < N; j++) { const th = j / N * Math.PI * 2, rad = right.clone().multiplyScalar(Math.sin(th)).addScaledVector(fwd, Math.cos(th)), tan = right.clone().multiplyScalar(Math.cos(th)).addScaledVector(fwd, -Math.sin(th)); ring.push(box(c.clone().addScaledVector(rad, r), tan, up, rad, 2 * r * Math.tan(Math.PI / N) * 1.12, T * 0.1, T * 0.09)); }
-        add('XCloth', ring, iNeck, two);
-        for (const s of [-1, 1]) { const top = K.neck.clone().addScaledVector(up, -T * 0.11).addScaledVector(right, s * T * 0.14), pts = [];
-          for (let k = 0; k <= 4; k++) { const p = top.clone().addScaledVector(up, -T * 0.105 * k), rf = K.reach(K.chest, p, fwd, up, T * 0.07, T * 0.09); pts.push(p.addScaledVector(fwd, (rf > 0 ? rf : T * 0.3) + T * 0.035)); }
-          add('XCloth', strip(pts, right, T * 0.11, T * 0.035), iTorso, s < 0 ? two : (L.ck ? [other(cloth), cloth] : cloth)); } }
-      if (L.cp === 1) { // folded over the left shoulder: down the chest in front, down the back behind
-        const lat = K.sl.clone().sub(K.neck).dot(right) * 0.62, base = K.neck.clone().addScaledVector(right, lat); let top = -1e9; const w = new V3();
-        for (const q of K.chest) { w.subVectors(q, base); if (Math.abs(w.dot(right)) < T * 0.09) top = Math.max(top, w.dot(up)); } top += T * 0.03;
-        const at = (h, dir) => { const p = base.clone().addScaledVector(up, top - h), r = K.reach(K.chest, p, dir, up, T * 0.06, T * 0.1); return p.addScaledVector(dir, (r > 0 ? r : T * 0.2) + T * 0.03); };
-        const bk = fwd.clone().negate(), pts = [at(T * 0.62, bk), at(T * 0.36, bk), at(T * 0.14, bk), base.clone().addScaledVector(up, top).addScaledVector(fwd, -T * 0.06), base.clone().addScaledVector(up, top).addScaledVector(fwd, T * 0.08), at(T * 0.14, fwd), at(T * 0.36, fwd), at(T * 0.58, fwd), at(T * 0.8, fwd)];
-        add('XCloth', strip(pts, right, T * 0.3, T * 0.05), iTorso, two); }
-      if (L.cp === 2) {
-        // Fold the cloth over itself in continuous layers. The hem slopes towards the knot.
-        const at = (a, h, r) => hc.clone().addScaledVector(right, hh * (.51 + r) * Math.sin(a))
-          .addScaledVector(fwd, hh * (.59 + r) * Math.cos(a))
-          .addScaledVector(up, hh * (h - .035 * Math.sin(a) + .015 * Math.cos(2 * a)));
-        const folds = [[.112, -.015], [.14, .05], [.18, .057], [.195, .046], [.245, .064], [.28, .06], [.32, .038], [.34, -.04]];
-        for (let j = 1; j < folds.length; j++) {
-          const g = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), p = g.attributes.position;
-          for (let k = 0; k < p.count; k++) {
-            const q = at(-Math.PI * 2 * (k % 25) / 24, ...folds[j - (k >= 25 ? 1 : 0)]);
-            p.setXYZ(k, q.x, q.y, q.z);
-          }
-          g.computeVertexNormals();
-          add('XCloth', [g], K.iHead, L.ck && (j === 3 || j === 5) ? other(cloth) : cloth);
-        }
-        const kp = at(2.18, .21, .075);
-        add('XCloth', [ball(kp, hh * .097, 1, .86, .88, K)], K.iHead, cloth);
-        for (const sign of [-1, 1]) {
-          const pts = [0, .22, .38, .46, .51].map((t, i) => kp.clone()
-            .addScaledVector(up, -hh * t * (1 + sign * .18))
-            .addScaledVector(right, hh * (.13 * t + .034 * Math.sin(i)))
-            .addScaledVector(fwd, hh * t * (-.32 + sign * .29)));
-          add('XCloth', strip(pts, right.clone().addScaledVector(fwd, .84).normalize(), hh * .13, hh * .024),
-            K.iHead, L.ck ? [cloth, cloth, other(cloth), cloth] : cloth);
-        }
-      }
-      if (L.wf) { // a fold of the waist cloth hanging in front
-        const belt = K.part('Belt'), bc = new V3(); if (belt) { for (let i = belt.start; i < belt.start + belt.count; i++) bc.add(K.pos[i]); bc.divideScalar(belt.count); } else bc.copy(K.hips);
-        const c = K.hips.clone().addScaledVector(up, bc.clone().sub(K.hips).dot(up) - T * 0.02), pts = [];
-        for (let k = 0; k <= 3; k++) { const p = c.clone().addScaledVector(up, -T * 0.15 * k), r = K.reach(K.hipV, p, fwd, up, T * 0.07, T * 0.1); pts.push(p.addScaledVector(fwd, (r > 0 ? r : T * 0.22) + T * 0.03 + k * T * 0.012)); }
-        add('XFold', strip(pts, right, T * 0.26, T * 0.04), iHips, LOWER[L.lo]); }
+      // cloth made on his own body (models/wear.json); stripes run across the hanging ends, and round the head with the winding
+      const worn = (name, from, color, stripes) => { const g = wear[from].clone(), P = g.attributes.position; g.userData.color = stripes ? i => (stripes(P, i) & 1 ? other(color) : color) : null; add(name, [g], -1, color); };
+      if (L.cp === 1) worn('XCloth', 'Shawl', cloth, L.ck && band);
+      if (L.cp === 2) worn('XCloth', 'Turban', cloth, L.ck && ((P, i) => Math.floor((Math.atan2(P.getX(i), P.getZ(i) + 0.03) + Math.PI) / (Math.PI * 2) * 14) + 1));
+      if (L.vs) { worn('XVest', 'Vest', opt.col || top); worn('XVestSkin', 'VestSkin', SKIN[L.sk]); }
+      if (L.wf) worn('XFold', 'Fold', LOWER[L.lo]);
+      if (L.hs === 2) worn('XHair', 'HairBack', HAIR[L.hc]);
     } else {
       if (L.hs === 1) add('XHair', [ball(K.bun.c, K.bun.r, 1.05, 0.95, 0.85, K)], K.iHead, HAIR[L.hc]); // a bun at the back of the head
       if (L.hs === 2) {
@@ -167,14 +133,14 @@ export function initWardrobe(C) {
   // centre pleats share both legs. Keep the two coincident rings at the border together.
   function seatedDrape(K, pos, si, sw) {
     const legs = ['UpperLegR', 'UpperLegL', 'LowerLegR', 'LowerLegL'].map(K.bi);
-    const hips = K.bi('Hips'), w = new V3();
+    const hips = K.bi('Hips'), w = new V3(), knee = w.subVectors(K.at('LowerLeg.L'), K.hips).dot(K.up) / K.T; // her own knee: the cloth folds there
     for (const p of [K.part('Sari'), K.part('SariBorder')]) {
       for (let i = p.start; i < p.start + p.count; i++) {
         w.subVectors(K.pos[i], K.hips).divideScalar(K.T);
         const y = w.dot(K.up), x = w.dot(K.right), z = w.dot(K.fwd);
         const right = THREE.MathUtils.smoothstep(x, -.205, .205);
         const thigh = 1 - THREE.MathUtils.smoothstep(y, -.13, .15);
-        const shin = 1 - THREE.MathUtils.smoothstep(y, -.52, -.22);
+        const shin = 1 - THREE.MathUtils.smoothstep(y, knee - .12, knee + .16);
         w.addScaledVector(K.fwd, -z * (.34 * thigh + .16 * shin));
         w.addScaledVector(K.right, -.13 * x * shin);
         w.multiplyScalar(K.T).add(K.hips).toArray(pos, i * 3);
@@ -191,11 +157,17 @@ export function initWardrobe(C) {
 
   // remember an actor's shared mesh, once
   const baseOf = a => a.wb || (a.wb = { g: a.body.geometry, parts: a.body.geometry.userData.parts, n: a.body.geometry.attributes.position.count });
-  function dress(a, kind, L, opt = {}) { if (!a || !a.body) return false; const B = baseOf(a), K = kit(a, kind); if (!K) return false;
-    if (kind === 'woman' && !K.bun) { // the ponytail: hair behind and below the head; a bun takes its place
-      const tail = [], hair = K.part('Hair'), w = new V3(); if (hair) for (let i = hair.start; i < hair.start + hair.count; i++) { w.subVectors(K.pos[i], K.hc); if (w.dot(K.up) < -K.hh * 0.2 && w.dot(K.fwd) < -K.skullR * 0.25) tail.push(i); }
-      const ts = new Set(tail), rest = []; if (hair) for (let i = hair.start; i < hair.start + hair.count; i++) if (!ts.has(i)) rest.push(K.pos[i]);
-      const bc = K.hc.clone().addScaledVector(K.up, -K.hh * 0.04); let rb = K.reach(rest, bc, K.fwd.clone().negate(), K.up, K.hh * 0.1, K.hh * 0.12); if (rb < 0) rb = K.skullR * 1.1; const r = K.hh * 0.2; K.bun = { tail, r, c: bc.addScaledVector(K.fwd, -(rb + r * 0.35)) }; }
+  let wear = null;
+  const needsWear = L => L.cp === 1 || L.cp === 2 || L.vs || L.wf || L.hs === 2;
+  function dress(a, kind, L, opt = {}) { if (!a || !a.body) return false;
+    if (kind === 'man' && !wear && needsWear(L)) { // his own clothes until the file is here (they stay if it never comes)
+      const want = L; a.wwant = want; C.loadWear().then(w => { wear = w; if (a.wwant === want && a.body) dress(a, kind, want, opt); }).catch(() => {});
+      L = { ...L, cp: L.cp === 3 ? 3 : 0, vs: 0, wf: 0, hs: L.hs === 2 ? 0 : L.hs };
+    } else a.wwant = null; const B = baseOf(a), K = kit(a, kind); if (!K) return false;
+    if (kind === 'woman' && !K.bun) { // the knot of hair her model wears low at the back; a bun or a plait takes its place
+      const tail = [], c = new V3(), hair = K.part('Hair'); let z = 1e9; for (let i = hair.start; i < hair.start + hair.count; i++) z = Math.min(z, K.pos[i].dot(K.fwd));
+      for (let i = hair.start; i < hair.start + hair.count; i++) if (K.pos[i].dot(K.fwd) < z + 0.045) { tail.push(i); c.add(K.pos[i]); } c.divideScalar(tail.length);
+      K.bun = { tail, r: K.hh * 0.2, c: c.addScaledVector(K.fwd, 0.03).addScaledVector(K.up, K.hh * 0.06) }; }
     const cur = a.body.geometry, n = B.n, C0 = B.g.attributes.color.array;
     if (cur !== B.g) C0.set(cur.attributes.color.array.subarray(0, n * 3)); // colours the game gave it since (a room's player colour)
     const seated = kind === 'woman' && !!a.onSaddle;
@@ -210,12 +182,12 @@ export function initWardrobe(C) {
     let g = same ? cur : B.g, col = same ? cur.attributes.color.array : C0, pos = null;
     if (!same) { for (const nm of a.wx || []) delete a.mats[nm]; a.wx = []; }
     if (!plain && !same) {
-      const ex = extras(K, kind, L); let xn = 0; for (const e of ex) xn += e.geo.attributes.position.count;
+      const ex = extras(K, kind, L, opt, opt.top != null ? opt.top : C.SHIRTS[L.top][1]); let xn = 0; for (const e of ex) xn += e.geo.attributes.position.count;
       g = new THREE.BufferGeometry(); const N = n + xn, src = B.g.attributes;
       const cp = (k, T, size) => { const o = new T(N * size); o.set(src[k].array.subarray(0, n * size)); return o; };
       pos = cp('position', Float32Array, 3); const nor = cp('normal', Float32Array, 3), si = cp('skinIndex', Uint16Array, 4), sw = cp('skinWeight', Float32Array, 4), bp = cp('bp', Float32Array, 3), bk = cp('bk', Float32Array, 3); col = cp('color', Float32Array, 3);
       // the triangles that stay
-      const drop = []; if (kind === 'man') { if (L.cp !== 0 || L.ck) drop.push(K.part('Gamchha')); } else { if (!L.nk) drop.push(K.part('Necklace')); if (!L.bg) drop.push(K.part('Bangles')); }
+      const drop = []; if (kind === 'man') { if (L.cp !== 0) drop.push(K.part('Gamchha')); if (L.vs) drop.push(K.part('Shirt')); if (L.hs === 2) drop.push(K.part('Hair')); } else { if (!L.nk) drop.push(K.part('Necklace')); if (!L.bg) drop.push(K.part('Bangles')); }
       const gone = i => drop.some(p => K.inPart(p, i)), bi = B.g.index.array, idx = [];
       if (seated) {
         seatedDrape(K, pos, si, sw);
@@ -223,9 +195,9 @@ export function initWardrobe(C) {
       }
       // Omit only the hidden knee and calf triangles, leaving the feet and ankles below the hem.
       const leg = seated && new Set(['UpperLegR', 'UpperLegL', 'LowerLegR', 'LowerLegL'].map(K.bi));
-      // The last fully hidden ring of calf vertices sits 0.71–0.73 torso lengths
-      // below the hips. Keep the visible ankle ring and all foot bones.
-      const skinPart = K.part('Skin'), hem = K.hips.dot(K.up) - .74 * K.T;
+      // Keep what shows below the hem: the ankle ring and the feet.
+      const skinPart = K.part('Skin'), border = K.part('SariBorder'); let hem = 1e9;
+      if (seated) { for (let i = border.start; i < border.start + border.count; i++) hem = Math.min(hem, K.pos[i].dot(K.up)); hem += .03 * K.T; }
       const covered = i => K.inPart(skinPart, i) && leg.has(K.dom[i]) && K.pos[i].dot(K.up) > hem;
       for (let t = 0; t < bi.length; t += 3) {
         if (gone(bi[t]) || seated && covered(bi[t]) && covered(bi[t + 1]) && covered(bi[t + 2])) continue;
@@ -235,40 +207,13 @@ export function initWardrobe(C) {
       const hair = K.part('Hair'), w = new V3();
       if (hair && L.hs === 1 && kind === 'man') for (let i = hair.start; i < hair.start + hair.count; i++) { w.subVectors(K.pos[i], K.hc); const r = w.length(), rs = K.grid[K.cell(w)] * 1.1; if (r > rs) { w.multiplyScalar((rs + (r - rs) * 0.4) / r).add(K.hc); pos[i * 3] = w.x; pos[i * 3 + 1] = w.y; pos[i * 3 + 2] = w.z; } }
       if (hair && L.hs && kind === 'woman') for (const i of K.bun.tail) { pos[i * 3] = K.bun.c.x; pos[i * 3 + 1] = K.bun.c.y; pos[i * 3 + 2] = K.bun.c.z; }
-      if (hair && kind === 'man' && (L.hs === 2 || L.cp === 2)) {
-        for (let i = hair.start; i < hair.start + hair.count; i++) {
-          w.fromArray(pos, i * 3).sub(K.hc).divideScalar(K.hh);
-          const h = w.dot(K.up), front = w.dot(K.fwd);
-          if (L.hs === 2) {
-            // Lift the fringe and sweep the crown towards the nape.
-            const t = THREE.MathUtils.smoothstep(h, .08, .63);
-            w.addScaledVector(K.up, .16 * t * front).addScaledVector(K.fwd, -.39 * t);
-          }
-          if (L.cp === 2) {
-            // Tuck tufts under the wrap instead of letting them pierce it.
-            const side = w.dot(K.right), z = w.dot(K.fwd), r = Math.hypot(side / .505, z / .58);
-            const tuck = THREE.MathUtils.smoothstep(h, -.025, .1) * (1 - THREE.MathUtils.smoothstep(h, .37, .53));
-            if (r > 1) w.addScaledVector(K.right, side * tuck * (1 / r - 1)).addScaledVector(K.fwd, z * tuck * (1 / r - 1));
-          }
-          w.multiplyScalar(K.hh).add(K.hc).toArray(pos, i * 3);
-        }
-      }
-      if (kind === 'man' && L.vs) {
-        // The source mesh ends its bare arms at the cuffs. Shape the remaining fabric into
-        // an upper arm that meets that same seam. The armhole is higher at the shoulder.
-        const shirt = K.part('Shirt');
-        for (let i = shirt.start; i < shirt.start + shirt.count; i++) {
-          w.subVectors(K.pos[i], K.hips).divideScalar(K.T);
-          const side = Math.abs(w.dot(K.right)), y = w.dot(K.up) - .86, z = w.dot(K.fwd) - .005;
-          if (!K.armB.has(K.dom[i]) || side < .29) continue;
-          const fit = Math.min(1, (.116 + .018 * Math.max(0, 1 - Math.abs(side - .37) * 9)) / Math.hypot(y, z));
-          w.addScaledVector(K.up, y * (fit - 1)).addScaledVector(K.fwd, z * (fit - 1));
-          w.multiplyScalar(K.T).add(K.hips).toArray(pos, i * 3);
-        }
-      }
+      if (hair && kind === 'man' && L.cp === 2) for (let i = hair.start; i < hair.start + hair.count; i++) { // tufts lie flat under the winding
+        w.subVectors(K.pos[i], K.hc); const y = w.dot(K.up) / K.hh; if (y > -0.05 && y < 0.3) { w.multiplyScalar(0.96).add(K.hc).toArray(pos, i * 3); } }
       let v = n; const parts = B.parts.slice(), ch = bk[0];
       for (const e of ex) { const eg = e.geo, m = eg.attributes.position.count; pos.set(eg.attributes.position.array, v * 3); nor.set(eg.attributes.normal.array, v * 3); hex.set(e.color);
-        for (let i = 0; i < m; i++) { const k = v + i; si[k * 4] = e.bone; sw[k * 4] = 1; col[k * 3] = hex.r; col[k * 3 + 1] = hex.g; col[k * 3 + 2] = hex.b; bp[k * 3] = bp[k * 3 + 1] = bp[k * 3 + 2] = 0.5; bk[k * 3] = ch; }
+        const own = eg.attributes.skinIndex; if (own) { si.set(own.array, v * 4); sw.set(eg.attributes.skinWeight.array, v * 4); }
+        for (let i = 0; i < m; i++) { const k = v + i; if (!own) { si[k * 4] = e.bone; sw[k * 4] = 1; } if (eg.userData.color) hex.set(eg.userData.color(i)); hex.toArray(col, k * 3);
+          bp[k * 3] = own ? eg.attributes.uv.getX(i) : 0.875; bp[k * 3 + 1] = own ? eg.attributes.uv.getY(i) : 0.875; /* else the plain corner of art/people.webp */ bp[k * 3 + 2] = 0.5; bk[k * 3] = ch; bk[k * 3 + 1] = 1; }
         const ei = eg.index.array; for (let i = 0; i < ei.length; i++) idx.push(ei[i] + v);
         const last = parts[parts.length - 1]; if (last.name === e.name && last.start + last.count === v) parts[parts.length - 1] = { ...last, count: last.count + m }; else parts.push({ name: e.name, start: v, count: m, color: new THREE.Color(e.color) });
         v += m; eg.dispose(); }
@@ -276,7 +221,7 @@ export function initWardrobe(C) {
       g.setAttribute('lid', A(cp('lid', Float32Array, 2), 2));
       g.setAttribute('position', A(pos, 3)); g.setAttribute('normal', A(nor, 3)); g.setAttribute('skinIndex', A(si, 4)); g.setAttribute('skinWeight', A(sw, 4)); g.setAttribute('bp', A(bp, 3)); g.setAttribute('bk', A(bk, 3)); g.setAttribute('color', A(col, 3));
       g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1)); g.userData.parts = parts; g.userData.skinBox = B.g.userData.skinBox; g.userData.dressed = true;
-      if (seated || L.hs || (kind === 'man' && (L.vs || L.cp === 2))) g.computeVertexNormals();
+      if (seated) g.computeVertexNormals();
       for (const p of parts.slice(B.parts.length)) if (!a.mats[p.name]) { a.mats[p.name] = { part: p }; a.wx.push(p.name); }
       a.wg = g;
     }
@@ -284,17 +229,8 @@ export function initWardrobe(C) {
     const paint = (p, c) => { if (!p) return; hex.set(c); for (let i = p.start, e = i + p.count; i < e; i++) { col[i * 3] = hex.r; col[i * 3 + 1] = hex.g; col[i * 3 + 2] = hex.b; } };
     const P = nm => K.part(nm), skin = SKIN[L.sk], hairC = HAIR[L.hc], top = opt.top != null ? opt.top : C.SHIRTS[L.top][1];
     paint(P('Skin'), skin); paint(P('Hair'), hairC);
-    { const f = P('Face'); if (f) { let y0 = 1e9, y1 = -1e9; for (let i = f.start; i < f.start + f.count; i++) { const y = K.pos[i].y; y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const cut = y0 + (y1 - y0) * 0.66; hex.set(hairC); // the brows go with the hair (person() in index.html made them so)
-        for (let i = f.start; i < f.start + f.count; i++) if (K.pos[i].y > cut) { col[i * 3] = hex.r; col[i * 3 + 1] = hex.g; col[i * 3 + 2] = hex.b; } } }
     if (kind === 'man') { paint(P('Shirt'), opt.col || top); paint(P('Pants'), LOWER[L.lo]); paint(P('Belt'), EDGE[L.ed]); paint(P('Gamchha'), CLOTH[L.cc]);
-      if (L.vs) {
-        const shirt = P('Shirt'), d = new V3();
-        hex.set(skin);
-        for (let i = shirt.start; i < shirt.start + shirt.count; i++) {
-          d.subVectors(K.pos[i], K.hips);
-          if (K.armB.has(K.dom[i]) || (Math.abs(d.dot(K.right)) > .238 * K.T && d.dot(K.up) > .72 * K.T)) hex.toArray(col, i * 3);
-        }
-      }
+      if (L.ck && L.cp === 0) { const p = P('Gamchha'); for (let i = p.start; i < p.start + p.count; i++) { hex.set(band(B.g.attributes.position, i) & 1 ? other(CLOTH[L.cc]) : CLOTH[L.cc]); hex.toArray(col, i * 3); } }
     }
     else { const edge = opt.col || (kind === 'worker' ? 0xf1ead9 : EDGE[L.ed]); for (const nm of ['Sari', 'Pallu', 'Pants']) paint(P(nm), top); for (const nm of ['SariBorder', 'Shirt', 'Vest', 'Belt']) paint(P(nm), edge);
       if (L.nk) paint(P('Necklace'), BEADS[L.nk - 1]); if (L.bg) paint(P('Bangles'), BANGLES[L.bg - 1]); }
@@ -456,7 +392,7 @@ export function initWardrobe(C) {
     cx.drawImage(gl, 0, gl.height - ph, pw, ph, 0, 0, pw, ph); ui.frames = (ui.frames || 0) + 1;
     r.setViewport(_vp); r.setScissor(_sc); r.setScissorTest(st); r.setRenderTarget(rt); }
 
-  function open(from) { if (ui.open || !C.player()) return; ui.open = true; ui.from = from; ui.L = mine(); ui.changed = false; ui.pose = 0; ui.yaw = 0.45; ui.zoom = 1; ui.tab = 0;
+  function open(from) { if (ui.open || !C.player()) return; ui.open = true; ui.from = from; ui.L = mine(); ui.changed = false; ui.pose = 0; ui.yaw = 0.45; ui.zoom = 1; ui.tab = 0; C.loadWear().catch(() => {});
     stage(); render(); say(C.net && C.net.ws ? t('online') : ''); root.hidden = false; doneBtn.focus({ preventScroll: true }); C.track('look.open'); }
   function close() { if (!ui.open) return; ui.open = false; root.hidden = true; unstage();
     if (ui.changed) { C.backupProgress(); C.sendMe(); } C.renderToday(); C.closed(ui.from); }

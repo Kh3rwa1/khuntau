@@ -17,8 +17,8 @@ const HI = {
   'Get a reminder every evening': 'हर शाम याद दिलाओ', 'Turn on': 'चालू करो', 'Keep my progress': 'मेरा खेल बचाकर रखो', 'Credits': 'आभार', 'Wardrobe': 'पहनावा', 'Village Cup': 'गाँव कप',
   'You are offline. Solo play works; the board and friends need internet.': 'इंटरनेट नहीं है। अकेले खेल सकते हो; तालिका और दोस्तों के लिए इंटरनेट चाहिए।',
   'Playing now': 'अभी खेल रहे हैं', 'Create a room': 'कमरा बनाओ', 'Join room': 'कमरे में जाओ', 'Privacy policy': 'निजता नीति', 'Your name': 'तुम्हारा नाम', 'Room code': 'कमरे का कोड',
-  'Made by Dulor (Tumdah). Music: Dulor (Tumdah), all rights reserved. Bull, cow & villagers: Quaternius (CC0). Sound effects via Openverse: Freesound, CC0; bull bellow by confusion_music (CC BY 4.0). three.js (MIT). Fonts: SIL Open Font License.':
-    'बनाया: Dulor (Tumdah)। संगीत: Dulor (Tumdah), सर्वाधिकार सुरक्षित। बैल, गाय और गाँव वाले: Quaternius (CC0)। आवाज़ें Openverse से: Freesound, CC0; बैल की हुंकार confusion_music (CC BY 4.0)। three.js (MIT)। फ़ॉन्ट: SIL Open Font License।',
+  'Made by Dulor (Tumdah). Music: Dulor (Tumdah), all rights reserved. Bull, cow & movements: Quaternius (CC0). People: MakeHuman (CC0). Sound effects via Openverse: Freesound, CC0; bull bellow by confusion_music (CC BY 4.0). three.js (MIT). Fonts: SIL Open Font License.':
+    'बनाया: Dulor (Tumdah)। संगीत: Dulor (Tumdah), सर्वाधिकार सुरक्षित। बैल, गाय और चाल: Quaternius (CC0)। लोग: MakeHuman (CC0)। आवाज़ें Openverse से: Freesound, CC0; बैल की हुंकार confusion_music (CC BY 4.0)। three.js (MIT)। फ़ॉन्ट: SIL Open Font License।',
   'Best #': 'सबसे अच्छा #', 'Brown bull': 'भूरा बैल', 'White bull': 'सफ़ेद बैल', 'Black bull': 'काला बैल', 'Red cow': 'लाल गाय', 'White cow': 'सफ़ेद गाय',
   'Steady': 'शांत', 'Quick': 'फुर्तीला', 'Heavy': 'भारी', 'Sly': 'चालाक', 'Restless': 'बेचैन',
   'Steady: the one you know': 'शांत: जिसे तुम जानते हो', 'Quick: short warning, fast charge, but he tires': 'फुर्तीला: कम चेतावनी, तेज़ हमला, पर थक जाता है', 'Heavy: a long warning, then he comes hard and is up again fast': 'भारी: देर तक चेतावनी, फिर ज़ोर का हमला और जल्दी फिर खड़ा',
