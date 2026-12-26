@@ -1,0 +1,8 @@
+installed: /tmp/rehearsal/sohrai.apk
+Performing Streamed Install
+Success
+emulator API level: 36
+    versionCode=14 minSdk=24 targetSdk=36
+    versionName=1.4.8
+More found at 826 683
+bridge: ok in the release build

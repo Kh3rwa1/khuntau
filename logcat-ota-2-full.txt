@@ -1,0 +1,119 @@
+--------- beginning of main
+12-26 10:08:24.585  6730  6730 I .skyward.ascent: Late-enabling -Xcheck:jni
+12-26 10:08:24.601  6730  6730 I .skyward.ascent: Using CollectorTypeCC GC.
+12-26 10:08:24.602  6730  6730 W .skyward.ascent: Unexpected CPU variant for x86: x86_64.
+12-26 10:08:24.602  6730  6730 W .skyward.ascent: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-26 10:08:24.917  6730  6730 D CompatibilityChangeReporter: Compat change id reported: 171979766; UID 10192; state: ENABLED
+12-26 10:08:24.917  6730  6730 D CompatibilityChangeReporter: Compat change id reported: 242716250; UID 10192; state: ENABLED
+12-26 10:08:25.041  6730  6730 W ziparchive: Unable to open '/data/app/~~wzt2fjVb7mtNjqN3tvE8VA==/com.skyward.ascent-4wFGPIa5HBBgXR12HrPGKg==/base.dm': No such file or directory
+12-26 10:08:25.041  6730  6730 W ziparchive: Unable to open '/data/app/~~wzt2fjVb7mtNjqN3tvE8VA==/com.skyward.ascent-4wFGPIa5HBBgXR12HrPGKg==/base.dm': No such file or directory
+12-26 10:08:25.046  6730  6730 D nativeloader: Configuring clns-6 for other apk /data/app/~~wzt2fjVb7mtNjqN3tvE8VA==/com.skyward.ascent-4wFGPIa5HBBgXR12HrPGKg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~wzt2fjVb7mtNjqN3tvE8VA==/com.skyward.ascent-4wFGPIa5HBBgXR12HrPGKg==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.skyward.ascent
+12-26 10:08:25.060  6730  6730 V GraphicsEnvironment: Currently set values for:
+12-26 10:08:25.060  6730  6730 V GraphicsEnvironment:   angle_gl_driver_selection_pkgs=[]
+12-26 10:08:25.060  6730  6730 V GraphicsEnvironment:   angle_gl_driver_selection_values=[]
+12-26 10:08:25.060  6730  6730 V GraphicsEnvironment: ANGLE GameManagerService for com.skyward.ascent: false
+12-26 10:08:25.060  6730  6730 V GraphicsEnvironment: com.skyward.ascent is not listed in per-application setting
+12-26 10:08:25.060  6730  6730 V GraphicsEnvironment: Neither updatable production driver nor prerelease driver is supported.
+12-26 10:08:25.161  6730  6751 D libEGL  : loaded /vendor/lib64/egl/libEGL_emulation.so
+12-26 10:08:25.162  6730  6751 D libEGL  : loaded /vendor/lib64/egl/libGLESv1_CM_emulation.so
+12-26 10:08:25.199  6730  6751 D libEGL  : loaded /vendor/lib64/egl/libGLESv2_emulation.so
+12-26 10:08:25.330  6730  6730 I SohraiJS: ota: game files 8c7c12bdb9 (1 updated over the air)
+12-26 10:08:25.415  6730  6730 I WebViewFactory: Loading com.google.android.webview version 113.0.5672.136 (code 567263637)
+12-26 10:08:25.425  6730  6730 W ziparchive: Unable to open '/data/app/~~LWpnkUKRo7AmXS4MuLoQmw==/com.google.android.trichromelibrary_567263637-TYi8oGgD8LNFPCa4MzKTYA==/TrichromeLibrary.dm': No such file or directory
+12-26 10:08:25.425  6730  6730 W ziparchive: Unable to open '/data/app/~~LWpnkUKRo7AmXS4MuLoQmw==/com.google.android.trichromelibrary_567263637-TYi8oGgD8LNFPCa4MzKTYA==/TrichromeLibrary.dm': No such file or directory
+12-26 10:08:25.425  6730  6730 W .skyward.ascent: Entry not found
+12-26 10:08:25.427  6730  6730 D nativeloader: Configuring clns-7 for other apk /data/app/~~LWpnkUKRo7AmXS4MuLoQmw==/com.google.android.trichromelibrary_567263637-TYi8oGgD8LNFPCa4MzKTYA==/TrichromeLibrary.apk. target_sdk_version=34, uses_libraries=ALL, library_path=/data/app/~~zG69fegwSyxV9C4T5g0j3w==/com.google.android.webview-rq-nwRPBowIggAfLxobDvQ==/lib/x86_64:/data/app/~~zG69fegwSyxV9C4T5g0j3w==/com.google.android.webview-rq-nwRPBowIggAfLxobDvQ==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~LWpnkUKRo7AmXS4MuLoQmw==/com.google.android.trichromelibrary_567263637-TYi8oGgD8LNFPCa4MzKTYA==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-26 10:08:25.449  6730  6730 D nativeloader: Configuring clns-8 for other apk /data/app/~~zG69fegwSyxV9C4T5g0j3w==/com.google.android.webview-rq-nwRPBowIggAfLxobDvQ==/WebViewGoogle.apk. target_sdk_version=34, uses_libraries=, library_path=/data/app/~~zG69fegwSyxV9C4T5g0j3w==/com.google.android.webview-rq-nwRPBowIggAfLxobDvQ==/lib/x86_64:/data/app/~~zG69fegwSyxV9C4T5g0j3w==/com.google.android.webview-rq-nwRPBowIggAfLxobDvQ==/WebViewGoogle.apk!/lib/x86_64:/data/app/~~LWpnkUKRo7AmXS4MuLoQmw==/com.google.android.trichromelibrary_567263637-TYi8oGgD8LNFPCa4MzKTYA==/TrichromeLibrary.apk!/lib/x86_64, permitted_path=/data:/mnt/expand
+12-26 10:08:25.659  6730  6730 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->isTagEnabled(J)Z (unsupported, reflection, allowed)
+12-26 10:08:25.659  6730  6730 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->traceBegin(JLjava/lang/String;)V (unsupported, reflection, allowed)
+12-26 10:08:25.661  6730  6730 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->traceEnd(J)V (unsupported, reflection, allowed)
+12-26 10:08:25.661  6730  6730 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->asyncTraceBegin(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-26 10:08:25.661  6730  6730 W .skyward.ascent: Accessing hidden method Landroid/os/Trace;->asyncTraceEnd(JLjava/lang/String;I)V (unsupported, reflection, allowed)
+12-26 10:08:25.666  6730  6730 I cr_WVCFactoryProvider: Loaded version=113.0.5672.136 minSdkVersion=29 isBundle=false multiprocess=true packageId=2
+12-26 10:08:25.712  6730  6730 I cr_LibraryLoader: Successfully loaded native library
+12-26 10:08:25.713  6730  6730 I cr_CachingUmaRecorder: Flushed 8 samples from 8 histograms.
+12-26 10:08:25.760  6730  6757 I cr_VariationsUtils: Failed reading seed file "/data/user/0/com.skyward.ascent/app_webview/variations_seed_new"
+12-26 10:08:25.764  6730  6730 I cr_VariationsUtils: Loaded seed with age 287s
+12-26 10:08:25.787  6730  6730 D CompatibilityChangeReporter: Compat change id reported: 183155436; UID 10192; state: ENABLED
+12-26 10:08:25.827  6730  6767 W chromium: [WARNING:dns_config_service_android.cc(115)] Failed to read DnsConfig.
+12-26 10:08:25.855  6730  6767 E chromium: [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/com.skyward.ascent/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+12-26 10:08:25.855  6730  6767 E chromium: [ERROR:simple_index_file.cc(614)] Could not reconstruct index from disk
+12-26 10:08:25.862  6730  6730 D CompatibilityChangeReporter: Compat change id reported: 214741472; UID 10192; state: ENABLED
+12-26 10:08:25.863  6730  6730 D CompatibilityChangeReporter: Compat change id reported: 171228096; UID 10192; state: ENABLED
+12-26 10:08:25.874  6730  6730 D AutofillManager: Fill dialog is enabled:false, hints=[password, passwordAuto, creditCardNumber, creditCardSecurityCode, creditCardExpirationDate]
+12-26 10:08:25.899  6730  6781 W cr_media: BLUETOOTH_CONNECT permission is missing.
+12-26 10:08:25.899  6730  6781 W cr_media: registerBluetoothIntentsIfNeeded: Requires BLUETOOTH permission
+12-26 10:08:25.911  6730  6730 D CompatibilityChangeReporter: Compat change id reported: 237531167; UID 10192; state: DISABLED
+12-26 10:08:25.912  6730  6730 W OpenGLRenderer: Unknown dataspace 0
+12-26 10:08:25.920  6730  6767 I SohraiJS: ota: serving index.html (585 KB) from the downloaded files
+12-26 10:08:25.958  6730  6730 D CompatibilityChangeReporter: Compat change id reported: 193247900; UID 10192; state: ENABLED
+12-26 10:08:26.015  6730  6749 W OpenGLRenderer: Failed to initialize 101010-2 format, error = EGL_SUCCESS
+12-26 10:08:26.074  6730  6749 I Gralloc4: mapper 4.x is not supported
+12-26 10:08:28.244  6730  6749 D EGL_emulation: app_time_stats: avg=663.55ms min=94.42ms max=1728.10ms count=3
+12-26 10:08:28.266  6730  6832 I OpenGLRenderer: Davey! duration=1590ms; Flags=0, FrameTimelineVsyncId=68419, IntendedVsync=330776392339, Vsync=330776392339, InputEventId=0, HandleInputStart=330783897323, AnimationStart=330783898895, PerformTraversalsStart=330784183092, DrawStart=330784305737, FrameDeadline=330793059005, FrameInterval=330783886712, FrameStartTime=16666666, SyncQueued=330792222036, SyncStart=330802241413, IssueDrawCommandsStart=330802268327, SwapBuffers=332337936483, FrameCompleted=332376566800, DequeueBufferDuration=4739, QueueBufferDuration=276553, GpuCompleted=332376566800, SwapBuffersCompleted=332365192497, DisplayPresentTime=0, CommandSubmissionCompleted=332337936483, 
+12-26 10:08:28.516  6730  6730 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/board?pid=603s455v6z3s384b
+12-26 10:08:28.860  6730  6818 I SohraiJS: bridge: ready
+12-26 10:08:29.212  6730  6730 I SohraiJS: ready after 4080 ms
+12-26 10:08:31.903  6730  6798 I SohraiJS: ota: no update this time (java.net.UnknownHostException: Unable to resolve host "khuntau.dulalkisku0.workers.dev": No address associated with hostname)
+12-26 10:08:32.196  6730  6749 D EGL_emulation: app_time_stats: avg=1317.40ms min=68.46ms max=2985.59ms count=3
+12-26 10:08:32.201  6730  6730 I Choreographer: Skipped 178 frames!  The application may be doing too much work on its main thread.
+12-26 10:08:32.242  6730  6832 I OpenGLRenderer: Davey! duration=3301ms; Flags=0, FrameTimelineVsyncId=69377, IntendedVsync=332959725585, Vsync=333259725573, InputEventId=0, HandleInputStart=333264907172, AnimationStart=333264910249, PerformTraversalsStart=333265946694, DrawStart=333266072860, FrameDeadline=333376392235, FrameInterval=333264715582, FrameStartTime=16666666, SyncQueued=333266318439, SyncStart=333331906102, IssueDrawCommandsStart=333331953837, SwapBuffers=336294545729, FrameCompleted=336326536363, DequeueBufferDuration=5575, QueueBufferDuration=315519, GpuCompleted=336326536363, SwapBuffersCompleted=336317713474, DisplayPresentTime=0, CommandSubmissionCompleted=336294545729, 
+12-26 10:08:32.251  6730  6730 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/favicon.ico
+12-26 10:08:32.480  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.480  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.480  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.480  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.481  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.481  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.481  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.481  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.481  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.481  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.481  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.482  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.483  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.483  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.483  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.483  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.483  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.483  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.483  6730  6730 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:32.551  6730  6742 I OpenGLRenderer: Davey! duration=3217ms; Flags=0, FrameTimelineVsyncId=69400, IntendedVsync=333343058903, Vsync=336309725451, InputEventId=0, HandleInputStart=336322178283, AnimationStart=336322181607, PerformTraversalsStart=336323314951, DrawStart=336323516775, FrameDeadline=336393058781, FrameInterval=336321682268, FrameStartTime=16666666, SyncQueued=336323782600, SyncStart=336363867209, IssueDrawCommandsStart=336364283604, SwapBuffers=336592650324, FrameCompleted=336600332500, DequeueBufferDuration=3846, QueueBufferDuration=320995, GpuCompleted=336600276387, SwapBuffersCompleted=336600332500, DisplayPresentTime=0, CommandSubmissionCompleted=336592650324, 
+12-26 10:08:33.479  6730  6730 I SohraiJS: WARNING THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+12-26 10:08:33.867  6730  6749 D EGL_emulation: app_time_stats: avg=398.40ms min=27.01ms max=1284.24ms count=4
+12-26 10:08:34.164  6730  6781 I AAudio  : AAudioStreamBuilder_openStream() called ----------------------------------------
+12-26 10:08:34.164  6730  6781 I AudioStreamBuilder: rate   =  44100, channels  = 2, channelMask = 0x80000003, format   = 5, sharing = SH, dir = OUTPUT
+12-26 10:08:34.165  6730  6781 I AudioStreamBuilder: device =      0, sessionId = -1, perfMode = 11, callback: ON with frames = 4360
+12-26 10:08:34.165  6730  6781 I AudioStreamBuilder: usage  =      1, contentType = 0, inputPreset = 0, allowedCapturePolicy = 0
+12-26 10:08:34.165  6730  6781 I AudioStreamBuilder: privacy sensitive = false, opPackageName = (null), attributionTag = (null)
+12-26 10:08:34.165  6730  6781 D AudioStreamBuilder: build() MMAP not used because AAUDIO_PERFORMANCE_MODE_LOW_LATENCY not requested.
+12-26 10:08:34.165  6730  6781 D .skyward.ascent: PlayerBase::PlayerBase()
+12-26 10:08:34.166  6730  6781 D AudioStreamTrack: open(), request notificationFrames = 0, frameCount = 0
+12-26 10:08:34.169  6730  6781 D AudioStreamTrack: open() flags changed from 0x00000008 to 0x00000000
+12-26 10:08:34.169  6730  6781 D AudioStreamTrack: open() perfMode changed from 11 to 10
+12-26 10:08:34.169  6730  6781 D AAudioStream: setState(s#1) from 0 to 2
+12-26 10:08:34.170  6730  6781 I AAudio  : AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#1 ----------------
+12-26 10:08:34.170  6730  6781 D AAudio  : AAudioStream_requestStart(s#1) called --------------
+12-26 10:08:34.170  6730  6781 D AAudioStream: setState(s#1) from 2 to 3
+12-26 10:08:34.172  6730  6781 D AAudio  : AAudioStream_requestStart(s#1) returned 0 ---------
+12-26 10:08:34.173  6730  6832 D AudioStreamLegacy: onAudioDeviceUpdate(deviceId = 2)
+12-26 10:08:34.173  6730  6851 D AAudioStream: setState(s#1) from 3 to 4
+12-26 10:08:36.818  6730  6730 E FrameTracker: force finish cuj, time out: J<IME_INSETS_ANIMATION::1@0@com.skyward.ascent>
+12-26 10:08:44.213  6730  6781 D AAudio  : AAudioStream_requestStop(s#1) called
+12-26 10:08:44.213  6730  6781 D AAudioStream: setState(s#1) from 4 to 9
+12-26 10:08:44.213  6730  6781 D AudioTrack: stop(18): called with 449344 frames delivered
+12-26 10:08:44.213  6730  6781 D AAudioStream: setState(s#1) from 9 to 10
+12-26 10:08:55.191  6730  6781 D AAudio  : AAudioStream_close(s#1) called ---------------
+12-26 10:08:55.191  6730  6781 D AAudioStream: setState(s#1) from 10 to 11
+12-26 10:08:55.192  6730  6781 D AAudioStream: setState(s#1) from 11 to 12
+12-26 10:08:55.192  6730  6781 D AAudioStream: ~AudioStream(s#1) mPlayerBase strongCount = 2
+12-26 10:08:55.192  6730  6781 D AAudio  : AAudioStream_close(s#1) returned 0 ---------
