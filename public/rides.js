@@ -85,6 +85,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
   const { THREE:T, game, input, scene, $ } = C, V = (x,y,z) => new T.Vector3(x,y,z);
   const H=C.houses[0], up=V(0,1,0), probe=V(), zero=V();
   const dark=0x27232b, chrome=0xdad5bc;
+  const HEAD=.44, CRANK=.1, BB=.39, GEAR=.55, PEG=[0,.35,.05]; // the steering head's place, the crank's length and height, turns of the crank for one of the wheel, the motorcycle's footpegs
   function build(motor) {
     const parts=[], paint=motor?0xc43722:0x108c80, radius=motor ? .355:.33;
     function add(g,color,x,y,z) {
@@ -100,7 +101,8 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       g.applyQuaternion(new T.Quaternion().setFromUnitVectors(up,d.normalize()));
       add(g,col,m.x,m.y,m.z);
     }
-    const wheelParts=new Map();
+    const wheelParts=new Map(), front=new Set(), pedals=new Map(); // front = what turns with the handlebar; pedals = what goes round
+    const mark=(set,f,v)=>{const n=parts.length;f();for(let i=n;i<parts.length;i++)set.set?set.set(parts[i],v):set.add(parts[i]);};
     for(const sign of [-1,1]){
       const z=sign*.69, first=parts.length;
       add(new T.TorusGeometry(radius-.04,motor ? .077:.04,7,24).rotateY(Math.PI/2),dark,0,radius,z);
@@ -115,35 +117,43 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     }
     for(const side of [-1,1]){
       const x=side*.095;
-      tube([x,radius,.69],[x,.98,.43],.031,chrome);
+      mark(front,()=>tube([x,radius,.69],[x,.98,.43],.031,chrome));
       tube([x,radius,-.69],[0,.8,-.18],.023,paint);
-      tube([x,radius,-.69],[0,.34,0],.025,dark);
-      tube([0,.34,0],[side*.22,.34,0],.024,dark);
+      tube([x,radius,-.69],[0,BB,0],.025,dark);
+      if(motor)tube([side*.12,PEG[1],PEG[2]],[side*.31,PEG[1],PEG[2]],.026,dark); // a footpeg
+      else {
+        tube([0,BB,0],[side*.11,BB,0],.024,dark);
+        mark(pedals,()=>tube([side*.11,BB,0],[side*.11,BB,side*CRANK],.016,chrome),{side,arm:true});
+        mark(pedals,()=>{add(new T.BoxGeometry(.12,.026,.085),dark,side*.175,BB,side*CRANK);},{side});
+      }
     }
-    tube([0,.34,0],[0,.88,-.18],.034,paint);
-    tube([0,.34,0],[0,.87,.46],.043,paint);
+    tube([0,BB,0],[0,.88,-.18],.034,paint);
+    tube([0,BB,0],[0,.87,.46],.043,paint);
     tube([0,.8,-.18],[0,.87,.46],.037,paint);
-    tube([0,.87,.46],[0,1.16,.34],.032,chrome);
-    tube([-.39,1.16,.34],[.39,1.16,.34],.032,dark);
+    mark(front,()=>{
+      tube([0,.87,.46],[0,1.16,.34],.032,chrome);
+      tube([-.26,1.16,.34],[.26,1.16,.34],.02,chrome);
+      for(const side of [-1,1])tube([side*.22,1.16,.34],[side*.4,1.16,.34],.031,dark);
+    });
     add(new T.BoxGeometry(motor ? .37:.25,.11,motor ? .75:.34),dark,0,.86,motor?-.32:-.17);
     if(motor){
       add(new T.SphereGeometry(1,12,8).scale(.235,.195,.325),paint,0,.89,.18);
       add(new T.BoxGeometry(.35,.38,.52),0x42424a,0,.54,.02);
       for(let n=0;n<4;n++)add(new T.BoxGeometry(.39,.025,.3),chrome,0,.48+n*.055,.12);
       tube([.24,.34,-.2],[.24,.5,-.92],.068,chrome);
-      tube([0,1,.46],[0,1,.62],.145,dark);
-      tube([0,1,.62],[0,1,.64],.119,0xffefaa);
+      mark(front,()=>{tube([0,1,.46],[0,1,.62],.145,dark); tube([0,1,.62],[0,1,.64],.119,0xffefaa);});
       add(new T.BoxGeometry(.23,.09,.08),0xff4925,0,.79,-.7);
     } else {
-      add(new T.BoxGeometry(.35,.22,.27),0xc28844,0,1.02,.61);
-      add(new T.BoxGeometry(.37,.04,.29),0xf6c966,0,1.13,.61);
+      mark(front,()=>{add(new T.BoxGeometry(.35,.22,.27),0xc28844,0,1.02,.61); add(new T.BoxGeometry(.37,.04,.29),0xf6c966,0,1.13,.61);});
     }
     const geometry=C.mergeGeometries(parts,false), pos=geometry.attributes.position;
     let offset=0, wheelEnd=0;
-    const spans=[];
+    const spans=[], turns=new Uint8Array(pos.count), goes=[];
     for(const part of parts){
       const wheel=wheelParts.get(part), count=part.attributes.position.count;
       if(wheel){wheelEnd=offset+count;spans.push([offset,wheelEnd,wheel.z,wheel.spoke]);}
+      if(front.has(part))turns.fill(1,offset,offset+count);
+      if(pedals.has(part))goes.push([offset,offset+count,pedals.get(part)]);
       offset+=count; part.dispose();
     }
     // Keep the merged bike. The hubs stay on the road while the frame
@@ -159,6 +169,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       const c=Math.cos(angle),s=Math.sin(angle);
       const steer=v ? -v.steering*.34/(1+Math.abs(v.speed)*.14) : 0;
       const ca=Math.cos(steer),sa=Math.sin(steer);
+      if(v)v.turned=steer;
       const front=v?.frontGround||0, rear=v?.rearGround||0;
       for(const [start,end,z,spoke] of spans) {
         const high=z>0?front:rear;
@@ -167,16 +178,31 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
           const dz=spoke?y*s+d*c:d;
           const nx=baseNormals[j],ny=baseNormals[j+1],nz=baseNormals[j+2];
           const rz=spoke?ny*s+nz*c:nz;
-          pos.setXYZ(i,z>0?x*ca+dz*sa:x,radius+high+(spoke?y*c-d*s:y),z+(z>0?dz*ca-x*sa:dz));
+          const ahead=z-HEAD+dz; // the front wheel swings round the steering head with its fork, not round its own hub
+          pos.setXYZ(i,z>0?x*ca+ahead*sa:x,radius+high+(spoke?y*c-d*s:y),z>0?HEAD+ahead*ca-x*sa:z+dz);
           normals.setXYZ(i,z>0?nx*ca+rz*sa:nx,spoke?ny*c-nz*s:ny,z>0?rz*ca-nx*sa:rz);
         }
       }
       if(v) {
         const lift=(v.front+v.rear)*.5;
         for(let i=chassisStart;i<pos.count;i++){
-          const j=i*3,y=rest[j+1],z=rest[j+2];
-          if(weights[i]) pos.setXYZ(i,rest[j],y+lift-z*v.load,z+(y-.65)*v.load);
-          else pos.setY(i,y+(z>0?front:rear));
+          const j=i*3,y=rest[j+1];
+          let x=rest[j],z=rest[j+2];
+          if(turns[i]){
+            const d=z-HEAD,nx=baseNormals[j],nz=baseNormals[j+2];
+            z=HEAD+d*ca-x*sa; x=x*ca+d*sa;
+            normals.setXYZ(i,nx*ca+nz*sa,baseNormals[j+1],nz*ca-nx*sa);
+          }
+          if(weights[i]) pos.setXYZ(i,x,y+lift-z*v.load,z+(y-.65)*v.load);
+          else pos.setXYZ(i,x,y+(rest[j+2]>0?front:rear),z);
+        }
+        // The crank goes round, the pedals stay level on its ends. The one in front goes down when you ride forward.
+        const pc=Math.cos(angle*GEAR),ps=Math.sin(angle*GEAR);
+        for(const [start,end,{side,arm}] of goes) for(let i=start;i<end;i++) {
+          const j=i*3, y0=rest[j+1]-BB, z0=rest[j+2];
+          const y=BB+(arm?y0*pc-z0*ps:y0-side*CRANK*ps), z=arm?z0*pc+y0*ps:z0-side*CRANK+side*CRANK*pc;
+          pos.setXYZ(i,rest[j],y+lift-z*v.load,z+(y-.65)*v.load);
+          if(arm){const ny=baseNormals[j+1],nz=baseNormals[j+2];normals.setXYZ(i,baseNormals[j],ny*pc-nz*ps,nz*pc+ny*ps);}
         }
       }
       pos.needsUpdate=normals.needsUpdate=true;
@@ -401,7 +427,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     v.mesh.position.copy(wrap.position);
     v.mesh.rotation.y = yaw;
     v.mesh.rotation.z = C.reduceMotion ? 0 : lean / 100;
-    if (speed) { v.angle += speed * dt / (10*v.radius); v.spin(v.angle); }
+    if (speed) { v.angle += speed * dt / (10*v.radius); v.spin(v.angle,v); }
     seat(v,r.a,v.mesh.position,yaw);
   }
   function packet() {
@@ -411,7 +437,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     if(!ride)return;
     seat(ride,C.player(),game.p.pos,game.p.yaw);
   }
-  const tip=new T.Vector3(), pole=new T.Vector3();
+  const tip=new T.Vector3(), pole=new T.Vector3(), along=new T.Vector3(), face=new T.Vector3();
   function seat(v,pl,position,yaw){
     pl.fitSari?.(true);
     const k=v.motor?0:.38*Math.sin(v.angle*.55);
@@ -435,7 +461,8 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       pl.wrap.rotation.z-=.58*side*arc;
       pl.wrap.rotation.x=-.62*up;
     } else pl.wrap.rotation.x=v.load;
-    C.pose(pl,[['Abdomen','x',.23-.3*up],['UpperArmR','z',1.27-1.9*up+scramble],['UpperArmL','z',-1.27+1.9*up+scramble],
+    const bar=v.fall?0:v.turned||0; // the shoulders turn with the handlebar and lean after it, or the outer hand cannot reach its grip
+    C.pose(pl,[['Abdomen','y',bar*.85],['Abdomen','x',.23-.3*up+.3*Math.abs(bar)],['UpperArmR','z',1.27-1.9*up+scramble],['UpperArmL','z',-1.27+1.9*up+scramble],
       ['LowerArmR','z',.24],['LowerArmL','z',-.24],['UpperLegL','x',-1.14+k+.7*up+scramble],['UpperLegR','x',-1.14-k+.5*up-scramble],
       ['LowerLegL','x',1.05-k],['LowerLegR','x',1.05+k]]);
     if(v.fall)return;
@@ -443,12 +470,26 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     const B=pl.rideB || (pl.rideB=Object.fromEntries(['UpperArm','LowerArm','Fist','UpperLeg','LowerLeg','Foot'].flatMap(n=>['L','R'].map(s=>[n+s,pl.root.getObjectByName(n+s)]))));
     if(!B.FistL || !B.FootL)return;
     pl.wrap.updateMatrixWorld(true); v.mesh.updateMatrixWorld(true);
-    const ride=(v.front+v.rear)*.5, at=(x,y,z)=>v.mesh.localToWorld(tip.set(x,y,z)), way=(x,y,z)=>pole.set(x,y,z).applyQuaternion(pl.wrap.quaternion);
+    // a place on the bike as it is drawn now: turned with the handlebar, and carried by the springs
+    const steer=v.turned||0, lift=(v.front+v.rear)*.5;
+    const at=(x,y,z,bar)=>{
+      if(bar){const d=z-HEAD,c=Math.cos(steer),s=Math.sin(steer);z=HEAD+d*c-x*s;x=x*c+d*s;}
+      return v.mesh.localToWorld(tip.set(x,y+lift-z*v.load,z+(y-.65)*v.load));
+    };
+    const way=(o,x,y,z)=>o.set(x,y,z).applyQuaternion(v.mesh.quaternion), k2=B.FistL.getWorldScale(along).x;
     for(const [s,side] of [['L',1],['R',-1]]){
-      C.reach(B['UpperArm'+s],B['LowerArm'+s],B['Fist'+s],at(side*.31,1.215+ride,.255),way(side*.75,-.65,-.2));
-      C.point(B['LowerArm'+s],B['Fist'+s],at(side*.27,1.17+ride,.37));
-      const a=v.angle*.55+(side>0?0:Math.PI), y=v.motor?.375:.42+.115*Math.sin(a), z=v.motor?-.02:-.035+.115*Math.cos(a);
-      C.reach(B['UpperLeg'+s],B['LowerLeg'+s],B['Foot'+s],at(side*(v.motor?.25:.16),y+ride,z),way(side*.12,.3,1));
+      // the grip lies across the palm and the fingers close over it from above
+      way(along,Math.sin(steer),-.34,Math.cos(steer)); way(face,-.34*Math.sin(steer),-1,-.34*Math.cos(steer));
+      at(side*.31,1.16,.34,true).addScaledVector(along,-.075*k2).addScaledVector(face,-.05*k2);
+      C.reach(B['UpperArm'+s],B['LowerArm'+s],B['Fist'+s],tip,way(pole,side*.75,-.65,-.2));
+      C.lay(B['Fist'+s],along,face);
+      // the ball of the foot on the pedal (on the peg of the motorcycle), the sole down
+      const q=v.angle*GEAR, y=v.motor?PEG[1]:BB-side*CRANK*Math.sin(q), z=v.motor?PEG[2]:side*CRANK*Math.cos(q);
+      const toe=v.motor?-.12:-.2-.16*side*Math.sin(q); // the toe points down at the bottom of the stroke
+      way(along,side*.08,toe,1); way(face,0,-1,toe);
+      at(side*(v.motor?.25:.175),y+.02,z).addScaledVector(along,-.11*k2).addScaledVector(face,-.062*k2);
+      C.reach(B['UpperLeg'+s],B['LowerLeg'+s],B['Foot'+s],tip,way(pole,side*.12,.3,1));
+      C.lay(B['Foot'+s],way(along,side*.08,toe,1),face);
     }
   }
   function show(outside){

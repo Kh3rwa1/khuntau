@@ -477,7 +477,7 @@ export function groveView(T,mesh,counts) {
 // The picture is drawn here: on the left packed stalks, on the right ragged ends, plain below and heavy with grain above.
 export function strawKit(T, merge, quality) {
   const R=(a,b)=>a+Math.random()*(b-a), S=256, H=S/2, canvas=document.createElement('canvas');
-  canvas.width=canvas.height=S;
+  canvas.width=S*2; canvas.height=S; // the left half straw, the right half the scarecrow's cloth and pot
   const c=canvas.getContext('2d'), gold=['#857048','#a68f5e','#bfa976','#d3c092','#e5d6ae'];
   const stroke=(w,color,...p)=>{c.lineWidth=w;c.strokeStyle=color;c.beginPath();c.moveTo(p[0],p[1]);c.quadraticCurveTo(p[2],p[3],p[4],p[5]);c.stroke();};
   c.save(); c.beginPath(); c.rect(0,0,H,S); c.clip(); c.fillStyle='#5e4e30'; c.fillRect(0,0,H,S);
@@ -502,8 +502,31 @@ export function strawKit(T, merge, quality) {
     }
     c.restore();
   }
+  // old handwoven cloth: threads, a few woven lines, creases, dust toward the hem
+  c.fillStyle='#e9e4d8'; c.fillRect(S,0,H,S);
+  for(let i=0;i<H;i+=2){c.fillStyle=`rgba(90,80,64,${R(.02,.13)})`;c.fillRect(S+i,0,1,S);}
+  for(let i=0;i<S;i+=2){c.fillStyle=`rgba(90,80,64,${R(.02,.11)})`;c.fillRect(S,i,H,1);}
+  for(const y of [208,214,226]){c.fillStyle='rgba(96,42,34,.5)';c.fillRect(S,y,H,y>220?6:2);}
+  for(let i=0;i<26;i++)stroke(R(1,4),i%2?'rgba(70,60,46,.13)':'rgba(255,252,240,.16)',S+R(0,H),R(0,S),S+R(0,H),R(0,S),S+R(0,H),R(0,S));
+  const dust=c.createLinearGradient(0,120,0,S); dust.addColorStop(0,'rgba(120,92,58,0)'); dust.addColorStop(1,'rgba(120,92,58,.5)'); c.fillStyle=dust; c.fillRect(S,120,H,S);
+  // fired clay, sooty in patches; the upper half has the face, daubed in lime with a finger
+  c.save(); c.beginPath(); c.rect(S+H,0,H,S); c.clip(); c.fillStyle='#a5593a'; c.fillRect(S+H,0,H,S);
+  for(let i=0;i<90;i++){c.fillStyle=i%3?`rgba(${R(120,190)|0},${R(60,96)|0},${R(36,60)|0},.16)`:'rgba(38,26,20,.13)';c.beginPath();c.ellipse(S+H+R(0,H),R(0,S),R(4,22),R(2,9),R(-.3,.3),0,6.3);c.fill();}
+  c.lineCap='round';
+  for(let i=0;i<3;i++) {
+    const X=S+H*1.5, q=()=>R(-1,1), lime=`rgba(243,236,218,${.55+.15*i})`;
+    for(const x of [-21,21]) {
+      stroke(5-i,lime,X+x-9+q(),50+q(),X+x+q(),42+q(),X+x+9+q(),50+q()); stroke(5-i,lime,X+x-9+q(),51+q(),X+x+q(),60+q(),X+x+9+q(),51+q());
+      stroke(4,lime,X+x*1.6+q(),34+(x<0?0:-3)+q(),X+x+q(),27+q(),X+x*.42+q(),33+q());
+    }
+    stroke(4-i*.6,lime,X+q(),54,X+1+q(),62,X-3+q(),70+q());
+    stroke(5-i,lime,X-22+q(),82+q(),X+q(),94+q(),X+24+q(),79+q());
+    for(let k=-1;k<2;k++)stroke(2.4,lime,X+k*11+q(),82,X+k*11,87,X+k*11+q(),93);
+  }
+  for(const x of [-21,21]){c.fillStyle='#2a1a14';c.beginPath();c.arc(S+H*1.5+x+2,51,3.6,0,6.3);c.fill();}
+  c.restore();
   const map=new T.CanvasTexture(canvas); map.colorSpace=T.SRGBColorSpace; map.anisotropy=4;
-  const L=[.01,.49,0,1], END=[.51,.99,.004,.49], GRAIN=[.51,.99,.504,.99];
+  const L=[.005,.245,0,1], END=[.255,.495,.004,.49], GRAIN=[.255,.495,.504,.99];
   const tint=new T.Color(), tint2=new T.Color();
   // A band round the upright axis, from height y0 and radius r0 to y1 and r1. m sides share one width of the picture.
   function band(seg,m,lump,cell,y0,r0,y1,r1,c0,c1,turn=0) {
@@ -549,6 +572,47 @@ export function strawKit(T, merge, quality) {
     if(full)add(GRAIN,.42,.13,.6,.36,'#c9ab6a','#f6e2ae',.8);
     return join(list);
   }
+  // A scarecrow's clothes, pot and stuffing, facing +z; the bamboo cross it hangs on is 1.5 m up and stands in the houses' mesh.
+  function crow(color) {
+    const seg=quality?20:14, ph=R(0,6), list=[], paint=(g,hex)=>{const C=new T.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)C.toArray(a,i*3);g.setAttribute('color',new T.BufferAttribute(a,3));return g;};
+    // rows of points into one cloth: at(k,t) gives a place, t round it and k down it
+    const cloth=(rows,at,hex,v0,v1)=>{
+      const pos=[],uv=[],idx=[];
+      for(let k=0;k<=rows;k++)for(let i=0;i<=seg;i++) {
+        pos.push(...at(k/rows,i/seg*Math.PI*2,i%seg)); const u=i/seg*4%2; uv.push(.505+.24*(u>1?2-u:u),v0+(v1-v0)*k/rows);
+        if(k&&i){const b=k*(seg+1)+i,a=b-seg-1;idx.push(a-1,b-1,a,a,b-1,b);}
+      }
+      const g=new T.BufferGeometry(); g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.computeVertexNormals();
+      const n=g.attributes.normal; for(let k=0;k<=rows;k++){const a=k*(seg+1),b=a+seg,x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l);}
+      list.push(paint(g,hex));
+    };
+    const torn=Array.from({length:seg},(_,i)=>i%3?R(0,.05):R(.06,.19));
+    cloth(quality?8:6,(k,t,i)=>{ // the shirt: thin over the bar, filled out below, its folds deeper toward the torn hem
+      const f=1+(.03+.13*k)*Math.sin(5*t+ph)+.05*k*Math.sin(9*t-ph), wide=k<.12?.23+.2*k:.25-.05*Math.sin(Math.min(1,k)*2.6)+.09*k;
+      return [Math.cos(t)*wide*f,1.555-.83*k-(k===1?torn[i]:0)-.05*Math.abs(Math.cos(t))*(1-k),Math.sin(t)*(.035+.125*Math.min(1,k*2.4)+.04*k)*f+.012];
+    },color,.98,.04);
+    for(const s of [-1,1]) {
+      const cut=Array.from({length:seg},()=>R(-.07,.05));
+      cloth(4,(k,t,i)=>{ // a sleeve hanging off the bar, lower and wider at the cuff
+        const h=.075+.055*k, drop=Math.max(0,-Math.sin(t)), f=1+.1*k*Math.sin(3*t+ph+s);
+        return [s*(.17+.45*k+(k===1?cut[i]:0)),1.545-.012*k+Math.sin(t)*h*f-h*.72-drop*.05*k,Math.cos(t)*(.05+.022*k)*f*(s>0?1:-1)];
+      },color,.92,.5);
+      // straw out of the cuff, one handful along the bar and one hanging
+      const hand=(w,l)=>band(6,3,t=>1+.2*Math.sin(2*t+ph),END,0,.035,l,w,'#c9ab6a','#f3dfa8');
+      list.push(hand(.1,.3).rotateZ(-s*1.62).translate(s*.55,1.5,0), hand(.08,.24).rotateZ(-s*2.45).translate(s*.58,1.47,.01));
+    }
+    list.push(band(8,4,t=>1+.12*Math.sin(3*t+ph),END,1.72,.05,1.5,.17,'#c9ab6a','#ecd59c'),band(8,4,t=>1+.15*Math.sin(3*t-ph),END,1.74,.045,1.96,.13,'#c9ab6a','#ecd59c')); // stuffing at the neck
+    list.push(band(10,5,t=>1+.1*Math.sin(3*t),END,.86,.12,.58,.23,'#b89c62','#ecd59c')); // and out of the hem
+    cloth(2,(k,t)=>[Math.cos(t)*(.075+.045*k),1.7-.085*k+.02*Math.sin(3*t+ph),Math.sin(t)*(.07+.05*k)],'#b5402d',.7,.5); // a rag round the neck
+    list[list.length-1].translate(0,.01,.005);
+    { // the pot, mouth down over the pole
+      const p=[[.142,1.87],[.137,1.885],[.104,1.905],[.1,1.93],[.15,1.965],[.193,2.02],[.212,2.09],[.205,2.16],[.17,2.235],[.11,2.285],[.04,2.303],[0,2.305]].map(q=>new T.Vector2(...q));
+      const g=new T.LatheGeometry(p,quality?24:16), P=g.attributes.position, U=g.attributes.uv;
+      for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i); z>.02?U.setXY(i,.875+x*.56,.5+(y-1.87)/.44*.5):U.setXY(i,.76+.23*Math.abs(x)/.22,.03+(y-1.87));}
+      list.push(paint(g,'#ffffff').rotateZ(R(-.05,.05)).translate(0,0,0));
+    }
+    return join(list);
+  }
   const lying=full=>sheaf(full).rotateZ(-Math.PI/2).scale(1,.86,1).translate(-.42,0,0);
   // Six sheaves set up on end, feet apart and heads together, to dry; a seventh fills the middle.
   function shock() {
@@ -556,5 +620,5 @@ export function strawKit(T, merge, quality) {
     for(let i=0;i<6;i++)list.push(sheaf(false).scale(.82,1.3*R(.94,1.06),.82).rotateX(-.42+R(-.04,.04)).translate(0,0,.5).rotateY(i*Math.PI/3+R(-.14,.14)));
     return join(list);
   }
-  return {map,stack,sheaf,lying,shock,join};
+  return {map,stack,sheaf,crow,lying,shock,join};
 }
