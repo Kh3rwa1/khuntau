@@ -1196,7 +1196,7 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
 import * as THREE from 'three';
 import { villageEffects } from './effects.js';
 import { ease, follow, lens, orbit } from './director.js';
-import { surfaceKit, paintSurface, villageCover, ridge, groveView } from './surfaces.js';
+import { surfaceKit, paintSurface, villageCover, hillRange, groveView } from './surfaces.js';
 import { impact, trajectory, launch, flightStep, rollStep, crowdResponse } from './impacts.js';
 import { tossSystem } from './toss.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -2424,22 +2424,13 @@ function finishLandscape() {
 }
 // distant hills, softened by the fog
 {
-  // sal-forest hills: an uneven ridge line (the perfect domes read as placeholder shapes) and a mottled forest cover
+  // sal-forest hills: two ranges in one mesh (hillRange in surfaces.js) and a mottled forest cover
   const hillTex = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#5f7446'; c.fillRect(0, 0, w, h);
     blotches(c, w, h, 150, ['#3f5a2f', '#4c6a37', '#35502a', '#6f8450'], 6, 20, 0.75); blotches(c, w, h, 26, ['#8b8f5c', '#9a9468'], 10, 28, 0.4); /* tree crowns, then a few bare slopes */
     speckle(c, w, h, 2500, ['#2f4826', '#5a7440', '#44603a'], 3); }, 1);
-  hillTex.repeat.set(5, 2); NB_TEX.hills = hillTex;
+   NB_TEX.hills = hillTex;
   const hm = shade(Mat({ map: hillTex, roughness: 1 }), { ao: 0, hills: true }); /* smooth shading; no contact shading (their feet are under the ground) */
-  const hills = [];
-  for (let i = 0; i < 14; i++) {
-    const a = i / 14 * Math.PI * 2 + rand(-0.1, 0.1), r = rand(105, 135);
-    const g = new THREE.SphereGeometry(1, 30, 9, 0, Math.PI * 2, 0, Math.PI / 2);
-    ridge(g, rand(0,6.28), rand(0,6.28), rand(0,6.28));
-    const h = new THREE.Mesh(g, hm);
-    h.scale.set(rand(29, 45), rand(8, 16), rand(28, 43));
-    h.position.set(Math.cos(a) * r, -0.5, Math.sin(a) * r); h.rotation.y = -a + rand(-0.3, 0.3); scene.add(h); hills.push(h);
-  }
-  worldKit.hills = bakeStatic(hills);
+  scene.add(worldKit.hills = new THREE.Mesh(hillRange(THREE, QUALITY, rand(0, 99)), hm)); worldKit.hills.name = 'hills';
 }
 }
 // Lambert materials never sample the environment. Avoid the off-screen cubemap

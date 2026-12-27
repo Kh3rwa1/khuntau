@@ -123,4 +123,19 @@ const bullShape = (page) => page.evaluate(() => { let r = null; __k.bull.root.tr
     check(q.a === 1 && q.saved.v === 2 && q.saved.stage === 1, `a phone at full speed gets a stage back and remembers it (${JSON.stringify(q.saved)})`);
     check(q.noUp, 'if it cannot hold the better stage it drops back and stays put for the session'); }
   check(!realErrors(logs).length, 'low: no page errors ' + realErrors(logs).join(' | ')); await page.close(); }
+// the hills (27 Dec): one ring in one draw, seen from its front, closed, clear of the land you walk on, never a bare gap or a wall, in many random villages
+{ const { page } = await open('low');
+  const r = await page.evaluate(async () => { const { hillRange } = await import('/surfaces.js'), T = __k.THREE, V = (g, k, i) => new T.Vector3().fromBufferAttribute(g.attributes[k], i), out = [];
+    let mesh = []; __k.scene.traverse(o => { if (o.name === 'hills') mesh.push(o); });
+    for (let n = 0; n < 24; n++) { const g = hillRange(T, n % 3, n * 4.13), p = g.attributes.position, ix = g.index.array, sky = new Array(48).fill(0); let near = 1e9, down = 0, nan = 0;
+      for (let i = 0; i < p.count; i++) { const v = V(g, 'position', i), d = Math.hypot(v.x, v.z); if (!(d > 0 && v.y > -9)) nan++; if (v.y > -0.05) near = Math.min(near, d); const b = Math.floor((Math.atan2(v.z, v.x) / 6.28319 + 0.5) * 47.99); sky[b] = Math.max(sky[b], v.y); }
+      for (let i = 0; i < ix.length; i += 3) { const a = V(g, 'position', ix[i]), b = V(g, 'position', ix[i + 1]), c = V(g, 'position', ix[i + 2]); if (b.sub(a).cross(c.sub(a)).y <= 0) down++; }
+      const per = p.count / ({ 0: 217, 1: 321, 2: 421 })[n % 3], gap = Math.max(...Array.from({ length: per }, (_, j) => V(g, 'position', j).distanceTo(V(g, 'position', p.count - per + j)) + V(g, 'normal', j).distanceTo(V(g, 'normal', p.count - per + j))));
+      out.push({ near, down, nan, gap, low: Math.min(...sky), high: Math.max(...sky), tris: ix.length / 3 }); }
+    return { meshes: mesh.length, near: Math.min(...out.map(o => o.near)), down: Math.max(...out.map(o => o.down)), nan: Math.max(...out.map(o => o.nan)), gap: Math.max(...out.map(o => o.gap)), low: Math.min(...out.map(o => o.low)), high: Math.max(...out.map(o => o.high)), flat: Math.min(...out.map(o => o.high - o.low)), tris: out[0].tris }; });
+  const t = JSON.stringify(r);
+  check(r.meshes === 1 && r.tris < 6500, 'hills: one mesh, light on a budget phone ' + t);
+  check(!r.nan && !r.down && r.gap < 1e-3, 'hills: every face looks up (not seen from behind), no seam where the ring closes');
+  check(r.near > 95 && r.low > 3 && r.high < 32 && r.flat > 6, 'hills: clear of the fields, hills in every direction, high and low ones');
+  await page.close(); }
 await finish(browser);

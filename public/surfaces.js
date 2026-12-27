@@ -94,17 +94,49 @@ export function villageCover(T, houses, props, sun) {
   return tex;
 }
 
-// Roughen the slopes in Cartesian coordinates. All longitudes agree at the top
-// and along the seam. The ridges lean across one another instead of forming cones.
-export function ridge(g, a, b, c) {
-  const p = g.attributes.position;
-  for (let i=0; i<p.count; i++) {
-    const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
-    const fold = .17*Math.sin(6*x+3*z+a)+.12*Math.sin(9*z-4*x+b)
-      + .067*Math.sin(15*x+9*z+c)+.043*Math.sin(22*z-18*x+a);
-    p.setXYZ(i,x*(1+fold*.37)+.19*y*Math.cos(a), y*y*(1+fold), z*(1+fold*.34));
+// The hills round the land: one ring of ground, not a row of domes. A near range with gaps in it and a farther, higher
+// one behind, so ridges overlap and grow paler. Spurs and gullies run down to the plain; the crest is as rough as a
+// line of sal. Positions come from noise in the plane, so the ring closes without a seam.
+export function hillRange(T, quality, s) {
+  const A=[216,320,420][quality], J=[11,15,18][quality], R0=101, R1=158;
+  const pos=new Float32Array((A+1)*(J+1)*3), uv=new Float32Array((A+1)*(J+1)*2), idx=[];
+  const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7+s)*43758.5453;return v-Math.floor(v);};
+  const noise=(x,y)=>{
+    const i=Math.floor(x), j=Math.floor(y); let u=x-i, v=y-j; u*=u*(3-2*u); v*=v*(3-2*v);
+    const a=hash(i,j), b=hash(i+1,j), c=hash(i,j+1), d=hash(i+1,j+1);
+    return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
+  };
+  const ease=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
+  const height=(a,r)=>{
+    const c=Math.cos(a), d=Math.sin(a), x=c*r, z=d*r;
+    const near=ease(.3,.8,.68*noise(c*2.3+9,d*2.3)+.32*noise(c*6.1,d*6.1+5));
+    const far=.55*noise(c*2.9+31,d*2.9+4)+.45*noise(c*7.3+2,d*7.3);
+    const bend=9*(noise(c*3.7+17,d*3.7)-.5);
+    const spur=Math.abs(2*noise(c*17,d*17+r*.012)-1), fine=noise(x*.14,z*.14);
+    // slopes fall away on both sides of each crest; a spur reaches farther out than the gully beside it
+    const fall=(at,w)=>{const t=Math.max(0,1-Math.abs(r-at-bend)/(w*(1.16-.42*spur)));return t*t*(1.9-.9*t);};
+    const h=Math.max((1.5+14.5*near)*fall(120,20),(7+17*far)*fall(149,27));
+    return h*(.84+.3*fine-.16*spur*(1-Math.min(1,h/14)))-.9;
+  };
+  for(let i=0,n=0,m=0;i<=A;i++) {
+    const a=i%A/A*Math.PI*2; let along=0, y0=0;
+    for(let j=0;j<=J;j++) {
+      const r=R0+(R1-R0)*j/J, y=height(a,r)+(j&&hash(i%A,j)-.5)*.75;
+      if(j)along+=Math.hypot((R1-R0)/J,y-y0);
+      y0=y; pos[n++]=Math.cos(a)*r; pos[n++]=y; pos[n++]=Math.sin(a)*r;
+      uv[m++]=i/A*22; uv[m++]=along/36;
+      if(i<A&&j<J){const p=i*(J+1)+j,q=p+J+1;idx.push(p,q,p+1,q,q+1,p+1);}
+    }
   }
-  g.computeVertexNormals();
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.BufferAttribute(pos,3)); g.setAttribute('uv',new T.BufferAttribute(uv,2));
+  g.setIndex(idx); g.computeVertexNormals();
+  const nor=g.attributes.normal, last=A*(J+1);   // the first and last spoke are the same line: one normal
+  for(let j=0;j<=J;j++) {
+    const v=new T.Vector3().fromBufferAttribute(nor,j).add(new T.Vector3().fromBufferAttribute(nor,last+j)).normalize();
+    nor.setXYZ(j,v.x,v.y,v.z); nor.setXYZ(last+j,v.x,v.y,v.z);
+  }
+  return g;
 }
 
 const land = `
@@ -188,8 +220,12 @@ const crown = `
   }
 `;
 const hills = `
-  float valley = 1.-smoothstep(0.,12.,vPlace.y);
-  outgoingLight = mix(outgoingLight*vec3(.58,.98,1.4), vec3(.115,.23,.30)*(1.-.84*skyCycle.x),.23+.35*valley);
+  // Sal forest: broad stands of different green, crowns that catch the low sun, pale mist lying at the foot.
+  float stand = texture2D(grain,vPlace.xz*.011).g, crowns = texture2D(grain,vec2(vPlace.x-vPlace.z,vPlace.y*1.7)*.043).r;
+  outgoingLight *= mix(vec3(.66,1.12,.6),vec3(1.62,1.68,.8),smoothstep(.3,.7,stand))*(.5+1.05*crowns);
+  outgoingLight *= climate.w<.5 ? vec3(1.) : climate.w<1.5 ? vec3(1.6,.95,.66) : climate.w<2.5 ? vec3(.72,1.1,.82) : vec3(1.42,1.05,.62);
+  float away = smoothstep(.95,1.55,vMapUv.y) /* how far up the ring: the second range is the bluer one, wherever you stand */, foot = 1.-smoothstep(0.,7.,vPlace.y);
+  outgoingLight = mix(outgoingLight,vec3(.25,.36,.42)*(1.-.88*skyCycle.x),.04+.5*away+.1*foot);
 `;
 
 // Displace in world axes, even on blades and leaf cards with random yaw.
@@ -259,11 +295,11 @@ export function paintSurface(sh, fx, u, sky) {
   if (!(fx.land || fx.plant || fx.crown || fx.hills || fx.water || fx.room || fx.rim || fx.outside)) return;
   sh.uniforms.skyCycle = sky.skyCycle;
   let declarations = 'uniform vec4 skyCycle;\n', body = '';
-  if (fx.land || fx.crown || fx.water) {
+  if (fx.land || fx.crown || fx.hills || fx.water) {
     sh.uniforms.grain = u.grain;
     declarations += 'uniform sampler2D grain;\n';
   }
-  if (fx.land || fx.plant || fx.crown) {
+  if (fx.land || fx.plant || fx.crown || fx.hills) {
     sh.uniforms.climate=u.climate;
     declarations+='uniform vec4 climate;\n';
   }
@@ -280,7 +316,13 @@ export function paintSurface(sh, fx, u, sky) {
     declarations += 'uniform sampler2D barkTex; uniform float barkOn;\n';
     body = crown+drifting;
   }
-  if (fx.hills) body = hills;
+  if (fx.hills) {
+    body = hills;
+    // far enough to be all haze by the land's own fog: keep some of the forest (its foot lies in the mist), unless the weather closes in
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
+      gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth)*mix(1.,.6,smoothstep(80.,150.,fogFar)*smoothstep(-1.,5.+.06*max(0.,vFogDepth-90.),vPlace.y)));
+    #endif`);
+  }
   if (fx.outside) body = outside;
   if (fx.room || fx.rim) body = room;
   if (fx.water) {
