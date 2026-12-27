@@ -199,6 +199,14 @@ const paddies = `
       climate.w<1.5 ? vec3(1.03,.82,.7) : vec3(1.28,1.09,.66);
   }
 `;
+// A plot has no ruler-straight side: the soil crumbles into the grass, darker and damp where the bund rises.
+const crumble = `
+  vec2 inward=min(vSides.xz,vSides.yw);
+  float rim=1.-length(max(1.-inward,0.))+max(min(inward.x,inward.y)-1.,0.);
+  rim-=.1+1.15*(texture2D(grain,vPlace.xz*.075).r-.3)+.75*(texture2D(grain,vPlace.zx*.43).g-.5);
+  outgoingLight*=mix(vec3(.5,.52,.44),vec3(1.),smoothstep(-.05,.55,rim));
+  diffuseColor.a*=smoothstep(-.04,.1,rim+.5*(texture2D(grain,vPlace.xz*1.7).b-.5));
+`;
 const grass = `
   outgoingLight *= mix(vec3(.66,1.02,.8),vec3(1.55,1.23,.87),dry);
 `;
@@ -310,6 +318,10 @@ export function paintSurface(sh, fx, u, sky) {
     declarations += 'uniform sampler2D cover;\n';
     const ground=fx.land==='grass'?grass+season:fx.land==='field'?paddies+sheen:sheen;
     body=land+ground+drifting;
+    if (fx.land==='field') {
+      body+=crumble; declarations+='varying vec4 vSides;\n';
+      sh.vertexShader='attribute vec4 sides; varying vec4 vSides;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vSides=sides;');
+    }
   }
   if (fx.crown) {
     Object.assign(sh.uniforms,{barkTex:u.barkTex,barkOn:u.barkOn});

@@ -152,4 +152,17 @@ const bullShape = (page) => page.evaluate(() => { let r = null; __k.bull.root.tr
   check(r.solid > 0.99 && r.root > 0.8 && r.tip < 0.3, 'straw: packed stalks, ends that fray out');
   check(r.same && r.before === 0 && r.after === 1 && r.len > 0.7 && r.len < 1.1, 'straw: a sheaf you cut is made of the same straw');
   await page.close(); }
+// field edges and the archery target (27 Dec): the shader is told how far in from each side of its plot a point is, so the grass can eat into the
+// edges; the target is one mesh with one picture, its rings where the hits are counted, no leaf over the face, nothing under the ground
+{ const { page } = await open('low'); await page.waitForFunction(() => __k.story, { timeout: 60000 }); await page.evaluate(() => { __k.story.start(); }); await page.waitForFunction(() => __k.story.debug?.W?.target, { timeout: 60000 });
+  const r = await page.evaluate(() => { const g = __k.paddyFields.mesh.geometry, p = g.attributes.position, s = g.attributes.sides; let off = 0;
+    for (let i = 0; i < p.count; i += 4) { const at = k => [p.getX(i + k), p.getZ(i + k)], d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); off = Math.max(off, Math.abs(d(at(0), at(1)) - s.getZ(i + 1)), Math.abs(d(at(3), at(2)) - s.getW(i + 3)), Math.abs(d(at(0), at(3)) - s.getY(i))); }
+    const T = __k.THREE, tg = __k.story.debug.W.target, m = tg.getObjectByName('target'), q = m.geometry.attributes.position; let under = 0; for (let i = 0; i < q.count; i++) if (q.getY(i) < -0.05) under++;
+    tg.updateMatrixWorld(true); const im = m.material.map.image, c = im.getContext('2d'), ray = new T.Raycaster(), ring = []; let hid = 0;
+    for (const rr of [0.05, 0.2, 0.38, 0.55]) for (let k = 0; k < 12; k++) { const a = k * 0.52 + 0.1, from = tg.localToWorld(new T.Vector3(Math.cos(a) * rr, 1.45 + Math.sin(a) * rr, 6)), dir = new T.Vector3(0, 0, -1).transformDirection(tg.matrixWorld); ray.set(from, dir); const h = ray.intersectObject(m)[0]; if (!h || Math.abs(h.distance - 5.607) > 0.02) { hid++; continue; } const px = c.getImageData(h.uv.x * im.width | 0, (1 - h.uv.y) * im.height | 0, 1, 1).data; ring.push((px[0] - px[1] > 70) === (rr === 0.05 || rr === 0.38)); }
+    return { off: +off.toFixed(3), clear: __k.paddyFields.mesh.material.transparent, meshes: tg.children.length, tris: m.geometry.index.count / 3, under, hid, wrong: ring.filter(x => !x).length, seen: ring.length }; });
+  check(r.off < 0.12 && r.clear, 'fields: every plot knows how far in from its sides a point is ' + JSON.stringify(r));
+  check(r.meshes === 1 && r.tris < 1600 && !r.under, 'target: one mesh, light, standing on the ground');
+  check(!r.hid && r.seen === 48 && !r.wrong, 'target: the face is clear of leaves and its rings are where the hits are counted');
+  await page.close(); }
 await finish(browser);

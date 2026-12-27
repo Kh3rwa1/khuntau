@@ -2121,15 +2121,16 @@ for (let i = 0; i < 9; i++) {
     for (let y = 4; y < h; y += 9) for (let x = 258; x < w; x += rand(3, 6)) { c.fillStyle = Math.random() < 0.5 ? '#8a7040' : '#d8c08a'; c.fillRect(x, y + rand(-1, 1), 1.5, 3); }
     for (let i = 0; i < 160; i++) { c.strokeStyle = '#e6cf8c'; c.lineWidth = 1; const x = rand(258, w), y = rand(0, h); c.beginPath(); c.moveTo(x, y); c.lineTo(x + rand(-6, 6), y + rand(-3, 3)); c.stroke(); } });
   NB_TEX.fields = fieldTex;
-  const pos = [], uv = [], idx = [], gA = (g) => 0.35 + (2 * Math.PI / 9) * g, BUND = 0.5;
+  const pos = [], uv = [], idx = [], sides = [], gA = (g) => 0.35 + (2 * Math.PI / 9) * g, BUND = 0.2; // the plots nearly meet: the shader lets the grass eat into every edge
   for (const gc of [1.0, 4.0, 7.0]) { const a0 = gA(gc) - 0.54, a1 = gA(gc) + 0.54;
     for (let r = 36; r < 99; r += 9) { const n = Math.max(3, Math.round((r + 4.5) * (a1 - a0) / 11)), da = (a1 - a0) / n;
       for (let k = 0; k < n; k++) { const gold = (r === 36 && k === 1) || Math.random() < 0.55, /* one ripe plot in reach in every arc, whatever the dice say */ u0 = gold ? 0 : 0.5, rb = r + 9, aa = a0 + k * da, ab = aa + da, ga = BUND / r, gb = BUND / rb;
         const corners = [[r + BUND, aa + ga], [r + BUND, ab - ga], [rb - BUND, ab - gb], [rb - BUND, aa + gb]], base = pos.length / 3;
         corners.forEach(([rr, a], i) => { pos.push(Math.cos(a) * rr, 0.04, Math.sin(a) * rr); uv.push(u0 + (i === 1 || i === 2 ? 0.5 : 0), i >= 2 ? 1 : 0); });
+        { const D = 9 - 2 * BUND, w0 = r * da - 2 * BUND, w1 = rb * da - 2 * BUND; sides.push(0, D, 0, w0, 0, D, w0, 0, D, 0, w1, 0, D, 0, 0, w1); } // metres in from each of the four sides
         idx.push(base, base + 1, base + 2, base, base + 2, base + 3); /* counter-clockwise from above: facing up */ const pl = { r0: r, r1: rb, a0: aa, a1: ab, gold, vert: base, n: 0, cut: 0 }; if (r === 36 && k === 1) { const am = (aa + ab) / 2; pl.crow = [Math.cos(am) * (r + 2.8), Math.sin(am) * (r + 2.8)]; } /* a scarecrow stands in it */ paddyFields.plots.push(pl); } } }
-  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setIndex(idx); fg.computeVertexNormals();
-  const fields = new THREE.Mesh(fg, Mat({ map: fieldTex, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 })); shade(fields.material, { land: 'field' }); fields.receiveShadow = true; scene.add(fields); paddyFields.mesh = fields;
+  const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setAttribute('sides', new THREE.Float32BufferAttribute(sides, 4)); fg.setIndex(idx); fg.computeVertexNormals();
+  const fields = new THREE.Mesh(fg, Mat({ map: fieldTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); fields.renderOrder = -1; shade(fields.material, { land: 'field' }); fields.receiveShadow = true; scene.add(fields); paddyFields.mesh = fields;
   const inPlot = (pl, pad = 0.6) => { const rr = rand(pl.r0 + pad, pl.r1 - pad), a = rand(pl.a0 + pad / rr, pl.a1 - pad / rr); return [Math.cos(a) * rr, Math.sin(a) * rr, a]; };
   // standing paddy near the village edge, where you see it up close: golden stalks with drooping heads (one draw)
   const tuftTex = canvasTex(128, 64, (c, w, h) => { for (let i = 0; i < 52; i++) { const x = rand(8, 56) + (i & 1) * 64, lean = rand(-10, 10); c.strokeStyle = ['#c9a23a', '#a8822a', '#dcb850'][i % 3]; c.lineWidth = 2; c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x + lean * 0.3, h * 0.45, x + lean, rand(10, 22)); c.stroke();

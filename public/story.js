@@ -1415,24 +1415,48 @@ export function initStory(C) {
       scene.updateMatrixWorld(true); C.bakeStatic(parts, Mat({ vertexColors: true, roughness: 0.8 })); }
     const tg = new THREE.Group(); tg.position.copy(TARGET); scene.add(tg); W.target = tg;
     tg.rotation.y = Math.atan2(-aDir.x, -aDir.z); // local +z faces the shooter
-    // the target is one vertex-coloured mesh (it was six): a banana trunk with its sheath stripes, lashed with rope, set in
-    // a mound of earth, old arrow holes in the trunk, the painted face (radii match the hit zone), cut sheath stubs
-    { const parts = [], tint = (g, hex, shade) => { vcol(g, hex); if (shade) { const c = g.attributes.color, q = g.attributes.position; for (let i = 0; i < c.count; i++) { const k = shade(q.getX(i), q.getY(i), q.getZ(i)); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } } parts.push(g); return g; };
-      tint(new THREE.CylinderGeometry(0.3, 0.36, 2.6, 16, 6).translate(0, 1.3, 0), 0xb7c48a, (x, y, z) => 0.82 + 0.18 * Math.sin(Math.atan2(z, x) * 7) + (y < 0.3 ? -0.15 : 0));
-      tint(new THREE.CircleGeometry(0.66, 28).translate(0, FACE_Y, 0.37), 0x2b2620); // in front of the tapering trunk: it poked through the paint
-      [[0.62, 0xf6eedd], [0.47, 0xc0281e], [0.3, 0xf6eedd], [0.13, 0xc0281e]].forEach(([r, c], i) => tint(new THREE.CircleGeometry(r, 28).translate(0, FACE_Y, 0.375 + i * 0.006), c));
-      for (const y of [0.32, 2.3]) for (let k = 0; k < 2; k++) tint(new THREE.TorusGeometry(0.33 - (y > 1 ? 0.04 : 0), 0.025, 4, 16).rotateX(Math.PI / 2).translate(0, y + k * 0.06, 0), 0xc9b07a);
-      for (let k = 0; k < 14; k++) { const a = rand(0, Math.PI * 2), y = rand(0.5, 2.1); if (Math.abs(y - FACE_Y) < 0.75 && Math.sin(a) > 0.1) continue; tint(new THREE.CircleGeometry(0.022, 6).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * 0.335, y, Math.sin(a) * 0.335), 0x3a3324); } // old holes, off the painted face (it looks along +z)
-      tint(new THREE.CylinderGeometry(0.42, 0.75, 0.2, 14).translate(0, 0.1, 0), 0x6e5a40, (x, y, z) => 0.9 + 0.1 * Math.sin(Math.atan2(z, x) * 5));
-      for (let k = 0; k < 4; k++) { const a = k * 1.7 + 0.4; tint(new THREE.CylinderGeometry(0.05, 0.07, 0.22, 5).translate(0, 0.11, 0).rotateZ(0.5).rotateY(a).translate(Math.cos(a) * 0.2, 2.6, -Math.sin(a) * 0.2), 0x9aa86a); }
-      const tm = new THREE.Mesh(C.mergeGeometries(parts), Mat({ vertexColors: true, roughness: 0.8 })); tm.castShadow = true; tg.add(tm); }
-    // banana leaves: each turns to its side first, then leans out from the top of the trunk (YXZ), lit a little from within;
-    // all five in one mesh, each with a torn notch along its edge
-    { const bLeaf = Mat({ color: 0x6fa046, emissive: 0x1f3d12, roughness: 0.8, side: THREE.DoubleSide }), lg = [], o = new THREE.Object3D();
-      for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5 + 0.3, lean = 0.85 + (i % 2) * 0.15, g = new THREE.PlaneGeometry(0.42, 1.4, 1, 4);
-        const q = g.attributes.position; for (let j = 0; j < q.count; j++) { const y = q.getY(j); q.setZ(j, -0.18 * Math.pow((y + 0.7) / 1.4, 2)); if (j % 2 && y > 0) q.setX(j, q.getX(j) * 0.7); } // droops, ragged on one side
-        o.position.set(Math.sin(a) * 0.62 * Math.sin(lean), 2.55 + 0.7 * Math.cos(lean), Math.cos(a) * 0.62 * Math.sin(lean)); o.rotation.set(lean, a, 0, 'YXZ'); o.updateMatrix(); lg.push(g.applyMatrix4(o.matrix)); }
-      tg.add(new THREE.Mesh(C.mergeGeometries(lg), bLeaf)); }
+    // the target: a banana trunk in a mound of earth with a coiled-straw face lashed to it, torn leaves arching out on top and
+    // dry ones hanging down the sides. One picture (drawn here) and one mesh: one draw. The rings' radii match the hit zone.
+    { const tex = C.canvasTex(1024, 512, (c, w, h) => {
+        c.clearRect(0, 0, w, h); c.fillStyle = '#fff'; c.fillRect(0, 0, 512, 512); // white round the face: rope, earth and stubs take their own colour here
+        const ringAt = (r) => r / 0.7 * 256, blot = (r, col, a) => { c.globalAlpha = a; c.fillStyle = col; c.beginPath(); for (let k = 0; k <= 90; k++) { const t = k / 90 * 6.2832, q = ringAt(r) + (k === 90 ? 0 : Math.sin(t * 9 + r * 40) * 1.2 + Math.sin(t * 23) * 0.9); c.lineTo(256 + Math.cos(t) * q, 256 + Math.sin(t) * q); } c.fill(); c.globalAlpha = 1; };
+        blot(0.69, '#a8874e', 1); for (const [r, col] of [[0.62, '#f4ead6'], [0.47, '#bd2f22'], [0.3, '#f4ead6'], [0.13, '#bd2f22']]) blot(r, col, 1);
+        for (let r = 0.03; r < 0.68; r += 0.034) { c.lineWidth = 2.6; c.strokeStyle = 'rgba(70,44,20,.34)'; c.beginPath(); c.arc(256, 256, ringAt(r), 0, 6.29); c.stroke(); // the coils of straw, stitched round and round
+          for (let k = 0, n = Math.round(r * 150); k < n; k++) { const t = k / n * 6.2832 + r * 9, a = ringAt(r), b = ringAt(r + 0.026); c.lineWidth = 1.6; c.strokeStyle = k % 3 ? 'rgba(80,50,24,.2)' : 'rgba(255,246,220,.3)'; c.beginPath(); c.moveTo(256 + Math.cos(t) * a, 256 + Math.sin(t) * a); c.lineTo(256 + Math.cos(t + 0.02) * b, 256 + Math.sin(t + 0.02) * b); c.stroke(); } }
+        // the trunk: sheaths wrapped over one another, cream and green, stained brown where they dried
+        c.save(); c.beginPath(); c.rect(768, 0, 256, 512); c.clip(); c.fillStyle = '#a9b373'; c.fillRect(768, 0, 256, 512);
+        for (let k = 0; k < 230; k++) { const x = 768 + rand(-6, 256), y = rand(-160, 512), l = rand(60, 280); c.globalAlpha = rand(0.12, 0.42); c.fillStyle = ['#7f9150', '#cdd09a', '#8f7a45', '#dfdcae', '#6d7f42'][k % 5]; c.fillRect(x, y, rand(1.5, 8), l); }
+        for (let k = 0; k < 7; k++) { const x = 768 + 18 + k * 36.5, top = (k * 197) % 430, g = c.createLinearGradient(x, 0, x + 26, 0); g.addColorStop(0, 'rgba(58,44,22,.75)'); g.addColorStop(0.18, 'rgba(74,62,30,.35)'); g.addColorStop(1, 'rgba(74,62,30,0)'); c.globalAlpha = 1; c.fillStyle = g; c.beginPath(); c.moveTo(x, 512); c.quadraticCurveTo(x - 4, top + 90, x + 14, top); c.lineTo(x + 26, top + 40); c.lineTo(x + 26, 512); c.fill(); }
+        for (let k = 0; k < 60; k++) { c.globalAlpha = rand(0.12, 0.4); c.fillStyle = k % 2 ? '#5e3f22' : '#7a5a34'; c.beginPath(); c.ellipse(768 + rand(0, 256), 512 * Math.pow(Math.random(), 0.7), rand(2, 7), rand(5, 26), 0, 0, 6.3); c.fill(); }
+        c.restore(); c.globalAlpha = 1;
+        // a leaf, stalk at the bottom: veins run out from the midrib, and the wind has torn it along them
+        const wide = (t) => 116 * Math.pow(Math.sin(Math.PI * clamp(0.06 + t * 0.94, 0, 1)), 0.45) * (t > 0.9 ? 1 - (t - 0.9) * 4 : 1);
+        for (const sd of [-1, 1]) { let y = 440; while (y > 14) { const torn = Math.random() < 0.3, step = torn ? rand(24, 60) : rand(20, 44), y1 = Math.max(12, y - step), slip = rand(-7, 7), t0 = (440 - y) / 428, t1b = (440 - y1) / 428, reach = rand(0.86, 1);
+            const x0 = 640 + sd * wide(t0) * reach, x1 = 640 + sd * wide(t1b) * reach, up = 26; c.save(); c.beginPath(); c.moveTo(640, y + 1); c.lineTo(x0, y - up + slip + (torn ? -4 : 1)); c.quadraticCurveTo((x0 + x1) / 2 + sd * 4, (y + y1) / 2 - up + slip, x1, y1 - up + slip + (torn ? 5 : 0)); c.lineTo(640, y1); c.closePath(); c.clip();
+            const g = c.createLinearGradient(640, 0, 640 + sd * 118, 0); g.addColorStop(0, '#a5c263'); g.addColorStop(0.2, '#7da548'); g.addColorStop(0.86, '#648f3b'); g.addColorStop(0.97, '#a99a4c'); g.addColorStop(1, '#86683a'); c.fillStyle = g; c.fillRect(512, 0, 256, 512);
+            for (let v = y + 30; v > y1 - 40; v -= 3.4) { c.lineWidth = 1.3; c.strokeStyle = Math.round(v / 3.4) % 2 ? 'rgba(38,72,22,.3)' : 'rgba(200,222,130,.28)'; c.beginPath(); c.moveTo(640, v); c.lineTo(640 + sd * 124, v - 28); c.stroke(); } c.restore(); y = y1; } }
+        const mid = c.createLinearGradient(632, 0, 648, 0); mid.addColorStop(0, '#8fa553'); mid.addColorStop(0.5, '#e6e8b0'); mid.addColorStop(1, '#8fa553'); c.fillStyle = mid; c.beginPath(); c.moveTo(630, 512); c.lineTo(650, 512); c.lineTo(642.5, 14); c.lineTo(637.5, 14); c.fill(); });
+      const parts = [], PLAIN = [0.008, 0.008], low = C.QUALITY < 1;
+      const cell = (g, f) => { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) { const [a, b] = f(u.getX(i), u.getY(i)); u.setXY(i, a, b); } return g; };
+      const put = (g, hex, f = () => PLAIN) => { parts.push(vcol(cell(g, f), hex)); return g; };
+      const bark = (u, v) => [0.752 + u * 0.246, v * 0.99 + 0.005], face = (u, v) => [0.25 + (u - 0.5) * 0.66 / 0.7 * 0.5, 0.5 + (v - 0.5) * 0.66 / 0.7], blade = (u, v) => [0.505 + u * 0.24, v * 0.985 + 0.005];
+      const trunk = put(new THREE.LatheGeometry([[0.43, 0.06], [0.385, 0.22], [0.35, 0.6], [0.335, 1.2], [0.325, 1.8], [0.305, 2.3], [0.27, 2.62], [0.16, 2.78]].map(p => new THREE.Vector2(p[0], p[1])), low ? 12 : 18), 0xf2f0dc, bark);
+      { const q = trunk.attributes.position; for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), k = 1 + 0.035 * Math.sin(a * 3 + 1) + 0.02 * Math.sin(a * 5); q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k); } }
+      put(new THREE.CylinderGeometry(0.67, 0.67, 0.075, low ? 24 : 36, 1, true).rotateX(Math.PI / 2).translate(0, FACE_Y, 0.355), 0x9a7a44); put(new THREE.CircleGeometry(0.67, low ? 24 : 36).rotateY(Math.PI).translate(0, FACE_Y, 0.318), 0x8a6c3c);
+      put(new THREE.CircleGeometry(0.66, low ? 24 : 40).translate(0, FACE_Y, 0.393), 0xffffff, face);
+      for (const y of [0.52, 2.2]) for (let k = 0; k < 3; k++) put(new THREE.TorusGeometry(y > 1 ? 0.325 : 0.37, 0.022, low ? 3 : 4, low ? 10 : 16).rotateX(Math.PI / 2 + (k - 1) * 0.05).translate(0, y + k * 0.04, 0), k % 2 ? 0xb99c62 : 0xa58850); // rope
+      { const g = put(new THREE.CylinderGeometry(0.4, 0.82, 0.2, 16, 1).translate(0, 0.1, 0), 0x6e5a40), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), k = 1 + 0.09 * Math.sin(a * 3) + 0.05 * Math.sin(a * 7 + 2); q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k); } }
+      for (let k = 0; k < 12; k++) { const a = rand(0, Math.PI * 2), y = rand(0.6, 2.1); if (Math.abs(y - FACE_Y) < 0.75 && Math.sin(a) > 0.1) continue; put(new THREE.CircleGeometry(0.022, 6).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * 0.365, y, Math.sin(a) * 0.365), 0x3a3324); } // old holes, off the painted face (it looks along +z)
+      // a leaf bends along its length: it leaves the top at `rise` (0 = straight up), ends turned `bend` further, and is folded along its midrib
+      const leaf = (yaw, rise, bend, L, W2, hex, y0 = 2.6, r0 = 0.1) => { const n = low ? 6 : 10, g = new THREE.PlaneGeometry(1, 1, 4, n), q = g.attributes.position; let x = r0, y = y0; const P2 = [];
+        for (let k = 0; k <= n; k++) { const t = k / n, a = rise + bend * Math.pow(t, 1.3); P2.push([x, y, a]); x += Math.sin(a) * L / n; y += Math.cos(a) * L / n; }
+        for (let i = 0; i < q.count; i++) { const k = Math.round((0.5 - q.getY(i)) * n), [px, py, a] = P2[n - k], s2 = q.getX(i), up = Math.abs(s2) * W2 * 0.5 + Math.sin(k * 2.1 + s2 * 5) * 0.012; q.setXYZ(i, s2 * W2, py + Math.sin(a) * up, px - Math.cos(a) * up); }
+        return put(g.rotateY(yaw), hex, blade); };
+      for (let i = 0; i < 6; i++) leaf(i * Math.PI / 3 + 0.5 + rand(-0.15, 0.15), 0.28 + (i % 3) * 0.17, 1.75 + (i % 2) * 0.35, 1.75 - (i % 3) * 0.12, 0.6, [0xffffff, 0xeaf5d2, 0xf6f2cf][i % 3]);
+      for (const a of [1.75, 2.75, 3.6, 4.55]) leaf(a, 1.9, 1.15, 1.25 + rand(-0.15, 0.15), 0.4, 0xe8a98c, 2.52, 0.2); // last season's, dry against the trunk (never over the face)
+      put(new THREE.ConeGeometry(0.055, 0.95, 7, 1, true).translate(0.02, 3.1, 0), 0xb9cf78); // the new leaf, still rolled up
+      const bm = C.kit.shade(Mat({ map: tex, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.85 }), { ao: 0.7 });
+      const tm = new THREE.Mesh(C.mergeGeometries(parts), bm); tm.name = 'target'; tm.castShadow = tm.receiveShadow = true; tg.add(tm); }
     // arrows: five to shoot and one on the string, all drawn by one instanced mesh that follows these placeholders
     { const g = [vcol(new THREE.CylinderGeometry(0.028, 0.028, 0.85, 6).rotateX(Math.PI / 2), 0x6a5541), vcol(new THREE.ConeGeometry(0.055, 0.14, 6).rotateX(Math.PI / 2).translate(0, 0, 0.48), 0x2b2620)];
       for (const r of [0, Math.PI / 2]) g.push(vcol(new THREE.PlaneGeometry(0.2, 0.24).rotateY(Math.PI / 2).rotateZ(r).translate(0, 0, -0.34), 0xffc23a));
