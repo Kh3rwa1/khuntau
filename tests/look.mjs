@@ -138,4 +138,18 @@ const bullShape = (page) => page.evaluate(() => { let r = null; __k.bull.root.tr
   check(!r.nan && !r.down && r.gap < 1e-3, 'hills: every face looks up (not seen from behind), no seam where the ring closes');
   check(r.near > 95 && r.low > 3 && r.high < 32 && r.flat > 6, 'hills: clear of the fields, hills in every direction, high and low ones');
   await page.close(); }
+// straw (27 Dec): stacks, shocks and sheaves are layered straw with ragged ends in one draw; every stack you can bump into has one standing on its spot; the cut sheaves use the same straw
+{ const { page } = await open('low');
+  const r = await page.evaluate(() => { const T = __k.THREE, list = []; __k.scene.traverse(o => { if (o.name === 'straw') list.push(o); }); const m = list[0]; if (!m) return { n: 0 };
+    const p = m.geometry.attributes.position, props = __k.villageProps.filter(o => [2.9, 2.7, 1].includes(o.top) && !o.tree && !o.crow), h = props.map(() => 0), w = props.map(() => 0); let bad = 0, low = 9;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (!(y > -0.2 && y < 3.4)) bad++; low = Math.min(low, y); props.forEach((o, k) => { const d = Math.hypot(x - o.x, z - o.z); if (d < 1.9 && (o.top > 1 || d < 0.75)) { h[k] = Math.max(h[k], y); w[k] = Math.max(w[k], d); } }); }
+    const c = document.createElement('canvas'), im = m.material.map.image; c.width = c.height = 256; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const a = (x, y, w2, h2) => { const d = g.getImageData(x, y, w2, h2).data; let s = 0; for (let i = 3; i < d.length; i += 4) s += d[i] > 102; return s / (d.length / 4); };
+    const S = __k.cutWorld.sheaves, before = S.count; __k.cutWorld.sheaf(0, 9, 1); S.geometry.computeBoundingBox(); const b = S.geometry.boundingBox;
+    return { n: list.length, bad, low: +low.toFixed(2), stacks: props.length, bare: props.filter((o, k) => o.top > 1 ? h[k] < 2.4 : h[k] < 0.85).length, solid: a(4, 4, 120, 248), root: a(132, 232, 120, 20), tip: a(132, 132, 120, 14), same: S.material === m.material, before, after: S.count, len: +(b.max.x - b.min.x).toFixed(2), tris: m.geometry.index.count / 3 }; });
+  const t = JSON.stringify(r);
+  check(r.n === 1 && r.tris < 26000 && !r.bad, 'straw: one mesh, light on a budget phone ' + t);
+  check(r.stacks >= 2 && !r.bare, 'straw: a stack or a shock stands wherever you bump into one');
+  check(r.solid > 0.99 && r.root > 0.8 && r.tip < 0.3, 'straw: packed stalks, ends that fray out');
+  check(r.same && r.before === 0 && r.after === 1 && r.len > 0.7 && r.len < 1.1, 'straw: a sheaf you cut is made of the same straw');
+  await page.close(); }
 await finish(browser);

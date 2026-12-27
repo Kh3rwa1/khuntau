@@ -1196,7 +1196,7 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
 import * as THREE from 'three';
 import { villageEffects } from './effects.js';
 import { ease, follow, lens, orbit } from './director.js';
-import { surfaceKit, paintSurface, villageCover, hillRange, groveView } from './surfaces.js';
+import { surfaceKit, paintSurface, villageCover, hillRange, groveView, strawKit } from './surfaces.js';
 import { impact, trajectory, launch, flightStep, rollStep, crowdResponse } from './impacts.js';
 import { tossSystem } from './toss.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -2112,7 +2112,7 @@ for (let i = 0; i < 9; i++) {
 // paddy fields round half the village (it is harvest time): three wide arcs from the village edge out towards the hills,
 // cut into plots with grass bunds between them; about half the plots stand ripe and golden, the rest are cut to stubble
 // with sheaves lying in rows and a few big stacks. Plots are one textured mesh, standing paddy one instanced mesh,
-// sheaves and stacks go into the houses' shared mesh.
+// sheaves, shocks and stacks are one mesh of straw.
 {
   const fieldTex = canvasTex(512, 256, (c, w, h) => {
     c.fillStyle = '#c69a34'; c.fillRect(0, 0, 256, h); // ripe paddy, from above
@@ -2148,14 +2148,20 @@ for (let i = 0; i < 9; i++) {
     const im = new THREE.InstancedMesh(tg, tm, tufts.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
     tufts.forEach((t, i) => { ps.set(t.x, 0.02, t.z); q.setFromAxisAngle(UPV, t.yaw); sc.set(t.s, t.sy, t.s); im.setMatrixAt(i, m4.compose(ps, q, sc)); if (t.x * t.x + t.z * t.z < 48.2 * 48.2) cutWorld.plants.push({ kind: 1, i, x: t.x, z: t.z, yaw: t.yaw, s: t.s, sy: t.sy, plot: t.plot, cut: false }); /* all a sickle can reach from the walkable land (46 m), the next ring's first tufts too */ });
     im.frustumCulled = false; scene.add(im); paddyFields.tufts = im; }
-  // cut plots: sheaves lying in rows, a few standing in shocks, and a big stack here and there (houses' shared mesh)
+  // cut plots: sheaves lying in rows, a few standing in shocks, and a big stack here and there
   const add = (geo, hex, x, y, z, ry = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(vc(geo, hex), houseVC); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); scene.add(m); houseWood.push(m); };
+  // Straw is one mesh of its own (strawKit in surfaces.js): the sheaves, shocks and stacks of the fields and the stacks beside some houses.
+  const straw = strawKit(THREE, mergeGeometries, QUALITY), laid = [], strawMat = cutWorld.strawMat = shade(Mat({ map: straw.map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }), { ao: 0.72 });
+  cutWorld.straw = straw;
+  houses.slice(1, 1 + [3, 5, 7][QUALITY]).forEach((h, i) => { const c = Math.cos(h.rot), s = Math.sin(h.rot), lx = (i % 2 ? -1 : 1) * (h.w / 2 + 1.4), lz = -h.d * 0.15, x = h.x + lx * c + lz * s, z = h.z - lx * s + lz * c; if (Math.hypot(x, z) < 13.6) return;
+    laid.push(straw.stack().translate(x, 0, z)); villageProps.push({ x, z, r: 0.85, top: 2.9 }); }); // solid, and the camera keeps out of it
   let stacks = 0; paddyFields.plots.filter(pl => !pl.gold && pl.r0 < 64).forEach((pl, i) => {
     const [x0, z0, a] = inPlot(pl, 1.2), n = 3 + (i % 3);
     for (let k = 0; k < n; k++) { const off = (k - n / 2) * 0.9, x = x0 - Math.sin(a) * off, z = z0 + Math.cos(a) * off; // a row of sheaves lying across the plot
-      add(new THREE.CylinderGeometry(0.11, 0.14, 0.75, 6).rotateZ(Math.PI / 2), 0xc9a24a, x, 0.12, z, -a + rand(-0.3, 0.3)); add(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 6).rotateZ(Math.PI / 2), 0x8a6a30, x, 0.12, z, -a); }
-    if (i % 4 === 1) { const [x, z] = inPlot(pl, 1.5); add(new THREE.ConeGeometry(0.45, 1.0, 6), 0xd2ac52, x, 0.5, z, rand(0, 3)); if (pl.r0 < 46) villageProps.push({ x, z, r: 0.35, top: 1.0 }); } // a shock of sheaves leaning together (solid where you can walk, since 25 Nov)
-    if (i % 6 === 3 && stacks < 6) { stacks++; const [x, z] = inPlot(pl, 2); add(new THREE.CylinderGeometry(1.1, 1.2, 1.4, 9), 0xcaa858, x, 0.7, z); add(new THREE.ConeGeometry(1.3, 1.3, 9), 0xc09c4c, x, 2.05, z); if (pl.r0 < 46) villageProps.push({ x, z, r: 1.2, top: 2.7 }); } }); // a big paddy stack
+      laid.push(straw.lying(QUALITY > 0 && pl.r0 < 46).rotateY(-a + rand(-0.3, 0.3)).translate(x, 0.12, z)); }
+    if (i % 4 === 1 && i % 6 !== 3) { const [x, z] = inPlot(pl, 1.5); laid.push(straw.shock().rotateY(rand(0, 3)).translate(x, 0, z)); if (pl.r0 < 46) villageProps.push({ x, z, r: 0.45, top: 1.0 }); } // a shock of sheaves leaning together (solid where you can walk, since 25 Nov)
+    if (i % 6 === 3 && stacks < 6) { stacks++; const [x, z] = inPlot(pl, 2); laid.push(straw.stack(1.22, 2.75).translate(x, 0, z)); if (pl.r0 < 46) villageProps.push({ x, z, r: 1.2, top: 2.7 }); } }); // a big paddy stack
+  { const m = new THREE.Mesh(straw.join(laid), strawMat); m.name = 'straw'; m.castShadow = m.receiveShadow = true; scene.add(m); }
   // A scarecrow in the ripe plot nearest the village in each arc, looking at the village: crossed bamboo, an upturned
   // clay pot for a head with a lime-daubed face, a torn old shirt, straw at the hands. Houses' shared mesh: no draws.
   paddyFields.plots.filter(pl => pl.crow).forEach(pl => { const [x, z] = pl.crow, ry = Math.atan2(-x, -z), c = Math.cos(ry), sn = Math.sin(ry), BAM = 0x9a8048, POT = 0x9c4a2a, CLOTH = 0xaebbc0, LIME = 0xf2ead8, STRAW = 0xd2ac52;
@@ -2404,7 +2410,7 @@ function finishLandscape() {
 }
 // The sickle's world (story.js: CUT). Every clump of grass and every tuft of paddy in reach is in cutWorld.plants and
 // is found through a grid of 2 m cells. A cut plant is drawn as stubble (its instance squashed, no new draw); six tufts
-// of paddy make a sheaf, laid where you stand (one instanced draw, there only once a sheaf is cut); a plot whose paddy
+// of paddy make a sheaf, laid where you stand (one instanced draw, empty until a sheaf is cut); a plot whose paddy
 // is nearly all cut turns to stubble on the ground too. Nothing is saved: tomorrow it has grown back.
 { const CELL = 2, cell = (cx, cz) => (cx + 512) * 1024 + cz + 512, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), MAXS = 60;
   cutWorld.plants.forEach((pl, id) => { const k = cell(Math.floor(pl.x / CELL), Math.floor(pl.z / CELL)); let c = cutWorld.cells.get(k); if (!c) cutWorld.cells.set(k, c = []); c.push(id); });
@@ -2416,10 +2422,8 @@ function finishLandscape() {
       if (!pl.kind) { grass++; return; } paddy++; const plot = paddyFields.plots[pl.plot];
       plot.cut++; if (plot.n && plot.cut >= plot.n * 0.85 && plot.gold) { /* plot.n: only the plots of the first ring are counted, the others can never be reaped whole */ plot.gold = false; plot.reaped = true; plots.push(pl.plot); const uv = paddyFields.mesh.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(plot.vert + i, 0.5 + (i === 1 || i === 2 ? 0.5 : 0)); uv.needsUpdate = true; } });
     return { grass, paddy, plots }; };
-  cutWorld.sheaf = (x, z, yaw) => { if (!cutWorld.sheaves) { // a bundle of stalks lying on its side: thin at the cut end, tied a third of the way along, fanning out to the heavy heads
-      const g = mergeGeometries([vc(new THREE.CylinderGeometry(0.1, 0.07, 0.34, 7).rotateZ(Math.PI / 2).translate(-0.3, 0, 0), 0xb9963f), vc(new THREE.CylinderGeometry(0.19, 0.1, 0.52, 7).rotateZ(Math.PI / 2).translate(0.13, 0, 0), 0xd2ae4c),
-        vc(new THREE.SphereGeometry(0.2, 7, 5).scale(0.75, 0.8, 1.05).translate(0.42, 0.0, 0), 0xe6c45c), vc(new THREE.CylinderGeometry(0.108, 0.108, 0.05, 7).rotateZ(Math.PI / 2).translate(-0.13, 0, 0), 0x7a5a2a)]);
-      const im = new THREE.InstancedMesh(g, houseVC, MAXS); im.count = 0; im.frustumCulled = false; im.castShadow = QUALITY >= 1; scene.add(im); cutWorld.sheaves = im; }
+  { const im = cutWorld.sheaves = new THREE.InstancedMesh(cutWorld.straw.lying(QUALITY > 0), cutWorld.strawMat, MAXS); im.count = 0; im.frustumCulled = false; im.castShadow = QUALITY >= 1; scene.add(im); } // made now, not at the first cut, so its shader is ready
+  cutWorld.sheaf = (x, z, yaw) => {
     const im = cutWorld.sheaves; ps.set(x, 0.12, z); q.setFromAxisAngle(UPV, yaw); sc.set(1, 1, 1); im.setMatrixAt(cutWorld.nSheaf % MAXS, m4.compose(ps, q, sc)); im.instanceMatrix.needsUpdate = true; cutWorld.nSheaf++; im.count = Math.min(MAXS, cutWorld.nSheaf); };
 }
 // distant hills, softened by the fog

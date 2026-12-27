@@ -1,4 +1,4 @@
-// Village life: chickens, goats, birds, butterflies, cooking smoke and straw stacks.
+// Village life: chickens, goats, birds, butterflies and cooking smoke.
 // Everything is built from simple shapes (no downloads) and drawn as one instanced mesh per kind, so the whole
 // set costs about six draw calls. Counts scale with QUALITY; smoke and butterflies switch off on slow phones.
 // Loaded with import() after the villagers, like story.js; gets what it needs as one object C.
@@ -88,13 +88,6 @@ export function initLife(C) {
   const sGeo = new THREE.BufferGeometry(); sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
   const smoke = new THREE.Points(sGeo, new THREE.PointsMaterial({ size: 2.4, map: sTex, transparent: true, depthWrite: false, sizeAttenuation: true, opacity: 0.8 }));
   smoke.frustumCulled = false; scene.add(smoke);
-
-  /* ---------- paddy-straw stacks beside some houses (baked into one mesh) ---------- */
-  { const list = [];
-    houses.slice(1, 1 + n(3, 5, 7)).forEach((h, i) => { const c = Math.cos(h.rot), s = Math.sin(h.rot), lx = (i % 2 ? -1 : 1) * (h.w / 2 + 1.4), lz = -h.d * 0.15;
-      const x = h.x + lx * c + lz * s, z = h.z - lx * s + lz * c; if (Math.hypot(x, z) < RING + 1) return;
-      list.push(shapes.stack().translate(x, 0, z)); if (C.props) C.props.push({ x, z, r: 0.85, top: 2.9 }); }); // solid, and the camera keeps out of it
-    if (list.length) { const m = new THREE.Mesh(mergeGeometries(list, false), smooth); m.castShadow = m.receiveShadow = true; scene.add(m); } }
 
   /* ---------- front yards: clay pots by the door, a rope cot, firewood (baked: one draw per material) ---------- */
   { const clay = Mat({ color: 0xa4552c, roughness: 0.9, side: THREE.DoubleSide }), wood = Mat({ color: 0x6a5541, roughness: 1 }), potLine = [[.10, 0], [.18, .03], [.255, .12], [.275, .22], [.25, .32], [.18, .40], [.125, .435], [.118, .47], [.15, .505], [.165, .515], [.15, .50], [.105, .45]].map(p => new THREE.Vector2(...p)), rope = Mat({ color: 0xd9c48f, roughness: 1 });

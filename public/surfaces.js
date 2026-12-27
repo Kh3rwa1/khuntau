@@ -460,3 +460,89 @@ export function groveView(T,mesh,counts) {
     }
   };
 }
+
+// Paddy straw: stacks, sheaves and shocks, all in one material (one draw for everything that stands in the fields).
+// The picture is drawn here: on the left packed stalks, on the right ragged ends, plain below and heavy with grain above.
+export function strawKit(T, merge, quality) {
+  const R=(a,b)=>a+Math.random()*(b-a), S=256, H=S/2, canvas=document.createElement('canvas');
+  canvas.width=canvas.height=S;
+  const c=canvas.getContext('2d'), gold=['#857048','#a68f5e','#bfa976','#d3c092','#e5d6ae'];
+  const stroke=(w,color,...p)=>{c.lineWidth=w;c.strokeStyle=color;c.beginPath();c.moveTo(p[0],p[1]);c.quadraticCurveTo(p[2],p[3],p[4],p[5]);c.stroke();};
+  c.save(); c.beginPath(); c.rect(0,0,H,S); c.clip(); c.fillStyle='#5e4e30'; c.fillRect(0,0,H,S);
+  for(let i=0;i<620;i++) {
+    const x=R(-4,H+4), y=R(-60,S), l=R(50,170), d=R(-6,6);
+    stroke(R(.8,2),gold[Math.min(4,i/620*3.4+R(0,1.6)|0)],x,y,x+d*.2,y+l*.5,x+d,y+l);
+  }
+  c.restore();
+  for(const top of [0,H]) {
+    c.save(); c.beginPath(); c.rect(H,top,H,H); c.clip();
+    c.fillStyle='rgba(176,152,100,.03)'; c.fillRect(H,top,H,H);
+    for(let i=0;i<150;i++) {
+      const x=H+R(-3,H+3), l=top?R(26,H-4):R(56,100), d=R(-16,16), y=top+H, color=gold[Math.min(4,i/150*3+R(0,2)|0)];
+      stroke(R(1.2,2.4),color,x,y,x+d*.2,y-l*.6,x+d,y-l);
+      if(top||i%2)continue;
+      // a head of paddy, bent over by its own weight
+      const side=d<0?-1:1;
+      for(let k=0;k<9;k++) {
+        const t=k/8, hx=x+d+side*(3+13*t), hy=y-l-9*Math.sin(t*2.6)+22*t*t;
+        c.fillStyle=k%3?'#dcc07c':'#b08f52'; c.beginPath(); c.ellipse(hx,hy,2.1,3.7,side*(.9-t),0,6.3); c.fill();
+      }
+    }
+    c.restore();
+  }
+  const map=new T.CanvasTexture(canvas); map.colorSpace=T.SRGBColorSpace; map.anisotropy=4;
+  const L=[.01,.49,0,1], END=[.51,.99,.004,.49], GRAIN=[.51,.99,.504,.99];
+  const tint=new T.Color(), tint2=new T.Color();
+  // A band round the upright axis, from height y0 and radius r0 to y1 and r1. m sides share one width of the picture.
+  function band(seg,m,lump,cell,y0,r0,y1,r1,c0,c1,turn=0) {
+    const pos=[],nor=[],uv=[],col=[],idx=[], up=y1>=y0?1:-1, l=Math.hypot(r1-r0,y1-y0)||1, nr=up*(y1-y0)/l, ny=-up*(r1-r0)/l;
+    tint.set(c0); tint2.set(c1);
+    for(let e=0;e<2;e++)for(let k=0;k<=seg;k++) {
+      const t=(k%seg)/seg*Math.PI*2+turn, y=e?y1:y0, r=(e?r1:r0)*lump(t,y), C=e?tint2:tint, w=k/m%2;
+      pos.push(Math.cos(t)*r,y,Math.sin(t)*r); nor.push(Math.cos(t)*nr,ny,Math.sin(t)*nr);
+      uv.push(cell[0]+(cell[1]-cell[0])*(w>1?2-w:w),cell[2+e]); col.push(C.r,C.g,C.b);
+      if(!e&&k<seg){const p=k,q=k+1,a=p+seg+1,b=q+seg+1;up>0?idx.push(p,a,q,q,a,b):idx.push(p,q,a,q,b,a);}
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3)); g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+    g.setAttribute('uv',new T.Float32BufferAttribute(uv,2)); g.setAttribute('color',new T.Float32BufferAttribute(col,3)); g.setIndex(idx);
+    return g;
+  }
+  const join=list=>{const g=merge(list,false);for(const x of list)x.dispose();return g;};
+  // Built up in rounds of straw with ragged edges, under a combed cap tied at the top.
+  function stack(r=1,h=2.6) {
+    const seg=[12,16,20][quality], ph=R(0,6), list=[], lump=(t,y)=>1+.045*Math.sin(3*t+ph+y)+.028*Math.sin(5*t-ph+y*3);
+    const add=(...a)=>list.push(band(seg,2,lump,...a));
+    const layer=(y,out,top,inn,hang,light)=>{
+      add(L,top,inn,y,out,'#7d6a4a',light); add(END,y,out,y-hang,out+hang*.42,light,light);
+    };
+    const eave=h*.55, B=3;
+    for(let i=0;i<B;i++) {
+      const y=eave*i/B, w=r*(.86+.045*i);
+      layer(y+.13,w+.05,y+eave/B+.16,w-.03,.13,['#b3a585','#c9b88e','#d8c492'][i]);
+    }
+    for(let i=0;i<4;i++) {
+      const y=eave-.06+(h-eave)*i/4.4, w=r*[1.14,.82,.53,.28][i], w2=r*[.74,.46,.21,.07][i];
+      layer(y+.1,w,y+(h-eave)/4.4+.16,w2,[.2,.17,.15,.12][i],['#e6d09a','#efdba6','#f3e0ac','#f3e0ac'][i]);
+    }
+    add(L,h-.13,r*.085,h-.05,r*.075,'#6d5230','#6d5230'); add(END,h-.06,r*.07,h+.2,r*.2,'#d9c088','#f3e0ac');
+    return join(list);
+  }
+  // One sheaf standing on its cut ends: tied low, opening into the heavy heads.
+  function sheaf(full=true) {
+    const seg=full?8:6, list=[], ph=R(0,6), lump=t=>1+.1*Math.sin(2*t+ph)+.06*Math.sin(3*t-ph), add=(...a)=>list.push(band(seg,seg/2,lump,...a));
+    add(L,0,.012,.004,.125,'#efe0b4','#d8c08a'); add(L,0,.125,.27,.078,'#c9b07c','#a88f5c');
+    add(L,.26,.086,.31,.086,'#5f4524','#5f4524'); add(L,.3,.078,.56,.135,'#b89c62','#ecd59c');
+    add(GRAIN,.46,.1,.84,.2,'#d9bd7c','#fff0c4'); add(GRAIN,.44,.118,.76,.3,'#d9bd7c','#fff0c4',.4);
+    if(full)add(GRAIN,.42,.13,.6,.36,'#c9ab6a','#f6e2ae',.8);
+    return join(list);
+  }
+  const lying=full=>sheaf(full).rotateZ(-Math.PI/2).scale(1,.86,1).translate(-.42,0,0);
+  // Six sheaves set up on end, feet apart and heads together, to dry; a seventh fills the middle.
+  function shock() {
+    const list=[sheaf(false).scale(.8,1.46,.8)];
+    for(let i=0;i<6;i++)list.push(sheaf(false).scale(.82,1.3*R(.94,1.06),.82).rotateX(-.42+R(-.04,.04)).translate(0,0,.5).rotateY(i*Math.PI/3+R(-.14,.14)));
+    return join(list);
+  }
+  return {map,stack,sheaf,lying,shock,join};
+}

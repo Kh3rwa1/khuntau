@@ -1,4 +1,4 @@
-// Goat, dog, hen, duck and straw stack as smooth sculpted shapes: closed tubes drawn along a spine, no downloads.
+// Goat, dog, hen and duck as smooth sculpted shapes: closed tubes drawn along a spine, no downloads.
 // White parts take the colour of the instance; everything else keeps its own. x is across, y up, z forward (the head's side).
 export function creatures(THREE, mergeGeometries) {
   const col = new THREE.Color();
@@ -67,14 +67,5 @@ export function creatures(THREE, mergeGeometries) {
     return join(list);
   }
 
-  // a round straw stack: bulging, lumpy, combed downward, with a tied top
-  function stack(rand = Math.random) {
-    const seg = 26, prof = [[0, .80], [.12, .88], [.5, .93], [.95, .98], [1.22, 1.03], [1.3, .98], [1.5, .82], [1.8, .58], [2.1, .33], [2.32, .15], [2.42, .085], [2.5, .10], [2.62, .13], [2.7, .02]], pos = [], cols = [], idx = [], ph = rand() * 6, tone = Array.from({ length: seg }, () => .82 + rand() * .3);
-    const a = new THREE.Color(0xc9a453), b = new THREE.Color(0x8f6c2c);
-    prof.forEach(([y, r], i) => { for (let k = 0; k < seg; k++) { const t = k / seg * Math.PI * 2, w = r * (1 + .035 * Math.sin(t * 3 + ph + y) + .022 * Math.sin(t * 7 + y * 2)) + (k % 2 ? .012 : -.012);
-      pos.push(Math.cos(t) * w, Math.max(0, y + (y > .1 && y < 2.3 ? .03 * Math.sin(t * 5 + ph) : 0)), Math.sin(t) * w); col.copy(a).lerp(b, i === 0 ? .55 : i === 5 ? .6 : i === 10 ? .75 : .1 + (k % 3) * .06).multiplyScalar(tone[k]); cols.push(col.r, col.g, col.b); } });
-    for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < seg; k++) { const p = i * seg + k, q = i * seg + (k + 1) % seg; idx.push(p, p + seg, q, q, p + seg, q + seg); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-  }
-  return { goat, dog, hen: () => bird(false), duck: () => bird(true), stack };
+  return { goat, dog, hen: () => bird(false), duck: () => bird(true) };
 }
