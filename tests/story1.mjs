@@ -1,9 +1,8 @@
 import puppeteer from 'puppeteer';
-import fs from 'fs'; import { check, finish, realErrors, watchLatin, latinSeen } from './check.mjs'; fs.mkdirSync('tests/out', { recursive: true });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+import fs from 'fs'; import { check, finish, gameSleep, realErrors, watchLatin, latinSeen } from './check.mjs'; fs.mkdirSync('tests/out', { recursive: true });
 const [W, Hh, tag] = [+process.argv[2] || 390, +process.argv[3] || 780, process.argv[4] || 'p'];
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...(process.env.SWGL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), '--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
-const page = await browser.newPage(); const logs = [];
+const page = await browser.newPage(), sleep = gameSleep(page); const logs = [];
 page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') logs.push(m.type() + ': ' + m.text()); }); page.on('pageerror', e => logs.push('PAGEERROR ' + e.message + '\n' + (e.stack || '').split('\n').slice(0, 4).join('\n')));
 await page.emulate({ viewport: { width: W, height: Hh, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36' });
 if (process.env.HI) await watchLatin(page); // HI=1: the whole story in Hindi, and no English may show
@@ -24,7 +23,7 @@ await act(); await sleep(2300); await shot('03-drank'); await tapDlg(); check((a
 await goto(I.d[0], I.d[1], I.d[2]); await sleep(400); console.log('door', await st()); await act(); await sleep(1300); await shot('04-outside'); check(!(await st()).inside, 'door takes you outside');
 const nearL = (l, ms = 40000) => page.waitForFunction((l) => { const n = __k.story.debug.S.near; return n && n.label === l; }, { timeout: ms }, l);
 for (let i = 0; i < 3; i++) { const s = await ev(() => { const d = __k.story.debug; const i = d.save.painted.indexOf(0); const p = d.W.spots[i].stand; return [p.x, p.z]; }); await goto(s[0], 0, s[1]); await nearL('PAINT'); await act(); await sleep(1500); if (i === 1) await shot('05-paint'); }
-await page.waitForFunction(() => !!__k.story.debug.S.dlg, { timeout: 40000 }); await shot('06-painted'); await tapDlg(); check((await st()).ch === 2, 'three motifs painted: chapter 2');
+await page.waitForFunction(() => !!__k.story.debug.S.dlg, { timeout: 120000 }); await shot('06-painted'); await tapDlg(); check((await st()).ch === 2, 'three motifs painted: chapter 2');
 const g = await ev(() => { const p = __k.story.debug.W.gStand; return [p.x, p.z]; }); await goto(g[0], 0, g[1]); await nearL('CHOOSE'); await sleep(1500); await shot('07-gohal'); console.log('gohal', await st());
 await act(); await sleep(1500); await shot('08-pick');
 for (let i = 0; i < 3; i++) { await page.tap('#pickNext'); await sleep(i === 2 ? 2500 : 700); } await shot('09-pick-cow'); console.log('animal', await ev(() => document.getElementById('pickName').textContent));
@@ -33,14 +32,14 @@ const chIs = (n, ms = 40000) => page.waitForFunction((n) => __k.story.debug.save
 await page.tap('#pickOk'); await sleep(600); await tapDlg(); await page.evaluate(() => { window.__cine = 0; (function f() { if (__k.story.debug.arch.cine) window.__cine++; requestAnimationFrame(f); })(); }); await near('OIL'); await act(); await near('GARLAND'); await shot('10-oiled');
 check(await page.evaluate(() => window.__cine > 0), 'oiling the horns gets a close-up shot'); await page.evaluate(() => { window.__cine = 0; }); await act();
 await page.waitForFunction(() => !!__k.story.debug.S.dlg, { timeout: 30000 }); check(await page.evaluate(() => window.__cine > 0), 'the garland gets a slow pull-back shot of the decorated animal'); await shot('10b-garland'); await tapDlg(); await chIs(3); await sleep(2500); check((await st()).ch === 3, 'animal chosen, oiled, garlanded: chapter 3');
-const a = await ev(() => { const p = __k.story.debug.W.drumStand; return [p.x, p.z]; }); await goto(a[0] + 0.6, 0, a[1] + 0.6); await near('BEAT'); await shot('11-akhra'); await act(); await sleep(700);
-const notes = await ev(() => __k.story.debug.drum.notes.map(n => [n.lane, n.time - performance.now() / 1000]));
-const t0 = Date.now(); let shotDone = false;
-for (const [lane, dt] of notes) { const wait = dt * 1000 - (Date.now() - t0); if (wait > 0) await sleep(wait); await ev(lane === 'T' ? () => __k.story.debug.strike('T') : () => __k.story.debug.strike('U')); if (!shotDone && dt > 5) { shotDone = true; await shot('12-drum'); } }
+const a = await ev(() => { const p = __k.story.debug.W.drumStand; return [p.x, p.z]; }); await goto(a[0] + 0.6, 0, a[1] + 0.6); await near('BEAT'); await shot('11-akhra'); await act(); await page.waitForFunction(() => __k.story.debug.S.mode === 'drum' && __k.story.debug.drum.notes.length > 0, { timeout: 60000 });
+// the chart runs on real (audio) time, whatever the frame rate: each hit is timed in the page itself and carries its own time, as a real touch does
+const notes = await ev(() => { const N = __k.story.debug.drum.notes.map(n => [n.lane, n.time * 1000]); window.__played = Promise.all(N.map(([lane, at]) => new Promise(r => setTimeout(() => { __k.story.debug.strike(lane, at / 1000); r(); }, Math.max(0, at - performance.now()))))); return N; });
+await new Promise(r => setTimeout(r, 5000)); await shot('12-drum'); await ev(() => window.__played);
 { const h = await ev(() => __k.story.debug.drum.hits), e = await ev(() => __k.story.energy()); check(h >= notes.length * 0.8, `drum: ${h}/${notes.length} on-time hits register`); check(e > 0.8, `drum: dancers dance (energy ${e.toFixed(2)})`); }
-await page.waitForFunction(() => !!__k.story.debug.S.dlg, { timeout: 60000 }); await shot('13-drumwin'); await tapDlg(); check((await st()).ch === 4, 'drum won: chapter 4');
+await page.waitForFunction(() => !!__k.story.debug.S.dlg, { timeout: 120000 }); await shot('13-drumwin'); await tapDlg(); check((await st()).ch === 4, 'drum won: chapter 4');
 await goto(0, 0, 9.5); await near('START'); await shot('14-ring'); await act(); await page.waitForFunction(() => __k.game.mode === 'play', { timeout: 30000 }); await sleep(2500); await shot('15-ringrun'); check((await st()).gm === 'play', 'ring finale starts');
-await ev(() => { __k.game.pitha = 3; }); await page.waitForFunction(() => __k.game.mode === 'story' && !!__k.story.debug.S.dlg, { timeout: 60000 }); await sleep(600); await shot('16-ending'); check((await st()).ch === 5, '3 pitha win the story: chapter 5'); await tapDlg(); await sleep(1500); await shot('17-free'); check((await st()).gm === 'story', 'back in the village after the ending');
+await ev(() => { __k.game.pitha = 3; }); await page.waitForFunction(() => __k.game.mode === 'story' && !!__k.story.debug.S.dlg, { timeout: 120000 }); await sleep(600); await shot('16-ending'); check((await st()).ch === 5, '3 pitha win the story: chapter 5'); await tapDlg(); await sleep(1500); await shot('17-free'); check((await st()).gm === 'story', 'back in the village after the ending');
 await ev(() => { const d = __k.story.debug; d.today().drum = 1; d.persist(); }); // today's drum chart done: the tamak is free play now
 const a2 = await ev(() => { const p = __k.story.debug.W.drumStand; return [p.x, p.z]; }); await goto(a2[0] + 0.6, 0, a2[1] + 0.6); await near('BEAT'); await act(); await sleep(500);
 check(await ev(() => __k.story.debug.S.mode === 'drum' && __k.story.debug.drum.free), 'after the daily chart the tamak is free play');

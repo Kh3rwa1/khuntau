@@ -1,9 +1,8 @@
 import puppeteer from 'puppeteer';
-import fs from 'fs'; import { check, finish, realErrors } from './check.mjs'; fs.mkdirSync('tests/out', { recursive: true });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+import fs from 'fs'; import { check, finish, gameSleep, realErrors } from './check.mjs'; fs.mkdirSync('tests/out', { recursive: true });
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...(process.env.SWGL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), '--no-sandbox', '--mute-audio'] });
 async function run(W, H, tag, mobile, ch) {
-  const page = await browser.newPage(); const logs = [];
+  const page = await browser.newPage(), sleep = gameSleep(page); const logs = [];
   page.on('console', m => { if (m.type() === 'error') logs.push(m.text()); }); page.on('pageerror', e => logs.push('PAGEERROR ' + e.message + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
   if (mobile) await page.emulate({ viewport: { width: W, height: H, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36' }); else await page.setViewport({ width: W, height: H });
   await page.evaluateOnNewDocument((ch) => { localStorage.setItem('khuntau-story', JSON.stringify({ ch, painted: ch > 1 ? [1, 1, 1] : [1, 0, 0], chosen: ch > 2 ? 1 : 0, oiled: ch > 2 ? 1 : 0, garland: ch > 2 ? 1 : 0 })); }, ch);
@@ -33,7 +32,7 @@ async function run(W, H, tag, mobile, ch) {
   check(gotDoor, `${tag}: walking to the door shows ENTER`);
   check(await page.evaluate(() => { const n = __k.story.debug.S.near; return !!n && n.label === 'ENTER'; }), `${tag}: still at the door after letting go`);
   await page.keyboard.press('KeyE');
-  const entered = await page.waitForFunction(() => __k.story.debug.S.inside, { timeout: 15000 }).then(() => true, () => false);
+  const entered = await page.waitForFunction(() => __k.story.debug.S.inside, { timeout: 120000 }).then(() => true, () => false);
   if (!entered) console.log(tag, 'state after E:', JSON.stringify(await page.evaluate(() => { const S = __k.story.debug.S; return { near: S.near && S.near.label, act: S.act, lock: +S.lock.toFixed(2), mode: S.mode, dlg: !!S.dlg, pick: !document.getElementById('pick').hidden, gm: __k.game.mode, menu: __k.game.menuOpen, stage: __k.perf.stage, focus: document.activeElement && document.activeElement.id, pos: [__k.game.p.pos.x, __k.game.p.pos.z].map(v => +v.toFixed(2)) }; })));
   check(entered, `${tag}: E at the door goes inside`); await sleep(1200); await shot('e-inside');
   const pin = await pos();

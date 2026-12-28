@@ -35,17 +35,20 @@ export const phoneViewport = {
   isMobile:true,hasTouch:true,deviceScaleFactor:1
 };
 export const SW = process.env.SWGL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [];
+// Wait ms of the game's own time: it moves at most 50 ms a frame, so a runner drawing 2 or 3 frames a second plays in slow
+// motion and a plain sleep ends before anything has happened (CI, 28 Dec). On a fast machine this is just the sleep.
+export const gameSleep = page => ms => page.evaluate(ms => new Promise(done => { const t0 = performance.now(), need = Math.ceil(ms / 50); let n = 0; (function f() { n++ >= need && performance.now() - t0 >= ms ? done() : requestAnimationFrame(f); })(); }), ms);
 // Archery like a player: drag on the screen to put the crosshair on (tu, tv) metres from the bull, wait for the sway
 // to bring it close, let go. Real pointer events on #tapzone. Returns the aim error at release, in metres.
 export function dragShoot(page, tu = 0, tv = 0, tol = 0.08) {
   return page.evaluate((tu, tv, tol) => new Promise((done, fail) => {
     const a = __k.story.debug.arch, z = document.getElementById('tapzone'), x0 = innerWidth * 0.5, y0 = innerHeight * 0.75;
     const fire = (type, x, y) => z.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: x, clientY: y, isPrimary: true }));
-    const start = performance.now();
+    let start = 0; // the bow sways on the game's clock, so patience is counted there too (a.held); a minute of real time is the end of it
     (function ready() { if (a.fly || a.wait > 0 || a.cine) return requestAnimationFrame(ready); // wait out the arrow's camera shot too
-      fire('pointerdown', x0, y0); const ppm = a.ppm; fire('pointermove', x0 + (tu - a.u) * ppm, y0 - (tv - a.v) * ppm);
+      start = performance.now(); fire('pointerdown', x0, y0); const ppm = a.ppm; fire('pointermove', x0 + (tu - a.u) * ppm, y0 - (tv - a.v) * ppm);
       (function hold() { const e = Math.hypot(a.u + a.su - tu, a.v + a.sv - tv);
-        if (e < tol || performance.now() - start > 6000) { const n = a.n; fire('pointerup', x0, y0); (function shot() { a.n > n ? done(e) : requestAnimationFrame(shot); })(); } else requestAnimationFrame(hold); })();
+        if (e < tol || a.held > 6 || performance.now() - start > 60000) { const n = a.n; fire('pointerup', x0, y0); (function shot() { a.n > n ? done(e) : requestAnimationFrame(shot); })(); } else requestAnimationFrame(hold); })();
     })();
   }), tu, tv, tol);
 }

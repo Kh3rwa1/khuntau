@@ -1,10 +1,9 @@
 import puppeteer from 'puppeteer';
-import { check, finish, realErrors, watchLatin, latinSeen, dragShoot } from './check.mjs';
+import { check, finish, gameSleep, realErrors, watchLatin, latinSeen, dragShoot } from './check.mjs';
 const HI = !!process.env.HI;
 import fs from 'fs'; fs.mkdirSync('tests/out', { recursive: true });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...(process.env.SWGL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), '--no-sandbox', '--mute-audio'] });
-const page = await browser.newPage(); const logs = [];
+const page = await browser.newPage(), sleep = gameSleep(page); const logs = [];
 page.on('console', m => { if (m.type() === 'error') logs.push(m.text()); }); page.on('pageerror', e => logs.push('PAGEERROR ' + e.message + (e.stack || '').split('\n').slice(0, 3).join(' | ')));
 await page.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
 await page.evaluateOnNewDocument(() => { if (!localStorage.getItem('khuntau-story')) localStorage.setItem('khuntau-story', JSON.stringify({ ch: 5, done: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); });
@@ -13,10 +12,10 @@ await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentlo
 await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
 const shot = n => page.screenshot({ path: `tests/out/a-${n}.jpg`, type: 'jpeg', quality: 72 });
 const ev = (f, ...a) => page.evaluate(f, ...a);
-const near = async (l) => { await page.evaluate(() => { __k.story.debug.S.near = null; }); return page.waitForFunction((l) => { const n = __k.story.debug.S.near; return n && n.label === l; }, { timeout: 40000 }, l); }; // never trust a prompt from before a teleport
+const near = async (l) => { await page.evaluate(() => { __k.story.debug.S.near = null; }); return page.waitForFunction((l) => { const n = __k.story.debug.S.near; return n && n.label === l; }, { timeout: 120000 }, l); }; // never trust a prompt from before a teleport
 const act = () => ev(() => document.getElementById('actBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })));
 const tap = () => ev(() => document.getElementById('tapzone').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })));
-const mode = (m) => page.waitForFunction((m) => __k.story.debug.S.mode === m, { timeout: 60000 }, m);
+const mode = (m) => page.waitForFunction((m) => __k.story.debug.S.mode === m, { timeout: 120000 }, m);
 console.log('label', await page.$eval('#playSub', e => e.textContent));
 await ev(() => document.getElementById('startBtn').click()); await sleep(2500); console.log('obj', await page.$eval('#objText', e => e.textContent));
 // archery
@@ -25,7 +24,7 @@ await ev(() => { __k.game.p.pos.set(Math.cos(0.35 + 0.698132 * 1.5) * 18.5, 0, M
 const aims = [[0, 0], [0.1, -0.1], [1.25, 0.2], [0, 0], [0, 0.05]];
 check(await ev(() => { const W = __k.story.debug.W, b = W.bow.position, p = __k.game.p.pos; return W.bow.visible && W.nocked.visible && b.y > 0.9 && Math.hypot(b.x - p.x, b.z - p.z) < 1.2 && __k.player.curName === 'Shoot_OneHanded'; }), 'archery: a bow in hand, held up with an arrow on the string');
 await ev(() => { window.__cineSeen = 0; (function f() { const d = __k.story.debug; if (d.arch.cine && __k.camera.fov < 62 * 0.9) window.__cineSeen = 1; if (d.S.mode === 'aim') requestAnimationFrame(f); })(); });
-for (let n = 0; n < 5; n++) { const err = await dragShoot(page, aims[n][0], aims[n][1]); if (n === 0) { await sleep(150); await shot('03-arrow'); } check(err < 0.12, `arrow ${n + 1}: crosshair dragged onto its mark (${err.toFixed(2)} m)`); await page.waitForFunction(() => !__k.story.debug.arch.fly, { timeout: 10000 }); await sleep(100); }
+for (let n = 0; n < 5; n++) { const err = await dragShoot(page, aims[n][0], aims[n][1]); if (n === 0) { await sleep(150); await shot('03-arrow'); } check(err < 0.12, `arrow ${n + 1}: crosshair dragged onto its mark (${err.toFixed(2)} m)`); await page.waitForFunction(() => !__k.story.debug.arch.fly, { timeout: 120000 }); await sleep(100); }
 check(await ev(() => window.__cineSeen === 1), 'archery: the camera rides the arrow and zooms on the impact');
 check(await ev(() => { const W = __k.story.debug.W, a = W.arrows.slice(0, 5); return a.every(x => x.visible) && a.filter(x => x.position.y < 0.5).length === 1; }), 'every arrow stays where it went: four in the target, the miss stuck in the ground');
 check(await ev(() => __k.story.debug.arch.hits) === 4, `aimed arrows hit, the wide one misses (${await ev(() => __k.story.debug.arch.hits)}/5)`);
@@ -47,7 +46,7 @@ check(await ev(() => { const W = __k.story.debug.W, p = __k.game.p.pos, tip = W.
     const m = new __k.THREE.Matrix4();
     __k.story.debug.W.ducks.getMatrixAt(0, m);
     return Math.hypot(m.elements[12] - x, m.elements[14] - z) > 0.02;
-  }, { polling: 'raf', timeout: 15000 }, start).catch(error => {
+  }, { polling: 'raf', timeout: 120000 }, start).catch(error => {
     if (error.name !== 'TimeoutError') throw error;
     return null;
   });
@@ -58,7 +57,7 @@ check(await ev(() => { const W = __k.story.debug.W, p = __k.game.p.pos, tip = W.
 // can outlast it. Inspect the live line and tap in the same animation frame.
 // Read the WebGL canvas synchronously for the first bite after queuing input.
 for (let n = 0; n < 3; n++) {
-  await page.waitForFunction(() => __k.story.debug.fish.st === 'idle', { timeout: 60000 });
+  await page.waitForFunction(() => __k.story.debug.fish.st === 'idle', { timeout: 120000 });
   await tap();
   const bite = await page.waitForFunction(first => {
     const { W, fish } = __k.story.debug;
@@ -70,7 +69,7 @@ for (let n = 0; n < 3; n++) {
     document.getElementById('tapzone').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
     if (first) __k.draw();
     return { valid, image: first ? __k.renderer.domElement.toDataURL('image/jpeg',.8).split(',')[1] : null };
-  }, { timeout: 60000, polling: 'raf' }, n === 0);
+  }, { timeout: 120000, polling: 'raf' }, n === 0);
   const result = await bite.jsonValue();
   await bite.dispose();
   check(result.valid, 'fishing: the line runs from the rod tip to the float, and the water ripples, cast ' + (n+1));
@@ -83,7 +82,7 @@ await mode('walk'); await page.waitForFunction(() => __k.story.debug.W.catchIM.c
 await mode('walk'); check(await ev(() => __k.story.debug.fish.got) >= 3 && await ev(() => __k.story.debug.save.td.fish) === 1, 'fishing: 3 fish counts for the day');
 // three houses
 for (let h = 0; h < 3; h++) { const j = await ev((h) => { const hs = __k.houses[[2, 5, 8][h]], f = hs.d / 2 + 1.1; const p = [hs.x + Math.sin(hs.rot) * f, hs.z + Math.cos(hs.rot) * f]; __k.game.p.pos.set(p[0], 0, p[1]); return p; }, h);
-  await near('SING'); if (h === 0) await shot('08-door'); await act(); await mode('echo'); await page.waitForFunction(() => __k.story.debug.echo.ph === 'input', { timeout: 60000 }); if (h === 0) await shot('09-echo');
+  await near('SING'); if (h === 0) await shot('08-door'); await act(); await mode('echo'); await page.waitForFunction(() => __k.story.debug.echo.ph === 'input', { timeout: 120000 }); if (h === 0) await shot('09-echo');
   const seq = await ev(() => __k.story.debug.echo.seq); for (const l of seq) { await ev((l) => __k.story.debug.strike(l), l); await sleep(250); } await mode('walk'); await sleep(400); }
 check(await ev(() => { const t = __k.story.debug.save.td; return t.jale === 1 && t.jv.every(v => v === 1); }), 'singing at all 3 houses counts for the day'); check((HI ? /तामाक/ : /tamak/).test(await page.$eval('#objText', e => e.textContent)), 'objective moves on to the tamak'); await shot('10-after');
 // Hindi
