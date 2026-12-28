@@ -132,7 +132,7 @@ const card = (ev) => ev(() => { const c = document.querySelector('.pcard').getBo
   const rturn = async () => { const a = await ev(() => __k.view.yaw || 0); await P.drag(-80); return Math.abs((await ev(() => __k.view.yaw || 0)) - a); };
   const r1 = await rturn(); await P.pause(); const rc = await card(ev); await page.tap('#howBtn'); const rh = await ev(() => document.getElementById('howList').textContent); await page.screenshot({ path: 'tests/out/set-ring.jpg', type: 'jpeg', quality: 78 });
   await P.slide('setLook', 10); await ev(() => document.getElementById('resumeBtn').click()); await sleep(300); const r2 = await rturn();
-  check(/HIDE/.test(rh) && /ROLL/.test(rh) && /GRAB/.test(rh) && /LEAVE/.test(rh) && !/JUMP/.test(rh), 'ring: How to play lists HIDE, ROLL, GRAB, LEAVE');
+  check(/WAVE/.test(rh) && /ROLL/.test(rh) && /GRAB/.test(rh) && /LEAVE/.test(rh) && !/JUMP/.test(rh), 'ring: How to play lists WAVE, ROLL, GRAB, LEAVE');
   check(rc.photo && !rc.seen && !rc.lang && rc.left >= 0 && rc.right <= rc.vw, `ring: the card offers Photo; no language or things-seen row there (${JSON.stringify({ photo: rc.photo, seen: rc.seen, lang: rc.lang })})`);
   check(r1 > 0.3 && Math.abs(r2 / r1 - 2.5) < 0.15, `ring camera: the same drag turns ${r1.toFixed(2)} rad at 100% and ${r2.toFixed(2)} at 250%`);
   await P.pause(); await P.slide('setLook', 0); await page.tap('#photoBtn'); await until(() => __k.photo && __k.photo.isOpen(), 15000); await sleep(500); await page.screenshot({ path: 'tests/out/set-photo-ring.jpg', type: 'jpeg', quality: 78 });

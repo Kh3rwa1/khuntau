@@ -83,7 +83,7 @@ check(await ev(() => __k.game.pitha === 1), 'no second pitha until the post refi
 
 // bait and stand still: horned (the bull is put on a clear line to the player, so the post can't make it circle first)
 await ev(() => { const g = __k.game; g.p.pos.set(3.5, 0, 3.5); g.b.pos.set(3.2, 0, -0.6); g.p.state = 'free'; g.p.invuln = 0; g.b.state = 'watch'; g.b.t = 0; __k.input.tease = true; });
-check(await until(() => __k.game.lives === 2, 45000), 'HIDE baits a charge; standing still costs a lamp');
+check(await until(() => __k.game.lives === 2, 45000), 'WAVE baits a charge; standing still costs a lamp');
 await shot('2-hit');
 check(await until(() => __k.game.p.state === 'free' && __k.game.p.invuln <= 0, 45000),
   'player recovered and can take another hit');

@@ -119,12 +119,13 @@ try {
   await ev(() => {
     let i = -1, frames = 0;
     const next = () => {
-      if (__k.story.debug.S.near?.text === 'Cut the grass' && frames > 2) return;
+      if (__k.story.debug.S.near?.text === 'Cut the grass' && frames > 2) { window.stood = true; return; }
       if (i < 0 || ++frames > 6) { if (++i >= clumps.length) return; frames = 0; positionAt(clumps[i]); __k.game.p.yaw = 0; }
       requestAnimationFrame(next);
     };
     next();
   });
+  await until(() => window.stood); // the walk from clump to clump is over: cutting earlier let it carry the player off, away from the goat (CI, 28 Dec)
   await act('CUT');
   await until(() => __k.story.debug.S.grass && !__k.story.debug.S.cut);
   await ev(() => {

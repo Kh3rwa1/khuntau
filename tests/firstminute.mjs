@@ -3,7 +3,7 @@
 // after; the orange button's first offer was REST; and the first ring round flashed eight timed lines in twenty
 // seconds while the bull was already charging. Now every lesson waits for the player:
 //   house: how to walk (held until walked, with a ghost stick), the button lights only for the handi, then where the bull is;
-//   ring:  walk, HIDE, ROLL, GRAB, one at a time, the bull waiting, no lamp lost until the first pitha.
+//   ring:  walk, WAVE, ROLL, GRAB, one at a time, the bull waiting, no lamp lost until the first pitha.
 //   node tests/firstminute.mjs      (static server on 8791; ?debug&fest&mercy&coach = what real players get)
 // One game is open at a time (each section closes its own): seven left open at once starved GitHub's runner, and the
 // later sections timed out. Waits that depend on the bull are long and count game time: on a runner drawing a few
@@ -73,18 +73,18 @@ await A.page.screenshot({ path: 'tests/out/fm-out.jpg', type: 'jpeg', quality: 7
 await sleep(600); await A.ev(() => { __k.game.p.pos.set(0.6, 0, 2.2); });
 await A.until(() => { const n = __k.story.debug.S.near; return !!n && n.label === 'RING'; }); await A.page.tap('#actBtn');
 check(await A.until(() => __k.game.mode === 'play' && !!__k.game.coach && __k.game.coach.step === 1, 40000), 'the first round at the khunt is a taught round');
-check(/Tap HIDE to wave your dry hide/.test(await A.hint()) && !(await A.shown('joyGhost')) && await A.ev(() => document.getElementById('hideBtn').classList.contains('coach-on') && !document.getElementById('hideBtn').classList.contains('coach-dim') && ['rollBtn', 'grabBtn'].every(id => document.getElementById(id).classList.contains('coach-dim'))), 'lesson 1: one tap on HIDE, which has the pulsing ring; the other two stay back and nothing asks you to walk first');
+check(/Tap WAVE to shake your dry hide/.test(await A.hint()) && !(await A.shown('joyGhost')) && await A.ev(() => document.getElementById('hideBtn').classList.contains('coach-on') && !document.getElementById('hideBtn').classList.contains('coach-dim') && ['rollBtn', 'grabBtn'].every(id => document.getElementById(id).classList.contains('coach-dim'))), 'lesson 1: one tap on WAVE, which has the pulsing ring; the other two stay back and nothing asks you to walk first');
 await sleep(400); await A.page.screenshot({ path: 'tests/out/fm-ring-1.jpg', type: 'jpeg', quality: 72 });
 // six seconds of game time (a normal round's first charge comes after about three), at most a minute of real time
 const calm = await A.ev(async () => { const g = __k.game, seen = new Set(), t0 = g.t, r0 = performance.now(); while (g.t - t0 < 6 && performance.now() - r0 < 60000) { seen.add(g.b.state); await new Promise(r => setTimeout(r, 100)); } return { states: [...seen], secs: +(g.t - t0).toFixed(1) }; });
-check(calm.states.every(s => s === 'watch') && calm.secs >= 5.9 && /Tap HIDE/.test(await A.hint()), `for ${calm.secs} s of doing nothing the bull only watches and the line stays (${calm.states})`);
+check(calm.states.every(s => s === 'watch') && calm.secs >= 5.9 && /Tap WAVE/.test(await A.hint()), `for ${calm.secs} s of doing nothing the bull only watches and the line stays (${calm.states})`);
 // A recorder in the page notes what the line said while he ran and which way the roll went at its first frame (a moment
 // later he has run past, and 'toward him' means nothing).
 await A.ev(() => { const g = __k.game; window.__rec = { now: false, roll: null }; new MutationObserver(() => { if (/Daring dodge/.test(document.getElementById('popSmall').textContent)) window.__rec.praise = true; }).observe(document.getElementById('popSmall'), { childList: true, characterData: true, subtree: true }); (function f() { const h = document.getElementById('hint'); if (g.b.state === 'charge' && h.classList.contains('show') && /ROLL now!/.test(h.textContent)) window.__rec.now = true;
   if (!window.__rec.roll && g.p.state === 'roll') { const tx = g.b.pos.x - g.p.pos.x, tz = g.b.pos.z - g.p.pos.z, n = Math.hypot(tx, tz) || 1; window.__rec.roll = { toward: +((g.p.rollDir.x * tx + g.p.rollDir.z * tz) / n).toFixed(2), dist: +n.toFixed(1) }; }
   if (g.mode === 'play' && !(window.__rec.roll && window.__rec.now)) requestAnimationFrame(f); })(); });
 await A.page.tap('#hideBtn');
-check(await A.until(() => __k.game.coach && __k.game.coach.step === 2) && await A.ev(() => /when he runs at you, tap ROLL|ROLL now!/.test(document.getElementById('hint').textContent) && !document.getElementById('rollBtn').classList.contains('coach-dim')), 'HIDE tapped: lesson 2, wait, then ROLL when he runs at you');
+check(await A.until(() => __k.game.coach && __k.game.coach.step === 2) && await A.ev(() => /when he runs at you, tap ROLL|ROLL now!/.test(document.getElementById('hint').textContent) && !document.getElementById('rollBtn').classList.contains('coach-dim')), 'WAVE tapped: lesson 2, wait, then ROLL when he runs at you');
 check(await A.until(() => __k.game.b.state === 'charge', SLOW), 'and now he comes: the hide brought him');
 // just before the horns the world nearly stops and waits for the player (a beginner who reads slowly was hit here)
 check(await A.until(() => __k.game.coach && __k.game.coach.hold, SLOW), 'just before the horns the world slows down');
@@ -120,7 +120,7 @@ await A.close();
 // ================= being hit, and the post =================
 const B = await open({ story: PLAYED });
 await B.quick(); await B.ev(faceOff); await sleep(300); await B.page.tap('#hideBtn');
-check(await B.until(() => __k.game.coach && __k.game.coach.step === 1 && /He got you, but it does not count yet/.test(document.getElementById('hint').textContent), SLOW) && await B.ev(() => __k.game.lives === 3 && document.getElementById('hideBtn').classList.contains('coach-on')), 'never tapping ROLL, he does knock you over in the end: no lamp lost, and the lesson goes back to HIDE');
+check(await B.until(() => __k.game.coach && __k.game.coach.step === 1 && /He got you, but it does not count yet/.test(document.getElementById('hint').textContent), SLOW) && await B.ev(() => __k.game.lives === 3 && document.getElementById('hideBtn').classList.contains('coach-on')), 'never tapping ROLL, he does knock you over in the end: no lamp lost, and the lesson goes back to WAVE');
 await B.until(() => __k.game.p.state === 'free' && __k.game.b.state === 'watch', SLOW); await B.ev(postBetween); await sleep(300); await B.page.tap('#hideBtn');
 await B.until(() => __k.game.coach && (__k.game.coach.hold || __k.game.coach.step === 3), SLOW); if (await B.ev(() => __k.game.coach.hold)) await B.page.tap('#rollBtn'); // he walks round the post for a clear run
 check(await B.until(() => __k.game.coach && __k.game.coach.step >= 3, SLOW) && await B.ev(() => __k.game.lives === 3), 'the second try, with the post between you at first, gets to lesson 3');

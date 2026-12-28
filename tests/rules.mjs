@@ -78,7 +78,7 @@ const charge = (P) => P.ev(async () => { const g = __k.game; g.p.invuln = 999; g
   check(hud.shown && hud.lamps === 4 && hud.n >= 6 && hud.hit.length === 0 && hud.inside, `phone: the 'pass' chip (${hud.text}) covers no lamp, score, combo or button, with four lamps and a combo showing` + (hud.hit.length ? ' - on ' + hud.hit.join(', ') : '') + ' ' + JSON.stringify(hud));
   await P.page.screenshot({ path: 'tests/out/rules-leave-portrait.jpg', type: 'jpeg', quality: 72 });
   const box = await P.ev(() => { const r = (id) => { const b = document.getElementById(id).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; }; const l = r('leaveBtn'), over = (a, b) => a[0] < b[2] - 1 && b[0] < a[2] - 1 && a[1] < b[3] - 1 && b[1] < a[3] - 1; return { l, hit: ['hideBtn', 'rollBtn', 'grabBtn'].filter(id => over(l, r(id))), inside: l[0] >= 0 && l[2] <= innerWidth && l[3] <= innerHeight }; });
-  check(box.hit.length === 0 && box.inside, 'LEAVE covers none of HIDE, ROLL or GRAB and sits on the screen');
+  check(box.hit.length === 0 && box.inside, 'LEAVE covers none of WAVE, ROLL or GRAB and sits on the screen');
   await P.ev(() => { const g = __k.game; g.b.state = 'windup'; g.b.t = 0; g.b.dur = 99; __k.leaveRing(); });
   check(await P.ev(() => __k.game.mode === 'play' && !__k.game.left), 'he will not let you walk out while he is coming');
   await P.ev(() => { const g = __k.game; g.b.state = 'watch'; g.b.t = 0; g.b.dur = 99; });
