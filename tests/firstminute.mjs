@@ -73,35 +73,43 @@ await A.page.screenshot({ path: 'tests/out/fm-out.jpg', type: 'jpeg', quality: 7
 await sleep(600); await A.ev(() => { __k.game.p.pos.set(0.6, 0, 2.2); });
 await A.until(() => { const n = __k.story.debug.S.near; return !!n && n.label === 'RING'; }); await A.page.tap('#actBtn');
 check(await A.until(() => __k.game.mode === 'play' && !!__k.game.coach && __k.game.coach.step === 1, 40000), 'the first round at the khunt is a taught round');
-check(/Drag the left side of the screen to walk/.test(await A.hint()) && await A.shown('joyGhost') && await A.ev(() => ['hideBtn', 'rollBtn', 'grabBtn'].every(id => document.getElementById(id).classList.contains('coach-dim'))), 'lesson 1: walk. One line, the ghost stick, the three buttons stepped back');
+check(/Tap HIDE to wave your dry hide/.test(await A.hint()) && !(await A.shown('joyGhost')) && await A.ev(() => document.getElementById('hideBtn').classList.contains('coach-on') && !document.getElementById('hideBtn').classList.contains('coach-dim') && ['rollBtn', 'grabBtn'].every(id => document.getElementById(id).classList.contains('coach-dim'))), 'lesson 1: one tap on HIDE, which has the pulsing ring; the other two stay back and nothing asks you to walk first');
 await sleep(400); await A.page.screenshot({ path: 'tests/out/fm-ring-1.jpg', type: 'jpeg', quality: 72 });
 // six seconds of game time (a normal round's first charge comes after about three), at most a minute of real time
 const calm = await A.ev(async () => { const g = __k.game, seen = new Set(), t0 = g.t, r0 = performance.now(); while (g.t - t0 < 6 && performance.now() - r0 < 60000) { seen.add(g.b.state); await new Promise(r => setTimeout(r, 100)); } return { states: [...seen], secs: +(g.t - t0).toFixed(1) }; });
-check(calm.states.every(s => s === 'watch') && calm.secs >= 5.9 && /Drag the left side of the screen to walk/.test(await A.hint()), `for ${calm.secs} s of doing nothing the bull only watches and the line stays (${calm.states})`);
-check(await A.dragUntil(() => __k.game.coach && __k.game.coach.step === 2, 40000) && /Tap HIDE/.test(await A.hint()), 'having walked: lesson 2, tap HIDE');
-check(await A.ev(() => document.getElementById('hideBtn').classList.contains('coach-on') && !document.getElementById('hideBtn').classList.contains('coach-dim') && document.getElementById('rollBtn').classList.contains('coach-dim') && document.getElementById('grabBtn').classList.contains('coach-dim')) && !(await A.shown('joyGhost')), 'HIDE has the pulsing ring, the other two stay back, the ghost stick is gone');
-await A.page.screenshot({ path: 'tests/out/fm-ring-2.jpg', type: 'jpeg', quality: 72 });
-await A.ev(faceOff); await sleep(300);
+check(calm.states.every(s => s === 'watch') && calm.secs >= 5.9 && /Tap HIDE/.test(await A.hint()), `for ${calm.secs} s of doing nothing the bull only watches and the line stays (${calm.states})`);
 // A recorder in the page notes what the line said while he ran and which way the roll went at its first frame (a moment
 // later he has run past, and 'toward him' means nothing).
-await A.ev(() => { const g = __k.game; window.__rec = { now: false, roll: null }; (function f() { const h = document.getElementById('hint'); if (g.b.state === 'charge' && h.classList.contains('show') && /ROLL now!/.test(h.textContent)) window.__rec.now = true;
+await A.ev(() => { const g = __k.game; window.__rec = { now: false, roll: null }; new MutationObserver(() => { if (/Daring dodge/.test(document.getElementById('popSmall').textContent)) window.__rec.praise = true; }).observe(document.getElementById('popSmall'), { childList: true, characterData: true, subtree: true }); (function f() { const h = document.getElementById('hint'); if (g.b.state === 'charge' && h.classList.contains('show') && /ROLL now!/.test(h.textContent)) window.__rec.now = true;
   if (!window.__rec.roll && g.p.state === 'roll') { const tx = g.b.pos.x - g.p.pos.x, tz = g.b.pos.z - g.p.pos.z, n = Math.hypot(tx, tz) || 1; window.__rec.roll = { toward: +((g.p.rollDir.x * tx + g.p.rollDir.z * tz) / n).toFixed(2), dist: +n.toFixed(1) }; }
   if (g.mode === 'play' && !(window.__rec.roll && window.__rec.now)) requestAnimationFrame(f); })(); });
 await A.page.tap('#hideBtn');
-check(await A.until(() => __k.game.coach && __k.game.coach.step === 3) && await A.ev(() => /when he runs at you, tap ROLL|ROLL now!/.test(document.getElementById('hint').textContent) && document.getElementById('rollBtn').classList.contains('coach-on')), 'HIDE tapped: lesson 3, wait, then ROLL when he runs at you; ROLL has the ring');
+check(await A.until(() => __k.game.coach && __k.game.coach.step === 2) && await A.ev(() => /when he runs at you, tap ROLL|ROLL now!/.test(document.getElementById('hint').textContent) && !document.getElementById('rollBtn').classList.contains('coach-dim')), 'HIDE tapped: lesson 2, wait, then ROLL when he runs at you');
 check(await A.until(() => __k.game.b.state === 'charge', SLOW), 'and now he comes: the hide brought him');
+// just before the horns the world nearly stops and waits for the player (a beginner who reads slowly was hit here)
+check(await A.until(() => __k.game.coach && __k.game.coach.hold, SLOW), 'just before the horns the world slows down');
+const wait = await A.ev(async () => { const g = __k.game, t0 = g.t, r0 = performance.now(); await new Promise(r => setTimeout(r, 2500)); return { real: (performance.now() - r0) / 1000, game: g.t - t0, hold: g.coach.hold, state: g.p.state, on: document.getElementById('rollBtn').classList.contains('coach-on') }; });
+check(wait.hold && wait.game < wait.real * .1 && wait.state === 'free' && wait.on, `it waits for ROLL, which has the ring (${wait.real.toFixed(1)} s of yours, ${wait.game.toFixed(2)} s of his)`);
+await A.page.screenshot({ path: 'tests/out/fm-ring-2.jpg', type: 'jpeg', quality: 72 });
 await A.page.tap('#rollBtn'); // ROLL on its own: no thumb on the stick
-const roll = await A.ev(async () => { for (let i = 0; i < 400 && !window.__rec.roll && __k.game.coach && __k.game.coach.step === 3; i++) await new Promise(r => setTimeout(r, 25)); return { rolling: !!window.__rec.roll, now: window.__rec.now, ...(window.__rec.roll || { toward: 9 }) }; });
+const roll = await A.ev(async () => { for (let i = 0; i < 400 && !window.__rec.roll && __k.game.coach && __k.game.coach.step === 2; i++) await new Promise(r => setTimeout(r, 25)); return { rolling: !!window.__rec.roll, now: window.__rec.now, ...(window.__rec.roll || { toward: 9 }) }; });
 check(roll.now, 'as he starts to run the line changes to: ROLL now!');
 check(roll.rolling && Math.abs(roll.toward) < 0.35, `ROLL alone jumps aside, across his line, not at him (${roll.toward} toward him, from ${roll.dist} m; it was 1.0)`);
-check(await A.until(() => __k.game.coach && __k.game.coach.step === 4, SLOW) && /dizzy! Run to the post and tap GRAB/.test(await A.hint()) && await A.ev(() => document.getElementById('grabBtn').classList.contains('coach-on') && __k.game.lives === 3), 'dodged: lesson 4, he is dizzy, run to the post and GRAB');
-await A.page.screenshot({ path: 'tests/out/fm-ring-4.jpg', type: 'jpeg', quality: 72 });
+check(await A.until(() => __k.game.coach && __k.game.coach.step === 3, SLOW) && /dizzy! Drag the left side to walk to the post/.test(await A.hint()) && await A.shown('joyGhost') && await A.ev(() => !document.querySelector('#controls .coach-on') && __k.game.lives === 3), 'dodged: lesson 3, he is dizzy, walk to the post; the ghost stick shows how, and no button is lit');
+check(await A.ev(() => window.__rec.praise && __k.game.score === 0), 'the dodge is cheered, and pays no points');
+await A.page.screenshot({ path: 'tests/out/fm-ring-3.jpg', type: 'jpeg', quality: 72 });
+await A.until(() => __k.game.p.state === 'free'); await A.page.tap('#grabBtn');
+check(await A.until(() => /Too far to grab/.test(document.getElementById('hint').textContent)), 'GRAB from too far says why nothing happens (it was silent)');
 // by his own clock (game time): still down at 3.5 s, where a normal stun lasts one to two
 const dizzy = await A.ev(async () => { const g = __k.game, r0 = performance.now(); while (performance.now() - r0 < 90000) { if (!['stunned', 'recover'].includes(g.b.state)) return { ok: false, t: +g.b.t.toFixed(1), state: g.b.state }; if (g.b.t > 3.5) return { ok: true, t: +g.b.t.toFixed(1) }; await new Promise(r => setTimeout(r, 100)); } return { ok: false, t: +g.b.t.toFixed(1), state: 'test timed out' }; });
 check(dizzy.ok, `he stays dizzy while you fetch it (still down at ${dizzy.t} s of his own clock; a normal stun is one to two)` + (dizzy.ok ? '' : ` [${dizzy.state}]`));
-await A.ev(() => { __k.game.p.pos.set(0.5, 0, 0.9); __k.game.p.state = 'free'; }); await sleep(250); await A.page.tap('#grabBtn');
+// follow the ghost stick with a real thumb: it must lead to the post from wherever the roll left you
+const lean = await A.ev(() => { const g = document.getElementById('joyGhost').style; return ['--gx', '--gy'].map(k => parseFloat(g.getPropertyValue(k))); });
+check(await A.dragUntil(() => __k.game.coach && __k.game.coach.step === 4, 60000, lean[0] * 2, lean[1] * 2) && /Tap GRAB to snatch the pitha/.test(await A.hint()) && await A.ev(() => document.getElementById('grabBtn').classList.contains('coach-on')) && !(await A.shown('joyGhost')), `a thumb pushed the way the ghost leans (${lean}) reaches the post: lesson 4, GRAB lights up where it works`);
+await A.page.screenshot({ path: 'tests/out/fm-ring-4.jpg', type: 'jpeg', quality: 72 });
+await A.until(() => __k.game.p.state === 'free'); await A.page.tap('#grabBtn');
 check(await A.until(() => __k.game.pitha >= 1 && !__k.game.coach, SLOW), 'the first pitha ends the lessons');
-check(await A.ev(() => localStorage.getItem('khuntau-coach') === '1' && __k.coachDone && ['hideBtn', 'rollBtn', 'grabBtn'].every(id => !document.getElementById(id).classList.contains('coach-dim') && !document.getElementById(id).classList.contains('coach-on')) && __k.game.lives === 3), 'it is remembered, the buttons are all back, and no lamp was lost on the way');
+check(await A.ev(() => localStorage.getItem('khuntau-coach') === '1' && __k.coachDone && ['hideBtn', 'rollBtn', 'grabBtn'].every(id => !document.getElementById(id).classList.contains('coach-dim') && !document.getElementById(id).classList.contains('coach-on')) && __k.game.lives === 3 && __k.game.score < 3 && document.getElementById('leaveBtn').hidden), 'it is remembered, he is still at stage 1, the buttons are all back, and no lamp was lost on the way');
 check(await A.until(() => /Snatch as many pitha as you can/.test(document.getElementById('hint').textContent) && document.getElementById('hint').classList.contains('show'), 30000), 'and the game says what it is: snatch as many as you can, each lamp is a life');
 // the next round is a real round: no lessons, he comes on his own
 await A.ev(() => { __k.game.lives = 0; __k.gameOver(); }); await A.until(() => __k.game.mode === 'over'); await sleep(600);
@@ -111,10 +119,16 @@ await A.close();
 
 // ================= being hit, and the post =================
 const B = await open({ story: PLAYED });
-await B.quick(); await B.ev(faceOff); await B.ev(() => __k.coachStep(2)); await sleep(300); await B.page.tap('#hideBtn');
-check(await B.until(() => __k.game.coach && __k.game.coach.step === 2 && /He got you, but it does not count yet/.test(document.getElementById('hint').textContent), SLOW) && await B.ev(() => __k.game.lives === 3 && document.getElementById('hideBtn').classList.contains('coach-on')), 'standing still, he knocks you over: no lamp lost, and the lesson goes back to HIDE');
+await B.quick(); await B.ev(faceOff); await sleep(300); await B.page.tap('#hideBtn');
+check(await B.until(() => __k.game.coach && __k.game.coach.step === 1 && /He got you, but it does not count yet/.test(document.getElementById('hint').textContent), SLOW) && await B.ev(() => __k.game.lives === 3 && document.getElementById('hideBtn').classList.contains('coach-on')), 'never tapping ROLL, he does knock you over in the end: no lamp lost, and the lesson goes back to HIDE');
 await B.until(() => __k.game.p.state === 'free' && __k.game.b.state === 'watch', SLOW); await B.ev(postBetween); await sleep(300); await B.page.tap('#hideBtn');
-check(await B.until(() => __k.game.coach && __k.game.coach.step === 4 && __k.game.b.state === 'stunned', SLOW) && await B.ev(() => __k.game.lives === 3), 'with the post between you he slams into it: that brings lesson 4 as well');
+await B.until(() => __k.game.coach && (__k.game.coach.hold || __k.game.coach.step === 3), SLOW); if (await B.ev(() => __k.game.coach.hold)) await B.page.tap('#rollBtn'); // he walks round the post for a clear run
+check(await B.until(() => __k.game.coach && __k.game.coach.step >= 3, SLOW) && await B.ev(() => __k.game.lives === 3), 'the second try, with the post between you at first, gets to lesson 3');
+// straight to the pitha without ever dodging: it counts, but the lesson is not over (about one new player in three finished it that way)
+await B.ev(() => __k.startGame()); await B.until(() => __k.game.coach && __k.game.coach.step === 1); await B.ev(() => { __k.game.p.pos.set(.5, 0, .9); }); await sleep(250); await B.page.tap('#grabBtn');
+check(await B.until(() => __k.game.pitha === 1 && __k.game.coach && __k.game.coach.step === 2, SLOW) && await B.ev(() => localStorage.getItem('khuntau-coach') !== '1') && await B.until(() => ['windup', 'charge'].includes(__k.game.b.state), SLOW), 'a pitha taken before any dodge counts, and he comes: the dodge is still taught');
+await B.until(() => __k.game.coach && __k.game.coach.hold, SLOW); await B.page.tap('#rollBtn');
+check(await B.until(() => !__k.game.coach && localStorage.getItem('khuntau-coach') === '1', SLOW), 'dodged as well: now the lessons are over');
 await B.close();
 
 // ================= Hindi, and a laptop =================
@@ -122,7 +136,7 @@ const H = await open({ lang: 'hi', story: PLAYED });
 check(await H.ev(() => document.querySelector('#langRow button.on').dataset.l === 'hi'), 'home: a Hindi player sees हिन्दी marked');
 await H.quick();
 const hi1 = await H.hint(); await H.ev(() => __k.coachStep(2)); const hi2 = await H.hint(), btn = await H.ev(() => document.getElementById('hideBtn').textContent);
-check(!/[A-Za-z]{3,}/.test(hi1 + hi2 + btn) && /खाल/.test(hi2) && btn === 'खाल', `Hindi: the lessons and the buttons are in Hindi, also in a quick round from the home screen (${hi1} / ${hi2})`);
+check(!/[A-Za-z]{3,}/.test(hi1 + hi2 + btn) && /खाल/.test(hi1) && /लुढ़को/.test(hi2) && btn === 'खाल', `Hindi: the lessons and the buttons are in Hindi, also in a quick round from the home screen (${hi1} / ${hi2})`);
 await H.page.screenshot({ path: 'tests/out/fm-ring-hindi.jpg', type: 'jpeg', quality: 72 });
 await H.close();
 const T = await open(); // choosing the language on the home screen
@@ -131,7 +145,7 @@ check(await T.ev(() => localStorage.getItem('khuntau-lang') === 'hi' && /सो�
 await T.close();
 const Lp = await open({ phone: false, story: PLAYED });
 await Lp.quick();
-check(/Walk with WASD or the arrow keys/.test(await Lp.hint()) && !(await Lp.shown('joyGhost')), 'laptop: the lesson names the keys and shows no ghost stick');
+check(/Press Q to wave your dry hide/.test(await Lp.hint()) && !(await Lp.shown('joyGhost')), 'laptop: the lesson names the keys and shows no ghost stick');
 await Lp.close();
 
 // ================= someone who already plays is not taught again =================

@@ -24,7 +24,7 @@ async function open({ w = 780, h = 390, pre = {}, holdStory = false } = {}) {
     return { shown: document.getElementById('hint').classList.contains('show'), player: hit({ left: head.x - half, right: head.x + half, top: head.y, bottom: foot.y }), over, h: Math.round(h.height), top: Math.round(h.top), inside: h.left >= 0 && h.right <= innerWidth }; });
   return P;
 }
-const pithaThenOver = async P => { await P.ev(() => { const g = __k.game; g.b.state = 'stunned'; g.b.t = 0; g.b.dur = 9; g.p.state = 'free'; g.p.pos.set(.5, 0, .9); }); await P.until(() => __k.game.p.pos.length() < 1.6); await P.page.tap('#grabBtn'); const ok = await P.until(() => __k.game.pitha >= 1 && !__k.game.coach); await P.ev(() => { __k.game.lives = 0; __k.gameOver(); }); await P.until(() => !document.getElementById('overScreen').hidden); return ok; };
+const pithaThenOver = async P => { await P.ev(() => { const g = __k.game; g.b.state = 'stunned'; g.b.t = 0; g.b.dur = 9; g.p.state = 'free'; g.p.pos.set(.5, 0, .9); g.coach.dodged = true; /* the lesson wants a dodge before the pitha */ }); await P.until(() => __k.game.p.pos.length() < 1.6); await P.page.tap('#grabBtn'); const ok = await P.until(() => __k.game.pitha >= 1 && !__k.game.coach); await P.ev(() => { __k.game.lives = 0; __k.gameOver(); }); await P.until(() => !document.getElementById('overScreen').hidden); return ok; };
 
 if (process.env.ONLY !== 'dir') {
 // ---- first PLAY, held sideways ----
@@ -44,7 +44,7 @@ await A.page.reload({ waitUntil: 'domcontentloaded' }); await A.village(); await
 check(await A.until(() => __k.game.mode === 'story'), 'the next Play goes straight to the village'); await A.close();
 
 // ---- upright and on a small phone ----
-for (const [w, h] of [[390, 780], [360, 640], [640, 360]]) { const P = await open({ w, h }); await P.play(); await P.until(() => __k.game.coach?.step === 1); for (const n of [1, 3, 4]) { await P.ev(n => __k.coachStep(n), n); t = await P.tip(); check(!t.player && !t.over.length && t.inside, `${w}x${h}: the tip of lesson ${n} is clear of the player and the buttons ` + JSON.stringify(t)); } await P.shot(`ring-${w}x${h}`); await P.close(); }
+for (const [w, h] of [[390, 780], [360, 640], [640, 360]]) { const P = await open({ w, h }); await P.play(); await P.until(() => __k.game.coach?.step === 1); for (const n of [1, 2, 3, 4]) { await P.ev(n => __k.coachStep(n), n); t = await P.tip(); check(!t.player && !t.over.length && t.inside, `${w}x${h}: the tip of lesson ${n} is clear of the player and the buttons ` + JSON.stringify(t)); } await P.shot(`ring-${w}x${h}`); await P.close(); }
 
 // ---- Play before the village has loaded, in Hindi ----
 { const P = await open({ holdStory: true, pre: { 'khuntau-lang': 'hi' } }); await P.play();
