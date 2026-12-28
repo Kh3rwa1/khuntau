@@ -54,7 +54,10 @@ try {
     await page.tap('#quickBtn');
     await wait(() => __k.game.mode === 'play');
     assert.deepEqual(await page.evaluate(()=>requests),['fullscreen','landscape']);
-    if (denied) assert((await page.evaluate(()=>hints)).includes('खेलने के लिए फ़ोन को आड़ा करें'), 'Hindi orientation hint before entering story mode');
+    if (denied) { // the hint comes a moment after the tap (it first looks whether this is a taught round)
+      const said = await page.waitForFunction(() => hints.includes('खेलने के लिए फ़ोन को आड़ा करें'),{timeout:20000}).then(()=>true,()=>false);
+      assert(said,'Hindi orientation hint before entering story mode');
+    }
     else await page.setViewport(screenSize(780,390));
     await wait(() => Math.abs(__k.camera.aspect-innerWidth/innerHeight)<.02);
     await wait(() => !document.getElementById('controls').hidden);
@@ -68,4 +71,22 @@ try {
     console.log('OK:',denied?'rotation denied, portrait stays playable':'landscape requested, both phone sizes and resized ring controls pass');
     await page.close();
   }
+  // A first, taught round: the hint would lie over the lesson's line, so it is kept for a later Play.
+  const context = await browser.createBrowserContext(), page = await context.newPage(), errors = [];
+  page.on('pageerror',e => errors.push(e.message));
+  await page.setViewport(screenSize(390,780));
+  await page.evaluateOnNewDocument(() => { Object.defineProperty(document,'fullscreenEnabled',{value:false}); Object.getPrototypeOf(screen.orientation).lock = async () => { throw new DOMException('unsupported','NotSupportedError'); }; });
+  await page.goto('http://127.0.0.1:8791/?debug&coach&q=low',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && __k.drawn,{timeout:120000});
+  const seen = () => page.evaluate(() => { const t = document.getElementById('toast'); return t.classList.contains('show') && /sideways/.test(t.textContent); });
+  await page.tap('#quickBtn');
+  await page.waitForFunction(() => __k.game.coach,{timeout:120000});
+  for (let i = 0; i < 15; i++) { assert(!await seen(),'no hint over the first lesson'); await new Promise(r => setTimeout(r,100)); }
+  await page.evaluate(() => localStorage.setItem('khuntau-coach','1'));
+  await page.reload({waitUntil:'domcontentloaded'});
+  await page.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && __k.drawn,{timeout:120000});
+  await page.tap('#quickBtn');
+  await page.waitForFunction(() => { const t = document.getElementById('toast'); return t.classList.contains('show') && /sideways/.test(t.textContent); },{timeout:20000});
+  assert.deepEqual(errors,[]);
+  console.log('OK: the hint keeps off the first lesson and comes once it is learnt');
 } finally { await browser.close(); }
