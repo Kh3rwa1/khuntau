@@ -62,7 +62,7 @@ const near = (P, l) => P.until((l) => { const n = __k.story.debug.S.near; return
   await sleep(1200);
   await P.ev(() => { const d = __k.story.debug; d.S.inside = true; d.W.room.visible = true; const w = d.W.inside.bed; __k.game.p.pos.set(w.x + 0.2, w.y, w.z + 1.05); d.S.near = null; });
   await near(P, 'REST'); await clear(P); await act(P); check(await heard(P, 'snore', 25000), 'lying on the khatia, you snore');
-  await P.until(() => !__k.story.debug.S.rest, 12000);
+  await P.until(() => !__k.story.debug.S.rest, 90000); /* getting up runs on the game's clock: at 3 frames a second it takes far longer than 12 s */
   await P.ev(() => { const d = __k.story.debug, w = d.W.inside.pitha; __k.game.p.pos.set(w.x, w.y, w.z + 0.6); d.S.near = null; });
   if (await near(P, 'EAT')) { await clear(P); await act(P); check(await heard(P, 'munch'), 'eating a pitha, you munch'); }
   else check(false, 'found the pitha plate');
