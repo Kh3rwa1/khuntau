@@ -3085,7 +3085,7 @@ function actor(gltf, height, clone) {
       };
     }
     g.setAttribute('lid',lid);
-    g.userData.skinBox = src.userData.skinBox; g.userData.mo = face; g.userData.parts = parts; // so copies made from this one (the player is built from the original) still know their parts
+    g.userData.skinBox = src.userData.skinBox; g.userData.mo = face; g.userData.parts = parts; g.userData.tone = src.userData.tone; // so copies made from this one (the player is built from the original) still know their parts
     o.geometry = g; o.material = charMat; a.body = o;
     a.express?.();
     for (const p of parts) a.mats[p.name] = { part: p };
