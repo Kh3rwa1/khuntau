@@ -122,20 +122,72 @@ def detail(kind, view, src=None):
     return Image.fromarray(np.clip(d * 128, 0, 255).astype(np.uint8), 'L').resize((CELL, CELL), Image.LANCZOS)
 
 
+# The body was modelled anew on 29 Dec (public/cattle.js): these are the folds and muscles it needs, drawn by hand in the rest pose's own
+# units (z forward, y up), as lines of relief: a dark crease with the light catching the skin below it. (width px at 2x, depth, points)
+BOX = (0.105, -0.006, 1.0623)  # cattle.js + skinAttrs(): middle y, middle z, half size
+RELIEF = [
+    # loose skin of the neck, falling from the crest into the dewlap
+    *[(5, 0.30, [(0.66 - k * 0.055, 0.30 - k * 0.012), (0.63 - k * 0.055, 0.17), (0.60 - k * 0.05, 0.03 - k * 0.022), (0.60 - k * 0.045, -0.07 - k * 0.03)]) for k in range(6)],
+    *[(4, 0.22, [(0.50 - k * 0.05, 0.02 - k * 0.02), (0.47 - k * 0.045, -0.09 - k * 0.012), (0.47 - k * 0.04, -0.19)]) for k in range(4)],
+    # shoulder blade and the muscle over the point of the shoulder
+    (9, 0.34, [(0.05, 0.40), (0.035, 0.24), (0.055, 0.08), (0.10, -0.06), (0.13, -0.13)]),
+    (8, 0.26, [(0.30, 0.36), (0.33, 0.22), (0.325, 0.08), (0.28, -0.05)]),
+    (7, 0.22, [(0.06, 0.12), (0.14, 0.055), (0.22, 0.03), (0.30, 0.05)]),
+    (6, 0.18, [(0.17, 0.35), (0.175, 0.24), (0.19, 0.13)]),
+    (7, 0.22, [(0.21, -0.02), (0.20, -0.11), (0.215, -0.20)]),
+    # hump: where it sits on the shoulders
+    (8, 0.24, [(0.33, 0.46), (0.23, 0.42), (0.12, 0.415), (0.0, 0.435)]),
+    # ribs
+    *[(8, 0.06, [(-0.06 - k * 0.075, 0.30), (-0.095 - k * 0.075, 0.17), (-0.10 - k * 0.072, 0.03)]) for k in range(5)],
+    # flank, hip and the split of the thigh
+    (9, 0.32, [(-0.50, 0.34), (-0.545, 0.22), (-0.53, 0.10), (-0.485, 0.0)]),
+    (8, 0.24, [(-0.60, 0.36), (-0.66, 0.24), (-0.68, 0.10), (-0.66, -0.03)]),
+    (7, 0.22, [(-0.80, 0.26), (-0.79, 0.12), (-0.75, -0.02), (-0.76, -0.12)]),
+    (6, 0.18, [(-0.42, 0.02), (-0.30, -0.035), (-0.15, -0.055), (0.0, -0.05)]),
+    # tendons of the hocks and forelegs
+    (4, 0.24, [(0.225, -0.28), (0.215, -0.36), (0.215, -0.44)]),
+    (4, 0.24, [(-0.86, -0.25), (-0.875, -0.34), (-0.865, -0.43)]),
+]
+
+
+def spline(pts, n=24):
+    p = np.array([pts[0]] + list(pts) + [pts[-1]], np.float64); out = []
+    for i in range(1, len(p) - 2):
+        t = np.linspace(0, 1, n, endpoint=False)[:, None]; a, b, c, d = p[i - 1:i + 3]
+        out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.concatenate(out + [p[-2:-1]])
+
+
+def relief():
+    """1 = no change; the side view's cell at CELL px."""
+    S = CELL * 2; yy, xx = np.mgrid[0:S, 0:S].astype(np.float32); d = np.zeros((S, S), np.float32); cy, cz, h = BOX
+    for w, k, pts in RELIEF:
+        c = spline(pts); u = (0.5 - (c[:, 0] - cz) / (2 * h)) * S; v = (0.5 - (c[:, 1] - cy) / (2 * h)) * S
+        best = np.full((S, S), 1e9, np.float32); side = np.zeros((S, S), np.float32); along = np.zeros((S, S), np.float32)
+        for i in range(len(u) - 1):
+            ex, ey = u[i + 1] - u[i], v[i + 1] - v[i]; l = max(1e-6, ex * ex + ey * ey); t = np.clip(((xx - u[i]) * ex + (yy - v[i]) * ey) / l, 0, 1)
+            dx, dy = xx - u[i] - t * ex, yy - v[i] - t * ey; q = dx * dx + dy * dy; m = q < best
+            best[m] = q[m]; side[m] = ((dx * ey - dy * ex) / np.sqrt(l))[m]; along[m] = (i + t[m]) / (len(u) - 1)
+        fade = np.clip(np.sin(np.pi * np.clip(along, 0, 1)), 0, 1) ** 0.6; r = np.sqrt(best); s = side
+        # the crease, and the swell of the skin in front of it (toward the head) that catches the sun
+        d += fade * k * (-np.exp(-(r / w) ** 2) + 0.55 * np.exp(-((s - 1.9 * w) / (1.5 * w)) ** 2 - ((r - np.abs(s)) / w) ** 2))
+    # short hair lying along the body
+    rng = np.random.default_rng(7); g = rng.normal(0, 1, (S, S)).astype(np.float32); g = box(box(g, 7, 1), 1, 0); d += 0.028 * g / g.std()
+    im = Image.fromarray(np.clip((1 + np.clip(d, -0.5, 0.4)) * 128, 0, 255).astype(np.uint8), 'L').resize((CELL, CELL), Image.LANCZOS)
+    return np.asarray(im).astype(np.float32) / 128
+
+
 def build():
-    out = np.full((CELL * 2, CELL * 2, 3), 128, np.uint8)
-    have = []
-    for kind, ch in CHANNEL.items():
-        for view in ['side', 'front', 'back', 'top', 'face']:
-            if kind == 'bull' and view == 'face': continue
-            if kind != 'bull' and view == 'top': continue
-            im = detail(kind, view)
-            if im is None: continue
-            c, r = GRID[view]
-            out[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL, ch] = np.asarray(im)
-            have.append(f'{kind}-{view}')
-    Image.fromarray(out).save(OUT, 'WEBP', quality=88, method=6)
-    print('wrote', OUT, os.path.getsize(OUT) // 1024, 'KB from', ', '.join(have))
+    # one grey picture for the bull and the cow. (Until 29 Dec it also held the people's in two other colour channels, for bodies the game no
+    # longer has, and the file format let a man's face and hands through onto the bull's hide.)
+    out = np.full((CELL * 2, CELL * 2), 128, np.uint8)
+    for view in ['side', 'front', 'back', 'top']:
+        d = np.asarray(detail('bull', view)).astype(np.float32) / 128
+        d = 1 + (d - 1) * 1.35
+        if view == 'side': d = d * relief()
+        c, r = GRID[view]; out[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = np.clip(d * 128, 0, 255).astype(np.uint8)
+    Image.fromarray(out).convert('RGB').save(OUT, 'WEBP', quality=90, method=6)
+    print('wrote', OUT, os.path.getsize(OUT) // 1024, 'KB')
 
 
 if __name__ == '__main__':

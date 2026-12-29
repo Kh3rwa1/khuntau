@@ -35,6 +35,7 @@
 <link rel="modulepreload" href="/effects.js">
 <link rel="modulepreload" href="/director.js">
 <link rel="modulepreload" href="/surfaces.js">
+<link rel="modulepreload" href="/cattle.js">
 <link rel="modulepreload" href="/season-cycle.js">
 <link rel="modulepreload" href="/impacts.js">
 <link rel="modulepreload" href="/toss.js">
@@ -1196,6 +1197,7 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
 import * as THREE from 'three';
 import { villageEffects } from './effects.js';
 import { ease, follow, lens, orbit } from './director.js';
+import { zebuBody, neckLoop } from './cattle.js';
 import { surfaceKit, paintSurface, villageCover, hillRange, groveView, strawKit } from './surfaces.js';
 import { impact, trajectory, launch, flightStep, rollStep, crowdResponse } from './impacts.js';
 import { tossSystem } from './toss.js';
@@ -2836,7 +2838,6 @@ function plain(attr, k) {
   for (let i = 0; i < attr.count; i++) for (let j = 0; j < attr.itemSize; j++) o[i * attr.itemSize + j] = attr.getComponent(i, j);
   return new THREE.BufferAttribute(o, attr.itemSize);
 }
-const ZEBU = { bull: { hump: 0.17, dew: 0.12, horn: 1.55, up: 0.2 }, cow: { hump: 0.07, dew: 0.05, horn: 1.25, up: 0.08 } };
 const ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // People (26 Dec): real bodies, made by tools/people (MakeHuman, CC0) on the stock skeleton with longer legs. Skin, clothes, hair, eyes and
 // beads arrive as parts of one model with uvs into art/people.webp, which holds how much lighter, darker or redder each spot is than its
@@ -2897,7 +2898,8 @@ function mergeChar(gltf, kind) {
     merged.setAttribute('color', new THREE.BufferAttribute(col, 3)); merged.userData.parts = parts;
     meshes[0].geometry = merged; meshes[0].material = charMat;
     for (const m of meshes.slice(1)) m.parent.remove(m);
-    fitModel(gltf); zebu(merged, ZEBU[kind]); gltf.userData.zebu = true; /* measured before reshaping, so the hump and horns do not shrink the animal */
+    fitModel(gltf); /* measured before reshaping, so the hump and horns do not shrink the animal */
+    zebuBody(THREE, merged, kind); gltf.userData.zebu = true; { const n = merged.attributes.position.count, c = new Float32Array(n * 3), t = merged.userData.tone; for (const p of merged.userData.parts) for (let i = p.start; i < p.start + p.count; i++) { c[i * 3] = p.color.r * t[i]; c[i * 3 + 1] = p.color.g * t[i]; c[i * 3 + 2] = p.color.b * t[i]; } merged.setAttribute('color', new THREE.BufferAttribute(c, 3)); }
     skinAttrs(merged);
   }
 }
@@ -2912,54 +2914,6 @@ function skinAttrs(g) {
   for (const p of g.userData.parts || []) { const k = SKIN_K[p.name]; if (k === undefined) continue; for (let i = p.start; i < p.start + p.count; i++) bk[i * 3 + 1] = k; }
   g.setAttribute('bp', new THREE.BufferAttribute(bp, 3)); g.setAttribute('bk', new THREE.BufferAttribute(bk, 3));
   g.userData.skinBox = { c: c.toArray(), h };
-}
-// The stock model is a European-looking box of a cow. Santal cattle are zebu: a hump over the shoulders, a dewlap
-// hanging from throat to chest, horns that sweep out and up. Reshape the bind pose (bones and weights unchanged,
-// so every animation still fits), then give it smooth shading with creases kept at hooves and horn tips.
-// Bind space: x across, y up (hooves -0.57, back 0.55), z forward (tail -1, nose +1).
-// smooth shading for the stock models (they come flat-shaded: every face its own normal, which is what read as "low
-// poly" up close). Parts in `skip` (eyes) keep their normals.
-function smoothNormals(g, crease, skip = []) {
-  const P = g.attributes.position, pos = P.array, inPart = (pt, i) => pt && i >= pt.start && i < pt.start + pt.count, eyes = skip;
-  // smooth normals: average the faces meeting at each point (across colour seams too) unless they meet at more than `crease` degrees
-  const idx = g.index.array, nf = idx.length / 3, fn = new Float32Array(nf * 3), groups = new Map(), keys = new Array(P.count), key = i => keys[i] ??= Math.round(pos[i * 3] * 2e3) + ',' + Math.round(pos[i * 3 + 1] * 2e3) + ',' + Math.round(pos[i * 3 + 2] * 2e3);
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), own = new Float32Array(P.count * 3);
-  for (let f = 0; f < nf; f++) { const i0 = idx[f * 3], i1 = idx[f * 3 + 1], i2 = idx[f * 3 + 2];
-    a.fromArray(pos, i0 * 3); b.fromArray(pos, i1 * 3).sub(a); c.fromArray(pos, i2 * 3).sub(a); b.cross(c); fn[f * 3] = b.x; fn[f * 3 + 1] = b.y; fn[f * 3 + 2] = b.z;
-    const l = b.length() || 1; for (const i of [i0, i1, i2]) { own[i * 3] += b.x / l; own[i * 3 + 1] += b.y / l; own[i * 3 + 2] += b.z / l; const k = key(i); let gr = groups.get(k); if (!gr) groups.set(k, gr = []); gr.push(f); } }
-  const N = new Float32Array(P.count * 3), old = g.attributes.normal, cosC = Math.cos(crease * Math.PI / 180), r = new THREE.Vector3(), o = new THREE.Vector3(), fv = new THREE.Vector3();
-  for (let i = 0; i < P.count; i++) {
-    if (eyes.some(e => inPart(e, i))) { N[i * 3] = old.getX(i); N[i * 3 + 1] = old.getY(i); N[i * 3 + 2] = old.getZ(i); continue; }
-    o.fromArray(own, i * 3).normalize(); r.set(0, 0, 0);
-    for (const f of groups.get(key(i)) || []) { fv.fromArray(fn, f * 3); const l = fv.length(); if (l && fv.dot(o) / l > cosC) r.add(fv); }
-    if (r.lengthSq() < 1e-12) r.copy(o); r.normalize(); N[i * 3] = r.x; N[i * 3 + 1] = r.y; N[i * 3 + 2] = r.z; }
-  g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-}
-function zebu(g, Z) {
-  const parts = g.userData.parts, P = g.attributes.position, pos = new Float32Array(P.count * 3);
-  for (let i = 0; i < P.count; i++) { pos[i * 3] = P.getX(i); pos[i * 3 + 1] = P.getY(i); pos[i * 3 + 2] = P.getZ(i); }
-  const horns = parts.find(p => p.name === 'Horns'), eyes = parts.filter(p => /^Eye_[BWS]/.test(p.name));
-  const inPart = (pt, i) => pt && i >= pt.start && i < pt.start + pt.count;
-  // horn centre line per side, sampled before bending: the cross-section rides on it
-  const bins = 8, cl = [[], []]; if (horns) for (let s = 0; s < 2; s++) for (let b = 0; b < bins; b++) cl[s][b] = [0, 0, 0];
-  const hornT = x => clamp((Math.abs(x) - 0.08) / 0.19, 0, 1);
-  if (horns) { for (let i = horns.start; i < horns.start + horns.count; i++) { const x = pos[i * 3], s = x < 0 ? 0 : 1, b = Math.min(bins - 1, hornT(x) * bins | 0), c = cl[s][b]; c[0] += pos[i * 3 + 1]; c[1] += pos[i * 3 + 2]; c[2]++; }
-    for (let s = 0; s < 2; s++) { let last = [0.5, 0.78]; for (let b = 0; b < bins; b++) { const c = cl[s][b]; if (c[2]) { c[0] /= c[2]; c[1] /= c[2]; last = [c[0], c[1]]; } else { c[0] = last[0]; c[1] = last[1]; } } } }
-  for (let i = 0; i < P.count; i++) {
-    let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
-    if (inPart(horns, i)) { const t = hornT(x), s = x < 0 ? 0 : 1, b = Math.min(bins - 1, t * bins | 0), c = cl[s][b], taper = 1 - 0.38 * t;
-      const sx = Math.sign(x) || 1; x = sx * (0.08 + Math.max(0, Math.abs(x) - 0.08) * Z.horn); y = c[0] + (y - c[0]) * taper + Z.up * t * t; z = c[1] + (z - c[1]) * taper - 0.03 * t * t; }
-    else if (!eyes.some(e => inPart(e, i))) {
-      // hump: steep in front where it meets the neck, a long slope back along the spine
-      const dz = z - 0.24, sg = dz > 0 ? 0.1 : 0.17, wh = Math.exp(-dz * dz / (2 * sg * sg)) * Math.exp(-x * x / (2 * 0.14 * 0.14)) * ss(0.3, 0.52, y);
-      y += Z.hump * wh; z -= 0.03 * wh;
-      // dewlap: a thin fold of skin hanging under the neck and chest, deepest just in front of the forelegs
-      const yc = 0.25 + (z - 0.3) * 0.55, wd = Math.exp(-Math.pow((z - 0.45) / 0.15, 2)) * ss(yc, yc - 0.2, y) * Math.exp(-x * x / (2 * 0.09 * 0.09)) * ss(-0.2, -0.05, y) * (z > 0.22 && z < 0.82 ? 1 : 0);
-      y -= Z.dew * wd; x *= 1 - 0.35 * wd; }
-    pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; }
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  smoothNormals(g, 60, eyes);
-  g.computeBoundingSphere(); g.userData.zebu = true;
 }
 // soft dark disc under a character, used when real-time shadows are off
 const blobs = [];
@@ -3176,7 +3130,7 @@ const DHOTI = [[0x2430a8, 0xf1ead9], [0x4aa3d8, 0xb8231f], [0xf0b41e, 0x2f7a3a],
 function tint(a, map) {
   const col = a.body && a.body.geometry.attributes.color;
   for (const [k, v] of Object.entries(map)) { const m = a.mats[k]; if (!m) continue;
-    if (m.part && col) { _tc.set(v); for (let i = m.part.start, e = i + m.part.count; i < e; i++) col.setXYZ(i, _tc.r, _tc.g, _tc.b); col.needsUpdate = true; }
+    if (m.part && col) { _tc.set(v); const t = a.body.geometry.userData.tone; for (let i = m.part.start, e = i + m.part.count; i < e; i++) { const k = t ? t[i] : 1; col.setXYZ(i, _tc.r * k, _tc.g * k, _tc.b * k); } col.needsUpdate = true; }
     else if (m.color) { m.color.set(v); if (m.map) m.map = null; m.needsUpdate = true; } }
   if (col && a.body.geometry.userData.mo) weaveOn(a, map);
   if (col && a.face !== undefined && ('Skin' in map || 'Hair' in map)) { a.wore = { ...a.wore }; for (const k of ['Skin', 'Hair']) if (k in map) a.wore[k] = map[k]; /* only these: a face that comes late (giveFace) puts them on again, and must not bring back clothes changed since */ const s = a.mats.Skin?.part, w = a.paint; // the moustache takes the hair's colour, over the skin's
@@ -3411,30 +3365,45 @@ function flapHide(a, dt) {
   a.hideMesh.quaternion.copy(_hp.invert().multiply(_hq));
 }
 const garland = new THREE.Group();
+// marigolds, a brass bell under the throat and a paddy sheaf on each side, laid round the neck of the animal that wears them (it was one
+// fixed ring, and since the bodies grew most of it lay inside the bull). Kept per model, in the rest pose's own units, from the neck bone.
+const garlandGeo = {};
+function garlandFor(model) {
+  if (garlandGeo[model]) return garlandGeo[model];
+  let g = null; loaded[model].scene.traverse(o => { if (o.isSkinnedMesh && !g) g = o; });
+  const sk = g.skeleton, bone = sk.bones.findIndex(b => b.name === 'Neck2'), at = new THREE.Vector3().setFromMatrixPosition(sk.boneInverses[bone].clone().invert()), loop = neckLoop(g.geometry).map(p => new THREE.Vector3(...p).sub(at)), mid = loop.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(loop.length), parts = [], out = new THREE.Vector3();
+  // a marigold: four rings of petals, each smaller and higher, light at the petals' tips and dark between them
+  const fp = [], fn = [], fk = []; for (const [r, h, d, turn] of [[0.05, -0.012, 0.03, 0], [0.056, 0.008, 0.026, 0.5], [0.044, 0.026, 0.02, 0.2], [0.026, 0.038, 0.012, 0.7]]) for (let i = 0; i < 18; i++) { const at = j => { const tip = j % 2, a = (j + turn) / 18 * Math.PI * 2, q = r * (tip ? 1.06 : 0.82); return [Math.cos(a) * q, h - (tip ? 0.004 : -0.004), Math.sin(a) * q, tip ? 1 : 0.42]; }, A = at(i), B = at(i + 1);
+    for (const v of [[0, h + d * 0.5, 0, 0.62], B, A]) { fp.push(v[0], v[1], v[2]); out.set(v[0], v[1] + 0.02, v[2]).normalize(); fn.push(out.x, out.y, out.z); fk.push(v[3]); } }
+  const flower = new THREE.BufferGeometry(); flower.setAttribute('position', new THREE.Float32BufferAttribute(fp, 3)); flower.setAttribute('normal', new THREE.Float32BufferAttribute(fn, 3));
+  loop.forEach((p, i) => { out.copy(p).sub(mid).normalize(); const f = vc(flower.clone().rotateY(i * 1.7).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), out)).translate(p.x + out.x * 0.016, p.y + out.y * 0.016, p.z + out.z * 0.016), [0xff8a1c, 0xffc21c][i % 2]), c = f.attributes.color; fk.forEach((q, j) => c.setXYZ(j, c.getX(j) * (0.6 + 0.4 * q), c.getY(j) * q, c.getZ(j) * q)); parts.push(f); });
+  for (const i of [8, loop.length - 8]) { const p = loop[i], sx = Math.sign(p.x), bx = p.x + sx * 0.035, add = (q, c) => parts.push(vc((q.index ? q.toNonIndexed() : q).translate(bx, p.y, p.z + 0.02), c));
+    for (let k = 0; k < 7; k++) { const x = (k - 3) * 0.008, z = ((k * 37) % 5 - 2) * 0.007; add(new THREE.CylinderGeometry(0.004, 0.0055, 0.16, 3).translate(x, -0.09, z), 0xc9a24a); add(new THREE.SphereGeometry(0.01, 4, 3).scale(1, 2.4, 1).translate(x * 1.5, -0.175 - (k % 3) * 0.012, z * 1.5), 0xe2c060); }
+    add(new THREE.TorusGeometry(0.02, 0.006, 4, 8).rotateX(Math.PI / 2).translate(0, -0.03, 0), 0x8a2a22); }
+  const geo = mergeGeometries(parts.map(q => { q.deleteAttribute('uv'); return q; })), low = loop[loop.length / 2];
+  return (garlandGeo[model] = { geo, at, bone, low: low.clone().add(new THREE.Vector3(0, -0.045, 0.055)), inv: sk.boneInverses[bone].clone() });
+}
 {
-  const marigold = [0xff8a1c, 0xffc21c], garlandParts = [];
-  const g = new THREE.IcosahedronGeometry(0.075, 0);
-  // 22 flowers in two colours, merged into one mesh per colour: 2 draw calls instead of 22, wherever the animal is seen
-  for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2; garlandParts.push(vc(g.clone().translate(Math.cos(a) * 0.36, 0, Math.sin(a) * 0.3), marigold[i % 2])); }
-  // a brass bell hanging from the garland, swinging with the animal
   const brass = Mat({ color: 0xc9962e, roughness: 0.35, metalness: 0.6, emissive: 0x3a2400 });
-  const bell = new THREE.Group(); bell.position.set(0, -0.02, 0.3); garland.add(bell); garland.userData.bell = bell;
-  const bb = new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(0.035, 0.07, 0.11, 8).translate(0, -0.1, 0), new THREE.SphereGeometry(0.035, 6, 4).translate(0, -0.04, 0), new THREE.SphereGeometry(0.018, 5, 4).translate(0, -0.165, 0)], false), brass);
-  bell.add(bb);
-  // paddy sheaves tied on with the marigolds, hanging at both sides of the neck (one draw)
-  { const sh = []; for (const sx of [-1, 1]) { for (let k = 0; k < 7; k++) sh.push(vc(new THREE.CylinderGeometry(0.006, 0.008, 0.26, 3).translate(sx * 0.31 + (k - 3) * 0.012, -0.13, 0.08 + ((k * 37) % 5 - 2) * 0.01), 0xc9a24a));
-      for (let k = 0; k < 7; k++) sh.push(vc(new THREE.SphereGeometry(0.014, 4, 3).scale(1, 2.2, 1).translate(sx * 0.31 + (k - 3) * 0.013, -0.27 - (k % 3) * 0.015, 0.08 + ((k * 37) % 5 - 2) * 0.01), 0xe2c060));
-      sh.push(vc(new THREE.TorusGeometry(0.03, 0.008, 4, 8).rotateX(Math.PI / 2).translate(sx * 0.31, -0.03, 0.08), 0x8a2a22)); }
-    const sg = mergeGeometries(sh).applyMatrix4(new THREE.Matrix4().makeRotationX(1.0)).toNonIndexed(); garlandParts.push(sg); }
-  { const gm = new THREE.Mesh(mergeGeometries(garlandParts), Mat({ vertexColors: true, roughness: 0.6, emissive: 0x2a1600 })); garland.add(gm); garland.userData.flowers = gm; } // marigolds + sheaves: one draw (was three)
+  const bell = new THREE.Group(); garland.add(bell); garland.userData.bell = bell; // it swings with the animal
+  bell.add(new THREE.Mesh(mergeGeometries([new THREE.CylinderGeometry(0.035, 0.07, 0.11, 8).translate(0, -0.1, 0), new THREE.SphereGeometry(0.035, 6, 4).translate(0, -0.04, 0), new THREE.SphereGeometry(0.018, 5, 4).translate(0, -0.165, 0)], false).scale(0.62, 0.62, 0.62), brass));
+  const gm = new THREE.Mesh(new THREE.BufferGeometry(), Mat({ vertexColors: true, roughness: 0.7, emissive: 0x2a1600, side: THREE.DoubleSide })); garland.add(gm); garland.userData.flowers = gm; // marigolds + sheaves: one draw
   scene.add(garland);
+}
+const _gm = new THREE.Matrix4(), _gd = new THREE.Vector3(), _gq = new THREE.Quaternion();
+function wearGarland() {
+  const w = garlandFor(animal.model), f = garland.userData.flowers, bl = garland.userData.bell, st = game.b.state, bone = bull.neckBone ||= bull.root.getObjectByName('Neck2');
+  if (f.geometry !== w.geo) { f.geometry = w.geo; bl.position.copy(w.low); }
+  bone.updateWorldMatrix(true, false); _gm.multiplyMatrices(bone.matrixWorld, w.inv).multiply(new THREE.Matrix4().makeTranslation(w.at)); _gm.decompose(garland.position, garland.quaternion, garland.scale);
+  _gd.set(0, -1, 0).applyQuaternion(_gq.copy(garland.quaternion).invert()); // the bell hangs straight down whatever his neck does, and swings when he runs
+  bl.rotation.x = Math.atan2(-_gd.z, -_gd.y) + Math.sin(game.t * (st === 'charge' ? 15 : 4)) * (st === 'charge' ? 0.5 : st === 'windup' ? 0.25 : 0.07);
 }
 
 // The animal at the khunt can be changed: three bulls and two cows. Cows use a second model, fetched only when picked.
 const ANIMALS = [
   { id: 'brown', temper: { tag: 'Steady', line: 'Steady: the one you know', wind: 1, speed: 1, stun: 1, wait: 1, feint: 0 }, name: 'Brown bull', model: 'bull', h: 1.75, tint: { Main: 0x6b4a33, Main_Light: 0xcbb69a, Horns: 0xb8633f, Hooves: 0x2a2420, Muzzle: 0x3a2a22 } },
   { id: 'white', temper: { tag: 'Quick', line: 'Quick: short warning, fast charge, but he tires', wind: 0.82, speed: 1.1, stun: 1.2, wait: 1, feint: 0 }, name: 'White bull', model: 'bull', h: 1.75, tint: { Main: 0xe4dac8, Main_Light: 0xf5efe3, Horns: 0x6f5c46, Hooves: 0x2a2420, Muzzle: 0xc49a8c } },
-  { id: 'black', temper: { tag: 'Heavy', line: 'Heavy: a long warning, then he comes hard and is up again fast', wind: 1.3, speed: 1.15, stun: 0.85, wait: 1, feint: 0 }, name: 'Black bull', model: 'bull', h: 1.8, tint: { Main: 0x25201d, Main_Light: 0x4a413a, Horns: 0xdbd0b6, Hooves: 0x14110e, Muzzle: 0x191513 } },
+  { id: 'black', temper: { tag: 'Heavy', line: 'Heavy: a long warning, then he comes hard and is up again fast', wind: 1.3, speed: 1.15, stun: 0.85, wait: 1, feint: 0 }, name: 'Black bull', model: 'bull', h: 1.8, tint: { Main: 0x3a322d, Main_Light: 0x5a4f46, Horns: 0xdbd0b6, Hooves: 0x14110e, Muzzle: 0x191513 } },
   { id: 'redcow', temper: { tag: 'Sly', line: 'Sly: she fakes from the very first charge', wind: 1, speed: 0.95, stun: 1, wait: 1, feint: 0.3 }, name: 'Red cow', model: 'cow', h: 1.6, tint: { Main: 0x9b4f2a, Main_Light: 0xe6cfae, Horns: 0xd9cfb8, Hooves: 0x2a2420, Muzzle: 0xc98f7c } },
   { id: 'whitecow', temper: { tag: 'Restless', line: 'Restless: she gives you no rest between charges', wind: 0.9, speed: 0.97, stun: 1.12, wait: 0.55, feint: 0 }, name: 'White cow', model: 'cow', h: 1.6, tint: { Main: 0xece4d4, Main_Light: 0xf7f2e8, Horns: 0x8a7458, Hooves: 0x2a2420, Muzzle: 0xd3a79a } },
 ];
@@ -3471,8 +3440,10 @@ function bullDetail(dt) {
   const a = bull; if (!a) return;
   if (a._tail === undefined) a._tail = [1, 2, 3, 4, 5].map(i => a.root.getObjectByName('Tail' + i)).filter(Boolean);
   const b = game.b, st = b.state, t = game.t || performance.now() / 1000;
-  const sw = st === 'windup' ? 0.55 : st === 'charge' ? 0.12 : 0.28, sp = st === 'windup' ? 9 : st === 'charge' ? 14 : 2.2, lift = st === 'charge' ? -0.35 : 0;
-  a._tail.forEach((bn, i) => { bn.rotation.z += Math.sin(t * sp - i * 0.7) * sw * (0.35 + i * 0.16); bn.rotation.x += lift * (i < 2 ? 1 : 0.3); });
+  const sw = st === 'windup' ? 0.4 : st === 'charge' ? 0.12 : 0.2, sp = st === 'windup' ? 9 : st === 'charge' ? 14 : 2.2, lift = st === 'charge' ? -0.35 : -0.07; // a little back, so that it swings behind the thighs and not through them
+  a._tail.forEach((bn, i) => { // the clip writes a bone only when its value changes: start from the clip's own pose, or the swing piles up frame after frame
+    if (bn._mine && bn.quaternion.equals(bn._mine)) bn.quaternion.copy(bn._clip); else (bn._clip ||= bn.quaternion.clone()).copy(bn.quaternion);
+    bn.rotation.z += Math.sin(t * sp - i * 0.7) * sw * (0.35 + i * 0.16); bn.rotation.x += lift * (i < 2 ? 1 : 0.3); (bn._mine ||= bn.quaternion.clone()).copy(bn.quaternion); });
   if (st === 'stunned' && a.head && b.t < 0.9) a.head.rotation.y += Math.sin(b.t * 32) * 0.3 * (1 - b.t / 0.9); // shakes off the bonk
   { // the windup, told by the body: he draws back on his haunches, swings his horns and quivers harder as the charge comes, then lets go.
     // Only the drawn model moves inside its wrap: b.pos, the windup's length, the charge and the hitbox are untouched.
@@ -5232,10 +5203,7 @@ function updateDecor(dt) {
     const n = bull.neck.getWorldPosition(tmpV);
     const len = n.distanceTo(ropeAnchor);
     rope.position.copy(ropeAnchor); rope.lookAt(n); rope.scale.set(1, 1, len); bendRope(len, ropeAnchor.y, n.y, dt);
-    // garland sits on the neck, turned with the bull
-    garland.position.copy(n);
-    garland.rotation.set(0, game.b.yaw, 0); garland.rotateX(-1.0);
-    { const bl = garland.userData.bell, st = game.b.state; if (bl) bl.rotation.x = 1.0 + Math.sin(game.t * (st === 'charge' ? 15 : 4)) * (st === 'charge' ? 0.5 : st === 'windup' ? 0.25 : 0.07); } // the bell hangs straight and swings when he runs
+    wearGarland(); // also while it is off: the camera of its scene looks for it the moment it is put on
   }
 }
 
@@ -5837,7 +5805,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { garland, warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {

@@ -25,6 +25,8 @@ const bullShape = (page) => page.evaluate(() => { let r = null; __k.bull.root.tr
   // smooth shading: neighbouring corners at one point share a normal (flat shading gives each face its own)
   const seen = new Map(); let pairs = 0, same = 0;
   for (let i = main.start; i < main.start + main.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 2000)).join(','); const j = seen.get(k); if (j === undefined) { seen.set(k, i); continue; } pairs++; if (n.getX(i) * n.getX(j) + n.getY(i) * n.getY(j) + n.getZ(i) * n.getZ(j) > 0.999) same++; }
+  // (since 29 Dec his faces share their corners outright, which cannot be flat: a corner used by three faces or more counts as one that agrees)
+  { const used = new Uint8Array(p.count), ix = g.index.array; for (let i = 0; i < ix.length; i++) if (ix[i] >= main.start && ix[i] < main.start + main.count && used[ix[i]] < 9) used[ix[i]]++; for (const u of used) if (u) { pairs++; if (u > 2) same++; } }
   const wb = new __k.THREE.Box3().setFromObject(__k.bull.root, true), id = localStorage.getItem('khuntau-animal') || 'brown';
   r = { zebu: !!__k.loaded.bull.userData.zebu, hump, back, low, tip, tipY, baseY, smooth: pairs ? same / pairs : 0, worldH: wb.max.y - wb.min.y, h: (__k.ANIMALS.find(a => a.id === id) || __k.ANIMALS[0]).h }; }); return r; });
 
@@ -74,6 +76,17 @@ const bullShape = (page) => page.evaluate(() => { let r = null; __k.bull.root.tr
   check(b.tip > 0.36 && b.tipY > b.baseY + 0.12, `his horns sweep out and up (tip ${b.tip.toFixed(2)} out, ${(b.tipY - b.baseY).toFixed(2)} above the base)`);
   check(b.smooth > 0.6, `smooth shading on his body (${Math.round(b.smooth * 100)}% of shared corners share a normal)`);
   check(b.worldH > b.h * 1.06, `his size was measured before reshaping, so the hump and horns add to him instead of shrinking his body (${b.worldH.toFixed(2)} m tall with horns, body sized for ${b.h} m)`);
+  // 29 Dec: the body is modelled finer (public/cattle.js), the garland lies on the neck and not inside it, the tail does not wind up
+  { const r = await page.evaluate(async () => { const T = __k.THREE, B = __k.bull, G = __k.garland, f = G.userData.flowers, g = B.body.geometry, R = __k.renderer, was = [f.material, G.visible], next = () => new Promise(q => requestAnimationFrame(q));
+      const up = B.root.getObjectByName('Tail1'), end = B.root.getObjectByName('Tail7'), a = new T.Vector3(), b = new T.Vector3(); let high = -9; for (let i = 0; i < 40; i++) { await next(); B.root.updateMatrixWorld(true); up.getWorldPosition(a); end.getWorldPosition(b); high = Math.max(high, b.y - a.y); }
+      G.visible = true; const rt = new T.WebGLRenderTarget(300, 300), px = new Uint8Array(360000), c = new T.PerspectiveCamera(30, 1, 0.1, 40), P = G.position, y = B.wrap.rotation.y, seen = [], see = t => { f.material = new T.MeshBasicMaterial({ color: 0xff00ff, depthTest: t, depthWrite: t, transparent: !t }); R.setRenderTarget(rt); R.render(__k.scene, c); R.readRenderTargetPixels(rt, 0, 0, 300, 300, px); R.setRenderTarget(null); let n = 0; for (let i = 0; i < px.length; i += 4) if (px[i] > 150 && px[i + 1] < 90 && px[i + 2] > 150) n++; return n; };
+      for (const s of [1, -1]) { c.position.set(P.x + Math.sin(y + s * 1.2) * 4, P.y + 0.2, P.z + Math.cos(y + s * 1.2) * 4); c.lookAt(P); c.updateMatrixWorld(true); seen.push(see(true) / Math.max(1, see(false))); }
+      [f.material, G.visible] = was; const w = g.attributes.skinWeight; let bad = 0; for (let i = 0; i < w.count; i++) if (Math.abs(w.getX(i) + w.getY(i) + w.getZ(i) + w.getW(i) - 1) > 0.02) bad++;
+      const t = g.userData.tone; return { tris: g.index.count / 3, bad, nan: g.attributes.position.array.some(v => !isFinite(v)) || g.attributes.normal.array.some(v => !isFinite(v)), dark: Math.min(...t), light: Math.max(...t), seen, high }; });
+    check(r.tris > 9000 && r.tris < 11000 && !r.bad && !r.nan, `his body is finer and every point still follows the bones (${r.tris} triangles, ${r.bad} loose points)`);
+    check(r.dark > 0.3 && r.dark < 0.75 && r.light > 1.02, `folds and shoulders darker, the barrel paler (${r.dark.toFixed(2)} to ${r.light.toFixed(2)})`);
+    check(Math.min(...r.seen) > 0.5, `the garland lies on his neck, not inside it (${r.seen.map(x => Math.round(x * 100) + '%').join(' and ')} of it seen from the two sides)`);
+    check(r.high < -0.1, `his tail hangs and swings, it never winds itself up (tip ${r.high.toFixed(2)} m from its root at the highest)`); }
   // the cow: a small hump, same treatment
   await page.evaluate(() => __k.setAnimal('redcow')); await page.waitForFunction(() => __k.loaded.cow, { timeout: 30000 }).catch(() => {});
   const cow = await page.evaluate(() => { const g = __k.loaded.cow; return { has: !!g, z: !!(g && g.userData.zebu) }; });
