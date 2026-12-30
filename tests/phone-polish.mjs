@@ -52,6 +52,9 @@ try {
     story.restorePose();
     const restored=hand.quaternion.equals(pose) && elbow.quaternion.equals(base);
     const rows=[];
+    // Hold the clock: every 280 ms a drawn frame also decides again which small far things to leave out, and one such
+    // decision between the two pictures made them differ (15 of 24 pairs with nothing at all changed; 0 of 24 held).
+    const t0=performance.now();performance.now=()=>t0;
     camera.position.set(0,2.4,5);
     for(const angle of [0,Math.PI*.73]){
       camera.lookAt(6*Math.sin(angle),1.4,5-6*Math.cos(angle));
@@ -65,6 +68,7 @@ try {
       grove.setIndex(index);grove.setDrawRange(0,count);
       rows.push({count,full,same});
     }
+    delete performance.now;
     weather.cloud=weather.night=0; draw(); const lit=shadows.count;
     weather.night=1;draw();const night=shadows.count;
     weather.night=0;

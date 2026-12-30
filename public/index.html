@@ -1589,7 +1589,7 @@ const HAZE = new THREE.Color(0xf1dabb); let skyMesh;
         #include <colorspace_fragment>
       }`
   });
-  skyMesh = new THREE.Mesh(g, m); skyMesh.renderOrder = 3; skyMesh.name = 'sky'; scene.add(skyMesh); // what fills the screen goes last of the solid things (ground 1, the valley's grass 2, sky 3): a phone paints only what is left to see
+  skyMesh = new THREE.Mesh(g, m); skyMesh.renderOrder = 3; skyMesh.name = 'sky'; scene.add(skyMesh); // what fills the screen goes last of the solid things (a village's own ground 1, the home ground and the valley's grass 2, sky 3): a phone paints only what is left to see
 }
 const hemi = new THREE.HemisphereLight(0xbddcff, 0xd09671, CHEAP ? 1.66 : 1.32); scene.add(hemi); /* cool sky in the shadows, warm earth bounce from below */
 const sun = new THREE.DirectionalLight(0xffd297, 3.75);
@@ -1821,7 +1821,7 @@ const arrowTex = canvasTex(96, 384, (ctx, w, h) => {
 // fine relief for the low sun to rake across (earth clods, trodden grass): a bump map, skipped on the cheap path
 const bumpTex = CHEAP ? null : (() => { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#808080'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = (Math.random() * 255) | 0, r = rand(0.8, 3.2); c.fillStyle = `rgba(${v},${v},${v},${rand(0.25, 0.7)})`; c.beginPath(); c.arc(rand(0, w), rand(0, h), r, 0, 6.3); c.fill(); } }, 1); t.colorSpace = THREE.NoColorSpace; return t; })();
 const bumped = (m, rep, k) => { if (bumpTex && m.isMeshStandardMaterial) { const t = bumpTex.clone(); t.repeat.set(rep, rep); t.needsUpdate = true; m.bumpMap = t; m.bumpScale = k; } return m; };
-const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 48), bumped(Mat({ map: grassTex, roughness: 1 }), 170, 1.6)); ground.renderOrder = 1; ground.name = 'ground';
+const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 48), bumped(Mat({ map: grassTex, roughness: 1 }), 170, 1.6)); ground.renderOrder = 2; ground.name = 'ground';
 shade(ground.material, { land: 'grass' });
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 const dirt = new THREE.Mesh(new THREE.CircleGeometry(19, 64), bumped(Mat({ map: dirtTex, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), 22, 2.2));
@@ -1961,7 +1961,7 @@ function house(x, z, rot, w = 5, d = 4, tiles = false) {
 }
 // The other villages (routes.js) are built from this village's own parts. worldKit.house builds one house with the builder
 // above and hands its meshes back instead of leaving them here; road, tree and hills are filled in where those are made.
-const worldKit = { stretches: [], lumpy, soft: g => soft(THREE, g), flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
+const worldKit = { stretches: [], ground, lumpy, soft: g => soft(THREE, g), flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
   house(x, z, rot, w, d, tiles) { const L = [houseWalls, housePlinth, houseWood, houseTiles, houseRoofs], n = L.map(l => l.length); house(x, z, rot, w, d, tiles); houses.pop();
     const [walls, plinth, wood, tile, thatch] = L.map((l, i) => l.splice(n[i])), g = walls[0].parent; g.updateMatrixWorld(true); g.removeFromParent(); return { walls, vc: plinth.concat(wood), tiles: tile, thatch }; } };
 // village props, all in the houses' shared vertex-coloured mesh (no extra draw calls): worn paths to every door, a hand
@@ -2034,7 +2034,7 @@ for (let i = 0; i < 9; i++) {
     else { at(-0.75, 0.14, 0.32, new THREE.CylinderGeometry(0.02, 0.022, 0.65, 5), 0x7a5a3a, 0, -0.18, 0); at(-0.75, 0.2, 0.06, new THREE.ConeGeometry(0.08, 0.32, 6).rotateX(Math.PI), 0xb59a5a, 0, -0.18, 0); } // broom by the door
     if (i % 4 === 0) { at(-2.3, 0.3, 0.75, new THREE.CylinderGeometry(0.045, 0.05, 1.7, 6), 0x6a5541, 0, -0.35, 0); at(-2.3, 0.62, 0.08, new THREE.BoxGeometry(0.08, 0.12, 0.42), 0x4e3c2c, 0, 0, 0); at(-2.3, 0.05, 1.45, new THREE.BoxGeometry(0.38, 0.05, 0.05), 0x5e4630); } // plough against the wall
   });
-  if (groundGeos.length) { const gm = new THREE.Mesh(mergeGeometries(groundGeos), Mat({ map: groundTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); gm.receiveShadow = true; scene.add(gm); worldKit.road = shade(gm.material, { land: 'earth' }); }
+  if (groundGeos.length) { const gm = new THREE.Mesh(mergeGeometries(groundGeos), Mat({ map: groundTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); gm.receiveShadow = true; scene.add(gm); worldKit.road = shade(gm.material, { land: 'earth' }); worldKit.roads = gm; }
   // a pork stall in the backyard of house 7 (no garden or big tree there): a log chopping block with a cleaver, meat
   // on sal-leaf plates on a low bamboo table, a bamboo tripod with a hanging balance scale, and the singed pig on leaves.
   { const h = houses[7], c = Math.cos(h.rot), sn = Math.sin(h.rot), B = (lx, lb) => { const z = h.d / 2 + lb; return [h.x + lx * c - z * sn, h.z - lx * sn - z * c]; };

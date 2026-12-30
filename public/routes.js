@@ -68,10 +68,15 @@ export function openLand(land){
 function country(C,open){
   const T=C.THREE, K=C.kit, Q=C.QUALITY, root=new T.Group(), rand=rng(971), LEN=80;
   root.name='Village roads';
-  const field=new T.PlaneGeometry(480,1060).rotateX(-Math.PI/2).translate(0,-.06,-420);
+  // The valley's grass and its road are the home ground and the home roads carried on: put into the same meshes, they cost no draw of their own.
+  const carryOn=(mesh,parts)=>{
+    const g=C.mergeGeometries([mesh.geometry,...parts],false);parts.forEach(p=>p.dispose());
+    mesh.geometry.dispose();mesh.geometry=g;mesh.userData.away=null;   // measured again (awayHide)
+  };
+  const field=new T.PlaneGeometry(480,1060).translate(0,420,-.06);   // a hand's breadth under the home ground, and after it in the list: what that hides is not painted
   const uv=field.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1.2,uv.getY(i)*2.65);
-  const turf=new T.Mesh(field,K.grass);turf.renderOrder=2;turf.name='open ground';root.add(turf);   // after the villages' own ground, which hides most of it: painting both cost a fifth of the frame
+  carryOn(K.ground,[field]);
   const track=[],wood=[];
   const box=(x,y,z,w,h,l)=>wood.push(new T.BoxGeometry(w,h,l).translate(x,y,z));
   for(const s of legs){
@@ -98,7 +103,7 @@ function country(C,open){
     const m=new T.Mesh(C.mergeGeometries(parts,false),material);
     m.receiveShadow=true;m.castShadow=cast;parent.add(m);parts.forEach(g=>g.dispose());return m;
   };
-  batch(track,K.road);
+  carryOn(K.roads,track);
   K.stretches.push({x:BRIDGE,z:ROAD_Z-15,w:5,l:11,parts:[[batch(wood,new T.MeshLambertMaterial({color:0x995932})),1e9]]});
   C.scene.add(root);
   const m4=new T.Matrix4(), q=new T.Quaternion(), up=new T.Vector3(0,1,0), at=new T.Vector3(), sc=new T.Vector3();

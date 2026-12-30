@@ -12,7 +12,7 @@ const page = await browser.newPage(), logs = [];
 page.on('pageerror', e => logs.push(e.message)); page.on('console', m => { if (/shader error|validate_status|error: 0:/i.test(m.text())) logs.push(m.text()); });
 await page.emulate({ viewport: { width: 780, height: 390, deviceScaleFactor: 1, isMobile: true, hasTouch: true, isLandscape: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A346E) Mobile' });
 if (process.env.SLOW) await page.evaluateOnNewDocument((ms) => { const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = cb => raf(t => { const e = performance.now() + ms; while (performance.now() < e); cb(t); }); }, +process.env.SLOW);
-await page.evaluateOnNewDocument(() => { window.G = () => { let g; __k.scene.traverse(o => { if (o.isMesh && o.geometry.type === 'CircleGeometry' && o.geometry.parameters.radius === 200) g = o; }); return g; }; /* the ground */
+await page.evaluateOnNewDocument(() => { window.G = () => __k.scene.getObjectByName('ground');
   const b = document.createElement.bind(document); new MutationObserver(() => { const s = document.getElementById('startBtn'); if (s && s.dataset.village === 'ready' && !window.__vilAt) window.__vilAt = performance.now(); }).observe(document, { subtree: true, attributes: true, childList: true }); });
 await page.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-story', JSON.stringify({ ch: 3, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); localStorage.setItem('khuntau-seen-tips', '1'); });
 const ev = (f, ...a) => page.evaluate(f, ...a), until = (f, ms = 60000, ...a) => page.waitForFunction(f, { timeout: ms, polling: 50 }, ...a).then(() => true, () => false);
