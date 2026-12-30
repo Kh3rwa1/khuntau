@@ -4,7 +4,7 @@
 // people far away, over the same points. soft(): a block whose edges are planed off.
 let Q = 1; export const setDetail = q => { Q = q; };
 // how many sides a round thing of radius r deserves. Three and four sides are meant (thin sticks, square roofs and pegs)
-const sides = (n, r, most = 40) => n <= 4 ? n : Math.max(n, Math.min(most, Math.min(Math.ceil(n * [1.4, 2.5, 3][Q]), Math.round([30, 48, 60][Q] * Math.sqrt(Math.max(0, r))))));
+const sides = (n, r, most = 40) => n <= 4 ? n : Math.max(n, Math.min(most, Math.min(Math.ceil(n * [1.25, 2.5, 3][Q]), Math.round([30, 48, 60][Q] * Math.sqrt(Math.max(0, r))))));
 const lump = (x, y, z, s) => Math.sin(x * 2.1 + s) * Math.sin(y * 2.7 + s * 1.7) * 0.5 + Math.sin(z * 3.3 - s * 0.6 + x * 1.3) * 0.32 + Math.sin(y * 5.1 + z * 4.3 + s) * 0.12;
 
 export function roundThree(T) {
@@ -15,14 +15,14 @@ export function roundThree(T) {
   class LatheGeometry extends T.LatheGeometry { constructor(p, n = 12, ...a) { super(p, sides(n, 0.35), ...a); } }
   class CircleGeometry extends T.CircleGeometry { constructor(r = 1, n = 32, ...a) { super(r, sides(n, r, 48), ...a); } }
   // a twelve-sided die was the game's stone and its ball: now a round one, a big one with a stone's lumps
-  class DodecahedronGeometry extends T.IcosahedronGeometry { constructor(r = 1) { super(r, Q ? 3 : 2); if (r >= 0.5) lumpy(this, r, 1); } }
+  class DodecahedronGeometry extends T.IcosahedronGeometry { constructor(r = 1) { super(r, Q ? 3 : 1); if (r >= 0.5) lumpy(this, r, 1); } }
   return { ...T, CylinderGeometry, ConeGeometry, SphereGeometry, TorusGeometry, LatheGeometry, CircleGeometry, DodecahedronGeometry };
 }
 // a round thing given a stone's shape; points in one place move together, so it stays closed
 export function lumpy(g, r, seed = 0, much = 0.2) {
   const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = 1 + much * lump(x / r, y / r, z / r, seed); P.setXYZ(i, x * k, y * k, z * k); }
   return welded(g); }
-const spot = (P, i) => (Math.round(P.getX(i) * 1e4) + 2e6) * 1.6e13 + (Math.round(P.getY(i) * 1e4) + 2e6) * 4e6 + Math.round(P.getZ(i) * 1e4) + 2e6;
+const spot = (P, i) => ((Math.round(P.getX(i) * 5e3) + 65536) * 131072 + Math.round(P.getY(i) * 5e3) + 65536) * 131072 + Math.round(P.getZ(i) * 5e3) + 65536; // one number for a place (to 0.2 mm, within 13 m): 51 bits, all that a number holds exactly
 const faceNormals = (g, each) => { const P = g.attributes.position, ix = g.index && g.index.array, n = ix ? ix.length : P.count;
   for (let t = 0; t < n; t += 3) { const a = ix ? ix[t] : t, b = ix ? ix[t + 1] : t + 1, c = ix ? ix[t + 2] : t + 2, ux = P.getX(b) - P.getX(a), uy = P.getY(b) - P.getY(a), uz = P.getZ(b) - P.getZ(a), vx = P.getX(c) - P.getX(a), vy = P.getY(c) - P.getY(a), vz = P.getZ(c) - P.getZ(a);
     each(a, b, c, uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); } };
@@ -83,7 +83,7 @@ export function wallShape(T, w, h, d, r = 0.13) { const n = [3, 5, 6][Q], pos = 
     for (const y of [-1, 1]) { pos.push(x, y * h / 2, z); nor.push(nx, 0, nz); uv.push(u / 2.5, y / 2 + 0.5); } if (k) { const q = k * 2; ix.push(q - 2, q, q - 1, q, q + 1, q - 1); } k++; }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g; }
 // A hipped roof of thatch: the straw goes round the corners instead of meeting in an edge, and its slope swells a little
-export function thatchShape(T, sx, sz, h, y) { const n = [24, 40, 56][Q], m = [4, 6, 8][Q], pos = [], uv = [], ix = [], half = Math.SQRT1_2, P = 7;
+export function thatchShape(T, sx, sz, h, y) { const n = [20, 40, 56][Q], m = [3, 6, 8][Q], pos = [], uv = [], ix = [], half = Math.SQRT1_2, P = 7;
   for (let j = 0; j <= m; j++) { const v = j / m, k = 1 - v + Math.sin(v * Math.PI) * 0.035; for (let i = 0; i <= n; i++) { const q = i / n * 4, f = q % 4 | 0, t = (q - (q | 0)) * 2 - 1, a = f * Math.PI / 2 + Math.atan(t), c = Math.cos(a), s = Math.sin(a), r = half / Math.pow(Math.pow(Math.abs(c), P) + Math.pow(Math.abs(s), P), 1 / P) * 1.02 * k;
     pos.push(s * r * sx, y - h / 2 + v * h, c * r * sz); uv.push(i / n, v); } }
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }

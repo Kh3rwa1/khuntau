@@ -2160,7 +2160,7 @@ for (let i = 0; i < 9; i++) {
   // cut plots: sheaves lying in rows, a few standing in shocks, and a big stack here and there
   const add = (geo, hex, x, y, z, ry = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(vc(geo, hex), houseVC); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); scene.add(m); houseWood.push(m); };
   // Straw is one mesh of its own (strawKit in surfaces.js): the sheaves, shocks and stacks of the fields and the stacks beside some houses.
-  const straw = strawKit(THREE, mergeGeometries, QUALITY), laid = [], strawMat = cutWorld.strawMat = shade(Mat({ map: straw.map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }), { ao: 0.72 });
+  const straw = strawKit(THREE_ALL, mergeGeometries, QUALITY), laid = [], strawMat = cutWorld.strawMat = shade(Mat({ map: straw.map, vertexColors: true, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }), { ao: 0.72 });
   cutWorld.straw = straw;
   houses.slice(1, 1 + [3, 5, 7][QUALITY]).forEach((h, i) => { const c = Math.cos(h.rot), s = Math.sin(h.rot), lx = (i % 2 ? -1 : 1) * (h.w / 2 + 1.4), lz = -h.d * 0.15, x = h.x + lx * c + lz * s, z = h.z - lx * s + lz * c; if (Math.hypot(x, z) < 13.6) return;
     laid.push(straw.stack().translate(x, 0, z)); villageProps.push({ x, z, r: 0.85, top: 2.9 }); }); // solid, and the camera keeps out of it
