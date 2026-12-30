@@ -135,14 +135,14 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
   check(await ev(() => { const k = __k, D = k.routines.debug, S = k.story.debug.S, was = D.R.map(r => [r.x, r.z, r.steps]); S.inside = true; for (let i = 0; i < 200; i++) k.routines.update(0.05, true); S.inside = false; return D.R.every((r, i) => r.x === was[i][0] && r.z === was[i][1] && r.steps === was[i][2]); }), 'while you are indoors nobody is updated');
 
   // A walker reaches a crowd just after taking a stride. Three neighbours
-  // block the route and both sidesteps, as can happen on the way to market.
+  // block the route and every sidestep, as can happen on the way to market.
   // The earlier stride must not buy a fresh delay at the next timer tick.
   const jam = await ev(() => {
     const D = __k.routines.debug, [walker, ...crowd] = D.R;
     for (const r of D.R) { D.toLine(r); r.c.rt = true; r.want = null; }
     const x = -9.7, z = 13.3, stall = D.spots.find(s => s.kind === 'stall');
     for (const [i, r] of crowd.entries()) {
-      Object.assign(r, { x: x + (i ? 0.5 : 0.94), z: z + [0, -1.15, 1.15][i], st: 'do', tm: 10 });
+      Object.assign(r, { x: x + (i ? 0.1 : 0.94), z: z + [0, -1, 1][i], st: 'do', tm: 10 }); // shoulder to shoulder: since 30 Dec a gap at their elbows is a way round
     }
     Object.assign(walker, { x: x - 0.35, z, mx: x - 0.35, mz: z, mt: 0, wait: 0, ghost: 0,
       st: 'go', sp: 1.08, yaw: Math.PI / 2, spot: stall, n: 1, k: 0, whole: true });
@@ -272,6 +272,18 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
   await ev(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; });
   check(await until(() => { const D = __k.routines.debug; return D.R.length === 2 && D.R.some(r => r.c.rt) && D.R.every(r => !r.c.rt || !__bad(r).length); }, 30000), 'and the spare people are about their day again, on free ground');
   await page.close(); }
+
+/* --- you stand in somebody's way, a hundred times --- (30 Dec: one in six stood before you for over 3 s, the longest for 12) */
+{ const { page, ev } = await boot();
+  const o = await ev(() => { const D = __k.routines.debug, p = __k.game.p.pos, r = D.R[0], out = { n: 0, most: 0, eg: '', onto: 0, wall: 0 }, DT = 1 / 30; D.dbg.hold = true; D.dbg.all = true; D.dbg.hour = 8;
+    for (let n = 0; n < 110; n++) { p.set(0, 0, 0); let t = 0; while (t < 90 && !(r.c.rt && r.st === 'go' && r.k < r.n && r.v > 0.8 && r.rx <= 0 && r.gr <= 0 && !r.follow)) { D.step(DT); t += DT; }
+      for (let j = 0; j < (n * 7) % 60; j++) D.step(DT); if (r.st !== 'go' || r.k >= r.n) continue;
+      const ax = r.path[r.k * 2] - r.x, az = r.path[r.k * 2 + 1] - r.z, d = Math.hypot(ax, az), at = Math.min(d, 0.95 + (n % 5) * 0.25), px = r.x + ax / d * at, pz = r.z + az / d * at; if (d < 0.9 || D.solid(px, pz)) continue;
+      p.set(px, 0, pz); out.n++; let since = 0, x = r.x, z = r.z; for (let s = 0; s < 12; s += DT) { D.step(DT); const going = (r.st === 'go' || r.st === 'toLine') && r.rx <= 0 && r.gr <= 0;
+        if (!going || Math.hypot(r.x - x, r.z - z) > 0.2) { since = 0; x = r.x; z = r.z; } else since += DT; if (since > out.most) { out.most = since; out.eg = `${r.st} at ${r.x.toFixed(1)},${r.z.toFixed(1)}, you at ${px.toFixed(1)},${pz.toFixed(1)}`; }
+        if (Math.hypot(r.x - px, r.z - pz) < 0.5) out.onto++; if (D.solid(r.x, r.z)) out.wall++; } }
+    return out; });
+  check(o.n > 60 && o.most <= 3 && !o.onto && !o.wall, `you stand in somebody's way ${o.n} times: they walk round you or go elsewhere, never onto you (${o.onto}) or into a wall (${o.wall}); longest wait ${o.most.toFixed(1)} s (${o.eg})`); await page.close(); }
 
 check(!realErrors(logs).length, 'no page errors ' + realErrors(logs).join(' | '));
 await finish(browser);

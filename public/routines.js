@@ -354,8 +354,9 @@ export function initRoutines(C) {
     if (d < 0.16) { r.k++; if (r.k >= r.n) { move(r, dt); return; } tx = r.path[r.k * 2]; tz = r.path[r.k * 2 + 1]; dx = tx - r.x; dz = tz - r.z; d = Math.hypot(dx, dz) || 1e-6; }
     const want = Math.atan2(dx, dz); r.yaw = turnTo(r.yaw, want, 5.5, dt); const err = Math.abs(wrapA(want - r.yaw));
     let sp = r.sp * clamp(Math.cos(err) * 1.6 - 0.6, 0, 1); const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
-    if (r.ghost > 0) r.ghost -= dt; const b = sp > 0 ? bodyAhead(r, fx, fz, 0.62, r.ghost > 0 ? nSolid : dn) : -1;
-    if (b >= 0) { sp = 0; r.wait += dt; if (r.wait > 0.7) { r.wait = 0; sidestep(r, b, dx / d, dz / d); } } else r.wait = Math.max(0, r.wait - dt * 0.5);
+    if (r.ghost > 0) r.ghost -= dt; let b = sp > 0 ? bodyAhead(r, fx, fz, 0.62, r.ghost > 0 ? nSolid : dn) : -1;
+    if (b >= 0) { const bx = dynX[b] - r.x, bz = dynZ[b] - r.z, on = bx * fx + bz * fz, go = Math.min(on, d, 0.62); if (Math.hypot(bx - fx * go, bz - fz * go) > dynR[b] + 0.35) b = -1; } // near, but this step does not come close to it
+    if (b >= 0) { sp = 0; r.wait += dt; if (r.wait > 0.45) { r.wait = 0; sidestep(r, b, dx / d, dz / d); } } else r.wait = Math.max(0, r.wait - dt * 0.5);
     let st = Math.min(d, sp * dt); const nx = r.x + fx * st, nz = r.z + fz * st;
     if (st > 0 && solid(nx, nz) && !solid(r.x, r.z)) st = 0;                                                       // never into a wall, a fence or a prop
     if (st > 0 && deeper(r.x, r.z, nx, nz)) st = 0;                                                               // turning late at a corner: never deeper into the ring or a kept-clear place
@@ -374,13 +375,24 @@ export function initRoutines(C) {
       else if (r.st === 'toLine') {
         if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); }
       } else {
-        if (r.spot) r.spot.no = T + 40;
-        next(r);
+        // a place whose way does not begin with what stands here (you, a vehicle, the animal)
+        for (let t = 0; t < 4; t++) {
+          if (r.spot) r.spot.no = T + (t ? 3 : 40);
+          next(r);
+          const ax = r.path[r.k * 2] - r.x, az = r.path[r.k * 2 + 1] - r.z, a = Math.hypot(ax, az);
+          if (r.st !== 'go' || a < 0.01 || bodyAhead(r, ax / a, az / a, 0.62, nSolid) < 0) break;
+        }
       }
     }
   }
-  function sidestep(r, b, ux, uz) { const bx = dynX[b] - r.x, bz = dynZ[b] - r.z, side = (ux * bz - uz * bx) > 0 ? 1 : -1; // pass on the side the body is not
-    for (const s of [side, -side]) { const px = r.x + uz * s * 1.15 + ux * 0.5, pz = r.z - ux * s * 1.15 + uz * 0.5; if (blocked(px, pz) || !los(r.x, r.z, px, pz)) continue;
+  // Round a body in the way, on the side it is not. The point beside it must lie well off the line to it: at 66 degrees (until
+  // 30 Dec) the body still counted as straight ahead, so nobody took the first step, and somebody you stood in front of could wait 12 s.
+  const ROUND = [[1.15, 0.25], [0.85, 0], [1.15, -0.4], [0.7, -0.6]];
+  // like los(), for somebody who already stands in the margin along a wall (every step from there failed los() at its first point)
+  const wayOut = (x0, z0, x1, z1) => { let out = false; for (let k = 0; k <= 8; k++) { const x = x0 + (x1 - x0) * k / 8, z = z0 + (z1 - z0) * k / 8; if (k && solid(x, z)) return false; if (!blocked(x, z)) out = true; else if (out) return false; } return true; };
+  function sidestep(r, b, ux, uz) { const bx = dynX[b] - r.x, bz = dynZ[b] - r.z, side = (ux * bz - uz * bx) > 0 ? 1 : -1, tx = r.path[r.k * 2], tz = r.path[r.k * 2 + 1];
+    for (const on of [true, false]) for (const [wide, ahead] of ROUND) for (const s of [side, -side]) { const px = r.x + uz * s * wide + ux * ahead, pz = r.z - ux * s * wide + uz * ahead;
+      if (blocked(px, pz) || !wayOut(r.x, r.z, px, pz) || (on && !los(px, pz, tx, tz))) continue;                  // first a point the way goes on from
       let hit = false; for (let k = 0; k < dn; k++) if (Math.hypot(dynX[k] - px, dynZ[k] - pz) < dynR[k] + 0.45) hit = true; if (hit) continue;
       if (r.n < WP) { for (let k = r.n; k > r.k; k--) { r.path[k * 2] = r.path[k * 2 - 2]; r.path[k * 2 + 1] = r.path[k * 2 - 1]; } r.n++; r.path[r.k * 2] = px; r.path[r.k * 2 + 1] = pz; } return; } }
   function act(r, dt) {
