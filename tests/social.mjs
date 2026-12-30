@@ -362,6 +362,7 @@ await C.shot('7-handed');
 // a phone that cannot come back at all goes on alone in the village (the host's page here: its room is unreachable for it)
 check(await A.ev(() => __k.game.mode === 'menu' && !__k.net.ws), 'the first host is at home after leaving');
 // 10. the invitation reaches somebody who has never played: one tap, and they start the festival in the village with the friend
+await B.page.close(); await C.page.close(); // done with: two more villages drawn on the same machine made a newcomer's tap take 23 to 45 s in CI (28 to 30 Dec), against 40 allowed
 await A.tap('#startBtn'); await A.inVillage(); await A.free(); await A.tap('#pauseBtn'); await A.tap('#pcInviteBtn');
 check(await A.until(() => window.__shared.length === 2 && __k.net.ws && __k.net.ws.readyState === 1 && __k.net.host === __k.net.id, 15000), 'back home, the first host opens a new room from the village');
 const link2 = ((await A.ev(() => window.__shared[1].text)).match(/https?:\/\/\S+/) || [''])[0];
