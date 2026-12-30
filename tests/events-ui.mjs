@@ -48,7 +48,7 @@ try {
   const market=async()=>{
     await ev(()=>{p.copy(farm.sites[1]);d.snapCam();});
     await act('TRADE');await tap('#marketEvent');
-    await wait(()=>document.getElementById('eventNotice').open);
+    await wait(()=>document.getElementById('eventNotice')?.open);
   };
   const day=async(n,kind)=>{
     await ev(n=>{localStorage.eventDay=n;},n);

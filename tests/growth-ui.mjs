@@ -43,7 +43,7 @@ try {
     await ev(() => by(__k.story.debug.W.farm.sites[1], __k.market.rot, .85));
     await wait(() => __k.story.debug.S.near?.label === 'TRADE');
     await page.tap('#actBtn');
-    await wait(() => document.getElementById('farmPanel').open);
+    await wait(() => document.getElementById('farmPanel')?.open);
   };
   await visit();
   assert.deepEqual(await levels(), [2, 3, 2, 0]);

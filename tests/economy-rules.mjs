@@ -128,7 +128,7 @@ async function phone(ctx, meta, { skew = 0 } = {}) {
     await P.wait(() => { const d = __k.story.debug; if (d.S.dlg) { d.S.dlg = null; document.getElementById('dlg').hidden = true; } if (d.S.dayCard) return false; if (d.S.mode !== 'walk') d.S.mode = 'walk'; return d.S.lock <= 0; }); };
   P.at = async (what, label) => { await page.bringToFront(); await P.ev(() => { if (__k.game.menuOpen) document.getElementById('resumeBtn').click(); }); /* a tab that was in the background paused itself */ await P.ev(what => { const d = __k.story.debug, W = d.W; __k.game.p.pos.copy(what === 'hens' ? W.stock.site : W.farm.sites[what === 'market' ? 1 : 0]); d.snapCam(); }, what);
     await P.wait(l => { const d = __k.story.debug; if (d.S.dlg) { d.S.dlg = null; document.getElementById('dlg').hidden = true; } /* a villager's line that came up meanwhile */ return l.includes(d.S.near?.label); }, label).catch(async e => { console.log('no ' + label + ' offered: ' + JSON.stringify(await P.ev(() => { const d = __k.story.debug; return { dlg: !!d.S.dlg, pick: document.getElementById('pick')?.hidden, menu: __k.game.menuOpen, gmode: __k.game.mode, fr: window.__frames, pos: __k.game.p.pos.toArray(), site: d.W.farm.sites[1].toArray(), inside: d.S.inside, card: d.S.dayCard, jy: d.S.jy, ride: !!d.W.rides.current, label: d.S.label, near: d.S.near?.label, mode: d.S.mode, lock: d.S.lock, vis: document.visibilityState, farm: document.getElementById('farmPanel').open, stock: document.getElementById('stockPanel').open }; }))); throw e; }); await page.tap('#actBtn'); };
-  P.market = async () => { await P.at('market', ['TRADE']); await P.wait(() => document.getElementById('farmPanel').open && document.getElementById('sellEggs')); };
+  P.market = async () => { await P.at('market', ['TRADE']); await P.wait(() => document.getElementById('farmPanel')?.open && document.getElementById('sellEggs')); };
   P.closeAll = () => P.ev(() => { const W = __k.story.debug.W; W.stock.close(); W.farm.close(); });
   P.save = () => P.ev(() => JSON.parse(localStorage.getItem('khuntau-meta')));
   P.mem = () => P.ev(() => { const W = __k.story.debug.W; return { f: JSON.parse(JSON.stringify(W.farm.state())), y: JSON.parse(JSON.stringify(W.stock.state())) }; });
@@ -139,7 +139,7 @@ const D0 = dayNo();
   const ctx = await browser.createBrowserContext(), old = { xp: 140, farm: { coins: 37, stock: [4, 2, 0], seeds: [0, 1, 2], plots: [null, null] }, house: { owned: ['bed', 'sunrise'], active: ['sunrise', 'bare', 'plain', 'earth'] }, routes: { day: 'x' } };
   const P = await phone(ctx, old); let m = await P.mem();
   check(m.f.coins === 37 && m.f.stock.join() === '4,2,0' && m.f.seeds.join() === '0,1,2' && m.f.plots.length === 2 && m.y.hens === 0, 'an old save on the phone: 37 coins, basket, seeds and two plots as they were');
-  await P.at('hens', ['HENS']); await P.wait(() => document.getElementById('stockPanel').open && __k.story.debug.W.stock.state().hens === 1);
+  await P.at('hens', ['HENS']); await P.wait(() => document.getElementById('stockPanel')?.open && __k.story.debug.W.stock.state().hens === 1);
   const s = await P.save(); check(s.xp === 140 && s.house.active[0] === 'sunrise' && s.farm.coins === 37 && s.live.hens === 1 && s.live.nest === TUNE.GIFT_EGGS, 'the first hen is saved beside the old progress, which is untouched (XP, house, coins)');
   // reload in the middle of everything: nothing is given twice
   await P.page.tap('#stockCollect'); await P.wait(() => __k.story.debug.W.stock.state().eggs === 2);
@@ -174,7 +174,7 @@ const D0 = dayNo();
 { // a broken save on the phone, zero coins, a save that cannot be written
   const ctx = await browser.createBrowserContext(), P = await phone(ctx, '{"farm":{"coins":-50,"stock":[null,"7",1e400],"plots":[{"kind":7},3],"tools":"all","reap":5},"live":{"hens":-3,"coop":"big","nest":1e99,"eggs":null,"ord":7,"water":"yes","t":-1}}');
   let m = await P.mem(); check(m.f.coins === 0 && m.y.hens === 0 && m.y.eggs === 0 && m.f.plots.length >= 1, 'a broken save loads: 0 coins, no hens, one plot');
-  await P.at('hens', ['HENS']); await P.wait(() => document.getElementById('stockPanel').open && __k.story.debug.W.stock.state().hens === 1);
+  await P.at('hens', ['HENS']); await P.wait(() => document.getElementById('stockPanel')?.open && __k.story.debug.W.stock.state().hens === 1);
   check(await P.ev(() => document.getElementById('stockBuild').disabled && !document.getElementById('stockCollect').disabled), 'with zero coins Build is off and Collect is on');
   await P.ev(() => document.getElementById('stockBuild').click()); await P.page.tap('#stockBuild').catch(() => {}); m = await P.mem(); check(m.f.coins === 0 && m.y.coop === 0, 'tapping Build without coins changes nothing');
   await P.ev(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = function (k) { if (k === 'khuntau-meta') throw new Error('full'); return window.__set.apply(this, arguments); }; });

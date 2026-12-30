@@ -18,7 +18,7 @@ const open=async i=>{
   },i);
   await page.waitForFunction(label=>__k.story.debug.S.near?.label===label,{timeout:20000},i?'TRADE':'FARM');
   await page.tap('#actBtn');
-  await wait(()=>document.getElementById('farmPanel').open);
+  await wait(()=>document.getElementById('farmPanel')?.open);
 };
 await click('startBtn');
 await wait(()=>__k.game.mode==='story');

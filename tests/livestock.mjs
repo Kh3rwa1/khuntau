@@ -25,9 +25,9 @@ async function phone(meta, { w = 390, h = 780, touch = true, lang = '' } = {}) {
   P.go = async (what, label) => { await P.ev(what => { const d = __k.story.debug, W = d.W; __k.game.p.pos.copy(what === 'hens' ? W.stock.site : W.farm.sites[what === 'market' ? 1 : 0]); d.snapCam(); }, what);
     await P.wait(l => { const d = __k.story.debug; if (d.S.dlg) { d.S.dlg = null; document.getElementById('dlg').hidden = true; } return l.includes(d.S.near?.label); }, label); };
   P.act = () => touch ? page.tap('#actBtn') : page.keyboard.press('KeyE');
-  P.hens = async () => { await P.go('hens', ['HENS']); await P.act(); await P.wait(() => document.getElementById('stockPanel').open); };
-  P.market = async () => { await P.go('market', ['TRADE']); await P.act(); await P.wait(() => document.getElementById('farmPanel').open && document.getElementById('sellEggs')); };
-  P.farm = async () => { await P.go('farm', ['FARM']); await P.act(); await P.wait(() => document.getElementById('farmPanel').open && document.querySelector('#farmPanel [id^=plant], #farmPanel [id^=harvest], #farmPanel [id^=water]')); };
+  P.hens = async () => { await P.go('hens', ['HENS']); await P.act(); await P.wait(() => document.getElementById('stockPanel')?.open); };
+  P.market = async () => { await P.go('market', ['TRADE']); await P.act(); await P.wait(() => document.getElementById('farmPanel')?.open && document.getElementById('sellEggs')); };
+  P.farm = async () => { await P.go('farm', ['FARM']); await P.act(); await P.wait(() => document.getElementById('farmPanel')?.open && document.querySelector('#farmPanel [id^=plant], #farmPanel [id^=harvest], #farmPanel [id^=water]')); };
   P.closeAll = () => P.ev(() => { const W = __k.story.debug.W; W.stock.close(); W.farm.close(); });
   P.y = () => P.ev(() => JSON.parse(JSON.stringify(__k.story.debug.W.stock.state()))); P.f = () => P.ev(() => JSON.parse(JSON.stringify(__k.story.debug.W.farm.state())));
   P.frames = n => P.ev(async n => { for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame); }, n);
@@ -133,7 +133,7 @@ async function phone(meta, { w = 390, h = 780, touch = true, lang = '' } = {}) {
 { // ---------- Hindi, on a small phone ----------
   const P = await phone({ farm: { coins: 500, stock: [5, 5, 0], seeds: [0, 1, 0], plots: [null] }, live: { hens: 2, coop: 1, nest: 0, eggs: 4, t: Date.now(), filled: 5, seed: 3, feed: 600000 } }, { w: 360, h: 640, lang: 'hi' });
   const latin = id => P.ev(id => (document.getElementById(id).innerText.match(/[A-Za-z]{2,}/g) || []).join(' '), id);
-  await P.go('hens', ['HENS']); check(await P.ev(() => document.getElementById('actBtn').textContent === 'मुर्गियाँ'), 'Hindi: the big button says मुर्गियाँ'); await P.act(); await P.wait(() => document.getElementById('stockPanel').open);
+  await P.go('hens', ['HENS']); check(await P.ev(() => document.getElementById('actBtn').textContent === 'मुर्गियाँ'), 'Hindi: the big button says मुर्गियाँ'); await P.act(); await P.wait(() => document.getElementById('stockPanel')?.open);
   let l = await latin('stockPanel'); check(!l, 'Hindi: no English word on the sheet' + (l ? ': ' + l : '')); { const bad = await P.fits('stockPanel'); check(!bad.length, 'and it fits a 360 px phone' + (bad.length ? ': ' + bad.join('; ') : '')); } await P.shot('hens-sheet-hi');
   await P.closeAll(); await P.market(); l = await latin('farmPanel'); check(!l, 'Hindi: no English word at the market, orders and tools included' + (l ? ': ' + l : '')); { const bad = await P.fits('farmPanel'); check(!bad.length, 'and it fits' + (bad.length ? ': ' + bad.join('; ') : '')); }
   await P.ev(() => { document.getElementById('farmPanel').scrollTop = 99999; }); await P.shot('hens-market-hi'); await P.closeAll();

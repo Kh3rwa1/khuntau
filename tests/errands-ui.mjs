@@ -46,7 +46,11 @@ try {
   await shot('carrier');
   await finishTalk();
   assert.equal(await ev(() => __k.story.debug.W.farm.target().text), 'Village dogs');
-  await ev(() => stand(__k.life.dogPos[0], 1, .5));
+  // a goat grazing beside the dog must not take the button from the bowl in your hands
+  await ev(() => { const d = __k.life.dogPos[0], g = __k.life.goats[0]; stand(d, 1, .5); g.friend = 0; const o = g.p.clone(); window.__goat = setInterval(() => g.p.set(d.x + 1.6, 0, d.z + 1), 30); window.__goatHome = o; });
+  await wait(() => { const g = __k.life.goats[0]; return g.p.distanceToSquared(__k.game.p.pos) < 2.4 && __k.story.debug.S.near; });
+  assert.equal(await ev(() => __k.story.debug.S.near.label), 'GIVE');
+  await ev(() => { clearInterval(__goat); __k.life.goats[0].p.copy(__goatHome); });
   await press('GIVE');
   await wait(() => __k.life.dogPos[0].happy > 0);
   assert.equal((await saved()).farm.coins, 3);
@@ -74,7 +78,7 @@ try {
   assert((await saved()).bonds.bini.ready);
   await ev(() => stand(__k.story.debug.W.farm.sites[1], 0, 0));
   await press('TRADE');
-  await wait(() => document.getElementById('farmPanel').open);
+  await wait(() => document.getElementById('farmPanel')?.open);
   await page.evaluate(TAB, 'talkBini'); await page.tap('#talkBini');
   await wait(() => __k.story.debug.S.dlg?.lines[1]?.[1].includes('sister'));
   await finishTalk();
@@ -86,7 +90,7 @@ try {
     stand({x,z}, 0, 0);
   });
   await press('WEIGH');
-  await wait(() => document.getElementById('scalePanel').open);
+  await wait(() => document.getElementById('scalePanel')?.open);
   assert(await ev(() => document.getElementById('scalePack').disabled));
   await shot('scale');
   await page.tap('#scalePanel nav button');
@@ -141,7 +145,7 @@ try {
   await page.tap('#pauseBtn');
   await page.tap('#dirBtn');
   await page.tap('#neighbourBook');
-  await wait(() => document.getElementById('friendBook').open);
+  await wait(() => document.getElementById('friendBook')?.open);
   assert(await ev(() => !/[a-z]/i.test(document.getElementById('friendBook').innerText)));
   await page.tap('#showPeople');
   await wait(()=>document.querySelector('#friendBook [data-walker="2"]'));
@@ -158,7 +162,7 @@ try {
   }));
   await ev(() => { window.__appBack(); window.__appBack(); });
   await press('WEIGH');
-  await wait(() => document.getElementById('scalePanel').open);
+  await wait(() => document.getElementById('scalePanel')?.open);
   await shot('scale-hi');
   assert(await ev(() => {
     const ui = document.getElementById('scalePanel');

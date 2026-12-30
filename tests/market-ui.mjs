@@ -34,7 +34,7 @@ try {
     __k.game.p.pos.copy(farm.sites[1]);d.snapCam();
     farm.action(__k.game.p.pos).go();
   });
-  await wait(()=>document.getElementById('farmPanel').open);
+  await wait(()=>document.getElementById('farmPanel')?.open);
   assert(await fits());
   // Twelve pumpkins earn 4×16 in rain, 4×12, 2×9, then 2×12 at the new partner rate.
   assert.deepEqual(await ev(()=>[0,1,2].map(i=>document.getElementById('sell'+i).innerText.match(/\d+$/)[0])),['17','16','154']);

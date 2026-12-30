@@ -1862,7 +1862,7 @@ export function initStory(C) {
       if (entry && list.every(it => it.d > entry.d)) return entry;
     }
     if (!list.length && !S.inside && !S.dayCard && !(S.jy > 0)) {
-      const play = W.rides.action(p) || W.court.action(p) || W.farm.action(p) || W.stock.action(p) || villageAction(p) || W.errands?.action(p);
+      const play = W.errands?.giveFirst(p) || W.rides.action(p) || W.court.action(p) || W.farm.action(p) || W.stock.action(p) || villageAction(p) || W.errands?.action(p);
       if (play) return play;
     }
     // nothing else to do here, and grass or standing paddy in front of you: the sickle

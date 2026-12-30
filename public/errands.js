@@ -237,6 +237,8 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world,
       scale.open();
     } };
   }
+  // With the bowl in your hands the thirsty dog comes before a goat or a villager standing beside it.
+  const giveFirst = p => { if (water && C.life() && distance(dog()) < 1.85) return action(p); };
   function action(p) {
     if (distance(stall) < 2.4) return weigh();
     const life = C.life();
@@ -266,7 +268,7 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world,
     }
     if (neighbour) return { label: 'TALK', text: friends.people.name(neighbour.rtRec), go: () => chat(neighbour) };
   }
-  return { action, weigh, meeting, close, friends, growth, events, rain,
+  return { action, giveFirst, weigh, meeting, close, friends, growth, events, rain,
     get carrying() { return water?'water':grain?'grain':null; },
     stop() {
     rain?.stop();events.stop();
