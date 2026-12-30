@@ -1,5 +1,5 @@
 // The land and what you do on it (25 Nov): garden fences and the goda's wall are solid, a jump clears a garden fence
-// (and only a garden fence), the walkable land reaches 46 m with solid trees, stacks and scarecrows, small things far
+// (and only a garden fence), the walkable land goes on past 46 m with solid trees, stacks and scarecrows, small things far
 // away are not drawn, and the sickle cuts grass and paddy (sheaves, a reaped plot).
 //   node tests/world.mjs     (static server on 8791)
 import puppeteer from 'puppeteer';
@@ -107,13 +107,12 @@ async function boot({ w = 390, h = 780, touch = true, q = 'low', lang = 'en' } =
   await ev(() => { const d = __k.story.debug; d.S.jumpAsk = false; d.say && 0; });
   check(await ev(async () => { const d = __k.story.debug; d.S.dlg = { lines: [], i: 0 }; d.S.jumpAsk = true; await __fr(5); const up = d.S.jy > 0, hid = document.getElementById('jumpBtn').hidden; d.S.dlg = null; d.S.jumpAsk = false; await __fr(5); return !up && hid && !document.getElementById('jumpBtn').hidden; }), 'while somebody speaks there is no jumping and no JUMP button; after, it is back');
 
-  // 7. The land: 46 m, said once at the edge
-  check(await ev(() => __k.story.debug.VILLAGE_R === 46), 'the walkable land reaches 46 m (it was 30.5)');
+  // 7. The land goes on past the old edge at 46 m (30 Dec): you walk out over it as over any other grass (every metre of it: openland.mjs)
   { const a = await ev(() => { const P = __k.paddyFields.plots.filter(p => p.r0 === 36); for (let a = 0; a < 6.28; a += 0.05) { if (!P.some(p => { let x = a; while (x < p.a0 - 0.1) x += 6.2832; while (x > p.a0 + 6.2832) x -= 6.2832; return x <= p.a1 + 0.1; })) return a; } return 0; }); // a direction with grass, not paddy
-    await place(Math.cos(a) * 41, Math.sin(a) * 41, Math.atan2(Math.cos(a), Math.sin(a))); await ev((a) => { __steer.goal = [Math.cos(a) * 60, Math.sin(a) * 60]; }, a);
-    await until(() => Math.hypot(__k.game.p.pos.x, __k.game.p.pos.z) > 45.9, 40000); await fr(4); await sleep(500);
+    await place(Math.cos(a) * 41, Math.sin(a) * 41, Math.atan2(Math.cos(a), Math.sin(a))); await ev((a) => { document.getElementById('hint').textContent = ''; __steer.goal = [Math.cos(a) * 66, Math.sin(a) * 66]; }, a);
+    await until(() => Math.hypot(__k.game.p.pos.x, __k.game.p.pos.z) > 60, 60000).catch(() => {}); await fr(4); await sleep(500);
     const e = await ev(() => ({ r: Math.hypot(__k.game.p.pos.x, __k.game.p.pos.z), hint: document.getElementById('hint').textContent, shown: document.getElementById('hint').classList.contains('show') })); await ev(() => { __steer.goal = null; });
-    check(e.r > 45.9 && e.r <= 46.01 && /as far as the village land goes/.test(e.hint), `walking out, you stop at 46 m and are told so (r ${e.r.toFixed(2)}, '${e.hint}')`);
+    check(e.r > 59 && !e.hint, `walking out, nothing stops you at the old edge (46 m) and nothing is said (r ${e.r.toFixed(2)}, '${e.hint}')`);
     await page.screenshot({ path: 'tests/out/world-edge.jpg', type: 'jpeg', quality: 75 }); }
 
   // 8. Out there: trees, paddy stacks and scarecrows are solid

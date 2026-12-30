@@ -1417,26 +1417,37 @@ function bodyList(a) { const s = a.src, u = s.userData; return a.dhoti ? a.near 
 // so the game's own use of `visible` is untouched. Judged by position: meshes and people when they have moved, instanced things about
 // once a second (pools that serve every place are marked `userData.everywhere`). Unknown things are drawn as before.
 const awayCull = { mesh: [], inst: [], hid: [], t: 0, area: 1, b: new THREE.Box3(), v: new THREE.Vector3() };
+// How deep in the picture the nearest part of an upright box is, counting only what is between the picture's two sides:
+// its footprint is cut along both (with 6 m to spare), and the least depth of what is left is the answer.
+function nearestDepth(c, cx, cz, fx, fz, wide) {
+  let P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => { const x = c.x + i * c.w - cx, z = c.z + j * c.l - cz; return [x * fx + z * fz, z * fx - x * fz]; }); // depth, and how far to the side
+  for (const s of [1, -1]) { const Q = [], out = p => s * p[1] - wide * p[0] - 6; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], u = out(a), v = out(b); if (u <= 0) Q.push(a); if (u * v < 0) { const t = u / (u - v); Q.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } P = Q; }
+  let d = Infinity; for (const p of P) if (p[0] < d) d = p[0]; return d; }
 function awayHide() { const H = awayCull.hid; H.length = 0;
-  const A = story && story.area && (game.mode === 'story' || (game.mode === 'paused' && game.pausedFrom === 'story')) ? story.area() : 1;
-  if (A === 1 || awayCull.off) { awayCull.area = 1; return H; }
-  // River's southern horizon can still contain the edge of Home's 200 m
-  // ground disc. Include the village bounds and the camera's follow distance.
-  const south = A === 2 ? 0 : story.roadOffset() + camera.far + 35;
+  const A = story && story.area && (game.mode === 'story' || (game.mode === 'paused' && game.pausedFrom === 'story')) ? story.area() : 1, off = awayCull.off;
+  // The land is one open valley since 30 Dec. The haze counts how deep a thing lies in the picture, so what is deeper than
+  // it reaches cannot be seen: the stretches of the valley (routes.js) are judged by their box, in every view, at home too.
+  const e = camera.matrixWorld.elements, cx = camera.position.x, cz = camera.position.z, dx = -e[8], dz = -e[10], haze = scene.fog ? scene.fog.far : 400;
+  const wide = Math.tan(camera.fov * Math.PI / 360) * camera.aspect, toward = Math.hypot(dx, dz) || 1;
+  if (A !== 2) for (const c of worldKit.stretches) { const deep = nearestDepth(c, cx, cz, dx / toward, dz / toward, wide) * toward; for (const [o, reach] of c.parts) if (o.visible && deep > (off ? reach : Math.min(haze, reach))) { o.visible = false; H.push(o); } }
+  if ((A !== 2 && cz > -70) || off) { awayCull.area = 1; return H; }
+  // and what lies south of a line across the valley: as far as the haze reaches the way you look (a wide picture sees farther at its sides), plus room for its shadow
+  const cos = dz / toward, side = Math.abs(dx) / toward,
+    south = A === 2 ? 0 : cz + Math.max(40, haze * (side <= wide * cos ? Math.hypot(1, wide) : cos + wide * side)) + 20;
   const now = performance.now(), M = awayCull.mesh, I = awayCull.inst, b = awayCull.b, v = awayCull.v;
   if (A !== awayCull.area || now - awayCull.t > 900) { awayCull.area = A; awayCull.t = now; M.length = I.length = 0;
     scene.traverse(o => { if (!o.isMesh || !o.geometry || o.userData.everywhere) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
       if (!o.isInstancedMesh) { if (o.isSkinnedMesh || o.frustumCulled) M.push(o); return; }
       if (!o.visible || !o.count) return; const a = o.instanceMatrix.array, w = o.matrixWorld, pad = g.boundingSphere.radius * 8 + 2; let minY = Infinity, minZ = Infinity;
       for (let i = 0, n = o.count * 16; i < n; i += 16) { v.set(a[i + 12], a[i + 13], a[i + 14]).applyMatrix4(w); if (v.y < minY) minY = v.y; if (v.z < minZ) minZ = v.z; }
-      if (A === 2 ? minY - pad > -15 : minZ - pad > south) I.push(o); }); }
-  for (const o of I) if (o.visible) { o.visible = false; H.push(o); }
+      I.push([o, minY - pad, minZ - pad]); }); }
+  for (const [o, y, z] of I) if (o.visible && (A === 2 ? y > -15 : z > south || cz < -(o.userData.nearZ || 1e4))) { o.visible = false; H.push(o); }
   for (const o of M) { if (!o.visible) continue; const e = o.matrixWorld.elements; let c = o.userData.away;
-    if (!c || c[0] !== e[12] || c[1] !== e[13] || c[2] !== e[14] || c[4] !== A) { // judged again only when it has moved (the box of every mesh on every frame cost 0.36 ms indoors)
-      if (!c) c = o.userData.away = [0, 0, 0, 0, 0]; c[0] = e[12]; c[1] = e[13]; c[2] = e[14]; c[4] = A;
-      if (o.isSkinnedMesh) c[3] = (A === 2 ? e[13] > -10 : e[14] > south) ? 1 : 0;
-      else { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); c[3] = (A === 2 ? b.min.y > -15 : b.min.z > south) ? 1 : 0; } } /* the box, not the sphere: the baked village is wide and flat */
-    if (c[3]) { o.visible = false; H.push(o); } }
+    if (!c || c[0] !== e[12] || c[1] !== e[13] || c[2] !== e[14]) { // judged again only when it has moved (the box of every mesh on every frame cost 0.36 ms indoors)
+      if (!c) c = o.userData.away = [0, 0, 0, 0, 0]; c[0] = e[12]; c[1] = e[13]; c[2] = e[14];
+      if (o.isSkinnedMesh) { c[3] = e[13] - 5; c[4] = e[14] - 1; } // its lowest point and its most northern
+      else { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox).applyMatrix4(o.matrixWorld); c[3] = b.min.y; c[4] = b.min.z; } } /* the box, not the sphere: the baked village is wide and flat */
+    if (A === 2 ? c[3] > -15 : c[4] > south) { o.visible = false; H.push(o); } }
   return H; }
 let lastShadow = -Infinity;
 let firstDraw=true, updateGrove;
@@ -1950,7 +1961,7 @@ function house(x, z, rot, w = 5, d = 4, tiles = false) {
 }
 // The other villages (routes.js) are built from this village's own parts. worldKit.house builds one house with the builder
 // above and hands its meshes back instead of leaving them here; road, tree and hills are filled in where those are made.
-const worldKit = { lumpy, soft: g => soft(THREE, g), flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
+const worldKit = { stretches: [], lumpy, soft: g => soft(THREE, g), flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
   house(x, z, rot, w, d, tiles) { const L = [houseWalls, housePlinth, houseWood, houseTiles, houseRoofs], n = L.map(l => l.length); house(x, z, rot, w, d, tiles); houses.pop();
     const [walls, plinth, wood, tile, thatch] = L.map((l, i) => l.splice(n[i])), g = walls[0].parent; g.updateMatrixWorld(true); g.removeFromParent(); return { walls, vc: plinth.concat(wood), tiles: tile, thatch }; } };
 // village props, all in the houses' shared vertex-coloured mesh (no extra draw calls): worn paths to every door, a hand
@@ -2104,7 +2115,7 @@ for (let i = 0; i < 9; i++) {
     put(new THREE.BoxGeometry(0.02, 0.02, 3.2), 0x3a3028, x, 1.95, z, ry);
     [0xc8372d, 0xe8b33c, 0x2f7ad9, 0xf1ead9].forEach((col, i) => { const t = -0.75 + i * 0.5, w = i % 2 ? 0.5 : 0.62;
       for (const flip of [0, Math.PI]) put(new THREE.PlaneGeometry(w, 0.95), col, x + dx * t, 1.45, z + dz * t, ry + Math.PI / 2 + flip); });
-    villageProps.push({ x, z, r: 1.7 }); }
+    for (const t of [-1, -0.5, 0, 0.5, 1]) villageProps.push({ x: x + dx * t, z: z + dz * t, r: 0.2, top: 2 }); }
   // fenced kitchen gardens behind some houses (beyond the walkable edge)
   for (const i of [1, 3, 6, 8]) { const h = houses[i]; if (!h) continue; const c = Math.cos(h.rot), s = Math.sin(h.rot), L = (lx, lz) => [h.x + lx * c + lz * s, h.z - lx * s + lz * c];
     const W = Math.min(h.w, 4.2), D = 2.6, z0 = -h.d / 2 - 0.4;
@@ -2138,7 +2149,10 @@ for (let i = 0; i < 9; i++) {
         { const D = 9 - 2 * BUND, w0 = r * da - 2 * BUND, w1 = rb * da - 2 * BUND; sides.push(0, D, 0, w0, 0, D, w0, 0, D, 0, w1, 0, D, 0, 0, w1); } // metres in from each of the four sides
         idx.push(base, base + 1, base + 2, base, base + 2, base + 3); /* counter-clockwise from above: facing up */ const pl = { r0: r, r1: rb, a0: aa, a1: ab, gold, vert: base, n: 0, cut: 0 }; if (r === 36 && k === 1) { const am = (aa + ab) / 2; pl.crow = [Math.cos(am) * (r + 2.8), Math.sin(am) * (r + 2.8)]; } /* a scarecrow stands in it */ paddyFields.plots.push(pl); } } }
   const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); fg.setAttribute('sides', new THREE.Float32BufferAttribute(sides, 4)); fg.setIndex(idx); fg.computeVertexNormals();
-  const fields = new THREE.Mesh(fg, Mat({ map: fieldTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); fields.renderOrder = -1; shade(fields.material, { land: 'field' }); fields.receiveShadow = true; scene.add(fields); paddyFields.mesh = fields;
+  const fields = new THREE.Mesh(fg, Mat({ map: fieldTex, roughness: 1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 })); fields.renderOrder = -1; shade(fields.material, { land: 'field' }); fields.receiveShadow = true; scene.add(fields); paddyFields.mesh = fields; paddyFields.mat = fields.material;
+  // the plot at a spot, if there is one (the grass of the open land keeps off them: routes.js)
+  paddyFields.at = (x, z) => { const r = Math.hypot(x, z); if (r < 36 || r > 99) return null; const a = Math.atan2(z, x);
+    return paddyFields.plots.find(pl => { if (r < pl.r0 || r > pl.r1) return false; let d = a - (pl.a0 + pl.a1) / 2; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) < (pl.a1 - pl.a0) / 2; }) || null; };
   const inPlot = (pl, pad = 0.6) => { const rr = rand(pl.r0 + pad, pl.r1 - pad), a = rand(pl.a0 + pad / rr, pl.a1 - pad / rr); return [Math.cos(a) * rr, Math.sin(a) * rr, a]; };
   // standing paddy near the village edge, where you see it up close: golden stalks with drooping heads (one draw)
   const tuftTex = canvasTex(128, 64, (c, w, h) => { for (let i = 0; i < 52; i++) { const x = rand(8, 56) + (i & 1) * 64, lean = rand(-10, 10); c.strokeStyle = ['#c9a23a', '#a8822a', '#dcb850'][i % 3]; c.lineWidth = 2; c.beginPath(); c.moveTo(x, h); c.quadraticCurveTo(x + lean * 0.3, h * 0.45, x + lean, rand(10, 22)); c.stroke();
@@ -2155,7 +2169,7 @@ for (let i = 0; i < 9; i++) {
   if (tufts.length) { // emissive: a card seen from behind has its normal turned away from the light and came out nearly black from close by
     const tm = shade(Mat({ map: tuftTex, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1, emissive: 0xffffff, emissiveMap: tuftTex, emissiveIntensity: 0.42 }), {plant:'paddy'});
     const im = new THREE.InstancedMesh(tg, tm, tufts.length), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3();
-    tufts.forEach((t, i) => { ps.set(t.x, 0.02, t.z); q.setFromAxisAngle(UPV, t.yaw); sc.set(t.s, t.sy, t.s); im.setMatrixAt(i, m4.compose(ps, q, sc)); if (t.x * t.x + t.z * t.z < 48.2 * 48.2) cutWorld.plants.push({ kind: 1, i, x: t.x, z: t.z, yaw: t.yaw, s: t.s, sy: t.sy, plot: t.plot, cut: false }); /* all a sickle can reach from the walkable land (46 m), the next ring's first tufts too */ });
+    tufts.forEach((t, i) => { ps.set(t.x, 0.02, t.z); q.setFromAxisAngle(UPV, t.yaw); sc.set(t.s, t.sy, t.s); im.setMatrixAt(i, m4.compose(ps, q, sc)); if (t.x * t.x + t.z * t.z < 56 * 56) cutWorld.plants.push({ kind: 1, i, x: t.x, z: t.z, yaw: t.yaw, s: t.s, sy: t.sy, plot: t.plot, cut: false }); /* the two rings with standing tufts */ });
     im.frustumCulled = false; scene.add(im); paddyFields.tufts = im; }
   // cut plots: sheaves lying in rows, a few standing in shocks, and a big stack here and there
   const add = (geo, hex, x, y, z, ry = 0, rx = 0, rz = 0) => { const m = new THREE.Mesh(vc(geo, hex), houseVC); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); scene.add(m); houseWood.push(m); };
@@ -2168,8 +2182,8 @@ for (let i = 0; i < 9; i++) {
     const [x0, z0, a] = inPlot(pl, 1.2), n = 3 + (i % 3);
     for (let k = 0; k < n; k++) { const off = (k - n / 2) * 0.9, x = x0 - Math.sin(a) * off, z = z0 + Math.cos(a) * off; // a row of sheaves lying across the plot
       laid.push(straw.lying(QUALITY > 0 && pl.r0 < 46).rotateY(-a + rand(-0.3, 0.3)).translate(x, 0.12, z)); }
-    if (i % 4 === 1 && i % 6 !== 3) { const [x, z] = inPlot(pl, 1.5); laid.push(straw.shock().rotateY(rand(0, 3)).translate(x, 0, z)); if (pl.r0 < 46) villageProps.push({ x, z, r: 0.45, top: 1.0 }); } // a shock of sheaves leaning together (solid where you can walk, since 25 Nov)
-    if (i % 6 === 3 && stacks < 6) { stacks++; const [x, z] = inPlot(pl, 2); laid.push(straw.stack(1.22, 2.75).translate(x, 0, z)); if (pl.r0 < 46) villageProps.push({ x, z, r: 1.2, top: 2.7 }); } }); // a big paddy stack
+    if (i % 4 === 1 && i % 6 !== 3) { const [x, z] = inPlot(pl, 1.5); laid.push(straw.shock().rotateY(rand(0, 3)).translate(x, 0, z)); villageProps.push({ x, z, r: 0.45, top: 1.0 }); } // a shock of sheaves leaning together (solid where you can walk, since 25 Nov)
+    if (i % 6 === 3 && stacks < 6) { stacks++; const [x, z] = inPlot(pl, 2); laid.push(straw.stack(1.22, 2.75).translate(x, 0, z)); villageProps.push({ x, z, r: 1.2, top: 2.7 }); } }); // a big paddy stack
   // A scarecrow in the ripe plot nearest the village in each arc, looking at the village: a bamboo cross (in the houses' mesh), and on
   // it an old torn shirt stuffed with straw and a clay pot with a face daubed in lime (strawKit's crow, in the straw's mesh): no draws.
   const RAGS = ['#d9d3c4', '#8ea6ba', '#cf9a6c']; let crows = 0;
@@ -2328,7 +2342,7 @@ function buildGroves() {
     const t = new THREE.Mesh(trunkG(0.18, 0.3, h, 6), treeM); t.position.y = h / 2; t.castShadow = QUALITY >= 1; g.add(t); trunks.push(t);
     for (let k = 0; k < 6; k++) { const f = new THREE.Mesh(leafG(kind === 0 ? rand(1.2, 1.8) : kind === 1 ? 1.75 - k * 0.17 : rand(1.3, 2.2), k), treeM), wa = k * 1.05 + i; if (kind === 0) f.position.set(Math.cos(wa) * (k ? 1.75 : 0), h + (k ? rand(-0.1, 0.5) : 1.1), Math.sin(wa) * (k ? 1.75 : 0)); else if (kind === 1) f.position.set(rand(-0.5, 0.5), h + k * 0.72, rand(-0.5, 0.5)); else f.position.set(rand(-1, 1), h + rand(0, 1.6), rand(-1, 1)); f.castShadow = QUALITY >= 1; g.add(f); leaves[k % 3].push(f); }
     g.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); scene.add(g);
-    if (r < 49) villageProps.push({ x: g.position.x, z: g.position.z, r: 0.5, top: 8, cr: 2.2, cy: h + 0.4, tree: 1 }); // inside the walkable land since 25 Nov
+    villageProps.push({ x: g.position.x, z: g.position.z, r: 0.3, top: 8, cr: 2.2, cy: h + 0.4, tree: 1 });
   }
   // a few big trees inside the village, between houses at its edge (same meshes, no extra draws)
   for (const gi of [0.5, 2.5, 5.5, 8.5]) { const a = 0.35 + (2 * Math.PI / 9) * gi, r = gi === 2.5 || gi === 5.5 ? 29.4 : 28.6, g = new THREE.Group(), h = rand(4.2, 5.4);
@@ -2409,21 +2423,23 @@ function finishLandscape() {
   let n = 0; for (let tries = 0; n < want && tries < want * 6; tries++) { const a = rand(0, Math.PI * 2), r = Math.random() < 0.6 ? Math.sqrt(rand(0.26, 1)) * 33 : Math.sqrt(rand(0.49, 1)) * 47.5 /* six in ten in the village as before, the rest out to the new edge */, x = Math.cos(a) * r, z = Math.sin(a) * r; if (!clear(x, z)) continue;
     const yaw = rand(0, 6.28), s2 = rand(0.75, 1.45), sy = s2 * rand(0.8, 1.3); ps.set(x, 0, z); q.setFromAxisAngle(UPV, yaw); sc.set(s2, sy, s2); im.setMatrixAt(n, m4.compose(ps, q, sc)); cutWorld.plants.push({ kind: 0, i: n, x, z, yaw, s: s2, sy, cut: false });
     const dry = Math.random(); col.setRGB(dry < 0.18 ? 1.25 : rand(0.8, 1.1), dry < 0.18 ? 1.05 : rand(0.85, 1.15), dry < 0.18 ? 0.7 : rand(0.8, 1.1)); im.setColorAt(n, col); n++; }
-  im.count = n; im.frustumCulled = false; im.receiveShadow = true; im.userData.grass = true; scene.add(im); cutWorld.grass = im;
+  im.count = n; im.frustumCulled = false; im.receiveShadow = true; im.userData.grass = true; im.userData.nearZ = 130; /* blades nobody can see from farther up the valley (awayHide) */ scene.add(im); cutWorld.grass = im;
 }
 // The sickle's world (story.js: CUT). Every clump of grass and every tuft of paddy in reach is in cutWorld.plants and
 // is found through a grid of 2 m cells. A cut plant is drawn as stubble (its instance squashed, no new draw); six tufts
 // of paddy make a sheaf, laid where you stand (one instanced draw, empty until a sheaf is cut); a plot whose paddy
 // is nearly all cut turns to stubble on the ground too. Nothing is saved: tomorrow it has grown back.
 { const CELL = 2, cell = (cx, cz) => (cx + 512) * 1024 + cz + 512, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), MAXS = 60;
-  cutWorld.plants.forEach((pl, id) => { const k = cell(Math.floor(pl.x / CELL), Math.floor(pl.z / CELL)); let c = cutWorld.cells.get(k); if (!c) cutWorld.cells.set(k, c = []); c.push(id); });
+  const file = (pl, id) => { const k = cell(Math.floor(pl.x / CELL), Math.floor(pl.z / CELL)); let c = cutWorld.cells.get(k); if (!c) cutWorld.cells.set(k, c = []); c.push(id); };
+  cutWorld.plants.forEach(file);
+  cutWorld.plant = pl => file(pl, cutWorld.plants.push(pl) - 1); // paddy of the plots up the valley (routes.js): it brings its own mesh (im) and plot (field)
   const each = (x, z, r, fn) => { for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++) for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++) { const c = cutWorld.cells.get(cell(cx, cz)); if (!c) continue;
     for (const id of c) { const pl = cutWorld.plants[id]; if (!pl.cut && (pl.x - x) * (pl.x - x) + (pl.z - z) * (pl.z - z) < r * r) fn(pl); } } };
   cutWorld.reach = (x, z, r) => { let n = 0, paddy = 0; each(x, z, r, pl => { n++; if (pl.kind) paddy++; }); return { n, paddy }; };
   cutWorld.cut = (x, z, r) => { let grass = 0, paddy = 0; const plots = [];
-    each(x, z, r, pl => { pl.cut = true; const im = pl.kind ? paddyFields.tufts : cutWorld.grass, k = pl.kind ? 0.9 : 0.85; ps.set(pl.x, pl.kind ? 0.02 : 0, pl.z); q.setFromAxisAngle(UPV, pl.yaw); sc.set(pl.s * k, pl.sy * (pl.kind ? 0.13 : 0.2), pl.s * k); im.setMatrixAt(pl.i, m4.compose(ps, q, sc)); im.instanceMatrix.needsUpdate = true;
-      if (!pl.kind) { grass++; return; } paddy++; const plot = paddyFields.plots[pl.plot];
-      plot.cut++; if (plot.n && plot.cut >= plot.n * 0.85 && plot.gold) { /* plot.n: only the plots of the first ring are counted, the others can never be reaped whole */ plot.gold = false; plot.reaped = true; plots.push(pl.plot); const uv = paddyFields.mesh.geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(plot.vert + i, 0.5 + (i === 1 || i === 2 ? 0.5 : 0)); uv.needsUpdate = true; } });
+    each(x, z, r, pl => { pl.cut = true; const im = pl.im || (pl.kind ? paddyFields.tufts : cutWorld.grass), k = pl.kind ? 0.9 : 0.85; ps.set(pl.x, pl.kind ? 0.02 : 0, pl.z); q.setFromAxisAngle(UPV, pl.yaw); sc.set(pl.s * k, pl.sy * (pl.kind ? 0.13 : 0.2), pl.s * k); im.setMatrixAt(pl.i, m4.compose(ps, q, sc)); im.instanceMatrix.needsUpdate = true;
+      if (!pl.kind) { grass++; return; } paddy++; const plot = pl.field || paddyFields.plots[pl.plot];
+      plot.cut++; if (plot.n && plot.cut >= plot.n * 0.85 && plot.gold) { /* plot.n: only the plots of the first ring are counted, the others can never be reaped whole */ plot.gold = false; plot.reaped = true; plots.push(pl.plot); const uv = (plot.mesh || paddyFields.mesh).geometry.attributes.uv; for (let i = 0; i < 4; i++) uv.setX(plot.vert + i, uv.getX(plot.vert + i) + 0.5); /* the stubble half of the picture */ uv.needsUpdate = true; } });
     return { grass, paddy, plots }; };
   { const im = cutWorld.sheaves = new THREE.InstancedMesh(cutWorld.straw.lying(QUALITY > 0), cutWorld.strawMat, MAXS); im.count = 0; im.frustumCulled = false; im.castShadow = QUALITY >= 1; scene.add(im); } // made now, not at the first cut, so its shader is ready
   cutWorld.sheaf = (x, z, yaw) => {
@@ -2431,13 +2447,13 @@ function finishLandscape() {
 }
 // distant hills, softened by the fog
 {
-  // sal-forest hills: two ranges in one mesh (hillRange in surfaces.js) and a mottled forest cover
+  // sal-forest hills round the whole valley: two ranges in one mesh (hillRange in surfaces.js) and a mottled forest cover
   const hillTex = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#5f7446'; c.fillRect(0, 0, w, h);
     blotches(c, w, h, 150, ['#3f5a2f', '#4c6a37', '#35502a', '#6f8450'], 6, 20, 0.75); blotches(c, w, h, 26, ['#8b8f5c', '#9a9468'], 10, 28, 0.4); /* tree crowns, then a few bare slopes */
     speckle(c, w, h, 2500, ['#2f4826', '#5a7440', '#44603a'], 3); }, 1);
    NB_TEX.hills = hillTex;
   const hm = shade(Mat({ map: hillTex, roughness: 1 }), { ao: 0, hills: true }); /* smooth shading; no contact shading (their feet are under the ground) */
-  scene.add(worldKit.hills = new THREE.Mesh(hillRange(THREE, QUALITY, rand(0, 99)), hm)); worldKit.hills.name = 'hills';
+  scene.add(worldKit.hills = new THREE.Mesh(hillRange(THREE, QUALITY, rand(0, 99)), hm)); worldKit.hills.name = 'hills'; worldKit.hills.frustumCulled = false; worldKit.land = worldKit.hills.geometry.userData.land; // land: where the slopes begin, the edge of the walkable land (story.js, routes.js)
 }
 }
 // Lambert materials never sample the environment. Avoid the off-screen cubemap
@@ -3647,7 +3663,7 @@ function onCrowdLoaded() {
     row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.l; try { localStorage.setItem('khuntau-lang', v); } catch (e2) {}
       if (story && story.setLang) story.setLang(v); mark(v); track('lang.' + v); if (talk) talk.refresh(); renderStoryBtn(); loadWords(); }); }
   (storyModP || importStory()).then(m => {
-    story = m.initStory({ positionShadows, giveFace, wearDhoti, DHOTI, reach, lay: layBone, words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
+    story = m.initStory({ positionShadows, giveFace, wearDhoti, DHOTI, reach, lay: layBone, words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, fieldMat: paddyFields.mat, fieldAt: paddyFields.at, paddyTuft: paddyFields.tufts, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
@@ -5638,6 +5654,7 @@ function guideFriends(sample) {
   $('friendBar').hidden = !mounted;
   $('friendBar').value = n;
 }
+const landZ = v => v === 3 ? -420 : v === 4 ? -840 : 0; // the villages' places in the one land (routes.js: centre)
 function netFrame(dt) {
   if (!game.online && !net.village) return;
   const inVil = net.village && game.mode === 'story'; if (net.village && !inVil) { clearBikes(); for (const r of net.remotes.values()) r.a.wrap.visible = false; } /* a solo story scene: nobody else in it */
@@ -5650,9 +5667,10 @@ function netFrame(dt) {
       // Never interpolate a player across a change of village.
       const B = next && next[9] === A?.[9] ? next : A;
       if (r.away || !A) { if (r.bike) story.dropBike(r); r.a.wrap.visible = false; if (r.impact) peerToss(r, roomTime()); continue; }
-      r.a.wrap.visible = inVil ? (A[9]===2 ? !!team?.sameHouse(id) : A[9] === (story.onRoad()?5:story.area())) : net.village ? false : game.mode === 'play' ? A[8] === 1 : !(A[9] > 0); /* in the village: friends who are out in it too (not indoors); in the lobby: those not in the village */
+      r.a.wrap.visible = inVil ? (A[9]===2 ? !!team?.sameHouse(id) : A[9] > 0 && !story.debugInside() && Math.hypot(A[1] - game.p.pos.x, A[2] + landZ(A[9]) - game.p.pos.z) < 170) /* one open land: whoever is close enough to see */ : net.village ? false : game.mode === 'play' ? A[8] === 1 : !(A[9] > 0); /* in the village: friends who are out in it too (not indoors); in the lobby: those not in the village */
       if (r.a.hide) r.a.hide.visible = !inVil; if (!r.a.wrap.visible) { if (r.bike) story.dropBike(r); if (r.impact) peerToss(r, roomTime()); continue; }
-      r.a.wrap.position.set(lerp(B[1], A[1], smp.k), A[4] === 'Victory' && A[1] === B[1] && A[2] === B[2] ? Math.abs(Math.sin(performance.now() / 111)) * 0.18 : 0, lerp(B[2], A[2], smp.k) + (inVil ? story.roadOffset() : 0));
+      r.a.wrap.position.set(lerp(B[1], A[1], smp.k), A[4] === 'Victory' && A[1] === B[1] && A[2] === B[2] ? Math.abs(Math.sin(performance.now() / 111)) * 0.18 : 0, lerp(B[2], A[2], smp.k) + (inVil ? landZ(A[9]) : 0));
+      if (inVil && A[9] !== 2) r.a.wrap.position.y += story.groundAt(r.a.wrap.position.x, r.a.wrap.position.z);
       if(inVil && A[9]===2)r.a.wrap.position.y=game.p.pos.y;
       r.a.wrap.rotation.y = lerpAng(B[3], A[3], smp.k);
       if (A[4] !== r.anim && A[4] === 'SwordSlash') r.a.flap = 0.9;
@@ -5812,7 +5830,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { garland, warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { garland, get land() { return worldKit.land; }, warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {

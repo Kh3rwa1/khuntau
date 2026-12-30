@@ -73,17 +73,20 @@ try{
       rides.action(p.pos).go();
       v.mesh.position.set(0,0,0);
     }
-    // Walk both shoulders in both directions without a jump at the rails.
-    for(const side of [-1,1])for(const dir of [-1,1]){
-      p.pos.set(72+side*5.9,0,ROAD_Z-15-dir*19);
+    // Beside the bridge the river stops you at its bank, on the bridge its rails keep you on the planks, and there is
+    // no jump between the two.
+    for(const side of [-1,1])for(const dir of [-1,1])for(const off of [2.4,5.9]){
+      p.pos.set(72+side*off,0,ROAD_Z-15-dir*19);
       for(let i=0;i<190;i++){
         const before=p.pos.clone();
         p.pos.z+=dir*.2;
         story.debug.collide(p.pos);
         routes.follow();
-        if(p.pos.distanceTo(before)>.25 || !routes.onRoad())throw Error('Shoulder discontinuity');
-        if(i===94 && Math.abs(p.pos.x-72)>2.96)throw Error('Walked through bridge rail');
+        if(p.pos.distanceTo(before)>.25 || !routes.onRoad())throw Error('Discontinuity at the river');
+        if(off<3 && Math.abs(p.pos.z-ROAD_Z+15)<8 && Math.abs(p.pos.x-72)>2.96)throw Error('Walked through bridge rail');
       }
+      const crossed=dir*(p.pos.z-ROAD_Z+15)>0;
+      if(crossed!==(off<3))throw Error(off<3?'Stuck on the bridge':'Walked through the river');
     }
     return reports;
   });

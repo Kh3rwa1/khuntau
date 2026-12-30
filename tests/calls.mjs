@@ -2,7 +2,8 @@ import puppeteer from 'puppeteer';
 import { mountReference } from './fixtures/village-v1.mjs';
 import fs from 'fs'; import { check, finish } from './check.mjs';
 // Draw-call budget per view at q=low (a budget phone dies on draw calls, not triangles). Raise only on purpose.
-const BUDGET = { ring: 56, yard: 40, akhra: 80, edge: 64, gohal: 52, pond: 64, stall: 84, far: 76, river: 60, hill: 60, baha: 60, karam: 60, tusu: 60 }, TRIS = 170000; // river, hill: the two other villages, from any standing point (18 Dec: they are built from the home village's own parts); baha, karam, tusu: the three festival stages. TRIS: no view of another village may hold more triangles than the home village's busiest view // stall: the whole village seen from its outskirts, the busiest view; far: the whole village from the far edge of the land (46 m, since 25 Nov), where small far things are not drawn yard: the houses stand at random distances on every load, so the yard view is 34 to 39 calls for the same code (14 Dec: 39 on CI, 34-37 here); 40 sits above that
+// yard 40 -> 44, edge 64 -> 68, far 76 -> 82 on 30 Dec: the open valley beyond the home village is drawn from home too, so that it does not appear before your eyes on the way out
+const BUDGET = { ring: 56, yard: 44, akhra: 80, edge: 68, gohal: 52, pond: 64, stall: 84, far: 82, river: 60, hill: 60, baha: 60, karam: 60, tusu: 60 }, TRIS = 170000; // river, hill: the two other villages, from any standing point (18 Dec: they are built from the home village's own parts); baha, karam, tusu: the three festival stages. TRIS: no view of another village may hold more triangles than the home village's busiest view // stall: the whole village seen from its outskirts, the busiest view; far: the whole village from the far edge of the land (46 m, since 25 Nov), where small far things are not drawn yard: the houses stand at random distances on every load, so the yard view is 34 to 39 calls for the same code (14 Dec: 39 on CI, 34-37 here); 40 sits above that
 const within = (name, i) => check(i.calls <= BUDGET[name], `${name}: ${i.calls} draw calls (budget ${BUDGET[name]}), ${i.tris} triangles`); fs.mkdirSync('tests/out', { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...(process.env.SWGL ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : []), '--no-sandbox', '--mute-audio'] });
@@ -84,12 +85,13 @@ await page.evaluate(() => { const d = __k.story.debug, a = 0.643; __k.game.p.pos
 // index.html; before: indoors 53 draws on a budget phone, 73 on a mid one with the grass's 118,800 triangles). Proof that nothing you
 // could see went with it: the same frame drawn with the hiding off and on is the same picture to the pixel, looking every way.
 async function away(pg, q, max) {
-  const pic = () => pg.evaluate(() => { const c = __k.awayCull, r = __k.renderer, d = __k.story.debug, out = { same: 0, was: 0, now: 0, tris: 0, trisWas: 0, n: 0 };
+  // Both pictures end where the haze is complete (30 Dec: one open valley): of what stands beyond it only a pale outline was ever there to see.
+  const pic = () => pg.evaluate(() => { const c = __k.awayCull, C = __k.camera, end = C.far; C.far = Math.min(end, __k.scene.fog.far); C.updateProjectionMatrix(); const r = __k.renderer, d = __k.story.debug, out = { same: 0, was: 0, now: 0, tris: 0, trisWas: 0, n: 0 };
     for (let k = 0; k < 4; k++) { d.S.camYaw = k * Math.PI / 2 + 0.3; d.snapCam(); __k.scene.updateMatrixWorld(true); __k.farCull.t = 0; __k.draw(); __k.farCull.t = performance.now() + 1e9; /* the far-things tick (every 280 ms) must not fall between the two pictures */
       c.off = true; __k.draw(); const a = r.domElement.toDataURL(), ca = r.info.render.calls, ta = r.info.render.triangles; c.off = false; c.area = 0; __k.draw(); const b = r.domElement.toDataURL();
       if (a !== b && !out.bad) { c.off = true; __k.draw(); const a2 = r.domElement.toDataURL(); c.off = false; c.area = 0; __k.draw(); out.bad = { a, b, steady: a === a2 && b === r.domElement.toDataURL() }; } /* steady = each of the two draws the same picture again: then something hidden is really missing; if not, the drawing itself is not repeatable */
       out.n++; if (a === b && a.length > 3000) out.same++; out.was = Math.max(out.was, ca); out.now = Math.max(out.now, r.info.render.calls); out.trisWas = Math.max(out.trisWas, ta); out.tris = Math.max(out.tris, r.info.render.triangles); }
-    __k.farCull.t = 0; return out; });
+    __k.farCull.t = 0; C.far = end; C.updateProjectionMatrix(); return out; });
   const there = id => pg.waitForFunction(id => __k.story.area() === id && (id < 3 || __k.story.debug.W.routes.built) && __k.story.debug.S.lock <= 0 && (id !== 2 || __k.game.p.pos.y < -10) && (id !== 1 || __k.game.p.pos.y > -10) && document.getElementById('fade').style.opacity !== '1', { timeout: 30000 }, id);
   const see = async (name, budget) => { const o = await pic();
     if (o.bad) { for (const k of ['a', 'b']) fs.writeFileSync(`tests/out/away-${q}-${name}-${k}.png`.replace(/ /g, '_'), Buffer.from(o.bad[k].split(',')[1], 'base64')); console.log(`     pictures saved; ${o.bad.steady ? 'each one repeats: something visible was left out' : 'the same draw does not repeat itself'}`); }
@@ -98,7 +100,7 @@ async function away(pg, q, max) {
   await pg.evaluate(() => { const d = __k.story.debug; d.S.dlg = null; document.getElementById('dlg').hidden = true; __k.game.p.pos.set(0, 0, 13); d.snapCam(); });
   await pg.evaluate(() => __k.story.debug.enterHouse()); await there(2); await sleep(900); await see('indoors', max.indoors);
   await pg.evaluate(() => __k.story.debug.leaveHouse()); await there(1); await sleep(900);
-  { const o = await pic(); check(o.now === o.was && o.same === o.n, `${q}: at home nothing is left out (${o.now} draw calls either way)`); }
+  { const o = await pic(); check(o.now <= o.was && o.same === o.n, `${q}: at home nothing you could see is left out (${o.now} draw calls, ${o.was} with the stretches of the valley beyond the haze)`); }
   await pg.waitForFunction(() => __k.story.debug.W.routes.canTravel(), { timeout: 30000 });
   for (const [id, name] of [[3, 'River village'], [4, 'Hill village']]) {
     await pg.evaluate(id => __k.story.debug.W.routes.travel(id), id);
@@ -113,12 +115,13 @@ async function away(pg, q, max) {
     await pg.evaluate(() => __k.story.debug.W.routes.travel(1));
     await there(1); await sleep(400);
   }
-  { const o = await pic(); check(o.now === o.was && o.same === o.n, `${q}: back home everything is drawn again (${o.now} draw calls)`); }
+  { const o = await pic(); check(o.now <= o.was && o.same === o.n, `${q}: back home everything is drawn again (${o.now} draw calls)`); }
 }
-await away(page, 'budget', { indoors: 44, away: 12 });
+// `away`: 12 and 16 until 30 Dec, when a village stood alone in empty grass; now the open valley (trees, stones, fields, river, hills) lies round it and is in the picture
+await away(page, 'budget', { indoors: 44, away: 30 });
 { const p2 = await browser.newPage(); p2.on('pageerror', e => logs.push(e.message)); await p2.emulate({ viewport: { width: 390, height: 780, deviceScaleFactor: 1, isMobile: true, hasTouch: true }, userAgent: 'Mozilla/5.0 (Linux; Android 13) Mobile' });
   await p2.evaluateOnNewDocument(() => { localStorage.setItem('khuntau-story', JSON.stringify({ ch: 3, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 1 })); });
   await p2.goto('http://127.0.0.1:8791/?debug&q=mid', { waitUntil: 'domcontentloaded' }); await p2.waitForFunction(() => document.getElementById('startBtn').dataset.village === 'ready' && (!window.__k || __k.drawn), { timeout: 90000 });
   await p2.evaluate(() => document.getElementById('startBtn').click()); await p2.waitForFunction(() => __k.game.mode === 'story' && __k.story.debug.S.lock <= 0 && !__k.story.debug.W.routes.stub, { timeout: 60000 }); await sleep(1500);
-  await away(p2, 'mid phone', { indoors: 50, away: 16 }); await p2.close(); }
+  await away(p2, 'mid phone', { indoors: 50, away: 44 }); await p2.close(); }
 check(!logs.length, 'no page errors ' + logs.join(' | ')); await finish(browser);

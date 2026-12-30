@@ -94,12 +94,17 @@ export function villageCover(T, houses, props, sun) {
   return tex;
 }
 
-// The hills round the land: one ring of ground, not a row of domes. A near range with gaps in it and a farther, higher
+// The hills round the land: one band of ground, not a row of domes. A near range with gaps in it and a farther, higher
 // one behind, so ridges overlap and grow paler. Spurs and gullies run down to the plain; the crest is as rough as a
 // line of sal. Positions come from noise in the plane, so the ring closes without a seam.
+// Since 30 Dec the hills are the only edge of the land: they close round the home village in the south, run along both
+// sides of the valley past the River village, and close again behind the Hill village (narrower and taller there). Every
+// spoke starts on the valley's middle line (x = 0, z from 0 to VALLEY) and points at the hills.
+export const VALLEY=-840;
 export function hillRange(T, quality, s) {
-  const A=[216,320,420][quality], J=[11,15,18][quality], R0=101, R1=158;
-  const pos=new Float32Array((A+1)*(J+1)*3), uv=new Float32Array((A+1)*(J+1)*2), idx=[];
+  const ARC=[108,160,210][quality], GAP=[5.6,4.7,4][quality], J=[11,15,18][quality], R0=101, R1=158, SIDE=Math.round(-VALLEY/GAP);
+  const A=2*(ARC+SIDE);
+  const pos=new Float32Array((A+1)*(J+1)*3), uv=new Float32Array((A+1)*(J+1)*2);
   const hash=(x,y)=>{const v=Math.sin(x*127.1+y*311.7+s)*43758.5453;return v-Math.floor(v);};
   const noise=(x,y)=>{
     const i=Math.floor(x), j=Math.floor(y); let u=x-i, v=y-j; u*=u*(3-2*u); v*=v*(3-2*v);
@@ -107,8 +112,18 @@ export function hillRange(T, quality, s) {
     return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;
   };
   const ease=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
-  const height=(a,r)=>{
-    const c=Math.cos(a), d=Math.sin(a), x=c*r, z=d*r;
+  // spoke i: where it starts on the middle line, which way it points, and how far the hills have closed in (0 to 1)
+  const spoke=i=>{
+    i=(i%A+A)%A;
+    let z=0, a=0;
+    if(i<=ARC)a=Math.PI*i/ARC;
+    else if(i<ARC+SIDE){a=Math.PI;z=VALLEY*(i-ARC)/SIDE;}
+    else if(i<=2*ARC+SIDE){a=Math.PI*(1+(i-ARC-SIDE)/ARC);z=VALLEY;}
+    else z=VALLEY*(A-i)/SIDE;
+    return {z,c:Math.cos(a),d:Math.sin(a),k:ease(-VALLEY-240,-VALLEY-80,-z)};
+  };
+  const height=({z:z0,c:cx,d:dz,k},r)=>{
+    const c=cx, d=dz+z0/120, x=cx*r, z=z0+dz*r;   // round the home village the same hills as before
     const near=ease(.3,.8,.68*noise(c*2.3+9,d*2.3)+.32*noise(c*6.1,d*6.1+5));
     const far=.55*noise(c*2.9+31,d*2.9+4)+.45*noise(c*7.3+2,d*7.3);
     const bend=9*(noise(c*3.7+17,d*3.7)-.5);
@@ -116,18 +131,26 @@ export function hillRange(T, quality, s) {
     // slopes fall away on both sides of each crest; a spur reaches farther out than the gully beside it
     const fall=(at,w)=>{const t=Math.max(0,1-Math.abs(r-at-bend)/(w*(1.16-.42*spur)));return t*t*(1.9-.9*t);};
     const h=Math.max((1.5+14.5*near)*fall(120,20),(7+17*far)*fall(149,27));
-    return h*(.84+.3*fine-.16*spur*(1-Math.min(1,h/14)))-.9;
+    return (h*(.84+.3*fine-.16*spur*(1-Math.min(1,h/14)))-.9)*(1+.35*k)+3*k*ease(0,3,h);
   };
+  const quads=[], shrink=new Float32Array(A+1); let run=0, px=0, pz=0;
   for(let i=0,n=0,m=0;i<=A;i++) {
-    const a=i%A/A*Math.PI*2; let along=0, y0=0;
+    const q=spoke(i), near=1-.2*q.k; let along=0, y0=0;
+    { const x=q.c*120, z=q.z+q.d*120; if(i)run+=Math.hypot(x-px,z-pz); px=x; pz=z; }
+    shrink[i]=near;
     for(let j=0;j<=J;j++) {
-      const r=R0+(R1-R0)*j/J, y=height(a,r)+(j&&hash(i%A,j)-.5)*.75;
+      const r=R0+(R1-R0)*j/J, y=j?height(q,r)+(hash(i%A,j)-.5)*.75:Math.min(-.6,height(q,r));
       if(j)along+=Math.hypot((R1-R0)/J,y-y0);
-      y0=y; pos[n++]=Math.cos(a)*r; pos[n++]=y; pos[n++]=Math.sin(a)*r;
-      uv[m++]=i/A*22; uv[m++]=along/36;
-      if(i<A&&j<J){const p=i*(J+1)+j,q=p+J+1;idx.push(p,q,p+1,q,q+1,p+1);}
+      y0=y; pos[n++]=q.c*r*near; pos[n++]=y; pos[n++]=q.z+q.d*r*near;
+      uv[m++]=run; uv[m++]=along/36;
     }
+    if(i<A)quads.push([i,q.z+q.d*125]);
   }
+  for(let i=0,turn=Math.round(run/37)/run;i<uv.length;i+=2)uv[i]*=turn;   // whole turns of the picture, so it meets itself
+  // the whole valley is one mesh; its strips are kept from south to north, so the part near you is one run of triangles
+  quads.sort((a,b)=>b[1]-a[1]);
+  const idx=[];
+  for(const [i] of quads)for(let j=0;j<J;j++){const p=i*(J+1)+j,q=p+J+1;idx.push(p,q,p+1,q,q+1,p+1);}
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.BufferAttribute(pos,3)); g.setAttribute('uv',new T.BufferAttribute(uv,2));
   g.setIndex(idx); g.computeVertexNormals();
@@ -136,6 +159,46 @@ export function hillRange(T, quality, s) {
     const v=new T.Vector3().fromBufferAttribute(nor,j).add(new T.Vector3().fromBufferAttribute(nor,last+j)).normalize();
     nor.setXYZ(j,v.x,v.y,v.z); nor.setXYZ(last+j,v.x,v.y,v.z);
   }
+  g.userData.land={
+    // how high the hills stand at a spot, read off the very ground that is drawn (-1 in the open valley)
+    height(x,z){
+      if(z<=0 && z>=VALLEY && Math.abs(x)<78)return -1;
+      const z0=Math.min(0,Math.max(VALLEY,z)), d=Math.hypot(x,z-z0);
+      let a=Math.atan2(z-z0,x), i; if(a<0)a+=2*Math.PI;
+      if(z>=0)i=ARC*Math.min(a,Math.PI)/Math.PI;
+      else if(z<VALLEY)i=ARC+SIDE+ARC*(Math.max(a,Math.PI)-Math.PI)/Math.PI;
+      else i=x<0?ARC+SIDE*z/VALLEY:A-SIDE*z/VALLEY;
+      const n=Math.min(A-1,Math.floor(i)), t=i-n, r=(d/(shrink[n]+(shrink[n+1]-shrink[n])*t)-R0)/(R1-R0)*J;
+      if(r<=0)return -1;
+      const j=Math.min(J-1,Math.floor(r)), u=Math.min(1,r-j), y=(p,q)=>pos[(p*(J+1)+q)*3+1];
+      return t+u<=1?y(n,j)+(y(n+1,j)-y(n,j))*t+(y(n,j+1)-y(n,j))*u:y(n+1,j+1)+(y(n,j+1)-y(n+1,j+1))*(1-t)+(y(n+1,j)-y(n+1,j+1))*(1-u);   // the two triangles of this square
+    },
+    // Keep a walker, a wheel or a ball at the foot of the slope: whoever stands higher on it than `top` is put back
+    // straight downhill, so you slide along the hill. True when it was needed.
+    keep(p,top=.12){
+      let h=this.height(p.x,p.z);
+      if(h<=top)return false;
+      for(let n=0;n<6 && h>top;n++){
+        const e=.3, gx=(this.height(p.x+e,p.z)-this.height(p.x-e,p.z))/(2*e), gz=(this.height(p.x,p.z+e)-this.height(p.x,p.z-e))/(2*e), g2=gx*gx+gz*gz;
+        if(g2<1e-4)break;
+        const k=Math.min((h-top+.004)/g2,.8/Math.sqrt(g2));
+        p.x-=gx*k;p.z-=gz*k;h=this.height(p.x,p.z);
+      }
+      for(let n=0;n<200 && h>top+.05;n++){   // far inside a hill (never on foot): back toward the middle of the valley
+        const z0=Math.min(0,Math.max(VALLEY,p.z)), d=Math.hypot(p.x,p.z-z0)||1;
+        p.x-=p.x/d*.5;p.z-=(p.z-z0)/d*.5;h=this.height(p.x,p.z);
+      }
+      return true;
+    },
+    // draw only the strips near z
+    show(z,far=250){
+      let a=0, b=quads.length;
+      while(a<b && quads[a][1]>z+far)a++;
+      while(b>a && quads[b-1][1]<z-far)b--;
+      g.setDrawRange(a*J*6,(b-a)*J*6);
+    }
+  };
+  g.userData.land.show(0);
   return g;
 }
 
@@ -187,6 +250,12 @@ const season = `
     climate.w<1.5 ? vec3(1.66,.85,.61) :
     climate.w<2.5 ? vec3(.6,1.16,.84) : vec3(1.92,1.09,.46);
 `;
+// The painted paddy is ripe already: the harvest tint above turned it orange. It keeps its own gold, bleaches in the dry months and is green in the rains.
+const ripe = `
+  outgoingLight*=climate.w<.5 ? vec3(1.,1.02,.95) :
+    climate.w<1.5 ? vec3(1.16,1.06,.92) :
+    climate.w<2.5 ? vec3(.5,1.12,.6) : vec3(1.13,1.12,.74);
+`;
 // Standing water in monsoon paddies, dry stubble after the rains. Keep the
 // field atlas and the sickle's cut/uncut texture coordinates untouched.
 const paddies = `
@@ -217,7 +286,7 @@ const crown = `
   float side = smoothstep(.3,.7,flat3.x/(flat3.x+flat3.z+1e-7));
   vec2 skin2 = mix(texture2D(barkTex,vPlace.xy*scale).rg,texture2D(barkTex,vPlace.zy*scale+.37).rg,side);
   if (wood>.5) outgoingLight *= mix(vec3(1.),vec3(1.02,1.3,1.5)*pow(2.*skin2.r,1.35),barkOn);
-  if (vPlace.y>1.6 && wood<.5) {
+  if (vPlace.y>.05 && wood<.5) { // crowns, and the bushes of the open land
     ${season}
     outgoingLight *= mix(1.,.12+2.3*pow(skin2.g,1.6),barkOn);
     vec3 leaf = texture2D(grain,(vPlace.xz + vPlace.y*vec2(.57,1.))*.22).rgb;
@@ -232,8 +301,12 @@ const hills = `
   float stand = texture2D(grain,vPlace.xz*.011).g, crowns = texture2D(grain,vec2(vPlace.x-vPlace.z,vPlace.y*1.7)*.043).r;
   outgoingLight *= mix(vec3(.66,1.12,.6),vec3(1.62,1.68,.8),smoothstep(.3,.7,stand))*(.5+1.05*crowns);
   outgoingLight *= climate.w<.5 ? vec3(1.) : climate.w<1.5 ? vec3(1.6,.95,.66) : climate.w<2.5 ? vec3(.72,1.1,.82) : vec3(1.42,1.05,.62);
+  // You can walk up to them (since 30 Dec): close by, the lowest slope is the land's own dry grass creeping up between the
+  // trees, ragged where it ends, and there is no mist on it.
+  float near = 1.-smoothstep(25.,75.,length(cameraPosition-vPlace)), turf = near*(1.-smoothstep(.2,3.4,vPlace.y+2.6*(texture2D(grain,vPlace.xz*.11).r-.5)+1.4*(texture2D(grain,vPlace.zx*.47).g-.5)));
+  outgoingLight *= mix(vec3(1.),climate.w>1.5&&climate.w<2.5 ? vec3(1.25,1.05,.7) : vec3(1.8,1.08,.58),turf)*mix(vec3(1.),vec3(.66+.72*texture2D(grain,vPlace.xz*.83).g),near);
   float away = smoothstep(.95,1.55,vMapUv.y) /* how far up the ring: the second range is the bluer one, wherever you stand */, foot = 1.-smoothstep(0.,7.,vPlace.y);
-  outgoingLight = mix(outgoingLight,vec3(.25,.36,.42)*(1.-.88*skyCycle.x),.04+.5*away+.1*foot);
+  outgoingLight = mix(outgoingLight,vec3(.25,.36,.42)*(1.-.88*skyCycle.x),(.04+.1*foot)*(1.-near)+.5*away);
 `;
 
 // Displace in world axes, even on blades and leaf cards with random yaw.
@@ -280,7 +353,7 @@ function foliage(sh,fx,u) {
       transformed.y*=1.-press*.5*up;
     }
   ` : '';
-  sh.vertexShader='uniform vec4 climate; uniform float gWind; uniform vec4 breeze, track, steps[6];\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+  sh.vertexShader='uniform vec4 climate; uniform float gWind; uniform vec4 breeze, track, steps[6];\n#ifdef USE_FOG\n uniform float fogFar;\n#endif\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   {
     ${setup}
     float ph=dot(at,breeze.xy);
@@ -289,6 +362,11 @@ function foliage(sh,fx,u) {
       vec2(-breeze.y,breeze.x)*.046*sin(gWind*2.3-at.x*.9));
     ${brush}
     vec3 delta=vec3(offset.x,0.,offset.y)*tip;
+    ${blades||fx.plant==='bank'?'':`// A tree comes up out of the mist: flat on the ground where the haze is complete, whole a few steps nearer. So a
+    // stretch of the valley can be left out beyond that line (awayHide in index.html) and nothing is seen to appear.
+    #ifdef USE_FOG
+      delta.y-=max(0.,wp.y)*smoothstep(.86,1.,-(viewMatrix*vec4(wp,1.)).z/fogFar);
+    #endif`}
     #ifdef USE_INSTANCING
       transformed+=vec3(dot(delta,instanceMatrix[0].xyz),dot(delta,instanceMatrix[1].xyz),dot(delta,instanceMatrix[2].xyz))
         /max(.001,dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz));
@@ -311,7 +389,7 @@ export function paintSurface(sh, fx, u, sky) {
     sh.uniforms.climate=u.climate;
     declarations+='uniform vec4 climate;\n';
   }
-  if (fx.plant) body=season;
+  if (fx.plant) body=fx.plant==='paddy'?ripe:season;
   if (fx.land) {
     Object.assign(sh.uniforms,{cover:u.cover,flow:u.flow,breeze:u.wind,track:u.track,steps:u.steps});
     declarations += 'uniform float flow; uniform vec4 breeze,track,steps[6];\n';

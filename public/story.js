@@ -1003,7 +1003,7 @@ export function initStory(C) {
     'WASD or arrow keys: move': 'WASD या तीर के बटन: चलो', 'Q: wave the hide. Space: roll aside': 'Q: खाल हिलाओ। Space: बगल में लुढ़को', 'E: grab a pitha at the post while he is dizzy': 'E: जब वह चकराया हो, खूँटे से पीठा झपटो', 'L: leave with a bonus, from 3 points': 'L: 3 अंक के बाद बोनस लेकर निकलो',
     'Drag to turn the camera, pinch to zoom': 'कैमरा घुमाने के लिए खींचो, पास-दूर के लिए चुटकी लो', 'Drag to turn the camera, wheel to zoom': 'कैमरा घुमाने के लिए खींचो, पास-दूर के लिए पहिया घुमाओ', 'Back': 'वापस', 'Take the photo': 'फ़ोटो लो', 'Share': 'भेजो', 'Save': 'सहेजो', 'Another': 'एक और',
     'To keep the picture, take a screenshot of it': 'फ़ोटो रखने के लिए इसका स्क्रीनशॉट लो', 'Saved to your downloads': 'डाउनलोड में सहेज दी गई', 'Could not share it. Take a screenshot instead': 'भेज नहीं पाए। इसका स्क्रीनशॉट ले लो',
-    'This is as far as the village land goes': 'गाँव की ज़मीन यहीं तक है',
+    'You leave it at the farm': 'यह खेत पर ही रहेगा', 'The hills are too steep to climb': 'पहाड़ बहुत खड़े हैं, चढ़ नहीं सकते', 'The river is deep. Cross it at the bridge': 'नदी गहरी है। पुल से पार करो',
     'A fence. Tap JUMP to get over it': 'बाड़ है। फाँदने के लिए कूदो दबाओ', 'A fence. Press Space to jump over it': 'बाड़ है। फाँदने के लिए Space दबाओ',
     'JUMP': 'कूदो', 'CUT': 'काटो', 'Cut the paddy': 'धान काटो', 'Cut the grass': 'घास काटो', 'Sheaves cut today: #': 'आज काटे पूले: #', 'Five sheaves: a good load': 'पाँच पूले: अच्छी ढुलाई', 'This plot is reaped': 'यह खेत कट गया', 'Paddy cut': 'धान कटा', 'A good load of paddy': 'धान की अच्छी ढुलाई', 'Bringing…': 'ला रहे हैं…', 'Done': 'हो गया', 'Tap to begin': 'शुरू करने के लिए टैप करें', 'TALK': 'बात करो', 'Village talk': 'गाँव की बातचीत', 'Leave': 'छोड़ो', 'TAMAK': 'तामाक', 'TUMDAK': 'तुमदाक', 'Tap to go on': 'आगे के लिए दबाओ', 'Tap to close': 'बंद करने के लिए दबाओ', 'Enter to go on': 'Enter: आगे', 'Enter to close': 'Enter: बंद',
     // the ring finale (lines that live in index.html, translated while the story's ring runs)
@@ -1104,7 +1104,6 @@ export function initStory(C) {
   const JALE = [2, 5, 8].map(i => { const h = C.houses[i], f = h.d / 2 + 1.1; return { stand: V(h.x + Math.sin(h.rot) * f, 0, h.z + Math.cos(h.rot) * f), yaw: h.rot + Math.PI }; });
   const RING_SPOT = V(0, 0, -3.5);
   const JUMP_V = 5.0, JUMP_G = 14; // up at 5 m/s, down at 14 m/s2: 0.89 m high, 0.71 s in the air
-  const VILLAGE_R = 46; // the walkable land: the village and, since 25 Nov, the first ring of paddy plots round it (it was 30.5)
 
   /* ---------- state ---------- */
   const S = { on: false, built: false, tap: false, mode: 'walk', inside: false, camYaw: 0, lookT: -9, lock: 0, dlg: null, near: null, act: false, tipsy: 0, boost: 0, focus: null, label: '', objKey: '', bullReact: 0, sat: 0 };
@@ -2364,11 +2363,7 @@ export function initStory(C) {
   }
   // No player movement state, hints or fence history when probing a ball or flag.
   function ballBounds(p, height) {
-    if (W.routes.away) {
-      W.routes.collide(p);
-      p.z = Math.min(p.z, W.routes.offset+15.8);
-      return;
-    }
+    if (W.routes.away) return W.routes.openGround?.(p,(x,z,r)=>pushOut(p,x,z,r-.13,ZERO,0));
     houseBounds(p);
     pushOut(p, POND.x, POND.z, 3.18, ZERO, 0);
     pushOut(p, 0, 0, .68, ZERO, 0);
@@ -2381,12 +2376,16 @@ export function initStory(C) {
       const u=clamp(((p.x-f.ax)*dx+(p.z-f.az)*dz)/(dx*dx+dz*dz || 1),0,1);
       pushOut(p,f.ax+u*dx,f.az+u*dz,.23,ZERO,0);
     }
-    const d=Math.hypot(p.x,p.z);
-    if (d>VILLAGE_R) { p.x*=VILLAGE_R/d; p.z*=VILLAGE_R/d; }
+    W.outdoors?.bound(p,true);
+    W.routes.openGround?.(p,(x,z,r)=>pushOut(p,x,z,r-.13,ZERO,0));
   }
+  // The land has no edge of its own (30 Dec): what stops you is always something you can see. Past the houses that is
+  // routes.js (the hills all round, the river, trunks, boulders), at the lake its hedge (outdoors.js).
+  let cp, cv, cs; const shove = (x,z,r) => pushOut(cp,x,z,r,cv,cs);
+  const openGround = (p,v,step) => { cp=p; cv=v; cs=step; if (W.routes?.openGround) W.routes.openGround(p,shove); else C.kit.land.keep(p); };
   function collide(p, v = ZERO, step = 0, tyre = false) {
     if (W.visits?.active) return W.visits.collide(p);
-    if (W.routes?.away) return W.routes.collide(p);
+    if (W.routes?.away) return openGround(p,v,step);
     if (S.inside) {
       const { W: RW, D: RD } = ROOM, I = W.inside, lx = p.x - IN.x, lz = p.z - IN.z;
       let x = clamp(lx, -RW / 2 + 0.4, RW / 2 - 0.4), z = clamp(lz, -RD / 2 + 0.4, RD / 2 - 0.25 + (W.extension||0));
@@ -2405,7 +2404,8 @@ export function initStory(C) {
     pushOut(p,POND.x,POND.z,3+.32,v,step);
     pushOut(p,TARGET.x,TARGET.z,.5+.32,v,step);
     pushOut(p,0,0,.5+.32,v,step);
-    pushOut(p,game.b.pos.x,game.b.pos.z,1.15+.32,v,step);
+    // the animal is long, not round: his chest and his rump
+    for(let k=-1;k<=1;k+=2)pushOut(p,game.b.pos.x+k*.6*Math.sin(game.b.yaw||0),game.b.pos.z+k*.6*Math.cos(game.b.yaw||0),.58+.32,v,step);
     pushOut(p,AKHRA.x,AKHRA.z,.75+.32,v,step);
     pushOut(p,majhi.wrap.position.x,majhi.wrap.position.z,.35+.32,v,step);
     pushOut(p,W.tumdak.position.x,W.tumdak.position.z,.45+.32,v,step);
@@ -2417,7 +2417,7 @@ export function initStory(C) {
       pushOut(p,c.wrap.position.x,c.wrap.position.z,.35+.32,v,step);
     for(const o of C.props)pushOut(p,o.x,o.z,o.r+.32,v,step);
     fenceBlock(p, tyre, requestedX, requestedZ);
-    const pr = Math.hypot(p.x, p.z); if (pr > VILLAGE_R && !W.routes?.roadBound?.(p)) { p.x *= VILLAGE_R / pr; p.z *= VILLAGE_R / pr; if (!tyre && !S.edgeTold && S.mode === 'walk') { S.edgeTold = true; hint('This is as far as the village land goes', 2600); } }
+    openGround(p,v,step);
     p.y = 0;
   }
   // routines.js: the places the village people keep clear of when they go about their day (circles and lanes, in metres)
@@ -2655,9 +2655,13 @@ export function initStory(C) {
       }
       p.pos.addScaledVector(p.vel, dt);
     } else { p.vel.set(0, 0, 0); if (free && !air && !S.join && (pl.curName === 'Run' || pl.curName === 'Walk')) pl.play('Idle'); }
-    if (!W.rides.current && !W.team?.passenger && !W.outdoors?.active) {
+    if (!W.rides.current && !W.team?.passenger && (!W.outdoors?.active || W.outdoors.mode === 'cart')) {
       const x = p.pos.x, z = p.pos.z;
       collide(p.pos, p.vel, dt);
+      if (W.outdoors?.active) { // the bullock cart: the oxen go in front, and what stops them stops the cart
+        const fx = Math.sin(p.yaw) * 2.4, fz = Math.cos(p.yaw) * 2.4, q = t4.set(p.pos.x + fx, 0, p.pos.z + fz).clone();
+        collide(q, undefined, 0, true); p.pos.x = q.x - fx; p.pos.z = q.z - fz;
+      }
       // Use only the lost forward speed. Sliding past a person or holding
       // the stick against a wall must not replay the flinch every frame.
       const speed = p.vel.length();
@@ -2870,7 +2874,7 @@ export function initStory(C) {
   function sightClear(p, c) { // samples along the line from your head to the camera
     for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, p.y + 1.4 + (c.y - p.y - 1.4) * t, p.z + (c.z - p.z) * t);
       if (W.routes?.away) { if (W.routes.blocked(camQ)) return false; continue; }
-      if (W.outdoors?.blocked(camQ)) return false;
+      if (W.outdoors?.blocked(camQ) || W.routes?.openSight?.(camQ)) return false;
       if (camQ.y < 4.9 && inHouse(camQ, 0.35 + (camQ.y > 2.5 ? 0.45 : 0))) return false;
       for (const o of C.props || []) { const d = Math.hypot(camQ.x - o.x, camQ.z - o.z); if ((d < o.r + 0.3 && camQ.y < (o.top ?? 2.2)) || (o.cr && camQ.y > o.cy && d < o.cr)) return false; } }
     return true; }
@@ -3056,6 +3060,7 @@ export function initStory(C) {
     area: () => S.inside ? 2 : W.routes?.area || 1,
     travel: id => W.routes?.travel(id), canTravel: () => !!W.routes?.canTravel?.(), credit: n => !!W.farm?.credit(n), // social.js: follow a friend to another village; a reward for a thing done together
     roadOffset: () => S.inside ? 0 : W.routes?.offset || 0,
+    groundAt: (x, z) => W.routes?.ground?.(x, z) || 0,
     onRoad: () => !!W.routes?.onRoad?.(),
     panelBack: () => { if (dismissDay) { dismissDay(); return true; } if (W.team?.close() || W.visits?.close() || W.games?.back() || W.house?.close()) return true; if (W.errands?.close() || W.stock?.close()) return true; if (!W.farm?.ui.open) return false; W.farm.close(); return true; },
     debugInside: () => S.inside,
@@ -3083,6 +3088,6 @@ export function initStory(C) {
     tomorrow: () => !GATED ? 0 : F.fin ? (Math.floor(Date.now() / 864e5 + 5.5 / 24) + 1) % 5 + 1 : festWaiting() ? Math.min(F.day + 1, 5) : 0, // which day's rule the khunt has tomorrow (0: today's part is still open)
     dayOl: () => GATED && !F.fin && !festWaiting() ? OLD[festDay() - 1] : '', // the festival day's name in Ol Chiki, for the home screen
     label: () => GATED && !F.fin ? (festWaiting() ? `Into the village · Day ${F.day + 1} opens tomorrow` : `Into the village · Sohrai Day ${festDay()} of 5: ${FEST[festDay() - 1][0]}`) : save.done ? `Into the village · ${doneToday()}/4 done today` : save.ch > 0 ? `Into the village · Sohrai Day ${save.ch}/5` : 'Into the village · Sohrai Day',
-    debug: { need, oilHorns, fences, collide, VILLAGE_R, SHEAF, enterHouse, leaveHouse, dayCard, SIGHTS, sightAt, seenUi, ringHelp, villageRound, rebuke, scolded, fest: F, festDay, festWaiting, festCheck, FEST, GATED, calib: () => calib, S, save, dance, drum, W, arch, fish, echo, today, strike, setChapter, persist, placeAnimal, snapCam, say },
+    debug: { need, oilHorns, fences, collide, SHEAF, enterHouse, leaveHouse, dayCard, SIGHTS, sightAt, seenUi, ringHelp, villageRound, rebuke, scolded, fest: F, festDay, festWaiting, festCheck, FEST, GATED, calib: () => calib, S, save, dance, drum, W, arch, fish, echo, today, strike, setChapter, persist, placeAnimal, snapCam, say },
   };
 }

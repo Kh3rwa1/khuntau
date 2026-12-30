@@ -111,10 +111,10 @@ export function initSocial(C) {
     if (!smp || !net.village || game.mode !== 'story' || game.menuOpen) { if (!who.hidden) { who.hidden = true; whoKey = ''; } if (!net.village) places.clear(); return; }
     const s = story(), mine = s.onRoad() ? 5 : s.area(), ps = new Map(smp.a.ps.map(p => [p[0], p])), rows = [];
     for (const p of net.roster) { if (p.id === net.id) continue;
-      const A = ps.get(p.id), v = p.away || !A ? -1 : A[9] | 0, was = places.get(p.id);
-      if (was !== undefined && was !== v && AREA[v] && v !== mine && was !== -1) toast(p.name + ' ' + t('went to') + ' ' + t(AREA[v]), 2000);
+      const A = ps.get(p.id), v = p.away || !A ? -1 : A[9] | 0, was = places.get(p.id), seen = v !== 2 && !!net.remotes.get(p.id)?.a.wrap.visible; // one open land: whoever stands near enough is in view, whatever the place is called
+      if (was !== undefined && was !== v && AREA[v] && v !== mine && was !== -1 && !seen) toast(p.name + ' ' + t('went to') + ' ' + t(AREA[v]), 2000);
       places.set(p.id, v);
-      if (v === mine && v !== 2) continue; // you can see them
+      if (seen || (v === mine && v !== 2 && v !== 5)) continue; // you can see them
       rows.push([p.id, p.name, v === -1 ? t('reconnecting…') : v === 2 ? t('in the house') : v === 0 ? t(net.phase === 'play' ? 'in the ring' : 'in the lobby') : t(v === 5 ? 'On the road' : AREA[v] || ''), AREA[v] && v !== mine ? v : 0]);
     }
     for (const id of [...places.keys()]) if (!net.roster.some(p => p.id === id)) places.delete(id);

@@ -23,19 +23,12 @@ export function readClearing(raw,now=Date.now()){
     props:items.map((at,i)=>validPoint(raw?.props?.[i])?raw.props[i].slice():at.slice())};
 }
 
-// The trail, clearing and narrow passage overlap at their mouths. Clamp
-// against the nearest rectangle so walking diagonally never snaps to a road.
-const zones=[[-33,-18,-115,-109],[-71,-30,-132,-91],
-  [-83,-68,-124.6,-121.4],[-31,-19,-97.2,-94.8]];
-function constrain(p,passage){
-  let best=Infinity,x,z;
-  for(let i=0;i<(passage?zones.length:2);i++){
-    const [l,r,t,b]=zones[i],u=clamp(p.x,l,r),v=clamp(p.z,t,b),d=(u-p.x)**2+(v-p.z)**2;
-    if(d<best){best=d;x=u;z=v;}
-  }
-  if(best>4)return false;
-  p.x=x;p.z=z;return true;
-}
+// The farm lies behind its hedge: you come in by the trail, by the footpath through the gap, and there is a cave in the
+// rocks to the west. Everything between these places and the open land is hedge or rock you can see (build() below), and
+// whoever gets into it is put back on the nearer side, inside or out. LAND: x0 x1 z0 z1.
+const LAND=[-71,-30,-132,-91], TRAIL=[-33,-24,-115,-109], PATH=[-31,-24,-98,-94.6], CAVE=[-83,-68,-124.6,-121.4];
+const SOLID=[[-75.6,-26.3,-135.6,-87.4],[-85.3,-75,-128.9,-117.1],[-87.5,-85,-125.8,-120.2]];   // the hedge and cliff, the rocks over the cave, their western end
+const within=(q,[l,r,t,b])=>q.x>l && q.x<r && q.z>t && q.z<b && Math.min(q.x-l,r-q.x)+Math.min(q.z-t,b-q.z)>1.6;   // round corners
 function radial(p,[x,z],radius){
   const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);
   p.x=x+(d?dx/d:1)*radius;p.z=z+(d?dz/d:0)*radius;
@@ -75,12 +68,20 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
   function find(bit,msg){
     if(!(state.found&bit))change(2,s=>s.found|=bit,msg);
   }
+  // True when q is on the farm's own ground (then nothing else has to be looked at)
   function bound(q,vehicle=false){
-    if(held>=0 && q===p.pos)q.x=Math.min(-30,q.x);
-    if(q.x>-21 && Math.abs(q.z+112)>3 && (vehicle || Math.abs(q.z+96)>1.2))return false;
-    if(q.x>-18 || q.z<-134 || q.z>-89 || !constrain(q,!vehicle && mode!=='cart'))return false;
+    const inside=SOLID.filter(r=>within(q,r)), cart=mode==='cart' && q===p.pos;
+    if(!inside.length)return false;
+    let best=Infinity,x,z,outside=false;
+    const near=(u,v,out)=>{const d=(u-q.x)**2+(v-q.z)**2;if(d<best){best=d;x=u;z=v;outside=out;}};
+    for(const r of [LAND,TRAIL,PATH,CAVE])near(clamp(q.x,r[0],r[1]),clamp(q.z,r[2],r[3]),false);
+    for(const r of inside)for(const [u,v] of [[r[0],q.z],[r[1],q.z],[q.x,r[2]],[q.x,r[3]]])
+      if(!SOLID.some(o=>o!==r && within({x:u,z:v},o)))near(u,v,true);
+    q.x=x;q.z=z;
+    if(outside)return false;
+    if(held>=0 && q===p.pos && q.x>-29){held=-1;say('You leave it at the farm');}   // what you carry stays here
     if(climb)return true;
-    if((vehicle || mode==='cart' || held>=0) && dist(q,lake)<9.4)radial(q,lake,9.4);
+    if((vehicle || cart || held>=0) && dist(q,lake)<9.4)radial(q,lake,9.4);
     if(dist(q,tree)<.62)radial(q,tree,.62);
     const dx=q.x-hut[0], dz=q.z-hut[1];
     if(Math.abs(dx)<2.6 && Math.abs(dz)<2.2){
@@ -130,7 +131,7 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
     p.vel.lerp(heading,1-Math.exp(-(boat?2.1:cart?3.4:7)*dt));
     q.addScaledVector(p.vel,dt);
     if(cart){
-      q.x=Math.min(-30,q.x);bound(q);cartAt.copy(q);cartYaw=p.yaw;travel+=dt*p.vel.length();
+      cartYaw=p.yaw;travel+=dt*p.vel.length();   // story.js keeps it off things; update() follows it
     }else{
       const d=dist(q,lake);
       if(boat){
@@ -146,6 +147,7 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
   function action(){
     const q=p.pos;
     if(!art?.root.visible || S.jy>0)return;
+    if(W.routes.away && mode!=='cart' && dist(q,[cartAt.x,cartAt.z])>2.25)return;
     if(climb)return mode==='perch'?prompt('DOWN','Climb down',()=>start('down')):null;
     if(mode==='cart')return prompt('STOP','Leave the bullock cart',()=>{
       start('');q.x+=1.4*Math.cos(cartYaw);q.z-=1.4*Math.sin(cartYaw);bound(q);
@@ -194,7 +196,8 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
     return result;
   }
   function update(dt,a){
-    const q=p.pos,near=!S.inside&&!W.routes.away&&q.z<-73&&q.z>-159&&q.x<5;
+    const q=p.pos,near=!S.inside&&(mode==='cart' || dist(q,[cartAt.x,cartAt.z])<60 || q.z<-73&&q.z>-175&&q.x<25);
+    if(mode==='cart')cartAt.copy(q);
     if(!near){if(art)art.root.visible=false;return;}
     if(!art)art=build(C);
     if(!W.team?.passenger && !W.rides.current && !mode && S.mode==='walk' && S.jy<=0 && dist(q,lake)<8.55){

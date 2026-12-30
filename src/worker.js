@@ -30,7 +30,7 @@ const cleanKey = (v) => typeof v === "string" && /^[a-z0-9]{12,24}$/.test(v) ? v
 // Things friends do together in the shared village (the `co` event). The room only says "these two were together when it
 // happened"; the reward itself is each phone's own (khuntau-meta), paid once a day under the key day + kind.
 const CO_KINDS = ["deliver", "river", "hill"], CO_NEAR = 14;
-const VILLAGE_R = 46.5; // friends walking the village together between rounds (v: 1 outside, 2 inside the house, 3 river, 4 hill); the land grew from 30.5 to 46 m on 25 Nov
+const VILLAGE_R = 46.5; // friends walking together between rounds (v: 1 the home village, 2 inside the house, 3 river, 4 hill with its steps, 5 anywhere else in the valley)
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -288,7 +288,7 @@ export class Room extends DurableObject {
           p.ride = ride;
           p.speed = ride ? clamp(m.speed | 0,-26,ride === 2 ? 130 : 80) : 0;
           p.lean = ride ? clamp(m.lean | 0,-30,30) : 0;
-          const lim = p.v === 5 ? 860 : p.v >= 3 ? 24 : p.v ? VILLAGE_R : ARENA_R, r = Math.hypot(m.x, m.z), k = r > lim ? lim / r : 1;
+          const lim = p.v === 5 ? 900 : p.v >= 3 ? 140 : p.v ? VILLAGE_R : ARENA_R, r = Math.hypot(m.x, m.z), k = r > lim ? lim / r : 1;
           p.x = m.x * k; p.z = m.z * k;
         }
         this.work?.moved(p,oldArea,oldRide);
