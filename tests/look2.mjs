@@ -119,7 +119,9 @@ await go(3); await stand(-4, -6.5, 0.45, 1); await frames(8);
 { const r = await ev(() => ({ made: __k.story.debug.W.routes.made, air: __k.scene.userData.air && { near: __k.scene.userData.air.near, far: __k.scene.userData.air.far }, far: __k.scene.fog.far, dist: __k.scene.userData.waterDist(__k.game.p.pos.x, __k.game.p.pos.z) })), i = await info();
   check(r.made.boats === 3 && r.made.palms === 10 && r.made.net === 1, 'River village: three boats, ten palms, a net drying on its frame');
   check(r.air && r.far === r.air.far && r.far < day.fog.far, `River village: its own haze (far ${r.far} m, at home ${day.fog.far})`);
-  check(i.calls <= 26 && i.tris < 80000, `River village from the bank: ${i.calls} draw calls, ${i.tris} triangles (before this work: 21 and 52,780)`);
+  // 30 Dec: the land round the village is real and in the picture now (groves, paddy and stones as far as the haze), where there was
+  // blank grass: +19 calls. Timed against the version before it (q=low, software WebGL): 73, 72, 81 ms a frame then, 78, 65, 78 now. Still under the home yard's 44.
+  check(i.calls <= 42 && i.tris < 150000, `River village from the bank: ${i.calls} draw calls, ${i.tris} triangles (its own things alone: 21 and 77,000)`);
   check(r.dist > 0 && r.dist < 4, `standing ${r.dist.toFixed(1)} m from the water`);
   await clear(); check(await tickTo(() => __k.soundscape.state.water > 0.03 && __k.soundscape.state.beds.includes('river')), 'at the bank the river is heard running');
   const nearV = await ev(() => __k.soundscape.state.water); await stand(10, 12, 0, 1); await ev(() => __k.soundscape.tick()); const farV = await ev(() => __k.soundscape.state.water);
@@ -128,7 +130,7 @@ await go(3); await stand(-4, -6.5, 0.45, 1); await frames(8);
   await shot('river'); }
 await sky('Night'); await until(() => __k.weather.night > 0.5, 20000); await stand(5, -1, -0.5, 1); await frames(6);
 { const w = await ev(() => __k.weather.lamps), i = await info(); check(w === 0 && !(await ev(() => !!__k.scene.getObjectByName('lamp light')?.visible)), `River village at night: no lamps at its doors (${w} lights)`);
-  check(i.calls <= 28, `River village at night: ${i.calls} draw calls`);
+  check(i.calls <= 44, `River village at night: ${i.calls} draw calls`);
   await clear(); check(await tickTo(() => __k.soundscape.state.crickets > 0 && __k.soundscape.state.beds.includes('crickets')), 'night: crickets');
   await clear(); await ev(() => { for (let i = 0; i < 6; i++) __k.soundscape.sfx.chirp(1); }); check(await ev(() => !window.__sfxLog.includes('chirp')), 'night: the day birds are silent');
   await shot('river-night'); }

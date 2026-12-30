@@ -101,6 +101,9 @@ async function away(pg, q, max) {
   await pg.evaluate(() => __k.story.debug.enterHouse()); await there(2); await sleep(900); await see('indoors', max.indoors);
   await pg.evaluate(() => __k.story.debug.leaveHouse()); await there(1); await sleep(900);
   { const o = await pic(); check(o.now <= o.was && o.same === o.n, `${q}: at home nothing you could see is left out (${o.now} draw calls, ${o.was} with the stretches of the valley beyond the haze)`); }
+  { // what fills the screen is drawn after every other solid thing (30 Dec: the valley's grass was painted under the home ground, a fifth of the frame for nothing)
+    const o = await pg.evaluate(() => { const r = __k.renderer, was = r.renderBufferDirect, seen = []; r.renderBufferDirect = function (c, s, g, m, o, gr) { if (c === __k.camera && !m.transparent) seen.push(o.name); return was.call(r, c, s, g, m, o, gr); }; __k.draw(); r.renderBufferDirect = was; return seen; });
+    check(o.length > 8 && o.slice(-3).join() === 'ground,open ground,sky', `${q}: ground, open grass and sky are drawn last of ${o.length} solid things (${o.slice(-3).join(', ')})`); }
   await pg.waitForFunction(() => __k.story.debug.W.routes.canTravel(), { timeout: 30000 });
   for (const [id, name] of [[3, 'River village'], [4, 'Hill village']]) {
     await pg.evaluate(id => __k.story.debug.W.routes.travel(id), id);

@@ -1534,7 +1534,7 @@ const HAZE = new THREE.Color(0xf1dabb); let skyMesh;
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, fog: false,
     uniforms: { dawn: {value:0}, skyCycle: { value: new THREE.Vector4(0,0,0,0) }, sun: { value: sunDir }, clouds: { value: cloudTex }, haze: { value: HAZE }, pano: { value: null }, panoK: { value: 0 }, trees: { value: null }, treesK: { value: 0 } },
-    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = (projectionMatrix * modelViewMatrix * vec4(position,1.0)).xyww; /* at the very back: drawn last, only where nothing else is */ }`,
     fragmentShader: `varying vec3 vP; uniform float dawn; uniform vec3 sun; uniform vec3 haze; uniform sampler2D clouds; uniform sampler2D pano; uniform float panoK; uniform sampler2D trees; uniform float treesK; uniform vec4 skyCycle;
       void main(){
         vec3 d = normalize(vP); float h = clamp(d.y, -0.2, 1.0);
@@ -1589,7 +1589,7 @@ const HAZE = new THREE.Color(0xf1dabb); let skyMesh;
         #include <colorspace_fragment>
       }`
   });
-  skyMesh = new THREE.Mesh(g, m); scene.add(skyMesh);
+  skyMesh = new THREE.Mesh(g, m); skyMesh.renderOrder = 3; skyMesh.name = 'sky'; scene.add(skyMesh); // what fills the screen goes last of the solid things (ground 1, the valley's grass 2, sky 3): a phone paints only what is left to see
 }
 const hemi = new THREE.HemisphereLight(0xbddcff, 0xd09671, CHEAP ? 1.66 : 1.32); scene.add(hemi); /* cool sky in the shadows, warm earth bounce from below */
 const sun = new THREE.DirectionalLight(0xffd297, 3.75);
@@ -1821,7 +1821,7 @@ const arrowTex = canvasTex(96, 384, (ctx, w, h) => {
 // fine relief for the low sun to rake across (earth clods, trodden grass): a bump map, skipped on the cheap path
 const bumpTex = CHEAP ? null : (() => { const t = canvasTex(256, 256, (c, w, h) => { c.fillStyle = '#808080'; c.fillRect(0, 0, w, h); for (let i = 0; i < 2600; i++) { const v = (Math.random() * 255) | 0, r = rand(0.8, 3.2); c.fillStyle = `rgba(${v},${v},${v},${rand(0.25, 0.7)})`; c.beginPath(); c.arc(rand(0, w), rand(0, h), r, 0, 6.3); c.fill(); } }, 1); t.colorSpace = THREE.NoColorSpace; return t; })();
 const bumped = (m, rep, k) => { if (bumpTex && m.isMeshStandardMaterial) { const t = bumpTex.clone(); t.repeat.set(rep, rep); t.needsUpdate = true; m.bumpMap = t; m.bumpScale = k; } return m; };
-const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 48), bumped(Mat({ map: grassTex, roughness: 1 }), 170, 1.6));
+const ground = new THREE.Mesh(new THREE.CircleGeometry(200, 48), bumped(Mat({ map: grassTex, roughness: 1 }), 170, 1.6)); ground.renderOrder = 1; ground.name = 'ground';
 shade(ground.material, { land: 'grass' });
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 const dirt = new THREE.Mesh(new THREE.CircleGeometry(19, 64), bumped(Mat({ map: dirtTex, transparent: true, roughness: 1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1 }), 22, 2.2));

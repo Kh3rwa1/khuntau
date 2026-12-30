@@ -71,7 +71,7 @@ function country(C,open){
   const field=new T.PlaneGeometry(480,1060).rotateX(-Math.PI/2).translate(0,-.06,-420);
   const uv=field.attributes.uv;
   for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*1.2,uv.getY(i)*2.65);
-  root.add(new T.Mesh(field,K.grass));
+  const turf=new T.Mesh(field,K.grass);turf.renderOrder=2;turf.name='open ground';root.add(turf);   // after the villages' own ground, which hides most of it: painting both cost a fifth of the frame
   const track=[],wood=[];
   const box=(x,y,z,w,h,l)=>wood.push(new T.BoxGeometry(w,h,l).translate(x,y,z));
   for(const s of legs){
@@ -432,7 +432,7 @@ function* scenery(C,W,id,P,root){
     const z1=HZ-5*(k-1), z0=k===6?-200:HZ-5*k, x1=HX-5*(k-1), x0=k===6?-200:HX-5*k;
     flat(x1,z0,200,z1,k*STEP);flat(x0,z0,x1,HS-5*(k-1),k*STEP);
   }
-  show(bucket.land,K.grass,false,true);
+  show(bucket.land,K.grass,false,true,1);
   // --- earth: the square, a swept yard at every door, the way in and a path to every door (the home road atlas)
   const patch=(x,z,w,d,rot,y=0)=>{
     const g=new T.PlaneGeometry(w,d), uv=g.attributes.uv;
