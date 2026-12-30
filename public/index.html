@@ -36,6 +36,7 @@
 <link rel="modulepreload" href="/director.js">
 <link rel="modulepreload" href="/surfaces.js">
 <link rel="modulepreload" href="/cattle.js">
+<link rel="modulepreload" href="/smooth.js">
 <link rel="modulepreload" href="/season-cycle.js">
 <link rel="modulepreload" href="/impacts.js">
 <link rel="modulepreload" href="/toss.js">
@@ -1194,7 +1195,9 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
 </div>
 
 <script type="module">
-import * as THREE from 'three';
+import * as THREE_ALL from 'three';
+import { setDetail, roundThree, lumpy, soft, refineBody, wallShape, thatchShape } from './smooth.js';
+const THREE = roundThree(THREE_ALL); // the same library; its round shapes come out round (see smooth.js)
 import { villageEffects } from './effects.js';
 import { ease, follow, lens, orbit } from './director.js';
 import { zebuBody, neckLoop } from './cattle.js';
@@ -1224,6 +1227,7 @@ const QUALITY = (() => {
   const weakGpu = /Mali-(4|T\d|G3[1-9]|G5[0-2])|PowerVR|Adreno \(TM\) ([3-5]\d\d|6[01]\d)|SwiftShader|llvmpipe|Vivante|VideoCore/i.test(gpu);
   return mem <= 3 || cores <= 4 || weakGpu ? 0 : 1;
 })();
+setDetail(QUALITY);
 const QFORCED = new URLSearchParams(location.search).has('q');
 // what the game has already learned about this device (how far it had to turn things down last time)
 let savedStage = 0; try { const v = JSON.parse(localStorage.getItem('khuntau-perf') || 'null'); if (v && v.v === 2 && v.q === QUALITY && !QFORCED) savedStage = v.stage | 0; } catch (e) {} // v2: saves from before step-up existed are dropped once (many were stuck low after a loading hitch)
@@ -1397,12 +1401,15 @@ renderer.info.autoReset = false; /* reset once per frame in draw(), so the call 
 // land grew to 46 m on 25 Nov the whole village can be in view from its far edge. A thing is left out while its
 // bounding sphere looks smaller than about 18 px on a phone (FAR_K = radius / distance). Done with layers, not
 // `visible`, which the game's own logic owns. People, instanced and skinned meshes are never touched.
-const FAR_K = [0.011, 0.009, 0.006][QUALITY], farCull = { list: [], t: 0, scan: 0, off: 0 };
+const FAR_K = [0.011, 0.009, 0.006][QUALITY], farCull = { list: [], people: [], t: 0, scan: 0, off: 0, fine: 0 }, NEAR_BODY = [4, 9, 16][QUALITY], bodyOf = new WeakMap(); // whose body a mesh is (not userData: three.js copies that as JSON)
 function farCullTick() { const now = performance.now(); if (now - farCull.t < 280) return; farCull.t = now;
-  if (now - farCull.scan > 3000 || !farCull.list.length) { farCull.scan = now; const L = farCull.list; L.length = 0;
-    scene.traverse(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const e = o.matrixWorld.elements, r = g.boundingSphere.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
+  if (now - farCull.scan > 3000 || !farCull.list.length) { farCull.scan = now; const L = farCull.list; L.length = farCull.people.length = 0;
+    scene.traverse(o => { if (bodyOf.has(o)) farCull.people.push(o); if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !o.geometry) return; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const e = o.matrixWorld.elements, r = g.boundingSphere.radius * Math.max(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]));
       if (r > 0 && r < 1.1) { o.userData.farR = r; L.push(o); } else if (o.layers.mask === 0 && o.userData.farR) { o.layers.mask = 1; o.userData.farR = 0; } }); }
-  const c = camera.position; let off = 0; for (const o of farCull.list) { const e = o.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z), far = o.userData.farR < d * FAR_K; o.layers.mask = far ? 0 : 1; if (far) off++; } farCull.off = off; }
+  const c = camera.position; let off = 0; for (const o of farCull.list) { const e = o.matrixWorld.elements, d = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z), far = o.userData.farR < d * FAR_K; o.layers.mask = far ? 0 : 1; if (far) off++; } farCull.off = off;
+  // people near you wear all their triangles, the others the first model's (the same points: only the list changes)
+  farCull.fine = 0; for (const o of farCull.people) { const a = bodyOf.get(o), e = o.matrixWorld.elements, near = Math.hypot(e[12] - c.x, e[13] - c.y, e[14] - c.z) < NEAR_BODY; if (near) farCull.fine++; if (a.wb || a === player || a.near === near) continue; a.near = near; o.geometry.setIndex(bodyList(a)); } }
+function bodyList(a) { const s = a.src, u = s.userData; return a.dhoti ? a.near === false ? u.farDhoti : u.dhoti : a.near === false ? u.far : s.index; }
 // Indoors (the room lies 40 m under the ground) and in the River and Hill villages (down the north road) nothing of the home
 // village can be seen, but most of it was drawn all the same (18 Dec, on a mid phone indoors: 74 draws, of them the grass alone
 // 118,800 triangles): instanced and skinned things are never frustum-culled, and the big baked meshes have bounds that reach
@@ -1905,8 +1912,8 @@ const houseWalls = [], housePlinth = [], houseWood = [], houseTiles = [];
 houseWallTex.wrapS = THREE.RepeatWrapping;
 const wallMat = shade(Mat({ map: houseWallTex, roughness: 0.95 }), { eave: true });
 // plinth, woodwork, doorways and windows share one vertex-coloured material: one draw call for all of them
-const houseVC = Mat({ vertexColors: true, roughness: 0.95, flatShading: true }), plinthMat = 0x8a5a3a, woodMat = 0x5e4630, holeMat = 0x24160e;
-const vc = (geo, hex) => { const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
+const houseVC = Mat({ vertexColors: true, roughness: 0.95 }), plinthMat = 0x8a5a3a, woodMat = 0x5e4630, holeMat = 0x24160e;
+const vc = (geo, hex) => { geo = soft(THREE, geo); const c = new THREE.Color(hex), n = geo.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); geo.setAttribute('color', new THREE.BufferAttribute(a, 3)); return geo; };
 const tileTex = canvasTex(128, 128, (c, w, h) => { c.fillStyle = '#7a3a22'; c.fillRect(0, 0, w, h); // overlapping rows of half-round clay tiles
   for (let y = 0; y < h; y += 16) for (let x = (y / 16) % 2 ? -8 : 0; x < w; x += 16) { const g = c.createLinearGradient(x, 0, x + 16, 0); g.addColorStop(0, '#5e2a18'); g.addColorStop(0.5, '#b0583a'); g.addColorStop(1, '#5e2a18'); c.fillStyle = g; c.fillRect(x + 1, y, 14, 15); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x, y + 14, 16, 2); } }, 4);
 const thatchMat = shade(Mat({ map: thatchTex, roughness: 1, side: THREE.DoubleSide }), { under: true }); /* one material for every thatch roof (each house made its own) */
@@ -1914,8 +1921,7 @@ NB_TEX.tiles = tileTex;
 const tileMat = shade(Mat({ map: tileTex, roughness: 0.85, side: THREE.DoubleSide }), { under: true });
 function house(x, z, rot, w = 5, d = 4, tiles = false) {
   const g = new THREE.Group();
-  const geo = new THREE.BoxGeometry(w, 2.6, d), uv = geo.attributes.uv; // repeat the wall band by each face's width
-  for (let f = 0; f < 6; f++) { const rep = (f < 2 ? d : w) / 2.5; for (let i = f * 4; i < f * 4 + 4; i++) uv.setX(i, uv.getX(i) * rep); }
+  const geo = wallShape(THREE, w, 2.6, d); // corners rounded by hand, as mud walls are; the painted band runs round them
   const walls = new THREE.Mesh(geo, wallMat); walls.position.y = 1.3; walls.castShadow = walls.receiveShadow = true; g.add(walls); houseWalls.push(walls);
   const add = (list, geo, mat, px, py, pz, ry = 0) => { const m = new THREE.Mesh(typeof mat === 'number' ? vc(geo, mat) : geo, typeof mat === 'number' ? houseVC : mat); m.position.set(px, py, pz); m.rotation.y = ry; g.add(m); list.push(m); return m; };
   // plinth and door step
@@ -1934,8 +1940,8 @@ function house(x, z, rot, w = 5, d = 4, tiles = false) {
   const cone = (sx, sz, h, y) => { const c = new THREE.ConeGeometry(1, h, 4, 1, true); c.rotateY(Math.PI / 4); c.scale(sx, 1, sz); c.translate(0, y, 0); return c; };
   if (tiles) { add(houseTiles, cone(w * 0.84, d * 0.84, 2.0, 2.6 + 1.0), tileMat, 0, 0, 0); add(houseTiles, new THREE.BoxGeometry(0.22, 0.16, 0.22), tileMat, 0, 4.62, 0); }
   else {
-    const roof = new THREE.Mesh(cone(w * 0.84, d * 0.84, 2.1, 2.6 + 1.05), thatchMat); roof.castShadow = true; g.add(roof); houseRoofs.push(roof);
-    const tier = new THREE.Mesh(cone(w * 0.6, d * 0.6, 1.5, 3.55), roof.material); g.add(tier); houseRoofs.push(tier);
+    const roof = new THREE.Mesh(thatchShape(THREE, w * 0.84, d * 0.84, 2.1, 2.6 + 1.05), thatchMat); roof.castShadow = true; g.add(roof); houseRoofs.push(roof);
+    const tier = new THREE.Mesh(thatchShape(THREE, w * 0.6, d * 0.6, 1.5, 3.55), roof.material); g.add(tier); houseRoofs.push(tier);
     const knot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.34, 6), roof.material); knot.position.y = 4.78; g.add(knot); houseRoofs.push(knot);
   }
   // rafter ends poking out under the front eave
@@ -1944,7 +1950,7 @@ function house(x, z, rot, w = 5, d = 4, tiles = false) {
 }
 // The other villages (routes.js) are built from this village's own parts. worldKit.house builds one house with the builder
 // above and hands its meshes back instead of leaving them here; road, tree and hills are filled in where those are made.
-const worldKit = { flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
+const worldKit = { lumpy, soft: g => soft(THREE, g), flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
   house(x, z, rot, w, d, tiles) { const L = [houseWalls, housePlinth, houseWood, houseTiles, houseRoofs], n = L.map(l => l.length); house(x, z, rot, w, d, tiles); houses.pop();
     const [walls, plinth, wood, tile, thatch] = L.map((l, i) => l.splice(n[i])), g = walls[0].parent; g.updateMatrixWorld(true); g.removeFromParent(); return { walls, vc: plinth.concat(wood), tiles: tile, thatch }; } };
 // village props, all in the houses' shared vertex-coloured mesh (no extra draw calls): worn paths to every door, a hand
@@ -1997,7 +2003,7 @@ for (let i = 0; i < 9; i++) {
     if (len > 0.5) { const g = new THREE.PlaneGeometry(1.7, len), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.25); /* the road strip of the atlas */
       g.rotateX(-Math.PI / 2).rotateY(Math.atan2(door[0], door[1])).translate(mid[0], 0.022, mid[1]); groundGeos.push(g); }
     for (let k = 0; k < 3; k++) { const t = rand(0.2, 0.9), side = k % 2 ? 1 : -1, ang = Math.atan2(door[0], door[1]); const px = door[0] - Math.sin(ang) * len * t + Math.cos(ang) * side * 0.95, pz = door[1] - Math.cos(ang) * len * t - Math.sin(ang) * side * 0.95;
-      put(new THREE.SphereGeometry(rand(0.12, 0.22), 5, 3).scale(1, 0.7, 1), 0x8f8a80, px, 0.06, pz, rand(0, 6), rand(0, 1)); } } // indexed like the rest, or the shared merge fails
+      { const r = rand(0.12, 0.22); put(lumpy(new THREE.SphereGeometry(r, 9, 7), r, rand(0, 9)).scale(1, 0.7, 1), 0x8f8a80, px, 0.06, pz, rand(0, 6), rand(0, 1)); } } } // indexed like the rest, or the shared merge fails
   // yards: a swept patch in front of every door, and the things of a working house, varied house to house: paddy drying
   // on a mat (it is the harvest), a wooden mortar and pestle, a clay stove with a pot, a winnowing basket and a broom by
   // the door, a plough against the wall. (Pots, cots and firewood come from life.js.)
@@ -2851,11 +2857,11 @@ function mergePerson(gltf, meshes) {
     for (let i = 0; i < n; i++) { bp[i * 3] = uv.getX(i); bp[i * 3 + 1] = uv.getY(i); bp[i * 3 + 2] = cl ? cl.getX(i) * 2 : 0; bk[i * 3] = 3; bk[i * 3 + 1] = wv; bk[i * 3 + 2] = cl ? cl.getY(i) * 2 : 0; if (mo) for (let j = 0; j < 4; j++) mv[i * 4 + j] = mo.getComponent(i, j) * 0.05; }
     c.setAttribute('bp', new THREE.BufferAttribute(bp, 3)); c.setAttribute('bk', new THREE.BufferAttribute(bk, 3)); c.setAttribute('mo', new THREE.BufferAttribute(mv, 4));
     c.setIndex(new THREE.BufferAttribute(new Uint32Array(g.index.array), 1)); geos.push(c); }
-  const merged = mergeGeometries(geos, false), col = new Float32Array(v * 3); for (const p of parts) for (let i = p.start; i < p.start + p.count; i++) p.color.toArray(col, i * 3);
+  const merged = refineBody(THREE, mergeGeometries(geos, false), parts, [0.94, 0.985, 0.985][QUALITY]); v = merged.attributes.position.count; const col = new Float32Array(v * 3); for (const p of parts) for (let i = p.start; i < p.start + p.count; i++) p.color.toArray(col, i * 3);
   // shorts or a dhoti: one body, two lists of triangles. The dhoti's leaves out the shorts and the thighs and knees it covers.
-  const dh = parts.find(p => p.name === 'Dhoti'); if (dh) { const ix = merged.index.array, P = merged.attributes.position, inP = (p, i) => i >= p.start && i < p.start + p.count, sh = parts.find(p => p.name === 'Pants'), be = parts.find(p => p.name === 'Belt'), sk = parts.find(p => p.name === 'Skin'), a = [], b = [], under = i => P.getY(i) < 0 && P.getY(i) > -0.60 && Math.abs(P.getX(i)) < 0.3;
-    for (let t = 0; t < ix.length; t += 3) { const i = ix[t], tri = [i, ix[t + 1], ix[t + 2]]; if (!inP(dh, i)) a.push(...tri); if (!inP(sh, i) && !inP(be, i) && !(inP(sk, i) && tri.every(under))) b.push(...tri); }
-    merged.setIndex(new THREE.BufferAttribute(new Uint32Array(a), 1)); merged.userData.dhoti = new THREE.BufferAttribute(new Uint32Array(b), 1); }
+  const dh = parts.find(p => p.name === 'Dhoti'); if (dh) { const ix = merged.index.array, P = merged.attributes.position, inP = (p, i) => i >= p.start && i < p.start + p.count, sh = parts.find(p => p.name === 'Pants'), be = parts.find(p => p.name === 'Belt'), sk = parts.find(p => p.name === 'Skin'), under = i => P.getY(i) < 0 && P.getY(i) > -0.60 && Math.abs(P.getX(i)) < 0.3;
+    const split = ix => { const a = [], b = []; for (let t = 0; t < ix.length; t += 3) { const i = ix[t], tri = [i, ix[t + 1], ix[t + 2]]; if (!inP(dh, i)) a.push(...tri); if (!inP(sh, i) && !inP(be, i) && !(inP(sk, i) && tri.every(under))) b.push(...tri); } return [a, b].map(l => new THREE.BufferAttribute(new Uint32Array(l), 1)); };
+    const near = split(ix), far = split(merged.userData.far.array); merged.setIndex(near[0]); merged.userData.dhoti = near[1]; merged.userData.far = far[0]; merged.userData.farDhoti = far[1]; }
   // the men's hands were full size on this short body's forearm and looked huge (Dulor, 27 Dec): drawn in toward the wrist
   if (dh) { const sk = meshes[0].skeleton, P = merged.attributes.position, I = merged.attributes.skinIndex, W = merged.attributes.skinWeight, a = new THREE.Vector3(), b = new THREE.Vector3(), inv = meshes[0].bindMatrixInverse;
     sk.bones.forEach((bone, n) => { if (!/^Fist/.test(bone.name)) return; b.setFromMatrixPosition(sk.boneInverses[n].clone().invert()).applyMatrix4(inv);
@@ -3000,9 +3006,10 @@ const faceKit = { data: null, made: new Map(), waiting: [], next: { man: 0, woma
 function loadFaces() { return fetch('models/faces.json').then(r => { if (!r.ok) throw new Error('faces ' + r.status); return r.json(); }).then(j => { faceKit.data = j; for (const [a, k, n] of faceKit.waiting.splice(0)) giveFace(a, k, n); }).catch(e => console.warn(e.message)); }
 function makeFace(g, kind, n) { const key = kind + n; if (faceKit.made.has(key)) return faceKit.made.get(key);
   const D = faceKit.data[kind], P = g.attributes.position, N0 = g.attributes.normal, pos = P.array.slice(), paint = new Float32Array(P.count), bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)); let last = 0;
-  for (const part of g.userData.parts) { const e = D.n[part.name]; if (!e) continue; if (e[0] !== part.count) return faceKit.made.set(key, null), null; // another build of the body: leave it alone
+  for (const part of g.userData.parts) { const e = D.n[part.name]; if (!e) continue; if (e[0] !== (part.n0 ?? part.count)) return faceKit.made.set(key, null), null; // another build of the body: leave it alone
     const on = new Uint16Array(bytes(e[1]).buffer), d = new Int8Array(bytes(e[2]).buffer), m = on.length, at = (c, i) => d[(c * D.f + n - 1) * m + i];
     for (let i = 0; i < m; i++) { const v = part.start + on[i]; for (let c = 0; c < 3; c++) pos[v * 3 + c] += at(c, i) * faceKit.data.unit; paint[v] = at(3, i) / 127; } }
+  { const l = g.userData.mids || [], Q = P.array; for (let i = 0; i < l.length; i += 3) { const m = l[i], a = l[i + 1], b = l[i + 2]; for (let c = 0; c < 3; c++) pos[m * 3 + c] += (pos[a * 3 + c] - Q[a * 3 + c] + pos[b * 3 + c] - Q[b * 3 + c]) / 2; paint[m] = (paint[a] + paint[b]) / 2; } } // the points refineBody put between them go along
   // the light on the new shape: each vertex's normal turns by as much as its faces did (seams share one point, so they stay closed)
   const ix = g.index.array, id = faceKit['weld' + kind] || (faceKit['weld' + kind] = (() => { const seen = new Map(), o = new Uint32Array(P.count); for (const part of g.userData.parts) for (let i = part.start; i < part.start + part.count; i++) { const k = part.name + Math.round(P.getX(i) * 2e4) + ',' + Math.round(P.getY(i) * 2e4) + ',' + Math.round(P.getZ(i) * 2e4); if (!seen.has(k)) seen.set(k, i); o[i] = seen.get(k); } return o; })());
   const sum = p => { const o = new Float32Array(p.length); for (let t = 0; t < ix.length; t += 3) { const a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
@@ -3086,7 +3093,7 @@ function actor(gltf, height, clone) {
     }
     g.setAttribute('lid',lid);
     g.userData.skinBox = src.userData.skinBox; g.userData.mo = face; g.userData.parts = parts; g.userData.tone = src.userData.tone; // so copies made from this one (the player is built from the original) still know their parts
-    o.geometry = g; o.material = charMat; a.body = o;
+    o.geometry = g; o.material = charMat; a.body = o; if (src.userData.far) bodyOf.set(o, a);
     a.express?.();
     for (const p of parts) a.mats[p.name] = { part: p };
   });
@@ -3125,7 +3132,7 @@ function weaveOn(a, map) { const g = a.body.geometry, L = a.lines = { ...a.lines
   const acc = g.attributes.acc, alt = c => { _tc.set(c); return _tc.r * 0.3 + _tc.g * 0.6 + _tc.b * 0.1 > 0.4 ? 0xb8231f : 0xf1ead9; };
   for (const [p, k] of [['Sari', 'SariBorder'], ['Pallu', 'SariBorder'], ['Gamchha', 'GamchhaLine'], ['Dhoti', 'DhotiLine']]) { const m = a.mats[p]?.part; if (!m || !(p in map || k in map)) continue; const v = L[k] ?? (L[p] !== undefined ? alt(L[p]) : null); if (v === null || v === undefined) continue; acc.array.fill(_tc.set(v).getHex(), m.start, m.start + m.count); acc.needsUpdate = true; } }
 // a man in the panchi dhoti instead of shorts
-function wearDhoti(a, colour, line) { const ix = a.src?.userData.dhoti; if (!ix || a.wb) return false; a.body.geometry.setIndex(ix); a.dhoti = true; tint(a, { Dhoti: colour, ...(line === undefined ? {} : { DhotiLine: line }) }); return true; }
+function wearDhoti(a, colour, line) { const ix = a.src?.userData.dhoti; if (!ix || a.wb) return false; a.dhoti = true; a.body.geometry.setIndex(bodyList(a)); tint(a, { Dhoti: colour, ...(line === undefined ? {} : { DhotiLine: line }) }); return true; }
 const DHOTI = [[0x2430a8, 0xf1ead9], [0x4aa3d8, 0xb8231f], [0xf0b41e, 0x2f7a3a], [0xf1ead9, 0xb8231f], [0x8a1f3a, 0xf1ead9]]; // the colours in Dulor's photos, and two more of the same weave
 function tint(a, map) {
   const col = a.body && a.body.geometry.attributes.color;

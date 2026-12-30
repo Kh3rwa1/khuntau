@@ -158,7 +158,7 @@ export function initWardrobe(C) {
   }
 
   // remember an actor's shared mesh, once
-  const baseOf = a => a.wb || (a.wb = { g: a.body.geometry, parts: a.body.geometry.userData.parts, n: a.body.geometry.attributes.position.count });
+  const baseOf = a => a.wb || (a.src && a.body.geometry.setIndex(a.src.index), a.wb = { /* all its triangles, wherever it stood */ g: a.body.geometry, parts: a.body.geometry.userData.parts, n: a.body.geometry.attributes.position.count });
   let wear = null;
   const needsWear = L => L.cp === 1 || L.cp === 2 || L.vs || L.wf || L.hs === 2;
   function dress(a, kind, L, opt = {}) { if (!a || !a.body) return false;

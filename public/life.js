@@ -18,7 +18,7 @@ export function initLife(C) {
     return g;
   };
   const build = (parts) => { const g = mergeGeometries(parts, false); parts.forEach(p => p.dispose()); return g; };
-  const vmat = Mat({ vertexColors: true, roughness: 1, flatShading: true }), smooth = Mat({ vertexColors: true, roughness: 1 }), shapes = creatures(THREE, mergeGeometries);
+  const vmat = Mat({ vertexColors: true, roughness: 1 }), smooth = Mat({ vertexColors: true, roughness: 1 }), shapes = creatures(THREE, mergeGeometries);
   const herd = (geo, count, tints) => {
     const m = new THREE.InstancedMesh(geo, smooth, count); m.frustumCulled = false; m.castShadow = false; m.receiveShadow = false;
     for (let i = 0; i < count; i++) m.setColorAt(i, new THREE.Color(tints[i % tints.length]));

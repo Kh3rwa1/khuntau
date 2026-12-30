@@ -1114,7 +1114,7 @@ export function initStory(C) {
   let mother = null, majhi = null, dancers = [];
 
   /* ---------- small builders ---------- */
-  const vcol = (g, hex) => { const k = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }; // for one-draw vertex-coloured props
+  const vcol = (g, hex) => { if (C.kit) g = C.kit.soft(g); const k = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([k.r, k.g, k.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; }; // for one-draw vertex-coloured props
   const mesh = (geo, mat, x = 0, y = 0, z = 0, parent) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (parent) parent.add(m); return m; };
   function motifTex(kind) {
     return C.canvasTex(256, 256, (c, w) => {
@@ -1308,11 +1308,13 @@ export function initStory(C) {
       for (let k = 0; k < 30; k++) put(new THREE.BoxGeometry(0.07, rand(1.15, 1.3), 0.025), k % 2 ? BAMBOO : 0xa48848, -1.95 + k * 0.135, 0.62, -1.78);
       for (let i = 0; i < 4; i++) put(new THREE.BoxGeometry(4.0, 0.045, 0.03), 0x9c7f45, 0, 0.2 + i * 0.3, -1.78 + (i % 2 ? 0.02 : -0.02));
       // feed trough: a hollowed log with fodder in it
-      put(new THREE.CylinderGeometry(0.27, 0.27, 1.5, 9, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), DARK, -1.0, 0.3, 1.2);
-      put(new THREE.BoxGeometry(1.3, 0.05, 0.3), 0x8a9a4a, -1.0, 0.27, 1.2); for (let k = 0; k < 9; k++) put(new THREE.BoxGeometry(rand(0.2, 0.4), 0.02, 0.025), k % 2 ? 0x9caa52 : STRAW, -1.0 + rand(-0.55, 0.55), 0.3, 1.2 + rand(-0.1, 0.1), rand(0, 3));
-      for (const s of [-0.6, 0.6]) put(new THREE.BoxGeometry(0.1, 0.18, 0.5), WOOD, -1.0 + s, 0.09, 1.2);
+      // (until 30 Dec it lay on its side and read as a barrel: now its hollow is up)
+      put(new THREE.CylinderGeometry(0.27, 0.27, 1.5, 9, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI), DARK, -1.0, 0.4, 1.2);
+      for (const s of [-1, 1]) { put(new THREE.BoxGeometry(1.5, 0.05, 0.05), WOOD, -1.0, 0.41, 1.2 + s * 0.245); put(new THREE.BoxGeometry(0.06, 0.05, 0.5), WOOD, -1.0 + s * 0.72, 0.41, 1.2); }
+      put(new THREE.BoxGeometry(1.4, 0.02, 0.45), 0x8a9a4a, -1.0, 0.402, 1.2); for (let k = 0; k < 26; k++) { const o = put(new THREE.BoxGeometry(rand(0.2, 0.4), 0.018, 0.022), [0x9caa52, STRAW, 0x7f9440][k % 3], -1.0 + rand(-0.5, 0.5), 0.425 + rand(0, 0.05), 1.2 + rand(-0.13, 0.13), rand(0, 3)); o.rotation.z = rand(-0.2, 0.2); }
+      for (const s of [-0.6, 0.6]) put(new THREE.BoxGeometry(0.12, 0.2, 0.44), WOOD, -1.0 + s, 0.1, 1.2);
       // clay water basin
-      put(new THREE.CylinderGeometry(0.36, 0.26, 0.24, 12), 0x9a4c2a, 1.05, 0.12, 1.25); put(new THREE.CylinderGeometry(0.31, 0.31, 0.02, 12), 0x5d7a86, 1.05, 0.22, 1.25);
+      put(new THREE.LatheGeometry([[0.01, 0], [0.24, 0], [0.33, 0.12], [0.37, 0.25], [0.35, 0.265], [0.33, 0.25], [0.3, 0.14]].map(p => new THREE.Vector2(...p)), 14), 0x9a4c2a, 1.05, 0, 1.25); put(new THREE.CylinderGeometry(0.325, 0.3, 0.02, 14), 0x5d7a86, 1.05, 0.2, 1.25);
       // hay heaped in the back corner: a mound of loose straws at every angle (spheres read as boulders)
       for (let k = 0; k < 90; k++) { const a = rand(0, 6.28), r = Math.sqrt(rand(0, 1)), h = (1 - r * r) * 0.75 * rand(0.6, 1), o = put(new THREE.BoxGeometry(rand(0.35, 0.6), 0.03, 0.035), [0xd2b264, 0xc4a356, 0xdcbd6e, 0xb89a4e][k % 4], 1.3 + Math.cos(a) * r * 0.75, 0.04 + h, -1.0 + Math.sin(a) * r * 0.6); o.rotation.set(rand(-0.5, 0.5), rand(0, 3.14), rand(-0.6, 0.6)); }
       put(new THREE.SphereGeometry(0.62, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.95, 0.78), 0xbe9f50, 1.3, 0.0, -1.0); // the heap's body under the loose straws
@@ -1322,7 +1324,7 @@ export function initStory(C) {
       for (let i = 0; i < 3; i++) put(new THREE.TorusGeometry(0.16 + i * 0.03, 0.025, 4, 12).rotateX(Math.PI / 2), ROPE, 0.25 + i * 0.02, 0.03 + i * 0.03, 1.55);
       { const r = put(new THREE.CylinderGeometry(0.025, 0.03, 1.7, 5), WOOD, 2.0, 0.82, -1.45); r.rotation.set(0.12, 0, -0.18);
         const h = put(new THREE.BoxGeometry(0.42, 0.05, 0.05), DARK, 2.15, 0.06, -1.55); for (let k = 0; k < 5; k++) put(new THREE.BoxGeometry(0.02, 0.12, 0.02), DARK, 1.97 + k * 0.09, 0.05, -1.52); }
-      sg.updateMatrixWorld(true); const merged = C.bakeStatic(parts, Mat({ vertexColors: true, flatShading: true, roughness: 0.95 })); if (merged) merged.castShadow = true;
+      sg.updateMatrixWorld(true); const merged = C.bakeStatic(parts, Mat({ vertexColors: true, roughness: 0.95 })); if (merged) merged.castShadow = true;
     }
     const oil = mesh(potGeo, clay, 1.5, 0, 1.5, sg); oil.scale.setScalar(0.8); // the oil pot
     W.gohalYaw = sg.rotation.y;
@@ -1378,10 +1380,10 @@ export function initStory(C) {
       const tree = [[3.9, -1.2], [3.4, -1.7], [4.4, -0.8], [3.0, -2.2], [-4.4, -1.8], [-3.8, -2.4]].map(([a, b]) => AC.clone().addScaledVector(W.aR, a).addScaledVector(W.aIn, b)).reduce((best, q) => pathGap(q) > pathGap(best) + 0.01 ? q : best);
       W.akTree = tree.clone(); put(new THREE.CylinderGeometry(0.3, 0.5, 5.6, 8), 0x4a3f33, tree, 2.8);
       for (let k = 0; k < 7; k++) { const a = k / 7 * 6.28, o = tree.clone().add(V(Math.cos(a) * rand(0.6, 1.5), 0, Math.sin(a) * rand(0.6, 1.5))); const cg = new THREE.SphereGeometry(rand(1.4, 2.1), 16, 11).scale(1, 0.86, 1), cm = put(cg, [0x649436, 0x89ad41, 0x37794b][k % 3], o, 5.9 + rand(-0.3, 1.1)), cc = cg.attributes.color, cn = cg.attributes.normal;
-        for (let i = 0; i < cc.count; i++) { const f = 0.5 + 0.5 * (cn.getY(i) * 0.5 + 0.5); cc.setXYZ(i, cc.getX(i) * f, cc.getY(i) * f, cc.getZ(i) * f); } cm.userData.smooth = true; (W.akhraBalls = W.akhraBalls || []).push({ x: o.x, y: cm.position.y, z: o.z, r: cg.parameters.radius }); } /* soft canopy, darker underneath */
+        for (let i = 0; i < cc.count; i++) { const f = 0.5 + 0.5 * (cn.getY(i) * 0.5 + 0.5); cc.setXYZ(i, cc.getX(i) * f, cc.getY(i) * f, cc.getZ(i) * f); } (W.akhraBalls = W.akhraBalls || []).push({ x: o.x, y: cm.position.y, z: o.z, r: cg.parameters.radius }); } /* soft canopy, darker underneath */
       for (let k = 0; k < 5; k++) { const side = k % 2 ? 1 : -1, q = AC.clone().addScaledVector(W.aIn, 2.2 + rand(-0.4, 0.4)).addScaledVector(W.aR, side * (3.3 + k * 0.25)), yw = rand(0, 6.28), col = [0x2e241a, 0x5a3a22, 0x7a2a22][k % 3];
         for (const o of [-0.065, 0.065]) put(new THREE.BoxGeometry(0.1, 0.02, 0.26), col, q.clone().add(V(Math.cos(yw) * o, 0, -Math.sin(yw) * o)), 0.012, yw); } /* sandals left at the edge: people dance barefoot */
-      for (const o of props) { if (o.geometry.index) o.geometry = o.geometry.toNonIndexed(); if (!o.userData.smooth) o.geometry.computeVertexNormals(); scene.add(o); } /* faceted props keep their look through face normals; the canopy is smooth */
+      for (const o of props) { if (o.geometry.index) o.geometry = o.geometry.toNonIndexed(); scene.add(o); }
       scene.updateMatrixWorld(true); C.bakeStatic(props, C.kit.shade(Mat({ vertexColors: true, roughness: 0.95 }), { crown:true }));
       if (C.leafCoat && W.akhraBalls) C.leafCoat(W.akhraBalls); /* the shade tree gets its leaves too */
       // what you can bump into
@@ -1531,7 +1533,7 @@ export function initStory(C) {
         put(new THREE.CylinderGeometry(s, s, 0.012, 12, 1, false, 0.35, 6.28 - 0.7), k % 3 ? 0x6aa84a : 0x58953c, x, 0.075, z, 0, rand(0, 6.28)); // clear of the water's depth offset
         if (k % 4 === 0) { for (let q = 0; q < 12; q++) { const inner = q >= 6, pa = q / 6 * Math.PI * 2 + (inner ? 0.5 : 0), pr = inner ? 0.05 : 0.09; put(new THREE.SphereGeometry(inner ? 0.05 : 0.07, 6, 4).scale(0.45, 0.3, 1).translate(0, 0, pr), inner ? 0xf6c2d4 : 0xe98fb0, x, 0.12 + (inner ? 0.04 : 0), z, inner ? -0.9 : -0.55, pa, 0); } // a lotus: two rings of petals
           put(new THREE.SphereGeometry(0.035, 6, 4), 0xe8c547, x, 0.15, z); } }
-      for (let k = 0; k < 10; k++) { const a = rand(0, 6.28), r = rand(3.25, 3.75), s = rand(0.1, 0.22); put(new THREE.SphereGeometry(s, 6, 4).scale(1.3, 0.55, 1), [0x8a8478, 0x6f6a60, 0x9a9488][k % 3], Math.cos(a) * r, s * 0.25, Math.sin(a) * r, 0, rand(0, 3)); }
+      for (let k = 0; k < 10; k++) { const a = rand(0, 6.28), r = rand(3.25, 3.75), s = rand(0.1, 0.22); put(C.kit.lumpy(new THREE.SphereGeometry(s, 9, 7), s, k * 1.7).scale(1.3, 0.55, 1), [0x8a8478, 0x6f6a60, 0x9a9488][k % 3], Math.cos(a) * r, s * 0.25, Math.sin(a) * r, 0, rand(0, 3)); }
       { const a = fa + 1.75, x = Math.cos(a) * 3.15, z = Math.sin(a) * 3.15; put(new THREE.BoxGeometry(0.95, 0.12, 0.55), 0x7d776c, x, 0.07, z, 0, -a, 0.16);
         put(new THREE.SphereGeometry(0.2, 9, 7).scale(1, 0.95, 1), 0x9a4c2a, x + Math.cos(a) * 0.75, 0.2, z + Math.sin(a) * 0.75); put(new THREE.CylinderGeometry(0.075, 0.1, 0.08, 9), 0x8a4222, x + Math.cos(a) * 0.75, 0.4, z + Math.sin(a) * 0.75); }
       // a woven bamboo basket on the bank beside where you stand: the fish you land go into it and stay for the day
@@ -1539,7 +1541,7 @@ export function initStory(C) {
         put(new THREE.CylinderGeometry(0.3, 0.22, 0.3, 12, 1, true), 0xb89454, bx, 0.15, bz); put(new THREE.CylinderGeometry(0.29, 0.21, 0.3, 12, 1, true).scale(-1, 1, 1), 0x7a5c30, bx, 0.15, bz);
         put(new THREE.CylinderGeometry(0.215, 0.215, 0.03, 12), 0x5a4426, bx, 0.03, bz); put(new THREE.TorusGeometry(0.3, 0.025, 5, 14).rotateX(Math.PI / 2), 0x8a6a3a, bx, 0.3, bz);
         for (let k = 0; k < 3; k++) put(new THREE.TorusGeometry(0.235 + k * 0.025, 0.008, 4, 14).rotateX(Math.PI / 2), 0x8a6a3a, bx, 0.07 + k * 0.08, bz); }
-      scene.updateMatrixWorld(true); C.bakeStatic(parts, C.kit.shade(Mat({ vertexColors: true, flatShading: true, roughness: 0.9 }),{plant:'bank'}));
+      scene.updateMatrixWorld(true); C.bakeStatic(parts, C.kit.shade(Mat({ vertexColors: true, roughness: 0.9 }),{plant:'bank'}));
       { const fg = new THREE.SphereGeometry(0.2, 10, 8).scale(0.42, 0.6, 1.3), pa = fg.attributes.position; // one fish shape, tail pinched flat and fanned
         for (let i = 0; i < pa.count; i++) { const k = Math.min(1, Math.max(0, (-pa.getZ(i) - 0.1) / 0.14)); pa.setX(i, pa.getX(i) * (1 - 0.85 * k)); pa.setY(i, pa.getY(i) * (1 + 1.2 * k * k)); } fg.computeVertexNormals();
         W.catchIM = new THREE.InstancedMesh(fg, Mat({ color: 0xc9d3d8, roughness: 0.35 }), 6); W.catchIM.count = 0; W.catchIM.visible = false; W.catchIM.boundingSphere = new THREE.Sphere(W.basket.clone(),.94); scene.add(W.catchIM); }
@@ -1565,7 +1567,7 @@ export function initStory(C) {
           for (const sg of [1, -1]) at(new THREE.ConeGeometry(0.014, 0.07, 4), 0xe8dcc0, x + Math.cos(h.rot) * 0.16 + Math.sin(h.rot) * sg * 0.035, 0.31, z - Math.sin(h.rot) * 0.16 + Math.cos(h.rot) * sg * 0.035); }
         { const h = H[8 % H.length], [x, z] = front(h, h.d / 2 + 0.12, 1.5); { const [gx, gz] = front(h, h.d / 2 + 1.4, 1.5); F.hive = V(gx, 0, gz); } // a wild honeycomb hanging under the eave
           at(new THREE.SphereGeometry(0.2, 9, 7).scale(1, 1.35, 0.55), 0xc98a1e, x, 2.35, z, 0, h.rot); at(new THREE.SphereGeometry(0.13, 8, 6).scale(1, 1.2, 0.5), 0x8a5a14, x, 2.2, z, 0, h.rot); }
-        scene.updateMatrixWorld(true); const fm = C.bakeStatic(fp, Mat({ vertexColors: true, flatShading: true, roughness: 0.85, side: THREE.DoubleSide })); if (fm) fm.castShadow = false; }
+        scene.updateMatrixWorld(true); const fm = C.bakeStatic(fp, Mat({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })); if (fm) fm.castShadow = false; }
     }
     W.float = new THREE.Group(); mesh(new THREE.SphereGeometry(0.09, 8, 6), red, 0, 0.05, 0, W.float); mesh(new THREE.SphereGeometry(0.07, 8, 6), paste, 0, 0.13, 0, W.float); W.float.visible = false; scene.add(W.float);
     W.floatHome = POND.clone().addScaledVector(W.fIn, 1.3).setY(0.03);
