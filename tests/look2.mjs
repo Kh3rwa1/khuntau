@@ -144,7 +144,8 @@ await go(4); await stand(0, 9, 0, 1); await frames(8);
 { const r = await ev(() => ({ made: __k.story.debug.W.routes.made, far: __k.scene.fog.far, water: __k.scene.userData.waterDist })), i = await info();
   check(r.made.crags === 7 && r.made.piers === 2 && r.made.stair === 1, 'Hill village: crags on the steps, stone gate piers, a stone stair');
   check(r.far < day.fog.far && !r.water, `Hill village: a nearer haze (far ${r.far} m) and no river`);
-  check(i.calls <= 26 && i.tris < 90000, `Hill village from the gate: ${i.calls} draw calls, ${i.tris} triangles (before this work: 20 and 58,558)`);
+  // 30 Dec: the valley is in the picture here too (+6); and a villager who walks into it is one more call and up to 15,000 triangles
+  check(i.calls <= 30 && i.tris < 110000, `Hill village from the gate: ${i.calls} draw calls, ${i.tris} triangles (its own things alone: 20 and 73,000)`);
   await clear(); check(await tickTo(() => __k.soundscape.state.gust > 0.02 && __k.soundscape.state.water === 0 && __k.soundscape.state.beds.includes('wind')), 'on the hill the wind is heard, the river is not');
   check(await tickTo(() => ['caw', 'birdcall', 'rustle', 'cowbell'].some(n => window.__sfxLog.includes(n)), 900), 'a crow, a bird in the sal, leaves or a far bell now and then');
   await shot('hill'); }
