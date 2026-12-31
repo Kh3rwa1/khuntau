@@ -2630,6 +2630,8 @@ export function initStory(C) {
     // walking
     const camF = t1.copy(p.pos).sub(camera.position).setY(0).normalize(), camR = t2.crossVectors(camF, UP).normalize();
     const mv = t3.set(0, 0, 0).addScaledVector(camF, -input.y).addScaledVector(camR, input.x); let mag = Math.min(mv.length(), 1);
+    if (steer.skew || steer.now) { // the view was pushed round: the old way on, while the stick stays as it was (see steer)
+      if (mag < .1 || input.x * steer.x + input.y * steer.y < .93 * Math.hypot(input.x, input.y) * Math.hypot(steer.x, steer.y)) steer.skew = steer.now = 0; else mv.applyAxisAngle(UP, -steer.now); }
     if (!free) mag = 0;
     // a hop, high enough to clear a garden fence (JUMP on a phone, Space on a laptop)
     { const can = free && !S.inside && !S.rest && !W.outdoors?.busy && !W.team?.passenger; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
@@ -2868,16 +2870,24 @@ export function initStory(C) {
     // or canopy. Checking only the camera's own spot let it land beyond a house with the whole house in the way.
     // if even close in it is blocked (walking out of a door, the camera trails straight into the house), swing round to
     // the nearest clear side, keeping the side it swung to last time so it does not wobble
-    const sw = S.camSide || 1; let found = false;
-    for (const off of [0, 0.45 * sw, -0.45 * sw, 0.9 * sw, -0.9 * sw, 1.4 * sw, -1.4 * sw, 2 * sw, -2 * sw]) {
-      for (let k = 1; k > 0.29; k -= 0.1) { const yw = S.camYaw + off, cy = p.y + up * (0.55 + 0.45 * k) + (k < 0.99 ? 0.6 : 0); camPos.set(p.x + Math.sin(yw) * back * k, cy, p.z + Math.cos(yw) * back * k);
-        if (sightClear(p, camPos)) { found = true; if (off) { S.camYaw += off; S.camSide = Math.sign(off); } break; } }
-      if (found) break; }
+    const sw = S.camSide || 1; let found = false; reachB = back; reachU = up;
+    for (const off of [0, 0.45 * sw, -0.45 * sw, 0.9 * sw, -0.9 * sw, 1.4 * sw, -1.4 * sw, 2 * sw, -2 * sw]) if (clearView(p, S.camYaw + off)) {
+      found = true; if (off) { S.camYaw += off; S.camSide = Math.sign(off); steer.skew += off; steer.x = C.input.x; steer.y = C.input.y; }
+      break; }
+    if (!found) stand(p, S.camYaw, 0.3); // nowhere is clear: close behind you, never off to the side with you in the corner
     t3.set(p.x - Math.sin(S.camYaw) * (drumming ? 3 : 1.2), p.y + 1.25, p.z - Math.cos(S.camYaw) * (drumming ? 3 : 1.2));
   }
+  let reachB = 5, reachU = 3;
+  function stand(p, yw, k, low) { camPos.set(p.x + Math.sin(yw) * reachB * k, low ? p.y + 1.45 + 0.2 * k : p.y + reachU * (0.55 + 0.45 * k) + (k < 0.99 ? 0.6 : 0), p.z + Math.cos(yw) * reachB * k); }
+  // From this side, is there a place that sees you? First at the usual height, nearer and nearer; then, for a low crown
+  // with every such place up in its leaves, held low at your head's height, looking in under them.
+  function clearView(p, yaw) { for (let i = 0; i < 16; i++) { stand(p, yaw, 1 - (i % 8) * 0.1, i > 7); if (sightClear(p, camPos)) return true; } return false; }
+  // The stick means 'away from the camera'. When something pushes the view round to another side you go on where you were
+  // going, until you move the stick; or else, squeezed in behind a house, you would run in circles with your thumb still.
+  const steer = { skew: 0, now: 0, x: 0, y: 0 };
   function sightClear(p, c) { // samples along the line from your head to the camera
     for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, p.y + 1.4 + (c.y - p.y - 1.4) * t, p.z + (c.z - p.z) * t);
-      if (W.routes?.away) { if (W.routes.blocked(camQ)) return false; continue; }
+      if (W.routes?.away) { if (W.routes.blocked(camQ) || W.routes.openSight(camQ)) return false; continue; }
       if (W.outdoors?.blocked(camQ) || W.routes?.openSight?.(camQ)) return false;
       if (camQ.y < 4.9 && inHouse(camQ, 0.35 + (camQ.y > 2.5 ? 0.45 : 0))) return false;
       for (const o of C.props || []) { const d = Math.hypot(camQ.x - o.x, camQ.z - o.z); if ((d < o.r + 0.3 && camQ.y < (o.top ?? 2.2)) || (o.cr && camQ.y > o.cy && d < o.cr)) return false; } }
@@ -2979,14 +2989,15 @@ export function initStory(C) {
     return true;
   }
   function camPitchDef(portrait) { return portrait ? 0.3 : 0.26; }
-  function snapCam() { framed=null; returnAge=1; lens(camera,baseFov()); camTarget(camera.aspect < 1); camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook);
+  function snapCam() { framed=null; returnAge=1; lens(camera,baseFov()); camTarget(camera.aspect < 1); steer.skew = steer.now = 0; camera.position.copy(camPos); camLook.copy(t3); camera.lookAt(camLook);
     // A greeting can project its bubble before the renderer sees the new camera orientation.
     camera.updateMatrixWorld(); C.positionShadows(true); }
   function cam(dt, portrait) {
     const p = game.p, moving = p.vel.lengthSq() > 1;
     if (!S.inside && !S.focus && S.mode === 'walk' && moving && now() - S.lookT > 1.4) { // drift back behind the player
       const want = p.yaw + Math.PI; let d = want - S.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
-      S.camYaw += clamp(d, -1.2, 1.2) * dt * (Math.abs(d) > 2.4 ? 0.9 : 1.5);
+      const turn = clamp(d, -1.2, 1.2) * dt * (Math.abs(d) > 2.4 ? 0.9 : 1.5);
+      if (clearView(p.pos, S.camYaw + clamp(d, -.5, .5))) { S.camYaw += turn; if (steer.skew * turn < 0) steer.skew += Math.sign(turn) * Math.min(Math.abs(turn), Math.abs(steer.skew)); } // never back to where something stood in the way
     }
     if (moving && cine.shot && !S.focus && S.mode==='walk' && S.lock<=0) cinemaEnd();
     if (cineCam(portrait) || dialogueCam(dt,portrait)) return;
@@ -2995,7 +3006,7 @@ export function initStory(C) {
     if (moving || S.focus || S.mode!=='walk') returnAge=1;
     returnAge=Math.min(1,returnAge+dt);
     const k=follow(returnAge,dt,S.mode==='aim'?18:6.3,.19);
-    camera.position.lerp(camPos,k); camLook.lerp(t3,k); camera.lookAt(camLook);
+    camera.position.lerp(camPos,k); camLook.lerp(t3,k); camera.lookAt(camLook); steer.now += (steer.skew - steer.now) * k;
     lens(camera,baseFov(),k);
     if (S.tipsy > 0 && !C.reduceMotion) camera.rotateZ(Math.sin(now() * 2.1) * 0.035 * Math.min(1, S.tipsy / 2));
     if (W.rides && W.rides.kick && !C.reduceMotion) camera.rotateX(W.rides.kick * 0.022); /* a ride bumped into something: the view nods once */

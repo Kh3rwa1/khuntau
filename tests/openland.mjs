@@ -2,7 +2,7 @@
 // from the home village to behind the Hill village: wherever a step is refused there must be something to see at that
 // spot (a hill, water, a trunk, a wall, a fence, somebody). Then the places are walked and ridden for real.
 // Run: node tests/openland.mjs   MAP=1 prints the land as a map
-import puppeteer from 'puppeteer'; import fs from 'node:fs'; import { SW, check, realErrors } from './check.mjs';
+import puppeteer from 'puppeteer'; import fs from 'node:fs'; import { SW, check, finish, realErrors } from './check.mjs';
 fs.mkdirSync('tests/out', { recursive: true });
 const b = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 const page = await b.newPage(), logs = [];
@@ -89,5 +89,25 @@ check(real.hill.x > 90 && real.hill.h > .2 && /too steep/.test(real.hill.said), 
 check(real.bank < -422 && real.bank > -431, 'the river stops you at its bank');
 check(real.ride.runs === 64 && real.ride.metres > 3000 && !real.ride.blind.length, `a motorcycle across the grass: ${real.ride.runs} runs, ${real.ride.metres} m, ${real.ride.bumps} bumps, each into something you can see`);
 check(real.cart[0] === 'cart' && real.cart[3] === 'cart' && real.cart[2] < -135 && real.cart[4] === '', 'the bullock cart drives out of its gate and over the land');
+// ---- the camera out there (31 Dec: it knew nothing of the hills, the hedges and the villages you walk past; it stood inside them, or swung round and round)
+const eye = await page.evaluate(() => {
+  const { scene, THREE: T, story, game, input, player, camera } = __k, { collide, W, S, snapCam } = story.debug, p = game.p, q = new T.Vector3(); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const free = (x, z) => { q.set(x, 0, z); collide(q, undefined, 0, true); return Math.hypot(q.x - x, q.z - z) < .02; };
+  const put = (x, z, yaw) => { p.pos.set(x, 0, z); p.vel.set(0, 0, 0); input.x = input.y = 0; Object.assign(S, { lock: 0, dlg: null, dayCard: false, inside: false, mode: 'walk', focus: null, camYaw: yaw, camPitch: undefined, camZoom: 1, camSide: 1 }); };
+  const step = () => { story.restorePose(); story.update(.033); player.mixer.update(.033); story.riderPose(); story.finishPose(.033); story.cam(.033, false); };
+  // standing beside something: is anything between the camera and your head, or are you off to the side of the picture?
+  const spots = [], ray = new T.Raycaster(), head = new T.Vector3(), dir = new T.Vector3(), out = { spots: 0, wood: 0, hid: [], side: [], walks: 0, swings: [], metres: 0 }; let list = [], at = 1e9;
+  while (spots.length < 700) { const x = -122 + rnd() * 258, z = -862 + rnd() * 974, yaw = rnd() * 6.283; if (!free(x, z)) continue; let by = false; for (let a = 0; a < 6.28; a += .785) if (!free(x + Math.sin(a) * .9, z + Math.cos(a) * .9)) by = true; if (by) spots.push([x, z, yaw]); }
+  for (const [x, z, yaw] of spots.sort((a, b) => b[1] - a[1])) { put(x, z, yaw); out.spots++;
+    if (Math.abs(z - at) > 3) { story.restorePose(); story.update(.033); at = z; scene.updateMatrixWorld(); list = []; scene.traverseVisible(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry.attributes.position && o.material.type !== 'ShaderMaterial' && !o.material.transparent && !/grass|ground|sky|leav/i.test(o.name)) list.push(o); }); list.push(__k.wood.meshes[0]); put(x, z, yaw); }
+    snapCam(); __k.wood.view(camera); /* the trees on the slopes go with the camera, before every drawn frame */ __k.wood.meshes[0].boundingSphere = null; if (__k.wood.meshes[0].visible) out.wood++; head.set(p.pos.x, p.pos.y + 1.4, p.pos.z); dir.copy(head).sub(camera.position); ray.near = 0; ray.far = dir.length() - .1; ray.set(camera.position, dir.normalize()); let h = ray.intersectObjects(list, false)[0]; if (!h) { ray.set(head, dir.negate()); h = ray.intersectObjects(list, false)[0]; }
+    if (h) out.hid.push([+x.toFixed(1), +z.toFixed(1), +yaw.toFixed(2), h.object.name || h.object.parent.name]); const n = head.clone().project(camera); if (Math.abs(n.x) > .35 || Math.abs(n.y) > .8) out.side.push([+x.toFixed(1), +z.toFixed(1), +yaw.toFixed(2)]); }
+  // walking into things for twelve seconds with the stick held: how often does the view jump to another side?
+  const known = [[-72.5, -80, .53], [-60, -80, .53], [-92, -120, 4.9], [-72, -141, 3.63], [-74, -82.8, 6.03], [-73, -140.2, 2.92]];
+  while (out.walks < 60) { const k = known[out.walks], [x, z, yaw] = k || [-115 + rnd() * 240, -855 + rnd() * 960, rnd() * 6.283]; if (!k && (!free(x, z) || free(x - Math.sin(yaw) * 5, z - Math.cos(yaw) * 5))) continue; out.walks++;
+    put(x, z, yaw); snapCam(); input.y = -1; let n = 0, last = S.camYaw; for (let i = 0; i < 360; i++) { step(); if (Math.abs(S.camYaw - last) > .3) n++; last = S.camYaw; } input.y = 0; out.metres += Math.hypot(p.pos.x - x, p.pos.z - z); if (n > 4) out.swings.push([+x.toFixed(1), +z.toFixed(1), +yaw.toFixed(2), n]); }
+  return out; });
+check(eye.wood > 100 && eye.hid.length <= eye.spots * .02 && !eye.side.length, `the camera sees you wherever you stand (${eye.spots} spots, ${eye.wood} with trees on a slope in the picture, beside hills, hedges, houses and trees; hidden at ${eye.hid.length}, at the edge of the picture at ${eye.side.length}) ${JSON.stringify(eye.hid.slice(0, 8))}`);
+check(eye.metres > 1500 && !eye.swings.length, `and it does not swing about when you walk into them (${eye.walks} walks, ${Math.round(eye.metres)} m) ${JSON.stringify(eye.swings)}`);
 check(!realErrors(logs).length, 'no page errors ' + realErrors(logs).slice(0, 3).join(' | '));
-await b.close(); process.exit(process.exitCode || 0);
+await finish(b);

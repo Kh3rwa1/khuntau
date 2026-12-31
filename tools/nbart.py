@@ -86,7 +86,7 @@ def sky():
 
 def grass(): save(tone(seamless(load('grass.jpg'), 512), (112, 130, 64), 0.85), 'grass.webp')  # the drawn grass's green
 def thatch(): save(tone(seamless(load('thatch.jpg'), 256), (156, 134, 88), 1.1), 'thatch.webp')  # golden straw, not grey
-def hills(): save(tone(seamless(load('hills.jpg'), 256), (86, 110, 64)), 'hills.webp')
+def hills(): save(tone(seamless(load('hills.jpg'), 512), (86, 110, 64)), 'hills.webp', 70)  # 512 since 31 Dec: you can walk up to them, and at 256 the middle distance was soft
 
 
 def earth(): save(tone(seamless(load('earth.jpg'), 512), (150, 128, 98), 1.1), 'earth.webp')  # ring, akhra, roads, yards: redrawn under the game's own marks

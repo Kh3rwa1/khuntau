@@ -161,6 +161,29 @@ const bullShape = (page) => page.evaluate(() => { let r = null; __k.bull.root.tr
   check(r.near > 76 && r.low > 3 && r.high < 44 && r.flat > 6, 'hills: clear of the fields, hills all round the valley, high and low ones');
   check(r.off < 0.08, 'hills: the slope that stops you is the slope you see');
   await page.close(); }
+// the hills close up (31 Dec: walk up to one and it was a smear, a picture of a forest from the air stretched over the slope, with a hard line where it met the grass)
+for (const q of ['low', 'mid']) { const { page, logs } = await open(q); await page.waitForFunction(() => ['grass', 'hills', 'leaves'].every(n => __k.nbArt.done.includes(n)), { timeout: 60000 });
+  await page.evaluate(() => __k.story.start()); await page.waitForFunction(() => __k.game.mode === 'story' && __k.story.debug.W.routes.landBuilt, { timeout: 60000 });   // the valley's ground is laid once you are in the village
+  const r = await page.evaluate(() => { const { land: L, THREE: T, scene, renderer, wood: W } = __k, N = 320, cam = new T.PerspectiveCamera(34, 1, .1, 300), rt = new T.WebGLRenderTarget(N, N, { colorSpace: T.SRGBColorSpace }), hills = scene.getObjectByName('hills'), ground = scene.getObjectByName('ground'), v = new T.Vector3(); let seen = 0; __k.game.p.pos.set(0, 0, -300);
+    scene.traverse(o => { if (o.isLight || o === hills || o === ground) o.layers.enable(9); }); for (const o of W ? W.meshes : []) o.layers.enable(10);
+    const shot = (what, layer = 9) => { cam.layers.set(layer); scene.traverse(o => { if (o.isLight) o.layers.enable(layer); }); hills.visible = what !== 'ground'; ground.visible = what !== 'hills'; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, cam); const px = new Uint8Array(N * N * 4); renderer.readRenderTargetPixels(rt, 0, 0, N, N, px); renderer.setRenderTarget(null); hills.visible = ground.visible = true; return px; };
+    // blurred = a pixel is like the one beside it, but not like the one eight further on
+    const crisp = (px, y0, y1) => { let d1 = 0, d8 = 0; const g = i => px[i] * .3 + px[i + 1] * .6 + px[i + 2] * .1; for (let y = y0; y < y1; y++) for (let x = 0; x < N - 8; x++) { const i = (y * N + x) * 4; if (px[i + 3] < 200 || px[i + 35] < 200) continue; d1 += Math.abs(g(i) - g(i + 4)); d8 += Math.abs(g(i) - g(i + 32)); } return d1 / Math.max(1, d8); };
+    const at = (px, x, y, z) => { v.set(x, y, z).project(cam); const u = Math.round((v.x + 1) / 2 * N), w = Math.round((v.y + 1) / 2 * N), c = [0, 0, 0]; let n = 0; for (let a = -14; a <= 14; a++) for (let b = -2; b <= 2; b++) { const i = ((w + b) * N + u + a) * 4; if (px[i + 3] < 200) continue; n++; for (let k = 0; k < 3; k++) c[k] += px[i + k]; } return n ? c.map(k => k / n) : null; };
+    let slope = 0, flat = 0, n = 0; let step = 0, plain = 0; const trees = [], reach = []; let feet = 0, home = 0;
+    for (let i = 0; i < 24; i++) { const z = -70 - i * 31, s = i % 2 ? 1 : -1; let x = 55; while (L.height(x * s, z) < .02 && x < 140) x += .1; if (x > 139) continue;
+      cam.position.set((x - 5) * s, 1.6, z); cam.lookAt((x + 1) * s, .6, z); cam.updateMatrixWorld(); L.show(z);
+      slope += crisp(shot('hills'), N * .5 | 0, N * .75 | 0); const g = shot('ground'); flat += crisp(g, 0, N * .25 | 0); for (let k = 3; k < N * 40 * 4; k += 4) seen += g[k] > 200; n++;
+      const both = shot('both'); let far = x; while (L.height(far * s, z) < .3) far += .05; const up = at(both, (far + .1) * s, L.height((far + .1) * s, z), z), down = at(both, (x - .5) * s, 0, z); const back = at(both, (x - 1.3) * s, 0, z), off = (a, b) => Math.max(...a.map((c, k) => Math.abs(Math.log(c / b[k])))); if (up && down && back) { feet++; step += off(up, down); plain += off(down, back); }
+      if (W) { W.view(cam); trees.push(W.near.filter(o => o.d < 40).length); const px = shot('none', 10); let c = 0; for (let k = 3; k < px.length; k += 4) c += px[k] > 200; reach.push(c / (N * N)); } }
+    if (W) { cam.position.set(0, 3, 6); cam.lookAt(0, 1, 0); cam.updateMatrixWorld(); W.view(cam); home = W.meshes.filter(o => o.visible).length; L.show(0); }
+    const S = a => a.sort((x, y) => x - y);
+    return { places: n, ground: +(seen / n / N / 40).toFixed(2), slope: +(slope / n).toFixed(4), flat: +(flat / n).toFixed(4), feet, step: +(step / feet).toFixed(3), plain: +(plain / feet).toFixed(3), trees: trees.length ? [S(trees)[0], trees[trees.length >> 1]] : [0, 0], cover: reach.length ? +(reach.reduce((a, b) => a + b) / reach.length).toFixed(3) : 0, home, draws: W ? W.meshes.length : 0 }; });
+  const t = JSON.stringify(r);
+  check(r.places > 18 && r.ground > .9 && r.slope > r.flat * .8, `${q}: hills up close are as sharp as the ground you stand on, not a smear ` + t);
+  check(r.feet > 14 && r.step < r.plain + .1, `${q}: no line where the slope meets the grass (they differ by ${Math.round(r.step * 100)}%, two spots of the grass itself by ${Math.round(r.plain * 100)}%)`);
+  check(r.trees[0] > 15 && r.draws === 2 && r.cover > .03 && !r.home, `${q}: real trees on every slope beside you, two draws, none at home`);
+  check(!realErrors(logs).length, `${q}: no errors by the hills ` + realErrors(logs).slice(0, 2).join(' | ')); await page.close(); }
 // straw (27 Dec): stacks, shocks and sheaves are layered straw with ragged ends in one draw; every stack you can bump into has one standing on its spot; the cut sheaves use the same straw
 { const { page } = await open('low');
   const r = await page.evaluate(() => { const T = __k.THREE, list = []; __k.scene.traverse(o => { if (o.name === 'straw') list.push(o); }); const m = list[0]; if (!m) return { n: 0 };

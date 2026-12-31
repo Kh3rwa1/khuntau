@@ -1,5 +1,6 @@
 // Tiny assert helper for the puppeteer tests: every check prints, and the run exits 1 if any failed.
 const fails = [];
+process.on('exit', code => { if (fails.length && !code) { console.log(`${fails.length} check(s) failed`); process.exitCode = 1; } });   // also when a test forgets finish(): one did, and its FAIL lines passed as green
 export function check(ok, msg) {
   console.log((ok ? 'ok   ' : 'FAIL ') + msg);
   if (!ok) fails.push(msg);

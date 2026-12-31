@@ -58,7 +58,7 @@ export function surfaceKit(T) {
     } else t.set(9999,9999,9999,9999);
     for (const mark of steps.value) mark.w=p?Math.max(0,mark.w-dt/(1.9+sky.z*6)):0;
   }
-  return { grain: {value:tile}, barkTex:{value:tile}, barkOn:{value:0}, cover: {value:null}, flow, wind, track, steps, climate, tick, landStep };
+  return { grain: {value:tile}, barkTex:{value:tile}, barkOn:{value:0}, turf:{value:tile}, cover: {value:null}, flow, wind, track, steps, climate, tick, landStep };
 }
 
 // One static contact map instead of another shadow pass. The outer white margin
@@ -244,11 +244,12 @@ const sheen = `
     outgoingLight=mix(outgoingLight,reflection*(1.-.87*skyCycle.x),pools*(.16+.53*edge*edge));
   }
 `;
+const SEASON = `(climate.w<.5 ? vec3(.95,1.03,1.1) : climate.w<1.5 ? vec3(1.66,.85,.61) : climate.w<2.5 ? vec3(.6,1.16,.84) : vec3(1.92,1.09,.46))`;
+// The sal forest on the hills keeps more of its green than the land under it.
+const FOREST = `(climate.w<.5 ? vec3(1.) : climate.w<1.5 ? vec3(1.6,.95,.66) : climate.w<2.5 ? vec3(.72,1.1,.82) : vec3(1.42,1.05,.62))`;
 const season = `
   // Cool sage, parched grass, rain-green leaves, ripe gold.
-  outgoingLight*=climate.w<.5 ? vec3(.95,1.03,1.1) :
-    climate.w<1.5 ? vec3(1.66,.85,.61) :
-    climate.w<2.5 ? vec3(.6,1.16,.84) : vec3(1.92,1.09,.46);
+  outgoingLight*=${SEASON};
 `;
 // The painted paddy is ripe already: the harvest tint above turned it orange. It keeps its own gold, bleaches in the dry months and is green in the rains.
 const ripe = `
@@ -296,18 +297,35 @@ const crown = `
     outgoingLight += diffuseColor.rgb*vec3(.13,.19,.21)*(1.-.8*skyCycle.x);
   }
 `;
+// Hills. From across the valley: a sal forest seen from the air (nb/hills.webp). You can walk up to them (since 30 Dec), and from
+// there that picture is a smear: a crown in it is half a metre wide. So where you are close (`close2`, hillWood's trees stand
+// there by then) the slope is the valley's own ground: the same grass, in the same places, so there is no line at the foot.
+// What changes slowly over the land (the stands of the forest, the drifting shade of the clouds) is read at the corners of the
+// mesh (hillSlow), so a pixel still costs six picture reads, as many as before. (Reading each picture only where it shows, inside
+// an `if` with its size given by hand, was tried: four times slower.)
+const hillSlow = `
+  vSlow = vec2(textureLod(grain,transformed.xz*.011,0.).g,textureLod(grain,transformed.xz*.008-climate.xy,0.).r);
+`;
+const hillMap = `
+  float reach = length(cameraPosition-vPlace), close2 = 1.-smoothstep(TREES*.42,TREES*.95,reach);
+  vec3 soil = texture2D(turf,vec2(vPlace.x,-vPlace.z)*.1).rgb*mix(1.,.5+texture2D(grain,vPlace.zx*1.7+vPlace.y).b,1.-smoothstep(5.,24.,reach));
+  diffuseColor.rgb *= mix(texture2D(map,vMapUv).rgb,soil,close2);
+`;
 const hills = `
   // Sal forest: broad stands of different green, crowns that catch the low sun, pale mist lying at the foot.
-  float stand = texture2D(grain,vPlace.xz*.011).g, crowns = texture2D(grain,vec2(vPlace.x-vPlace.z,vPlace.y*1.7)*.043).r;
-  outgoingLight *= mix(vec3(.66,1.12,.6),vec3(1.62,1.68,.8),smoothstep(.3,.7,stand))*(.5+1.05*crowns);
-  outgoingLight *= climate.w<.5 ? vec3(1.) : climate.w<1.5 ? vec3(1.6,.95,.66) : climate.w<2.5 ? vec3(.72,1.1,.82) : vec3(1.42,1.05,.62);
-  // You can walk up to them (since 30 Dec): close by, the lowest slope is the land's own dry grass creeping up between the
-  // trees, ragged where it ends, and there is no mist on it.
-  float near = 1.-smoothstep(25.,75.,length(cameraPosition-vPlace)), turf = near*(1.-smoothstep(.2,3.4,vPlace.y+2.6*(texture2D(grain,vPlace.xz*.11).r-.5)+1.4*(texture2D(grain,vPlace.zx*.47).g-.5)));
-  outgoingLight *= mix(vec3(1.),climate.w>1.5&&climate.w<2.5 ? vec3(1.25,1.05,.7) : vec3(1.8,1.08,.58),turf)*mix(vec3(1.),vec3(.66+.72*texture2D(grain,vPlace.xz*.83).g),near);
+  vec3 terrain = texture2D(grain,vPlace.xz*.026).rgb; float seed = texture2D(grain,vPlace.zx*.19).g;
+  vec3 wood = mix(vec3(.66,1.12,.6),vec3(1.62,1.68,.8),smoothstep(.3,.7,vSlow.x))*${FOREST};
+  float crowns = .5+1.05*texture2D(grain,vec2(vPlace.x-vPlace.z,vPlace.y*1.7)*.043).r;
+  // the ground between the trees: at the foot coloured like the land (see land, grass, season and drifting above), higher up green undergrowth in their shade
+  vec3 floor2 = (.78+terrain.b*.32+seed*.18)*mix(vec3(.66,1.02,.8),vec3(1.55,1.23,.87),smoothstep(.28,.73,terrain.r*.7+terrain.g*.15+seed*.15))*${SEASON};
+  floor2 = mix(floor2,wood*(.52+.5*seed),smoothstep(.7,4.4,vPlace.y+3.4*(terrain.r-.5)+1.6*(seed-.5)));
+  floor2 *= 1.-smoothstep(.38,.68,vSlow.y)*(.22+.16*skyCycle.z)*(1.-skyCycle.x)*vec3(1.,.86,.52);
+  outgoingLight *= mix(wood*crowns,floor2,close2);
   float away = smoothstep(.95,1.55,vMapUv.y) /* how far up the ring: the second range is the bluer one, wherever you stand */, foot = 1.-smoothstep(0.,7.,vPlace.y);
-  outgoingLight = mix(outgoingLight,vec3(.25,.36,.42)*(1.-.88*skyCycle.x),(.04+.1*foot)*(1.-near)+.5*away);
+  outgoingLight = mix(outgoingLight,vec3(.25,.36,.42)*(1.-.88*skyCycle.x),(.04+.1*foot)*(1.-close2)+.5*away);
 `;
+// How far from your eye the trees on the slopes are drawn, by quality. They grow out of the painted forest over the last quarter.
+export const WOOD=[50,68,88];
 
 // Displace in world axes, even on blades and leaf cards with random yaw.
 // Trunks, cut stubble and the roots of each blade stay put. Keep this in
@@ -327,6 +345,12 @@ function foliage(sh,fx,u) {
   ` : fx.plant==='bank' ? `
     vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;
     float tip=step(.38,wp.y)*smoothstep(.2,1.4,wp.y);
+    vec2 at=wp.xz;
+  ` : fx.slope ? `
+    // a whole tree is one instance: it sways as one, and grows out of the painted forest as you come nearer
+    transformed*=1.-smoothstep(${(.76*fx.slope).toFixed(1)},${fx.slope.toFixed(1)},distance(instanceMatrix[3].xz,cameraPosition.xz));
+    vec3 wp=instanceMatrix[3].xyz;
+    float tip=${fx.crown?'step(color.r,color.g)*':''}smoothstep(1.4,5.,transformed.y);
     vec2 at=wp.xz;
   ` : fx.crown ? `
     vec3 wp=(modelMatrix*vec4(transformed,1.)).xyz;
@@ -362,7 +386,7 @@ function foliage(sh,fx,u) {
       vec2(-breeze.y,breeze.x)*.046*sin(gWind*2.3-at.x*.9));
     ${brush}
     vec3 delta=vec3(offset.x,0.,offset.y)*tip;
-    ${blades||fx.plant==='bank'?'':`// A tree comes up out of the mist: flat on the ground where the haze is complete, whole a few steps nearer. So a
+    ${blades||fx.plant==='bank'||fx.slope?'':`// A tree comes up out of the mist: flat on the ground where the haze is complete, whole a few steps nearer. So a
     // stretch of the valley can be left out beyond that line (awayHide in index.html) and nothing is seen to appear.
     #ifdef USE_FOG
       delta.y-=max(0.,wp.y)*smoothstep(.86,1.,-(viewMatrix*vec4(wp,1.)).z/fogFar);
@@ -389,7 +413,7 @@ export function paintSurface(sh, fx, u, sky) {
     sh.uniforms.climate=u.climate;
     declarations+='uniform vec4 climate;\n';
   }
-  if (fx.plant) body=fx.plant==='paddy'?ripe:season;
+  if (fx.plant) body=fx.plant==='paddy'?ripe:fx.slope?`outgoingLight*=${FOREST};`:season;
   if (fx.land) {
     Object.assign(sh.uniforms,{cover:u.cover,flow:u.flow,breeze:u.wind,track:u.track,steps:u.steps});
     declarations += 'uniform float flow; uniform vec4 breeze,track,steps[6];\n';
@@ -404,10 +428,15 @@ export function paintSurface(sh, fx, u, sky) {
   if (fx.crown) {
     Object.assign(sh.uniforms,{barkTex:u.barkTex,barkOn:u.barkOn});
     declarations += 'uniform sampler2D barkTex; uniform float barkOn;\n';
-    body = crown+drifting;
+    body = fx.slope?`outgoingLight*=mix(vec3(1.),1.25*${FOREST},step(diffuseColor.r,diffuseColor.g));`:crown+drifting;   // slope: only the shade between the leaves of its coat
   }
   if (fx.hills) {
     body = hills;
+    sh.uniforms.turf=u.turf; declarations+='uniform sampler2D turf; varying vec2 vSlow;\n';
+    sh.vertexShader='uniform sampler2D grain; uniform vec4 climate; varying vec2 vSlow;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>'+hillSlow);
+    // the light turns from the flat ground into the slope over the first step, so the foot has no crease
+    sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',hillMap.replace(/TREES/g,fx.hills.toFixed(1)))
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n normal=normalize(mix(mat3(viewMatrix)*vec3(0.,1.,0.),normal,smoothstep(-.1,1.7,vPlace.y)));');
     // far enough to be all haze by the land's own fog: keep some of the forest (its foot lies in the mist), unless the weather closes in
     sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>',`#ifdef USE_FOG
       gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,smoothstep(fogNear,fogFar,vFogDepth)*mix(1.,.6,smoothstep(80.,150.,fogFar)*smoothstep(-1.,5.+.06*max(0.,vFogDepth-90.),vPlace.y)));
@@ -699,4 +728,86 @@ export function strawKit(T, merge, quality) {
     return join(list);
   }
   return {map,stack,sheaf,crow,lying,shock,join};
+}
+
+// The trees on the slopes. The hills are 2 km of forest, so only the trees round you are ever there: a square of places laid
+// out like tiles (as with the grass in routes.js) goes with the camera, a place is always the same tree, and what is behind
+// you is left out. Two draws: trunks with crowns, and their coat of leaves. Nobody can stand among them (the slope stops you
+// before the first one), but the camera has to keep out of them: `hides`.
+export function hillWood(T,{quality:Q,tree,shade,crownMat,leafMat,height,merge}) {
+  const FAR=WOOD[Q], SIZE=2*FAR+12, ROW=Math.round(SIZE/[3.7,3.55,3.2][Q]), N=ROW*ROW, MAX=Math.round(N*.8);
+  let s=9176; const rnd=()=>(s=(Math.imul(s,1103515245)+12345)>>>0)/4294967296;
+  // a sal tree: straight trunk, crown taller than wide
+  const H=3.1, balls=[[0,H+.35,0,1.42],[.5,H+1.55,-.22,1.2],[-.3,H+2.65,.2,.9]];
+  // under the coat a crown is only the shade between the leaves: few triangles, round light
+  const core=(r,k)=>{const g=new T.IcosahedronGeometry(1,Q>1?1:0),p=g.attributes.position,n=g.attributes.normal,c=new T.Color([0x649436,0x37794b][k]),col=[];
+    for(let i=0;i<p.count;i++){const y=p.getY(i);n.setXYZ(i,p.getX(i),y,p.getZ(i));const b=.4+.14*y;col.push(c.r*b,c.g*b,c.b*b);}
+    g.setAttribute('color',new T.Float32BufferAttribute(col,3));return g.scale(r*(Q>1?.93:1),r*(Q>1?1.04:1.12),r*(Q>1?.93:1));};
+  const plain=g=>{const o=g.index?g.toNonIndexed():g;for(const k of Object.keys(o.attributes))if(!['position','normal','color'].includes(k))o.deleteAttribute(k);return o;};
+  const body=merge([plain(tree.trunkG(.13,.24,H+.5,5).translate(0,(H+.5)/2,0)),...balls.map(([x,y,z,r],k)=>plain(core(r,k?1:0).translate(x,y,z)))]);
+  // its leaves: cards facing outward over each ball, lighter on top; the ones inside the next ball are left out
+  const cards=[], q=new T.Quaternion(), q2=new T.Quaternion(), Z=new T.Vector3(0,0,1), X=new T.Vector3(1,0,0), d=new T.Vector3(), m=new T.Matrix4(), per=[15,21,30][Q];
+  for(const [i,[x,y,z,r]] of balls.entries())for(let k=0;k<per;k++){
+    const v=1-1.72*(k+.5)/per, w=Math.sqrt(1-v*v), a=k*2.39996+i*2;
+    d.set(w*Math.cos(a)+rnd()*.2-.1,v+rnd()*.2-.1,w*Math.sin(a)+rnd()*.2-.1).normalize();
+    const px=x+d.x*r, py=y+d.y*r*.98, pz=z+d.z*r;
+    if(balls.some(([bx,by,bz,br],j)=>j!==i && (bx-px)**2+((by-py)/.96)**2+(bz-pz)**2<(br*.84)**2))continue;
+    q.setFromUnitVectors(Z,d).multiply(q2.setFromAxisAngle(Z,rnd()*6.28)).multiply(q2.setFromAxisAngle(X,rnd()-.5));
+    const size=r*(1.02+rnd()*.35)*(Q?1:1.18), b=(.6+.5*(d.y*.5+.5))*(.88+rnd()*.26), g=new T.PlaneGeometry(size,size).applyMatrix4(m.makeRotationFromQuaternion(q)).translate(px,py,pz);
+    g.setAttribute('color',new T.Float32BufferAttribute(Array.from({length:12},(_,n)=>b*[1,Q?1.02:1.3,Q?.9:.76][n%3]),3)); cards.push(g);
+  }
+  const coat=merge(cards), at=new T.InstancedBufferAttribute(new Float32Array(MAX*16),16), tint=new T.InstancedBufferAttribute(new Float32Array(MAX*3),3);
+  at.setUsage(T.DynamicDrawUsage); tint.setUsage(T.DynamicDrawUsage);
+  const make=(g,mat,name)=>{const o=new T.InstancedMesh(g,mat,1);o.instanceMatrix=at;o.instanceColor=tint;o.count=1;o.visible=false;o.frustumCulled=false;o.castShadow=Q>=1;o.receiveShadow=false;o.name=name;o.userData.everywhere=1;// the shadow map reaches about 20 m: the rest of the wood stays out of it
+    o.onBeforeShadow=()=>{o.count=close;};o.onAfterShadow=()=>{o.count=drawn;};return o;};
+  let drawn=1;
+  const meshes=[make(body,shade(crownMat,{crown:true,slope:FAR}),'hill trees'),make(coat,shade(leafMat,{ao:0,plant:'leaves',slope:FAR}),'hill leaves')];
+  // one place in every square of a grid, anywhere in it: thrown at random they bunched up and left bald slopes
+  const seeds=Array.from({length:N},(_,i)=>({a:(i%ROW+rnd())*SIZE/ROW,b:((i/ROW|0)+rnd())*SIZE/ROW,yaw:rnd()*6.28,s:.6+rnd()*.42,y:.88+rnd()*.34,c:rnd(),e:rnd()}));
+  let close=0; const near=[], view=new T.Frustum(), clip=new T.Matrix4(), M=new T.Matrix4(), P=new T.Vector3(), S=new T.Vector3(), UP=new T.Vector3(0,1,0), C=new T.Color();
+  let lx=1e9, lz=1e9, last='';
+  // where a tree may stand: up the slope, clear of the strip you walk
+  function lay(x,z){
+    lx=x;lz=z;near.length=0;last='';
+    for(const o of seeds){
+      const u=x-SIZE/2+(((o.a-x+SIZE/2)%SIZE)+SIZE)%SIZE, v=z-SIZE/2+(((o.b-z+SIZE/2)%SIZE)+SIZE)%SIZE;
+      if((u-x)**2+(v-z)**2>(FAR+4)**2)continue;
+      const h=height(u,v); if(h<.85)continue;
+      // the wood begins as undergrowth: near its edge many are bushes, a crown with no trunk above the ground
+      const bush=o.e<(h<2.6?.75:.3), k=bush?o.s*.88:o.s, sy=bush?o.s*.45:k*o.y, y=h-(bush?H*sy*1.02:.15);
+      M.compose(P.set(u,y,v),q.setFromAxisAngle(UP,o.yaw),S.set(k,sy,k));
+      C.setRGB(.62+.5*o.c*o.c,1.02+.16*o.e,.8+.2*(1-o.c));   // most green, one in a few already yellow
+      near.push({d:Math.hypot(u-x,v-z),x:u,y,z:v,k,sy,m:M.toArray(),c:C.toArray(),ball:new T.Sphere(new T.Vector3(u,y+3.6*sy,v),4.4*k)});
+    }
+    near.sort((a,b)=>a.d-b.d);   // the nearest first: only those throw a shadow, and only those can be in the camera's way
+  }
+  return {meshes, near,
+    // called before every drawn frame
+    view(camera){
+      const p=camera.position, there=p.y>-10;   // indoors the camera is 40 m under the ground
+      if(there && Math.hypot(p.x-lx,p.z-lz)>3)lay(p.x,p.z);
+      if(!there || !near.length){for(const o of meshes)o.visible=false;return;}
+      camera.updateMatrixWorld();view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+      let key='';
+      const shows=near.map(o=>view.intersectsSphere(o.ball) || Q>0 && o.d<22);   // close behind you one still throws its shadow into the picture
+      for(const v of shows)key+=v?1:0;
+      if(key!==last){
+        last=key;let n=0;close=0;
+        for(let i=0;i<near.length && n<MAX;i++)if(shows[i]){if(near[i].d<27)close=n+1;at.array.set(near[i].m,n*16);tint.array.set(near[i].c,n*3);n++;}
+        for(const [b,w] of [[at,16],[tint,3]]){b.clearUpdateRanges();b.addUpdateRange(0,n*w);b.needsUpdate=true;}
+        drawn=n;for(const o of meshes)o.count=n;
+      }
+      for(const o of meshes)o.visible=drawn>0;
+    },
+    // is this point inside a crown or a trunk (for the camera)
+    hides(q){
+      if((q.x-lx)**2+(q.z-lz)**2>400)lay(q.x,q.z);   // the camera has just jumped here: nothing has been drawn from this place yet
+      for(const o of near){
+        if(o.d>26)break;
+        const dx=q.x-o.x, dz=q.z-o.z, d2=dx*dx+dz*dz; if(d2>5)continue;
+        const y=(q.y-o.y)/o.sy; if(y>0 && y<H && d2<.12)return true;
+        for(const [,by,,r] of balls){const e=(y-by)*o.sy, R=(r*1.12+.35)*o.k; if(d2+e*e<R*R)return true;}
+      }
+      return false;
+    }};
 }

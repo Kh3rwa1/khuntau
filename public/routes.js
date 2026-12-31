@@ -122,7 +122,7 @@ function country(C,open){
       for(let k=0;k<(Q?5:4);k++){
         const r=kind===1?1.6-k*.17:1.25+rand()*.65+(Q?0:.15), a=k*(Q?1.26:1.57)+s*6;
         const b=kind===0?{x:x+Math.cos(a)*(k?1.6:0),y:h+(k?rand()*.5:1),z:z+Math.sin(a)*(k?1.6:0),r}:kind===1?{x:x+rand()-.5,y:h+k*.7,z:z+rand()-.5,r}:{x:x+rand()*2-1,y:h+rand()*1.5,z:z+rand()*2-1,r};
-        wood.push(K.tree.leafG(r,k).translate(b.x,b.y,b.z));balls.push(b);
+        wood.push(K.tree.leafG(r,k).translate(b.x,b.y,b.z));balls.push(b);(t.balls??=[]).push(b);
       }
     }
     for(const {x,z,s,y,k} of open.bushes.filter(here))for(let j=0;j<2;j++){   // bushes: small crowns on the ground
@@ -190,15 +190,16 @@ function country(C,open){
     if(x<-26 && x>-88 && z<-87 && z>-136)return false;
     for(const id of [3,4])if(x>-35 && x<37 && Math.abs(z-centre(id))<36)return false;
     if(C.fieldAt?.(x,z))return false;
-    return open.land.height(x,z)<.2;
+    return true;
   };
   function grass(x,z){
     if(Math.hypot(x-laidX,z-laidZ)<SIZE*.09)return;
     laidX=x;laidZ=z;let n=0;
     for(const [a,b,yaw,s,sy] of seed){
       const u=x-SIZE/2+(((a-x+SIZE/2)%SIZE)+SIZE)%SIZE, v=z-SIZE/2+(((b-z+SIZE/2)%SIZE)+SIZE)%SIZE;
-      if(!grows(u,v))continue;
-      blades.setMatrixAt(n++,m4.compose(at.set(u,0,v),q.setFromAxisAngle(up,yaw),sc.set(s,sy,s)));
+      const y=open.land.height(u,v);
+      if(y>4.5 || !grows(u,v))continue;   // it climbs the foot of the hills
+      blades.setMatrixAt(n++,m4.compose(at.set(u,Math.max(0,y-.04),v),q.setFromAxisAngle(up,yaw),sc.set(s,sy,s)));
     }
     blades.count=n;blades.instanceMatrix.needsUpdate=true;
   }
@@ -1016,11 +1017,18 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   function counterAction(task=nextStop(meta.routes,area)){
     return task.from?{label:task.type,text:goods[task.from],go:()=>trade(task.type)}:null;
   }
-  // for the camera: a trunk, a crown or a boulder of the open land in the line of sight
+  // for the camera: a hill, a trunk, a crown or a boulder of the open land in the line of sight, or a house of the village you walk past
   function openSight(q){
+    if(q.y<land.height(q.x,q.z)+.35 || K.wood?.hides(q))return true;
+    for(const id of [3,4])if(id!==area && scenes.has(id) && Math.abs(q.z-centre(id))<75 && inPlace(id,q))return true;
     let hit=false;
-    open.around(q.x,q.z,o=>{const d=Math.hypot(q.x-o.x,q.z-o.z);if((d<o.r+.3 && q.y<o.top) || (o.cr && q.y>o.cy && d<o.cr))hit=true;});
+    open.around(q.x,q.z,o=>{const d=Math.hypot(q.x-o.x,q.z-o.z);if((d<o.r+.3 && q.y<o.top) || (o.balls?o.balls.some(b=>(q.x-b.x)**2+(q.y-b.y)**2+(q.z-b.z)**2<b.r*b.r):o.cr && q.y>o.cy && d<o.cr))hit=true;});
     return hit;
+  }
+  function inPlace(id,q){
+    const place=scenes.get(id), z=q.z-centre(id);
+    return place.walls.some(([x,wz,w,d,h])=>q.y<h && Math.abs(q.x-x)<w+.3 && Math.abs(z-wz)<d+.3) ||
+      place.roofs.some(([x,wz,w,d,y0,y1])=>q.y>y0 && q.y<y1 && Math.abs(q.x-x)<w && Math.abs(z-wz)<d);
   }
   // how high the ground is under a friend (the hill's steps)
   const ground=(x,z)=>terrace(x,z-centre(4))*STEP;
@@ -1038,11 +1046,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     // called every frame while away (from the festival games' update): the people here breathe and shift
     update(dt){if(area!==1)for(const a of scenes.get(area).people)a.mixer.update(dt);},
     // the camera keeps clear of walls from the ground up, and of roofs, canopies and the hill's steps at their height
-    blocked(q){
-      const place=scenes.get(area), z=q.z-centre(area);
-      return place.walls.some(([x,wz,w,d,h])=>q.y<h && Math.abs(q.x-x)<w+.3 && Math.abs(z-wz)<d+.3) ||
-        place.roofs.some(([x,wz,w,d,y0,y1])=>q.y>y0 && q.y<y1 && Math.abs(q.x-x)<w && Math.abs(z-wz)<d);
-    },
+    blocked:q=>inPlace(area,q),
     stop(){land.show(0);if(landscape)landscape.visible=false;C.kit.hills.visible=true;C.skyMesh.position.z=0;for(const s of scenes.values())s.root.visible=false;if(area!==1){switchTo(1);game.p.pos.copy(origin?.pos||home);origin=null;}}
   };
 }
