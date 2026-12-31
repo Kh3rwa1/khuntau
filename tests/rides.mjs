@@ -142,7 +142,10 @@ for (const reduced of [false, true]) {
   await page.setViewport(phoneViewport);
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }]);
   await page.evaluateOnNewDocument(() => {
-    localStorage.setItem('khuntau-story', JSON.stringify({ch:3, w:1, kh:1, painted:[1,1,1], chosen:1, oiled:1, garland:1}));
+    // The ten things to find are seen already: when the layout sends the ride to house 1, it startles the couple there,
+    // and the 5 XP for finding them are rightly saved (31 Dec). Anything else that is saved still fails the check below.
+    const seen = Object.fromEntries(['nest','kite','tortoise','cat','toy','hive','couple','dogs','carrier','stall'].map(k => [k,1]));
+    localStorage.setItem('khuntau-story', JSON.stringify({ch:3, w:1, kh:1, painted:[1,1,1], chosen:1, oiled:1, garland:1, seen}));
     localStorage.setItem('khuntau-seen-tips','1');
   });
   const ev = (f,...args) => page.evaluate(f,...args), tag = reduced ? 'reduced motion: ' : '';
