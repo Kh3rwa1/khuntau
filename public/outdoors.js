@@ -26,9 +26,9 @@ export function readClearing(raw,now=Date.now()){
 // The farm lies behind its hedge: you come in by the trail, by the footpath through the gap, and there is a cave in the
 // rocks to the west. Everything between these places and the open land is hedge or rock you can see (build() below), and
 // whoever gets into it is put back on the nearer side, inside or out. LAND: x0 x1 z0 z1.
-const LAND=[-71,-30,-132,-91], TRAIL=[-33,-24,-115,-109], PATH=[-31,-24,-98,-94.6], CAVE=[-83,-68,-124.6,-121.4];
-const SOLID=[[-75.6,-26.3,-135.6,-87.4],[-85.3,-75,-128.9,-117.1],[-87.5,-85,-125.8,-120.2]];   // the hedge and cliff, the rocks over the cave, their western end
-const within=(q,[l,r,t,b])=>q.x>l && q.x<r && q.z>t && q.z<b && Math.min(q.x-l,r-q.x)+Math.min(q.z-t,b-q.z)>1.6;   // round corners
+const LAND=[-69.8,-30.1,-131.5,-91.5], TRAIL=[-33,-24,-115,-109], PATH=[-31,-24,-98,-94.6], CAVE=[-83,-68,-124.6,-121.4];
+const SOLID=[[-76.2,-25.9,-136.5,-86.5,2.7],[-85.3,-75,-128.9,-117.1],[-87.9,-85,-127.2,-118.8]];   // the hedge and cliff, the rocks over the cave, their western end
+const within=(q,[l,r,t,b,c=1.6])=>q.x>l && q.x<r && q.z>t && q.z<b && Math.min(q.x-l,r-q.x)+Math.min(q.z-t,b-q.z)>c;   // round corners
 function radial(p,[x,z],radius){
   const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);
   p.x=x+(d?dx/d:1)*radius;p.z=z+(d?dz/d:0)*radius;
@@ -272,7 +272,9 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
   function blocked(q){
     if(!art?.root.visible)return false;
     if(q.y<3.25 && Math.abs(q.x+44)<2.85 && Math.abs(q.z+123)<2.36)return true;
-    return dist(q,tree)<(q.y>5.2?2.7:.54) || (q.x<-71 && Math.abs(q.z+123)>1.8);
+    if(dist(q,tree)<(q.y>5.2?2.7:.54))return true;
+    // the hedge and the rocks, by the same outlines that stop you, up to their height
+    return SOLID.some((r,i)=>q.y<(i?5.6:q.x<-70?4.4:3.1) && within(q,r)) && ![LAND,TRAIL,PATH,CAVE].some(([l,r,t,b])=>q.x>l && q.x<r && q.z>t && q.z<b);
   }
   function camera(cam,look){
     const q=p.pos;
