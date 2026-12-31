@@ -27,4 +27,8 @@ Make them again, or add a line (about 8 seconds a clip on 4 processor cores, no 
     venv/bin/python tools/voices/pack.py work                          # public/audio/v-*.mp3 and the table in public/voices.js
 
 To add lines in the same voices, copy `refs/*` into `work/refs/` and `refs.json` into `work/`: then everybody sounds as before.
-`pack.py` leaves a clip out when the recogniser hears more than about one letter in eight differently, and says so.
+`pack.py` leaves a clip out when the recogniser hears more than about one letter in eight differently (a single letter is allowed in a short
+word), and says so. `ROUGH=1 N=4 ... make.py work takes` then records only those again.
+
+`page/` is Dulor's page (an artifact with a store, collection `answers`): it plays every clip, and has a box for each long line of Gogo and
+the Majhi that nobody has written in Santali yet. `v-*.mp3`, `lines.json` (the table in voices.js) and `story.json` go beside it.
