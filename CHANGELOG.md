@@ -6,6 +6,11 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Unreleased
 
+- A slow first view of a friend’s house can resume on the same connection. Closing the house or disconnecting still ends the visit.
+- A motorcycle can knock over a parked bicycle. Hard crashes can throw you off, and either bike can be picked up by mounting it again.
+- Cows and bulls now hit the centre post head first in solo and online rounds. The post also blocks a feint or a turn.
+- The bullock cart checks both wheels and both oxen for obstacles. It picks up speed on the road and can be parked and remounted in River and Hill villages.
+
 - The loading screen uses the Day 1 painting. Budget phones keep it behind the initial menu and lobby so Friends stays responsive. Play can open the ring while village assets download. A missing villager model no longer strands a waiting player.
 - Phones draw fewer trees outside the camera view and prepare villagers’ animations as needed. Nearby villagers move more smoothly. Soft shadows follow the daylight and stay on the ground when you jump.
 - In the ring, the player leans into turns, glances at a charging animal and reaches for the pitha. Reduced motion keeps the original clips.

@@ -98,7 +98,7 @@ Set `LANDSCAPE=1` for the impacts, courtyard, rides and sports UI tests to check
 
 - `public/after-rain.js` uses the existing family journal, dialogue choices and marker. `meta.afterRain` contains the step, two original choices and optional `visits`, `lastVisit` and `dog` fields. Later visits use the same local calendar as the farm. New props load on demand. See `tests/after-rain.mjs` for all paths and a browser walkthrough.
 - `src/together.js` runs inside one Room. `work` messages carry a command and sequence number. The room checks presence, location, turns, capacity and ownership. In regular rooms the inventory and album stay in memory until the room empties or a ring round starts. Shared work never pays into solo saves. Ordinary movement packets retain their existing format.
-- `public/together.js` loads in a shared village. Home visits use four decoration indices. Only the room album’s metadata is broadcast. Viewing one photo requests its fixed 144 × 81 RGB565 image. Keep the maximum of eight. Never send device photos or storage keys.
+- `public/together.js` loads in a shared village. Home visits use four decoration indices. The room hides a quiet visitor but preserves a visit that has already reached the interior on the same socket. Closing a house revokes access even for a quiet guest. A disconnect always ends the visit. Only the room album’s metadata is broadcast. Viewing one photo requests its fixed 144 × 81 RGB565 image. Keep the maximum of eight. Never send device photos or storage keys.
 - Run `node tests/together.mjs` for state transitions and `node tests/together-ui.mjs` against local Wrangler for the two-player walkthrough. Use separate browser contexts for each save.
 - With `?fps`, read the frame rate, 95th percentile and worst frame interval in milliseconds over each one-second window. Use `node tools/measure.mjs --q low --only load --runs 3` for cold startup. Distinguish Play availability from a ready village and software rendering from a physical phone.
 
@@ -119,6 +119,13 @@ Open `/?bench&q=low` on the test phone. Play in the village and then the ring. T
 On `/stats.html`, the next-day rate uses new storage-enabled browsers counted by `u.new` and their once-only `u.back` on the following India date. Both dates must be complete with daily counts. Empty or inconsistent cohorts are excluded. A missing row cannot substitute for a day of zero returns. Use the 14-day view for a full week with follow-up. The fresh-card ratio compares visits showing a newly earned card with those where native sharing resolved on that card. Taps, cancellations and fallbacks are separate. Multiple actions of the same type in one visit count once. Delivery, people behind devices, offline gaps and cleared storage remain unknown. Collect a fresh week after rollout.
 
 Observe three first-time players doing Day 1 without coaching. Record elapsed time to their first meaningful action, timeouts, prompts they could not follow and the first place they asked for help. Keep the cultural review separate in `design/culture-review.md`.
+
+## Ride and ring physics
+
+- [ride-physics.js](../public/ride-physics.js) loads [Rapier](https://github.com/dimforge/rapier.js) on first mount. The service worker saves it with the offline copy. The local file `public/vendor/rapier/rapier-0.19.3.js` is the unmodified `package/rapier.mjs` from `npm pack @dimforge/rapier3d-compat@0.19.3` (Dimforge, [Apache 2.0](../public/vendor/rapier/LICENSE.txt)). The file has SHA-256 `bce2c762b440101ebf8cbff038a71fe1884488becd0a53b9a7c0a7e3daf13a2b`. Its embedded WebAssembly works without a CDN or a separate loader.
+- Distances use metres on the XZ plane. Bike contacts use the closest points along the axle segments. Analytic contact and a preset fall cover startup or unavailable WebAssembly. During a hard impact, short-lived Rapier worlds step at 120 Hz for the tipping bike and nine rider joints. Reduced motion skips the animated falls. The driver owns their rider. Remote vehicles are obstacles and receive no new packets.
+- [impacts.js](../public/impacts.js) sweeps the lowered head against the khunt and clears the full animal footprint when turning. The Worker and solo game use the same functions. Keep the engine out of room simulation.
+- Run `node tests/physics.mjs` for numerical checks and `node tests/physics-ui.mjs` against the static server for a broadside collision, cart trip and cow charge. `node tests/offline.mjs` checks engine startup with the server stopped.
 
 ## Ship web assets
 

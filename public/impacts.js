@@ -135,3 +135,30 @@ export function crowdResponse(distance, setback) {
   const gap = distance - Math.max(0, setback);
   return gap < 1.5 ? 'jump' : gap < 3 ? 'step' : gap < 6 ? 'cheer' : null;
 }
+
+// Ground footprint of the animal at the khunt. The spine runs from the
+// rump to the lowered head. Both the room and solo game use metres here.
+const NOSE = 1.12, RUMP = .83, CLEAR = .69; // head/body radius plus the post
+// Sweep along the direction of a charge or feint. The leading circle reaches
+// the pole first, even if a slow frame would put the centre on the far side.
+export function postTravel(p, dx, dz, step) {
+  const cross = p.x*dz - p.z*dx, along = -(p.x*dx + p.z*dz);
+  if (Math.abs(cross) >= CLEAR || along < -RUMP) return step;
+  const gap = along - NOSE - Math.sqrt(CLEAR*CLEAR - cross*cross);
+  return clamp(gap, 0, step);
+}
+
+// Turning in place, snapping a feint and interpolating network snapshots can
+// put the pole inside the spine even without a forward step.
+export function clearPost(p, yaw) {
+  const dx = Math.sin(yaw), dz = Math.cos(yaw);
+  const along = clamp(-p.x*dx - p.z*dz, -RUMP, NOSE);
+  const x = p.x + along*dx, z = p.z + along*dz, d = Math.hypot(x,z);
+  if (d >= CLEAR) return;
+  if (d > 1e-6) {
+    p.x += x*(CLEAR/d - 1); p.z += z*(CLEAR/d - 1);
+  } else {
+    const side = along < 0 ? RUMP + CLEAR : -NOSE - CLEAR;
+    p.x = dx*side; p.z = dz*side;
+  }
+}

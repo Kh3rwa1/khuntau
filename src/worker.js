@@ -2,7 +2,7 @@ import { together } from './together.js';
 import { credentials, villageBook } from './kept-village.js';
 import { weatherReport } from './weather.js';
 import {startSports,inputFor,sportsTick} from '../public/sports.js';
-import { impact } from "../public/impacts.js";
+import { impact, postTravel, clearPost } from "../public/impacts.js";
 import { DurableObject } from "cloudflare:workers";
 
 // Khuntau online: one Durable Object per room code runs the bull and keeps score.
@@ -169,8 +169,9 @@ export class Room extends DurableObject {
   dropped(p) {
     if (!this.players.has(p.id)) return;
     if (!p.key || p.bye) return this.leave(p);
-    if (!p.away) this.setAway(p, true);
     p.gone = true; // no connection at all: only a resume brings this player back
+    p.visiting = 0; // also clear a visit held during an earlier quiet spell
+    if (!p.away) this.setAway(p, true);
   }
   setAway(p, on) {
     if (!!p.away === on) return;
@@ -521,7 +522,9 @@ export class Room extends DurableObject {
       case "windup": {
         b.yaw = turnTo(b.yaw, yawToP, 4.5, dt);
         if (b.t > b.dur && !b.feinted && this.stage() >= 2 && Math.random() < (this.stage() >= 5 ? 0.5 : 0.35)) { // the feint: half a lunge, a stop, a short second windup
-          b.feinted = true; b.x += Math.sin(b.yaw) * 0.7; b.z += Math.cos(b.yaw) * 0.7; this.setBull("windup", 0.45 + Math.random() * 0.25); this.broadcast({ t: "ev", e: "snort" });
+          b.feinted = true;
+          const fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), feint = postTravel(b,fx,fz,.7);
+          b.x += fx * feint; b.z += fz * feint; this.setBull("windup", 0.45 + Math.random() * 0.25); this.broadcast({ t: "ev", e: "snort" });
         } else if (b.t > b.dur) {
           b.feinted = false;
           const l = Math.hypot(tx, tz) || 1; b.dx = tx / l; b.dz = tz / l; b.yaw = Math.atan2(b.dx, b.dz);
@@ -536,9 +539,10 @@ export class Room extends DurableObject {
       }
       case "charge": {
         if (this.stage() >= 4 && distP > 1.6) { const ny = turnTo(Math.atan2(b.dx, b.dz), yawToP, this.stage() >= 5 ? 1.0 : 0.75, dt); b.dx = Math.sin(ny); b.dz = Math.cos(ny); b.yaw = ny; } // the hunter bends his charge
-        const step = b.speed * dt; b.x += b.dx * step; b.z += b.dz * step; b.dist -= step;
+        const step = b.speed * dt, travel = postTravel(b,b.dx,b.dz,step);
+        b.x += b.dx * travel; b.z += b.dz * travel; b.dist -= travel;
         const r = Math.hypot(b.x, b.z);
-        if (r < 1.0) { const k = 1.0 / r; b.x *= k; b.z *= k; this.setBull("stunned", lerp(1.8, 1.1, d)); this.broadcast({ t: "ev", e: "bonk" }); }
+        if (travel < step) { this.setBull("stunned", lerp(1.8, 1.1, d)); this.broadcast({ t: "ev", e: "bonk" }); }
         else if (r > ROPE_L) { const k = ROPE_L / r; b.x *= k; b.z *= k; this.setBull("stunned", lerp(1.5, 0.85, d)); this.broadcast({ t: "ev", e: "snap" }); this.againMaybe(); }
         else if (b.dist <= 0) { this.setBull("recover", lerp(1.7, 0.85, d)); this.againMaybe(); }
         break;
@@ -549,7 +553,7 @@ export class Room extends DurableObject {
         break;
     }
     const r = Math.hypot(b.x, b.z);
-    if (r < 1.0 && r > 0) { b.x /= r; b.z /= r; }
+    clearPost(b,b.yaw);
     if (r > ROPE_L) { b.x *= ROPE_L / r; b.z *= ROPE_L / r; }
   }
 
