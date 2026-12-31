@@ -12,7 +12,7 @@ for w in D['cast']:
   out=[np.zeros(int(.1*SR),'f')]; t=len(out[0])
   for k,l in D['lines'].items():
     if w not in l['who']: continue
-    take=next((r for r in H.get(f'{k}.{w}',[]) if r['err']<=.12 and not r.get('no')),None)
+    take=next((r for r in H.get(f'{k}.{w}',[]) if r['ok'] and not r.get('no')),None)
     if not take: print('LEFT OUT',k,w,[ (r['err'],r['got']) for r in H.get(f'{k}.{w}',[])][:2]); continue
     x=clean(f"{work}/takes/{take['file']}"); lines.setdefault(k,dict(sat=l['sat'],en=l['en'],at={}))['at'][w]=[round(t/SR,3),round(len(x)/SR,3)]
     gap=np.zeros(int(.16*SR),'f'); out+= [x,gap]; t+=len(x)+len(gap)

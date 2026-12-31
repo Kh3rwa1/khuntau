@@ -30,6 +30,8 @@ for f in sorted(glob.glob(f'{work}/{what}/*.wav')):
   y=np.concatenate([np.zeros(4800,'f'),y,np.zeros(4800,'f')])                   # a little silence round it: very short clips confuse the recogniser
   got=m.recognize(y,sample_rate=16000); e=dist(norm(got),norm(want),'[' in line.get('say',''))/len(norm(want)); s=np.abs(x)>.02; a=np.argmax(s); b=len(s)-np.argmax(s[::-1])
   r=dict(file=n+'.wav',want=want,err=round(e,2),got=got,sec=round((b-a)/sr,2),pitch=pitch(x,sr),peak=round(float(np.abs(x).max()),2)); R.setdefault(k,[]).append(r)
+for v in R.values():                                                             # clear enough: at most one letter in eight heard differently, or a single letter in a short word
+  for r in v: n=len(norm(r.get('want',D['ref']))); r['ok']=r['err']<=.12 or (n>3 and round(r['err']*n)<=1)
 for k,v in R.items():
   v.sort(key=lambda r:r['err'])
   for r in v if what=='refs' else v[:1]: print(k,r['err'],r['sec'],'s',r['pitch'],r['peak'],r['file'],r['got'] if r['err']>0 else '')

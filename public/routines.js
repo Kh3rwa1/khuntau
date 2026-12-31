@@ -512,7 +512,7 @@ export function initRoutines(C) {
   function choose(r, pool) { const can = pool.filter(k => has(r, k)), fresh = can.filter(k => !heard.includes(k)); if (fresh.length) return fresh[(Math.random() * fresh.length) | 0]; return can.sort((a, b) => heard.indexOf(a) - heard.indexOf(b))[0] || null; }
   let answer = null; // {r, k, t}: who answers, with what, how long after the line before it
   const bub = document.createElement('div'); bub.id = 'villSay'; bub.hidden = true; bub.setAttribute('aria-live', 'off');
-  { const st = document.createElement('style'); st.textContent = '#villSay{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-100%);max-width:min(64vw,260px);box-sizing:border-box;padding:6px 11px 7px;border-radius:13px;background:rgba(246,238,221,.96);color:#24130c;font:600 14px/1.3 var(--font-ui,sans-serif);box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#villSay[hidden]{display:none}#villSay b{display:block;color:#9a3d1c;font:600 15px/1.35 var(--font-olchiki,sans-serif)}';
+  { const st = document.createElement('style'); st.textContent = '#villSay{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-100%);width:max-content;max-width:min(64vw,260px);text-align:center;text-wrap:balance;box-sizing:border-box;padding:6px 11px 7px;border-radius:13px;background:rgba(246,238,221,.96);color:#24130c;font:600 14px/1.3 var(--font-ui,sans-serif);box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none}#villSay[hidden]{display:none}#villSay b{display:block;color:#9a3d1c;font:600 15px/1.35 var(--font-olchiki,sans-serif)}';
     document.head.appendChild(st); document.body.appendChild(bub); }
   let say = null, sayT = 0, sayRide = false, bumped = -99; const _v = new THREE.Vector3();
   const quiet = (riding) => { const S = I.S, h = C.$('hint'), d = C.$('dlg'); return S.mode === 'walk' && !S.dlg && !S.dayCard && !S.teachOn && !S.rest && !S.focus && !game.coach && !game.menuOpen && !(h && h.classList.contains('show')) && (!d || d.hidden) && (riding || !I.W.rides.current); };
@@ -542,14 +542,14 @@ export function initRoutines(C) {
     move(r,dt);
   }
   // r says line k: the words over their head, the voice, and (now and then) an answer from whoever stands nearest
-  function utter(r, k, { vol = 1, cut = false, riding = false, back = 0.6, depth = 0 } = {}) {
-    const l = WORDS[k]; if (!l) return false; const V = vo(), spoken = V && V.say(k, { who: voiceOf(r), at: r, rate: 0.95 + (r.i % 5) * 0.025, vol, cut }), tr = C.story().tr, mean = tr(l.en);
-    heard.push(k); if (heard.length > 16) heard.shift();
+  function utter(r, k, { vol = 1, cut = false, riding = false, back = 0.6, depth = 0, rate = 0.95 + (r.i % 5) * 0.025 } = {}) {
+    const l = WORDS[k]; if (!l) return false; const V = vo(), spoken = V && V.say(k, { who: voiceOf(r), at: r, rate, vol, cut }), tr = C.story().tr, mean = tr(l.en);
+    if (heard.includes(k)) heard.splice(heard.indexOf(k), 1); heard.push(k); if (heard.length > 16) heard.shift();
     say = r; sayRide = riding; sayT = Math.max(2.3, (spoken ? spoken.secs : Math.min(4, 1 + l.sat.length * 0.06)) + 0.5); // the words stay until the line has been said
     bub.replaceChildren(); const o = document.createElement('b'); o.lang = 'sat'; o.textContent = l.sat; bub.append(o); if (mean !== l.sat && mean !== 'Johar!') bub.append(mean); bub.classList.add('two'); bub.hidden = false;
-    dbg.said = l.en; dbg.sat = l.sat; dbg.key = k; dbg.lines = (dbg.lines || 0) + 1;
+    dbg.said = l.en; dbg.sat = l.sat; dbg.key = k; dbg.by = r.i; dbg.lines = (dbg.lines || 0) + 1;
     if (!spoken) { const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6, r); }
-    answer = null; if (depth < 2 && REPLY[k] && Math.random() < back) { let best = null, bd = 6.5; for (const q of R) { const d = Math.hypot(q.x - r.x, q.z - r.z); if (q !== r && q.seen && q.st !== 'line' && q.rx <= 0 && d < bd && voiceOf(q) !== voiceOf(r)) { bd = d; best = q; } } const b = best && choose(best, REPLY[k]); if (b) answer = { r: best, k: b, t: 0.18, depth: depth + 1, riding }; }
+    answer = null; if (depth < 2 && REPLY[k] && Math.random() < back) { let best = null, bd = 6.5, twin = false; for (const q of R) { const same = voiceOf(q) === voiceOf(r), d = Math.hypot(q.x - r.x, q.z - r.z) + (same ? 3 : 0); if (q !== r && q.seen && q.st !== 'line' && q.rx <= 0 && d < bd) { bd = d; best = q; twin = same; } } /* rather somebody with another voice; with the same one (budget phones have two) they speak higher or lower */ const b = best && choose(best, REPLY[k]); if (b) answer = { r: best, k: b, t: 0.18, depth: depth + 1, riding, rate: twin ? rate + (rate > 1 ? -0.1 : 0.1) : undefined }; }
     return true;
   }
   function greet(r) {
@@ -562,9 +562,9 @@ export function initRoutines(C) {
     const k = choose(r, pool); if (!k) return;
     lastGreet = T; r.greet = T; dbg.greets = (dbg.greets || 0) + 1; utter(r, k, { cut: true }); /* a word to you comes before two people chatting */ r.gr = Math.max(invitation ? 6 : 2.3, sayT);
   }
-  function bubble(dt) { if (!say) { if (answer && (answer.t -= dt) <= 0) { const a = answer; answer = null; if (a.r.seen && a.r.rx <= 0 && quiet(a.riding)) { utter(a.r, a.k, { cut: true, depth: a.depth, back: 0.45, riding: a.riding }); if (Math.hypot(game.p.pos.x - a.r.x, game.p.pos.z - a.r.z) < 5) a.r.gr = Math.max(a.r.gr, 1.4); } } return; }
+  function bubble(dt) { if (!say) { if (answer && (answer.t -= dt) <= 0) { const a = answer; answer = null; if (a.r.seen && a.r.rx <= 0 && quiet(a.riding)) { utter(a.r, a.k, { cut: true, depth: a.depth, back: 0.45, riding: a.riding, rate: a.rate }); if (Math.hypot(game.p.pos.x - a.r.x, game.p.pos.z - a.r.z) < 5) a.r.gr = Math.max(a.r.gr, 1.4); } } return; }
     sayT -= dt; const ok = sayT > 0 && say.seen && quiet(sayRide); if (sayT > 0 && !ok) answer = null;
-    if (ok) { _v.set(say.x, say.y + 1.95, say.z).project(camera); if (_v.z < 1 && Math.abs(_v.x) < 1 && Math.abs(_v.y) < 1) { bub.style.transform = `translate(-50%,-100%) translate(${((_v.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - _v.y) / 2 * innerHeight).toFixed(0)}px)`; return; } }
+    if (ok) { _v.set(say.x, say.y + 1.95, say.z).project(camera); if (_v.z < 1 && Math.abs(_v.x) < 1 && Math.abs(_v.y) < 1) { const half = bub.offsetWidth / 2 + 6; bub.style.transform = `translate(-50%,-100%) translate(${Math.max(half, Math.min(innerWidth - half, (_v.x + 1) / 2 * innerWidth)).toFixed(0)}px,${((1 - _v.y) / 2 * innerHeight).toFixed(0)}px)`; return; } }
     say = null; bub.hidden = true; }
 
   /* ---------- everybody, every frame ---------- */
