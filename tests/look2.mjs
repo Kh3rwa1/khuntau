@@ -160,7 +160,10 @@ await ev(() => __k.soundscape.tick()); check(await ev(() => __k.soundscape.state
 const act = () => ev(() => document.getElementById('actBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
 const label = n => until(n => __k.story.debug.S.label === n, 30000, n);
 const ride = async i => { await ev(i => { const d = __k.story.debug, v = d.W.rides.fleet[i], p = __k.game.p; p.pos.copy(v.mesh.position); p.vel.set(0, 0, 0); }, i); await until(() => __k.story.debug.S.lock <= 0);
-  await label(i ? 'MOTO' : 'CYCLE'); await clear(); await act(); await label('PARK'); await ev(() => { const p = __k.game.p; p.pos.set(0, 0, 8); p.yaw = Math.PI / 2; }); };
+  await label(i ? 'MOTO' : 'CYCLE'); await clear(); await act(); await label('PARK');
+  // Parked bikes now block the other ride. Use opposite sides of the ring
+  // for the sound checks. physics-ui.mjs tests a collision in the same lane.
+  await ev(i => { const p = __k.game.p; p.pos.set(0, 0, i ? -8 : 8); p.yaw = Math.PI / 2; }, i); };
 await ride(1);
 check(await until(() => __k.story.debug.W.rides.sound?.kind === 'motor', 30000) && await heard('engineStart'), 'motorcycle: the engine starts when you get on');
 await frames(8); const idle = await ev(() => ({ ...__k.story.debug.W.rides.sound }));
@@ -174,9 +177,9 @@ await page.keyboard.press('e'); await until(() => !__k.story.debug.W.rides.curre
 check(await heard('engineStop', 5000) && await ev(() => __k.story.debug.W.rides.sound.kind === ''), 'motorcycle: the engine stops when you park');
 await ride(0);
 check(await until(() => __k.story.debug.W.rides.sound.kind === 'cycle', 15000) && await heard('bikeRoll', 5000), 'bicycle: no engine, the tyres');
-await page.keyboard.down('w'); await until(() => __k.story.debug.W.rides.current.speed > 3, 30000); await page.keyboard.up('w');
+await page.keyboard.down('w'); check(await until(() => __k.story.debug.W.rides.current.speed > 3, 30000), 'bicycle reaches coasting speed'); await page.keyboard.up('w');
 check(await until(() => __k.story.debug.W.rides.sound.ticks > 3, 20000), 'bicycle: the freewheel ticks while you coast');
-await ev(() => { const p = __k.game.p; p.pos.set(0, 0, 8); p.yaw = Math.PI / 2; }); await page.keyboard.down('w'); await until(() => __k.story.debug.W.rides.current.speed > 3.4, 30000); await page.keyboard.up('w');
+await ev(() => { const p = __k.game.p; p.pos.set(0, 0, 8); p.yaw = Math.PI / 2; }); await page.keyboard.down('w'); check(await until(() => __k.story.debug.W.rides.current.speed > 3.4, 30000), 'bicycle reaches braking speed'); await page.keyboard.up('w');
 await page.keyboard.down('Space'); check(await heard('brakeSqueal', 10000), 'bicycle: the brake squeals'); await until(() => __k.story.debug.W.rides.current.speed === 0, 30000); await page.keyboard.up('Space');
 await page.keyboard.press('e'); await until(() => !__k.story.debug.W.rides.current, 30000);
 
