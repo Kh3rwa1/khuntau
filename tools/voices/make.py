@@ -18,5 +18,5 @@ if what=='refs': go([(f'{work}/refs/{w}-{s}.wav',dict(text=D['ref'],instruct=ins
 else:
   pick=json.load(open(work+'/refs.json'))
   heard=json.load(open(work+'/takes-heard.json')) if os.path.exists(work+'/takes-heard.json') else {}
-  good=lambda k,w:any(r['err']<=.05 and not r.get('no') for r in heard.get(f'{k}.{w}',[]))   # already clear: only the others get more takes
+  good=lambda k,w:any((r['ok'] if os.environ.get('ROUGH') else r['err']<=.05) and not r.get('no') for r in heard.get(f'{k}.{w}',[]))   # already clear: only the others get more takes (ROUGH=1: only the ones pack.py leaves out)
   go([(f'{work}/takes/{k}.{w}-{s}.wav',dict(text=l.get('say',l['sat']),ref_audio=f'{work}/refs/{pick[w]}',ref_text=D['ref'],num_step=steps),s*11+3) for s in range(int(os.environ.get('N','2'))) for k,l in D['lines'].items() for w in l['who'] if not good(k,w)])

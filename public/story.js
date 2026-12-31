@@ -113,7 +113,7 @@ export function initStory(C) {
     const parts = { a: FEST[d - 1][0], b: subject, c: FEST[day - 1][0], d: day };
     const line = tr('Hoy! Today is {a}. {b} belongs to {c}, day {d}.').replace(/\{([abcd])\}/g, (_, key) => parts[key]);
     const speaker = hi ? (elder ? 'बुज़ुर्ग' : 'माझी') : tr(elder ? 'Elder' : 'Majhi');
-    say([[speaker, line + ' ' + (hi ? tail[1] : tr(tail[0])), 'keep'], [speaker, tr('Go on then. But remember it.')]], go); }
+    say([[speaker, line + ' ' + (hi ? tail[1] : tr(tail[0])), ['keep', 'dream', 'where']], [speaker, tr('Go on then. But remember it.')]], go); }
   let pendingDay = null, dismissDay = null;
   function festHello() { if (!GATED || F.fin) return; const d = festDay(); if (F.seen === d || festWaiting()) return; F.seen = d; persist();
     const img = new Image(); img.src = 'art/day' + d + '.webp'; const ready = img.decode().then(() => true, () => false); /* fetched while the village settles */
@@ -941,24 +941,25 @@ export function initStory(C) {
     'Handi!': 'हँड़िया!', 'You feel strong': 'ताक़त आ गई', 'The plate is empty. Gogo will make more tomorrow.': 'थाली खाली है। गोगो कल और बनाएगी।', 'Pitha!': 'पीठा!', 'Sweet rice cake': 'चावल की मीठी रोटी', 'You rest a while': 'थोड़ा आराम किया',
     'One more to paint': 'एक और रंगना है', '# more to paint': '# और रंगने हैं', 'Oiled': 'तेल लग गया', 'The horns shine': 'सींग चमक रहे हैं', 'Garlanded': 'माला पहना दी', 'Marigolds and paddy sheaves': 'गेंदे के फूल और धान की बालियाँ',
     'Play anything. The village follows your hands.': 'कुछ भी बजाओ। गाँव तुम्हारे हाथों के पीछे चलता है।', 'The village is dancing!': 'गाँव नाच रहा है!', 'The beat is yours': 'ताल तुम्हारी है', 'Need #. Try again': '# चाहिए। फिर कोशिश करो',
-    'Sohrai Day complete': 'सोहराय का दिन पूरा', 'Johar!': 'जोहार!', 'Sohrai Johar!': 'सोहराय जोहार!', 'Beat the tamak!': 'तामाक बजाओ!', 'Draw the bow!': 'तीर चलाओ!', 'Catch the fish!': 'मछली पकड़ो!', 'Reap the paddy!': 'धान काटो!', 'The whole village, together.': 'पूरा गाँव, एक साथ।', 'Every Sohrai, one angry bull.': 'हर सोहराय, एक गुस्सैल बैल।', 'And on the post? Hot pitha!': 'और खूँटे पर? गरम-गरम पीठा!', 'Now! Grab the pitha!': 'अब! पीठा छीनो!', 'Have you eaten?': 'खाना खाया?', 'Going to the khunt?': 'खूँटे की ओर जा रहे हो?', 'Mind the chickens!': 'मुर्गियों का ध्यान रखना!', 'Up early today!': 'आज जल्दी उठ गए!', 'The sun is strong today.': 'आज धूप तेज़ है।', 'The paddy is good this year.': 'इस साल धान अच्छा हुआ है।', 'Come in under the eave!': 'छज्जे के नीचे आ जाओ!', 'Three more pitha': 'तीन और पीठा', 'When the ball sits in the ring, tap TAMAK': 'गोला घेरे में बैठे तो तामाक मारो', 'When the ball sits in the ring, press F': 'गोला घेरे में बैठे तो F दबाओ', 'Now the other drum: tap TUMDAK': 'अब दूसरा ढोल: तुमदाक मारो', 'Now the other drum: press J': 'अब दूसरा ढोल: J दबाओ', 'Now with the beat. # hits and the beat is yours': 'अब ताल के साथ। # चोट लगीं तो ताल तुम्हारी', 'Again. # is enough now': 'फिर से। अब # काफ़ी हैं', 'At the drums: hit TAMAK or TUMDAK when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो तामाक या तुमदाक मारो', 'At the drums: F and J, when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो F और J', 'Perfect': 'वाह', 'Good': 'ठीक', 'Early': 'जल्दी', 'Miss': 'चूक', 'Again': 'फिर से',
+    /* what the villagers say in passing and the ring's crowd shouts (voices.js) */ 'Have you eaten?': 'खाना खाया?', 'Show him the dried hide!': 'उसे सूखी खाल दिखाओ!', 'First, keep the festival.': 'पहले त्योहार मनाओ।', 'Paint on the walls.': 'दीवारों पर रंग।', 'Alpana at the door.': 'दरवाज़े पर अल्पना।', 'Five days.': 'पाँच दिन।', 'Where are you going?': 'कहाँ जा रहे हो?', 'Where have you been?': 'कहाँ थे अब तक?', 'Most people think I’m crazy.': 'सब मुझे पागल समझते हैं।', 'I never drink alone!': 'मैं अकेले कभी नहीं पीता!', 'Come on, let’s drink!': 'चलो, पीते हैं!', 'I lost all my money!': 'मेरा सारा पैसा डूब गया!', 'My monkey ran away!': 'मेरा बंदर भाग गया!', 'The monkey stole all the food!': 'बंदर सारा खाना चुरा ले गया!', 'My head hurts.': 'सिर दुख रहा है।', 'Stop talking!': 'बकबक बंद करो!', 'Liar!': 'झूठा!', 'Whatever!': 'जो भी हो!', 'Really?': 'सच में?', 'Wow! You’re making me jealous.': 'वाह! मुझे तो जलन हो रही है।', 'Everyone knows you!': 'तुम्हें तो सब जानते हैं!', 'That dog stinks!': 'उस कुत्ते से बदबू आती है!', 'Your house is lovely.': 'तुम्हारा घर बहुत सुंदर है।', 'What the hell?': 'ये क्या बला है?', 'Stop pushing!': 'धक्का मत मारो!', 'Idiot!': 'बेवकूफ़!', 'Crazy!': 'पागल!', 'How nice!': 'कितना बढ़िया!', 'Come here, friend!': 'इधर आ, दोस्त!', 'What are you cooking today?': 'आज क्या पका रहे हो?', 'Come on, let’s walk!': 'चलो, टहलते हैं!', 'Stop dreaming!': 'सपने देखना बंद करो!', 'Stop running!': 'भागना बंद करो!', 'It’s cold today.': 'आज ठंड है।', 'Come inside!': 'अंदर आ जाओ!', 'Run!': 'भागो!', 'Careful!': 'सँभल के!', 'Look behind you!': 'पीछे देखो!', 'Who fell?': 'कौन गिरा?', 'Oh no!': 'अरे नहीं!', 'Get up!': 'उठो!', 'We laughed and laughed!': 'हम तो हँसते-हँसते लोटपोट हो गए!', 'Aren’t you scared?': 'डर नहीं लगता?', 'Try again!': 'फिर से कोशिश करो!', 'Wow, that’s amazing!': 'वाह, कमाल है!', 'What a boy!': 'क्या लड़का है!', 'I’m going mad to see this!': 'इसे देखने को तो जान जा रही है!', 'Who’s first?': 'पहले कौन?', 'Come quickly!': 'जल्दी आओ!', 'Keep dancing!': 'नाचते रहो!', 'You won!': 'तुम जीत गए!', 'Stop drinking!': 'पीना बंद करो!', 'Hungry?': 'भूख लगी है?', 'How delicious!': 'कितना स्वादिष्ट!', 'Sorry!': 'माफ़ करना!', 'I fell off the roof!': 'मैं छत से गिर गया!', 'A monkey bit me!': 'मुझे बंदर ने काट लिया!', 'The snake ate the crocodile!': 'साँप मगरमच्छ को खा गया!',
+    'Sohrai Day complete': 'सोहराय का दिन पूरा', 'Johar!': 'जोहार!', 'Sohrai Johar!': 'सोहराय जोहार!', 'Beat the tamak!': 'तामाक बजाओ!', 'Draw the bow!': 'तीर चलाओ!', 'Catch the fish!': 'मछली पकड़ो!', 'Reap the paddy!': 'धान काटो!', 'The whole village, together.': 'पूरा गाँव, एक साथ।', 'Every Sohrai, one angry bull.': 'हर सोहराय, एक गुस्सैल बैल।', 'And on the post? Hot pitha!': 'और खूँटे पर? गरम-गरम पीठा!', 'Now! Grab the pitha!': 'अब! पीठा छीनो!', 'Three more pitha': 'तीन और पीठा', 'When the ball sits in the ring, tap TAMAK': 'गोला घेरे में बैठे तो तामाक मारो', 'When the ball sits in the ring, press F': 'गोला घेरे में बैठे तो F दबाओ', 'Now the other drum: tap TUMDAK': 'अब दूसरा ढोल: तुमदाक मारो', 'Now the other drum: press J': 'अब दूसरा ढोल: J दबाओ', 'Now with the beat. # hits and the beat is yours': 'अब ताल के साथ। # चोट लगीं तो ताल तुम्हारी', 'Again. # is enough now': 'फिर से। अब # काफ़ी हैं', 'At the drums: hit TAMAK or TUMDAK when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो तामाक या तुमदाक मारो', 'At the drums: F and J, when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो F और J', 'Perfect': 'वाह', 'Good': 'ठीक', 'Early': 'जल्दी', 'Miss': 'चूक', 'Again': 'फिर से',
     'Tap on the green': 'हरे पर दबाओ', 'Drag to aim, let go to shoot': 'खींचकर निशाना लगाओ, छोड़कर तीर चलाओ', 'Drag to aim, let go to shoot. Or arrow keys and Space': 'खींचकर निशाना लगाओ, छोड़कर तीर चलाओ। या तीर वाली कुंजियाँ और Space', 'Hit!': 'लगा!', 'Bullseye!': 'बीचोंबीच!', 'Missed': 'चूक गया', 'Sharp eye': 'पक्की नज़र', 'Archery contest': 'तीरंदाज़ी',
     'Tap to cast': 'काँटा डालने के लिए दबाओ', 'Wait for the bite…': 'मछली का इंतज़ार…', 'PULL!': 'खींचो!', 'Too early': 'बहुत जल्दी', 'It got away': 'निकल गई', 'Got one!': 'पकड़ ली!', '# fish': '# मछली', 'A good catch': 'अच्छा शिकार', 'Fishing': 'मछली पकड़ना',
     'Listen…': 'सुनो…', 'Your turn': 'अब तुम', 'The women sing it back': 'औरतें गीत दोहराती हैं', 'The road dances with you': 'पूरी सड़क तुम्हारे साथ नाचती है', 'The song goes down the road': 'गीत सड़क पर आगे बढ़ता है', 'Sarpa enej sung': 'सरपा एनेज गा लिया', 'Tamak played': 'तामाक बजा लिया',
     'Today: archery contest': 'आज: तीरंदाज़ी', 'Today: catch fish at the pond': 'आज: तालाब में मछली पकड़ो', 'Today: Sarpa enej on the village road (#/#)': 'आज: गाँव की सड़क पर सरपा एनेज (#/#)', 'Today: beat the tamak': 'आज: तामाक बजाओ', 'All done today. Come back tomorrow': 'आज का सब पूरा। कल फिर आना',
     'Tie this one to the khunt': 'इसे खूँटे से बाँधो', 'Paused': 'रुका हुआ', 'Santali voices': 'संताली आवाज़ें', 'Resume': 'खेल जारी रखो', 'Online rounds keep going while this menu is open.': 'यह मेन्यू खुला रहने पर भी ऑनलाइन खेल चलता रहता है।', 'Look speed': 'देखने की गति', 'Sound': 'आवाज़', 'Music': 'संगीत', 'Language': 'भाषा', 'Full screen': 'पूरी स्क्रीन', 'On': 'चालू', 'Off': 'बंद',
-    "Come in! The rice is ready.": "आओ! भात तैयार है।",
-    "I brought greens from the field.": "मैं खेत से साग लाई हूँ।",
-    "Stay and eat with us.": "रुक जाओ, हमारे साथ खाओ।",
-    "Let me wash my hands first.": "पहले हाथ धो लूँ।",
-    "Did you hear the drums?": "ढोल की आवाज़ सुनी?",
-    "Even from the far field!": "दूर वाले खेत से भी!",
-    "Shall we go together?": "साथ चलें?",
-    "Save me a place in the line.": "कतार में मेरे लिए जगह रखना।",
-    "You’re just in time for tea.": "बिल्कुल चाय के वक़्त आए हो।",
-    "I found your basket by the pump.": "तुम्हारी टोकरी हैंडपंप के पास मिली।",
-    "I was looking everywhere!": "कहाँ-कहाँ नहीं ढूँढा!",
-    "Come to mine next time.": "अगली बार मेरे घर आना।",
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
     "We take turns visiting. We always have plenty to talk about.": "हम बारी-बारी से एक-दूसरे के घर जाते हैं। हमारी बातें कभी खत्म नहीं होतीं।",
     "I’m taking this basket to Maino before the market gets busy.": "बाज़ार में भीड़ होने से पहले ये टोकरी मायनो को देनी है।",
     "A full pot for the house. Walk with me if you like!": "घर के लिए घड़ा भर लिया। चाहो तो साथ चलो!",
@@ -1671,16 +1672,19 @@ export function initStory(C) {
   let faces = {}; if (C.murals) Promise.resolve(C.murals()).then(m => { if (m && m.faces) faces = m.faces; });
   function showFace(who) { const f = faces[FACE[who]], el = $('dlgFace'); $('dlgBox').classList.toggle('has-face', !!f); el.hidden = !f;
     if (f) { el.style.backgroundImage = `url(art/${f.file})`; el.dataset.who = FACE[who]; } }
-  // What Gogo, the Majhi and the Elder say aloud in Santali (voices.js) as a line comes up: only words that fit it. The words
-  // stand over the line in Ol Chiki. A recording of the whole line (recordings.js) comes first when there is one.
-  const DAYSAY = { 2: 'alpana', 3: 'tamak', 5: 'fish' }, dayKey = () => (GATED && !F.fin && !festWaiting() ? DAYSAY[festDay()] : '') || 'together';
-  const ALOUD = { 'wake.0': () => ['johar'], 'wakeFest.0': () => ['johar', 'day1'], 'drank.0': () => ['paint'], 'gogoIdle.0': () => [dayKey() === 'alpana' ? 'alpana' : GATED && !F.fin ? 'keep' : 'together'], 'majhi1.0': () => ['johar'], 'majhi3.1': () => ['tamak'],
-    'majhiIdle.0': () => [dayKey()], 'drumWin.0': () => ['together'], 'ringWin.1': () => ['johar'] };
-  function aloud(l) { const V = C.audio.voices; if (!V) return; V.stop(); const box = $('dlgSat'); box.hidden = true; const who = { Gogo: 'gogo', Majhi: 'majhi', Elder: 'elder' }[FACE[l[0]]]; if (!who || S.dayCard || pendingDay) return; /* the day's card is up or on its way: they wait under it */
-    let keys = l[2] ? [l[2]] : null; if (!keys) for (const k of Object.keys(T_EN)) { const i = T[k]?.indexOf?.(l) ?? -1; if (i >= 0) { keys = ALOUD[k + '.' + i]?.(); break; } } if (!keys) return;
+  // What people say aloud in Santali (voices.js) as a line of theirs comes up. The words stand over the line in Ol Chiki with their
+  // own meaning beside them, so nobody hears one thing and reads another. ALOUD: said one after the other; a list inside the
+  // list means one of these. A neighbour opens with a word of their own. A recording of the whole line (recordings.js) comes first when there is one.
+  const DAYSAY = { 2: 'alpana', 3: 'tamak', 5: 'fish' }, dayKey = () => (GATED && !F.fin && !festWaiting() ? DAYSAY[festDay()] : '') || 'together', HOME = ['hungry', 'eaten', 'cook', 'inside', 'sober'], MEET = ['friend', 'been', 'where', 'eaten', 'hungry', 'cook', 'nice', 'jealous', 'drink', 'broke', 'monkey', 'roof'];
+  const ALOUD = { 'wake.0': () => ['getup'], 'wakeFest.0': () => ['getup', 'day1'], 'wake.1': () => ['drink'], 'wakeFest.1': () => ['drink'], 'drank.0': () => ['paint'], 'painted.0': () => ['nice'], 'gogoIdle.0': () => [[dayKey() === 'alpana' ? 'alpana' : GATED && !F.fin ? 'keep' : 'together', ...HOME]], 'majhi1.0': () => ['johar'], 'majhi1.1': () => ['bull'], 'majhi3.1': () => ['tamak'],
+    'majhiIdle.0': () => [[dayKey(), 'dance']], 'drumWin.0': () => ['dance'], 'drumWin.1': () => ['pitha'], 'ringLose.0': () => ['again'], 'ringWin.0': () => ['wow'], 'ringWin.1': () => ['won'], 'homecoming.1': () => ['tasty'] }, told = [];
+  function aloud(l) { const V = C.audio.voices, d = S.dlg; if (!V) return; V.stop(); const box = $('dlgSat'); box.hidden = true; const host = { Gogo: 'gogo', Majhi: 'majhi', Elder: 'elder' }[FACE[l[0]]]; if (S.dayCard || pendingDay) return; /* the day's card is up or on its way: they wait under it */
+    let keys = l[2] ? [l[2]] : null; if (host && !keys) for (const k of Object.keys(T_EN)) { const i = T[k]?.indexOf?.(l) ?? -1; if (i >= 0) { keys = ALOUD[k + '.' + i]?.() || []; break; } } if (!keys && d.i === 0) keys = host ? (host === 'gogo' ? [HOME] : null) : [MEET]; if (!keys) return;
+    let who = host; const speak = () => { const s = d.speaker; if (!who && s) who = V.voiceOf(s.kind !== 'man', Math.max(0, dancers.indexOf(s))); if (!who) return;
+      keys = keys.map(k => { const can = [].concat(k).filter(x => V.line(x)?.at[who]), fresh = can.filter(x => !told.includes(x)); return (fresh.length ? fresh : can)[(Math.random() * (fresh.length || can.length)) | 0]; }).filter(Boolean); next(); };
     const next = (tries = 0) => { if (!S.dlg || S.dlg.lines[S.dlg.i] !== l || S.dayCard) return; const k = keys[0], x = k && V.say(k, { who, cut: true, vol: 1.1 });
-      if (!x) { if (V.on && tries < 14 && V.line(k)?.at[who]) setTimeout(() => next(tries + 1), 180); return; } /* the voice is still on its way: give it a moment */ keys.shift(); box.textContent += (box.hidden ? '' : ' ') + x.sat; box.hidden = false; if (keys.length) setTimeout(next, x.secs * 1000 + 220, 0); };
-    box.textContent = ''; next(); }
+      if (!x) { if (k && V.on && tries < 14) setTimeout(() => next(tries + 1), 180); return; } /* the voice is still on its way: give it a moment */ keys.shift(); told.push(k); if (told.length > 7) told.shift(); if (!box.hidden) box.append(' '); box.append(x.sat); const mean = tr(x.en); if (mean !== tr('Johar!') && !/^day/.test(k)) { const m = document.createElement('i'); m.lang = LANG === 'hi' ? 'hi' : 'en'; m.textContent = mean; box.append(' ', m); } box.hidden = false; if (keys.length) setTimeout(next, x.secs * 1000 + 220, 0); };
+    box.textContent = ''; if (host) speak(); else setTimeout(speak, 0); } // who a neighbour is gets known just after their line is up
   function showLine() { const d = S.dlg, l = d.lines[d.i];
     const clips=C.audio.clips; let recorded=false;
     if(clips?.catalog.size){
