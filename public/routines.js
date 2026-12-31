@@ -368,10 +368,11 @@ export function initRoutines(C) {
     // the last stride before a blockage as progress for another whole window.
     // Changing plans for rain or a drum call does not move the walker either.
     if ((r.x - r.mx) ** 2 + (r.z - r.mz) ** 2 > 0.2 ** 2) markProgress(r);
-    else if ((r.mt += dt) >= 1.5) {
+    else if ((r.mt += dt) >= 1.25) {
       markProgress(r);
       r.ghost = 4; // squeeze past other people, never the player, a vehicle or the animal
       if (r.follow) { r.follow.replan=0; r.k=r.n; }
+      else if (r.st === 'go' && r.spot && stepClear(r)) return;
       else if (r.st === 'toLine') {
         if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); }
       } else {
@@ -390,6 +391,23 @@ export function initRoutines(C) {
   const ROUND = [[1.15, 0.25], [0.85, 0], [1.15, -0.4], [0.7, -0.6]];
   // like los(), for somebody who already stands in the margin along a wall (every step from there failed los() at its first point)
   const wayOut = (x0, z0, x1, z1) => { let out = false; for (let k = 0; k <= 8; k++) { const x = x0 + (x1 - x0) * k / 8, z = z0 + (z1 - z0) * k / 8; if (k && solid(x, z)) return false; if (!blocked(x, z)) out = true; else if (out) return false; } return true; };
+  // A new destination can send a walker through the same blocked gap. When
+  // the usual sideways turn fails, make space for a fresh route first.
+  function stepClear(r) {
+    const target = Math.atan2(r.path[r.k*2]-r.x, r.path[r.k*2+1]-r.z);
+    for (const length of [.85,.55]) for (let i=0; i<16; i++) {
+      const yaw = target + (i%2 ? 1 : -1)*Math.ceil(i/2)*Math.PI/8;
+      const dx = Math.sin(yaw), dz = Math.cos(yaw);
+      const x = r.x+dx*length, z = r.z+dz*length;
+      if (bodyAhead(r,dx,dz,length+.35,nSolid)>=0 || deeper(r.x,r.z,x,z) ||
+          !wayOut(r.x,r.z,x,z)) continue;
+      // Follow one clear segment at walking speed. A partial path makes
+      // move() replan from its far end, retaining the errand and its load.
+      r.path[0]=x; r.path[1]=z; r.k=0; r.n=1; r.whole=false; r.wait=0;
+      return true;
+    }
+    return false;
+  }
   function sidestep(r, b, ux, uz) { const bx = dynX[b] - r.x, bz = dynZ[b] - r.z, side = (ux * bz - uz * bx) > 0 ? 1 : -1, tx = r.path[r.k * 2], tz = r.path[r.k * 2 + 1];
     for (const on of [true, false]) for (const [wide, ahead] of ROUND) for (const s of [side, -side]) { const px = r.x + uz * s * wide + ux * ahead, pz = r.z - ux * s * wide + uz * ahead;
       if (blocked(px, pz) || !wayOut(r.x, r.z, px, pz) || (on && !los(px, pz, tx, tz))) continue;                  // first a point the way goes on from

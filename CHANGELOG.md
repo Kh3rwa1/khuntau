@@ -6,6 +6,7 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Unreleased
 
+- Villagers who get stuck beside you look for space to turn before trying their route again.
 - A slow first view of a friend’s house can resume on the same connection. Closing the house or disconnecting still ends the visit.
 - A motorcycle can knock over a parked bicycle. Hard crashes can throw you off, and either bike can be picked up by mounting it again.
 - Cows and bulls now hit the centre post head first in solo and online rounds. The post also blocks a feint or a turn.
