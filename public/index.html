@@ -3343,6 +3343,11 @@ function tumdakHands(d) {
     _pl.set(side * 0.8, -0.35, -0.6).applyQuaternion(q); reach(g('UpperArm' + s), g('LowerArm' + s), g('Fist' + s), _tA, _pl);
     layBone(g('Fist' + s), _ax.set(side * (0.12 + up * 0.35), -0.55, 0.82).applyQuaternion(q), _tB.set(-side, 0, 0).applyQuaternion(q)); }
 }
+// A place a little further off than the arm is long comes nearer, at the same height: a short man strikes nearer the rim, not the air above the skin
+function inReach(U, L, F, at) {
+  const o = U.getWorldPosition(_ax), e = L.getWorldPosition(_pl), arm = (o.distanceTo(e) + e.distanceTo(F.getWorldPosition(_tB))) * 0.995, x = at.x - o.x, y = at.y - o.y, z = at.z - o.z, far = Math.hypot(x, z);
+  if (Math.hypot(far, y) > arm && Math.abs(y) < arm) { const k = Math.sqrt(arm * arm - y * y) / far; at.x = o.x + x * k; at.z = o.z + z * k; }
+}
 // The tamak drummer strikes the big bowl in front of him with two sticks in turn: up slowly, down hard (the old sword-slash clip swung one open hand)
 function tamakHands(d) {
   const B = d.bones || (d.bones = {}), g = n => B[n] !== undefined ? B[n] : (B[n] = d.root.getObjectByName(n) || null); if (!g('FistR') || !g('FistL')) return;
@@ -3353,7 +3358,8 @@ function tamakHands(d) {
     // the wrist goes where the stick's tip needs it: on the skin (0.56) at the stroke, for a tall drummer and a short one alike
     turn(); const drop = F.localToWorld(_tB.set(side * 0.248, 0.313, -0.05)).y - F.getWorldPosition(_tA).y;
     d.wrap.localToWorld(_tA.set(side * (0.21 + up * 0.04), 0.578 + up * 0.69 - drop, 0.3 - up * 0.02));
-    _pl.set(side * 0.8, -0.5, -0.4).applyQuaternion(q); reach(g('UpperArm' + s), g('LowerArm' + s), F, _tA, _pl); turn(); }
+    const U = g('UpperArm' + s), L = g('LowerArm' + s); inReach(U, L, F, _tA);
+    _pl.set(side * 0.8, -0.5, -0.4).applyQuaternion(q); reach(U, L, F, _tA, _pl); turn(); }
 }
 // dried cow hide, waved to excite the bull
 const hideTex = canvasTex(128, 128, (ctx, w, h) => {
