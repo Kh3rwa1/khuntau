@@ -368,7 +368,7 @@ export function initRoutines(C) {
     // the last stride before a blockage as progress for another whole window.
     // Changing plans for rain or a drum call does not move the walker either.
     if ((r.x - r.mx) ** 2 + (r.z - r.mz) ** 2 > 0.2 ** 2) markProgress(r);
-    else if ((r.mt += dt) >= 1.5) {
+    else if ((r.mt += dt) >= (b >= 0 && b < nSolid ? 1 : 1.5)) { // sooner when it is you, a vehicle or the animal: that will not walk on, and in a dead end the first new way can lead through you again
       markProgress(r);
       r.ghost = 4; // squeeze past other people, never the player, a vehicle or the animal
       if (r.follow) { r.follow.replan=0; r.k=r.n; }
@@ -376,7 +376,7 @@ export function initRoutines(C) {
         if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); }
       } else {
         // a place whose way does not begin with what stands here (you, a vehicle, the animal)
-        for (let t = 0; t < 4; t++) {
+        for (let t = 0; t < 8; t++) {
           if (r.spot) r.spot.no = T + (t ? 3 : 40);
           next(r);
           const ax = r.path[r.k * 2] - r.x, az = r.path[r.k * 2 + 1] - r.z, a = Math.hypot(ax, az);
