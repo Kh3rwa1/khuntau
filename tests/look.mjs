@@ -134,9 +134,13 @@ const bullShape = (page) => page.evaluate(() => { let r = null; __k.bull.root.tr
     check(Math.abs(r.yaw) > 0.5 && r.pitch > 0.5, `ring: dragging the right side swings (${r.yaw.toFixed(2)} rad) and tilts (${r.pitch.toFixed(2)}) the camera`);
     await sleep(1200);
     const mv = await page.evaluate(async () => { const g = __k.game, f = new __k.THREE.Vector3(); __k.camera.getWorldDirection(f); f.y = 0; f.normalize(); const p0 = g.p.pos.clone();
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' })); await new Promise(r => setTimeout(r, 700)); window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
-      const d = g.p.pos.clone().sub(p0); d.y = 0; return { along: d.dot(f), len: d.length() }; });
-    check(mv.len > 0.3 && mv.along > mv.len * 0.7, `ring: forward on the stick still goes the way the camera looks (${mv.along.toFixed(2)} of ${mv.len.toFixed(2)} m)`); }
+      // A wall-clock key press can begin and end between frames on software WebGL.
+      const start = g.t, deadline = performance.now() + 15000;
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }));
+      while (g.t - start < 0.7 && performance.now() < deadline) await new Promise(requestAnimationFrame);
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }));
+      const d = g.p.pos.clone().sub(p0); d.y = 0; return { along: d.dot(f), len: d.length(), elapsed: g.t - start }; });
+    check(mv.elapsed >= 0.7 && mv.len > 0.3 && mv.along > mv.len * 0.7, `ring: forward on the stick still goes the way the camera looks (${mv.along.toFixed(2)} of ${mv.len.toFixed(2)} m in ${mv.elapsed.toFixed(2)} s)`); }
   // quality comes back: a phone that holds full speed climbs a stage; old saves (no v2) are ignored at launch
   { const q = await page.evaluate(() => { __k.applyStage(2); __k.stepUp(); const a = __k.perf.stage, saved = JSON.parse(localStorage.getItem('khuntau-perf')); __k.stepDown(); return { a, saved, noUp: __k.perf.noUp }; });
     check(q.a === 1 && q.saved.v === 2 && q.saved.stage === 1, `a phone at full speed gets a stage back and remembers it (${JSON.stringify(q.saved)})`);
