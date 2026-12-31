@@ -421,7 +421,7 @@ export function initRoutines(C) {
     if (r.tm <= 0) { if (wet && k === 'eave') r.tm = 1e6; else finish(r); }
   }
   // a bicycle or motorcycle coming: turn to look; if it will pass close, a step out of its way first; very close and fast, a start
-  function vehicle(r, dt, ride) {
+  function vehicle(r, dt, ride, cart) {
     if (r.rx > 0) { r.rx -= dt;
       if (r.rxT > 0) { r.rxT -= dt; const want = Math.atan2(r.vx, r.vz); r.yaw = turnTo(r.yaw, want, 10, dt); const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw), e = Math.abs(wrapA(want - r.yaw));
         let st = e < 0.9 ? 1.7 * dt : 0; if (st && (blocked(r.x + fx * (st + 0.25), r.z + fz * (st + 0.25)) || solid(r.x + fx * st, r.z + fz * st))) { st = 0; r.rxT = 0; }
@@ -431,14 +431,16 @@ export function initRoutines(C) {
       if (r.hop > 0) { r.hop -= dt; r.y = Math.max(0, Math.sin((1 - r.hop / 0.34) * Math.PI)) * 0.16; if (r.hop <= 0) r.y = 0; }
       if (r.rx <= 0) { r.y = 0; r.hop = 0; if (r.st === 'go' && r.spot) { const s = r.spot; if (!go(r, s, r.sp)) next(r); } }                    // and on with the day
       return true; }
-    if (!ride) return false;
-    const p = game.p.pos, v = game.p.vel, sp = Math.hypot(v.x, v.z); if (sp < 2) return false;
+    if (!ride && !cart) return false;
+    const p = game.p.pos, v = game.p.vel, sp = Math.hypot(v.x, v.z); if (sp < (cart ? .8 : 2)) return false;
     const rx = r.x - p.x, rz = r.z - p.z, far = Math.hypot(rx, rz); if (far > 9) return false;
-    const tr = (rx * v.x + rz * v.z) / (sp * sp), tc = clamp(tr, 0, 1.5), mx = rx - v.x * tc, mz = rz - v.z * tc, miss = Math.hypot(mx, mz);
+    // The team reaches a pedestrian well before the axle does.
+    const along=(rx*v.x+rz*v.z)/(sp*sp), tr=along-(cart?3.2/sp:0);
+    const tc=clamp(along,0,cart?1.6+3.2/sp:1.5), mx=rx-v.x*tc, mz=rz-v.z*tc, miss=Math.hypot(mx,mz);
     if (tr < 0 || tr > 1.6 || miss > 4.2) return false;                                                       // going away, or passing wide
     if (r.spot && r.spot.kind === 'sit' && r.ph > 0) return false;                                                 // seated: let it pass
     r.rx = 1.9; r.rxT = 0; r.gr = 0; r.hopd = 0; if (!say && T - bumped > 6 && quiet(true)) { const k = choose(r, NEAR); if (k) { bumped = T; utter(r, k, { cut: true, riding: true, vol: 1.2, back: 0.35 }); } }
-    if (miss < 1.7) { const s = miss > 0.05 ? 1 / miss : 0; r.vx = s ? mx * s : -v.z / sp; r.vz = s ? mz * s : v.x / sp; r.rxT = 0.62;                 // straight out of its line
+    if (miss < (cart ? 2.15 : 1.7)) { const s = miss > 0.05 ? 1 / miss : 0; r.vx = s ? mx * s : -v.z / sp; r.vz = s ? mz * s : v.x / sp; r.rxT = cart ? 1.15 : .62;                 // straight out of its line
 }
     else r.hopd = 1;
     return true;
@@ -578,7 +580,7 @@ export function initRoutines(C) {
     if (r.k >= r.n) { if (r.st === 'toLine') { r.x = r.base.x; r.z = r.base.z; toLine(r); } else if (!r.whole && r.spot) { const s = r.spot; if (!go(r, s, r.sp)) next(r); } else { if (r.spot) r.yaw = Math.atan2(r.spot.fx - r.x, r.spot.fz - r.z); arrive(r); } }
   }
   function step(dt) {
-    T += dt; const S = I.S, W = I.W, p = game.p.pos, ride = W.rides.current;
+    T += dt; const S = I.S, W = I.W, p = game.p.pos, ride = W.rides.current, cart = W.outdoors?.mode === 'cart';
     // rain, with a little patience at both ends
     { const rain = dbg.rain != null ? dbg.rain : (C.weather && C.weather.active !== false ? Math.max(C.weather.rain || 0, C.weather.snow || 0) : 0); if (!wet && rain > (C.weather?.label ? .25 : .5)) wet = true; else if (wet && rain < 0.2) { dryT += dt; if (dryT > 2.5) { wet = false; dryT = 0; } } else dryT = 0; }
     // somebody at the drums (or dancing): the dancers go back to their line
@@ -588,6 +590,7 @@ export function initRoutines(C) {
     // bodies to walk round: you, the other people, parked vehicles, the animal
     dn = 0; const body = (x, z, r) => { if (dn < 40) { dynX[dn] = x; dynZ[dn] = z; dynR[dn++] = r; } };
     body(p.x, p.z, ride ? 0.9 : 0.4); for (const v of W.rides.fleet) if (v !== ride) body(v.mesh.position.x, v.mesh.position.z, 0.9);
+    W.outdoors?.cartBodies(body);
     body(game.b.pos.x, game.b.pos.z, 1.3); nSolid = dn; if (I.majhi) body(I.majhi.wrap.position.x, I.majhi.wrap.position.z, 0.35);
     if (market.carrier) body(market.carrier.a.wrap.position.x, market.carrier.a.wrap.position.z, 0.35);
     const dl = I.dancers; for (let i = 0; i < dl.length; i++) { const c = dl[i]; if (c.wrap.visible && !c.rt) body(c.wrap.position.x, c.wrap.position.z, 0.35); }
@@ -601,8 +604,8 @@ export function initRoutines(C) {
       if (r.st === 'line') { r.x = c.wrap.position.x; r.z = c.wrap.position.z; r.yaw = c.wrap.rotation.y; r.shown = false;
         if (!gather && I.dance.energy < 0.05 && !(S.sat > 0)) { r.tm -= dt; if (r.tm <= 0) { c.rt = true; r.y = 0; next(r); r.ghost = 2.5; /* stepping out of the line, shoulder to shoulder */ if (r.st !== 'go') toLine(r); } } continue; }
       const mine = r.slot >= 0 ? r.slot : 47; dynR[mine] = -9;                                                                           // not an obstacle to myself
-      if (r.offer && (wet || gather || ride || (!S.dlg && (r.offer.left-=dt)<=0))) r.offer=null;
-      if (r.follow && (gather || wet || ride || Math.hypot(p.x,p.z)>HALF)) r.follow=null;
+      if (r.offer && (wet || gather || ride || cart || (!S.dlg && (r.offer.left-=dt)<=0))) r.offer=null;
+      if (r.follow && (gather || wet || ride || cart || Math.hypot(p.x,p.z)>HALF)) r.follow=null;
       if (!r.follow && r.walkingWith) { r.walkingWith=false; next(r); }
       if (gather && r.st !== 'toLine') { free(r); if (!r.seen && !dbg.all) { r.x = r.base.x; r.z = r.base.z; toLine(r); c.wrap.position.copy(r.base); dynR[mine] = 0.35; continue; } if (r.st !== 'go') markProgress(r); r.st = 'toLine'; r.sp = BRISK; r.rx = 0; r.gr = 0; if (!plan(r, r.base.x, r.base.z)) { r.n = 0; r.k = 0; } }
       else if (!gather && r.st === 'toLine') next(r);
@@ -617,7 +620,7 @@ export function initRoutines(C) {
       } else if (!r.seen) unseen(r, dt);
       else { r.steps++; if (r.st === 'line') { dynR[mine] = 0.35; continue; }
         if (S.dlg?.speaker === c) r.gr = 0.45; // stay and face the player for the whole conversation
-        if (!vehicle(r, dt, ride)) { if (r.gr > 0) { r.gr -= dt; r.v = 0; r.yaw = turnTo(r.yaw, Math.atan2(p.x - r.x, p.z - r.z), 6, dt); if (!(r.spot && r.spot.kind === 'sit' && r.ph > 0)) { anim(r, 'Idle'); setPose(c, 2.25, 0.55 + 0.3 * Math.sin(T * 11), 0, 0, 0, 0); } }
+        if (!vehicle(r, dt, ride, cart)) { if (r.gr > 0) { r.gr -= dt; r.v = 0; r.yaw = turnTo(r.yaw, Math.atan2(p.x - r.x, p.z - r.z), 6, dt); if (!(r.spot && r.spot.kind === 'sit' && r.ph > 0)) { anim(r, 'Idle'); setPose(c, 2.25, 0.55 + 0.3 * Math.sin(T * 11), 0, 0, 0, 0); } }
           else if (r.st === 'do') act(r, dt); else move(r, dt);
           if (r.st !== 'line') greet(r); } }
       if (r.st === 'line') { dynR[mine] = 0.35; continue; }

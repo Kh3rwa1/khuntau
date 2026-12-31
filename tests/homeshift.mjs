@@ -18,7 +18,6 @@
 import puppeteer from 'puppeteer';
 import fs from 'fs'; import { check, finish, SW } from './check.mjs'; fs.mkdirSync('tests/out', { recursive: true });
 const BASE = process.argv[2] || 'http://127.0.0.1:8791', ONLINE = !!process.argv[2], V = !!process.env.V, ONLY = process.env.ONLY || '', P = +process.env.P || 2;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const browser = await puppeteer.launch({ protocolTimeout: 180000, args: [...SW, '--no-sandbox', '--mute-audio'] });
 const ROWS = ['startBtn', 'langRow', 'quickBtn', 'friendsBtn', 'moreBtn', 'todayTile', 'animalBtn', 'lookBtn', 'boardBtn', 'albumBtn', 'talkBtn']; // what a thumb goes for
 const ALSO = ['playSub', 'dayOl', 'bestLine', 'challenge', 'lvlLine', 'streakLine', 'onlineBox', 'villageBtn', 'keepBtn', 'creditsBtn']; // and everything round them
@@ -73,7 +72,9 @@ async function run(name, [w, h, touch], slow, { url = '/?q=low', before = null, 
   let tapped = null;
   if (tap) { await page.waitForFunction(() => window.__tapped, { timeout: 120000, polling: 50 }); tapped = await page.evaluate(() => window.__tapped); await page.screenshot({ path: `tests/out/home-${name}.jpg`, type: 'jpeg', quality: 72 }).catch(() => {}); }
   await page.waitForFunction(() => window.__hs.ready !== null, { timeout: 120000, polling: 100 });
-  await sleep(4000);
+  // An early tap can occupy the renderer while the Node timer keeps running.
+  // Wait for the layout probe itself to record the full four seconds.
+  await page.waitForFunction(() => window.__hs.t - window.__hs.ready >= 4000, { timeout: 15000, polling: 100 });
   if (!tap) await page.screenshot({ path: `tests/out/home-${name}.jpg`, type: 'jpeg', quality: 72 });
   const H = await page.evaluate(() => window.__hs);
   const opened = open ? await page.evaluate(() => window.__opened) : null;

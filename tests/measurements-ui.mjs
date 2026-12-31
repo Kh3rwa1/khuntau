@@ -53,7 +53,11 @@ try{
     'a stalled frame still leaves time to roll before contact: '+JSON.stringify(dodge));
   const report=await page.evaluate(()=>{
     document.getElementById('deviceReport').click();
-    const text=document.querySelector('#fpsReport pre').textContent;
+    const pre=document.querySelector('#fpsReport pre'),select=document.querySelector('#testFriction');
+    if(JSON.parse(pre.textContent).feedback!==null)throw Error('An unanswered question must stay blank');
+    select.value='camera';select.dispatchEvent(new Event('change'));
+    const text=pre.textContent;
+    if(JSON.parse(text).feedback!=='camera')throw Error('Missing local feedback');
     if(!window.__appBack()||document.getElementById('fpsReport').open)throw Error('Back');
     return JSON.parse(text);
   });
@@ -63,6 +67,8 @@ try{
   await page.goto('http://127.0.0.1:8791/stats.html',{waitUntil:'domcontentloaded'});
   await wait(()=>document.getElementById('funnel').textContent.includes('2 / 8'));
   assert(await page.evaluate(()=>document.getElementById('funnel').textContent.includes('1 / 10')));
+  assert.equal(await page.$$eval('#daily td',cells=>cells.length),7);
+  assert(await page.evaluate(()=>document.querySelector('#retention').textContent.includes('Unknown')));
   assert.deepEqual(events,[]);assert.deepEqual(errors,[]);
   console.log('ok   device report, Back, no analytics, complete-day rates and share denominators');
 }finally{await browser.close();}

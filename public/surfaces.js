@@ -805,8 +805,16 @@ export function hillWood(T,{quality:Q,tree,shade,crownMat,leafMat,height,merge})
       for(const o of near){
         if(o.d>26)break;
         const dx=q.x-o.x, dz=q.z-o.z, d2=dx*dx+dz*dz; if(d2>5)continue;
-        const y=(q.y-o.y)/o.sy; if(y>0 && y<H && d2<.12)return true;
-        for(const [,by,,r] of balls){const e=(y-by)*o.sy, R=(r*1.12+.35)*o.k; if(d2+e*e<R*R)return true;}
+        const y=q.y-o.y;
+        if(y>0 && y<(H+.5)*o.sy && d2<.12)return true;
+        // The two upper crowns sit off the trunk. Their offsets rotate
+        // with each instance and the vertical scale differs on bushes.
+        const m=o.m;
+        for(const [bx,by,bz,r] of balls){
+          const x=dx-m[0]*bx-m[8]*bz,z=dz-m[2]*bx-m[10]*bz;
+          const w=r*o.k+.34,h=1.12*r*o.sy+.34;
+          if((x*x+z*z)/(w*w)+((y-by*o.sy)/h)**2<1)return true;
+        }
       }
       return false;
     }};

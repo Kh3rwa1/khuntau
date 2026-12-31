@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {frameReport,fullDays} from '../public/measurements.js';
+import {frameReport,fullDays,lastWeek} from '../public/measurements.js';
 
 const now=Date.parse('2026-04-30T19:00:00Z'); // May 1 in India
 const counts={
@@ -23,3 +23,10 @@ assert.deepEqual(frameReport(times),{frames:20,seconds:1,fps:20,p95_ms:20,worst_
 assert.equal(times[0],620);
 assert.equal(frameReport([]),null);
 console.log('ok   Indian date boundaries, missing dates, full cohorts, fresh shares, p95 and spikes');
+
+const week=lastWeek(counts,now);
+assert.deepEqual(week.rows.map(r=>r.phones),[14,null,22,22,4,null,7]);
+assert.deepEqual([week.rows[0].day,week.rows[6].day],['2026-04-24','2026-04-30']);
+assert.deepEqual([week.born,week.back,week.cohorts],[16,3,2]);
+assert.equal(lastWeek({},now).rows.every(r=>r.phones===null),true);
+console.log('ok   seven complete days, gaps, cohort denominators and Indian midnight');

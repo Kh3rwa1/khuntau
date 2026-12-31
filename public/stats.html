@@ -36,11 +36,16 @@
   <p class="sub">Anonymous counts, one per visit per step (India time); the last columns, from 12 Dec, are one per phone. <select id="range"><option value="7">Last 7 days</option><option value="14" selected>Last 14 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></p>
   <p class="note">Return and fresh-card rates use complete days in India time. Only consecutive dates with device counts qualify. A phone is a proxy for a player. Offline plays may be missing. A resolved share means the operating system accepted it. Delivery is unknown.</p>
   <div class="funnel" id="funnel"></div>
+  <h2>Last seven complete days</h2>
+  <p class="note" id="retention"></p>
+  <div class="wrap"><table id="daily"></table></div>
+  <p class="note">Daily counts come from browsers with local storage. Shared and reset devices, offline play and unmarked development traffic can affect the numbers. Missing days are unknown. Only qualifying new-device cohorts with a full next day inside the week count towards return.</p>
+  <h2>Details for the selected range</h2>
   <div class="wrap"><table id="tbl"></table></div>
   <p class="note">Ready = seconds from opening the link until PLAY works. Return = came back on a later day (d1 = the next day). Challenge = opened a "beat my score" link. Counts start on the day this page went live. From 21 Nov the home PLAY opens the village; "Rounds started" counts scored ring rounds (from the khunt, the quick link or a challenge link).</p>
 </main>
 <script type="module">
-import {fullDays} from './measurements.js';
+import {fullDays,lastWeek} from './measurements.js';
 const COLS = [
   ['open', 'Visits'], ['open.new', 'New'], ['open.return', 'Return'], ['ret.d1', 'Back d1'], ['ret.d7', 'Back d7'],
   ['ready.lt3', 'Ready <3s'], ['ready.3_6', '3-6s'], ['ready.6_10', '6-10s'], ['ready.10_20', '10-20s'], ['ready.gt20', '>20s'],
@@ -62,7 +67,13 @@ const COLS = [
 const pct = (a, b) => b ? Math.round(a / b * 100) : null;
 async function load() {
   const days = document.getElementById('range').value;
-  let d = {}; try { d = (await (await fetch('/api/stats?days=' + days)).json()).days || {}; } catch (e) {}
+  let d = {}; try { d = (await (await fetch('/api/stats?days=' + Math.max(8,days))).json()).days || {}; } catch (e) {}
+  const week=lastWeek(d);
+  const rate=week.born ? week.back+' / '+week.born+' ('+pct(week.back,week.born)+'%)' : 'Unknown';
+  document.getElementById('retention').textContent='Next-day return for '+week.cohorts+' eligible cohorts · '+rate;
+  document.getElementById('daily').innerHTML='<tr><th>India date</th>'+week.rows.map(r=>'<th>'+r.day+'</th>').join('')+
+    '</tr><tr><th>Active devices</th>'+week.rows.map(r=>'<td>'+(r.phones??'Unknown')+'</td>').join('')+'</tr>';
+  if(+days===7)delete d[week.rows[0].day]; // the extra date belongs only to the complete week
   const dates = Object.keys(d).sort().reverse(), sum = k => dates.reduce((a, day) => a + (d[day][k] || 0), 0);
   const ud = dates.filter(day => d[day]['u.day']), sumOn = (ds, k) => ds.reduce((a, day) => a + (d[day][k] || 0), 0); // newest first
   const {born,back,cohorts,shared,cards}=fullDays(d);
@@ -75,7 +86,7 @@ async function load() {
     ['Next-day return · '+cohorts+' cohorts', born ? back+' / '+born : 'Unknown',pct(back,born),'of new devices'],
     ['Fresh card shared',cards ? shared+' / '+cards : 'Unknown',pct(shared,cards),'of finishing visits'],
     ['Finished an activity', sumOn(ud, 'did'), pct(sumOn(ud, 'did'), sumOn(ud, 'open')), 'of visits since 12 Dec'],
-    ['First win within a minute', sum('win.lt60'), pct(sum('win.lt60'), sum('win.lt60') + sum('win.60_120') + sum('win.120_300') + sum('win.gt300')), 'of new phones that won'],
+    ['First activity within a minute', sum('win.lt60'), pct(sum('win.lt60'), sum('win.lt60') + sum('win.60_120') + sum('win.120_300') + sum('win.gt300')), 'of timed first activities'],
     ['Ready in under 6 s', sum('ready.lt3') + sum('ready.3_6'), pct(sum('ready.lt3') + sum('ready.3_6'), sum('open')), 'of visits'],
   ];
   document.getElementById('funnel').innerHTML = steps.map(([name, n, p, of]) =>

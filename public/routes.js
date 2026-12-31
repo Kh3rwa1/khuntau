@@ -354,6 +354,33 @@ export function villager(C,i,height=1.64){
   return a;
 }
 const PALMS=[[-16,-23.2],[-4.5,-25.5],[3,-22.4],[11.5,-24],[22,-22.6],[-27.2,-12],[-29,3.5],[-27.4,17],[19.2,-3.6],[20.4,9.5]], CRAGS=[[14,-28.5,3],[-14.5,-30.5,3.4],[-27.5,-13,3.6],[-25.5,13.5,3],[3,-37,4.6],[-34,-29,5.2],[25,-33,3.8]];
+// Clip the whole head-to-lens segment against village scenery. Sampling at
+// intervals missed thin cloth, nets and even trunks close to the player.
+// Columns have foot clearance in XZ. Roofs also have an underside.
+export function crossesScenery(place,offset,p,c){
+  const x=p.x,y=p.y+1.4,z=p.z-offset, dx=c.x-x,dy=c.y-y,dz=c.z-p.z;
+  for(let layer=0;layer<2;layer++){
+    const boxes=layer?place.roofs:place.walls, pad=layer?0:.19;
+    for(const box of boxes){
+      const X=box[0]-x,Z=box[1]-z,w=box[2]+pad,d=box[3]+pad;
+      if(Math.abs(X)>w+Math.abs(dx) || Math.abs(Z)>d+Math.abs(dz))continue;
+      let lo=0,hi=1;
+      if(dx){
+        const a=(X-w)/dx,b=(X+w)/dx;
+        lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+      }
+      if(dz){
+        const a=(Z-d)/dz,b=(Z+d)/dz;
+        lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+      }
+      if(lo>hi)continue;
+      const bottom=layer?box[4]:-Infinity,top=layer?box[5]:box[4];
+      if(y+dy*(dy<0?hi:lo)<top && y+dy*(dy<0?lo:hi)>bottom)return true;
+    }
+  }
+  return false;
+}
+
 function plan(id){
   const river=id===3, R=rng(id*7919), rnd=(a,b)=>a+(b-a)*R();
   const P={river,R,rnd,houses:[],trees:[],walls:[],roofs:[],roads:[],rocks:[],people:[]};
@@ -1020,15 +1047,16 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   // for the camera: a hill, a trunk, a crown or a boulder of the open land in the line of sight, or a house of the village you walk past
   function openSight(q){
     if(q.y<land.height(q.x,q.z)+.35 || K.wood?.hides(q))return true;
-    for(const id of [3,4])if(id!==area && scenes.has(id) && Math.abs(q.z-centre(id))<75 && inPlace(id,q))return true;
     let hit=false;
     open.around(q.x,q.z,o=>{const d=Math.hypot(q.x-o.x,q.z-o.z);if((d<o.r+.3 && q.y<o.top) || (o.balls?o.balls.some(b=>(q.x-b.x)**2+(q.y-b.y)**2+(q.z-b.z)**2<b.r*b.r):o.cr && q.y>o.cy && d<o.cr))hit=true;});
     return hit;
   }
-  function inPlace(id,q){
-    const place=scenes.get(id), z=q.z-centre(id);
-    return place.walls.some(([x,wz,w,d,h])=>q.y<h && Math.abs(q.x-x)<w+.3 && Math.abs(z-wz)<d+.3) ||
-      place.roofs.some(([x,wz,w,d,y0,y1])=>q.y>y0 && q.y<y1 && Math.abs(q.x-x)<w && Math.abs(z-wz)<d);
+  function villageSight(p,c){
+    for(const [id,place] of scenes){
+      const z=centre(id);
+      if(Math.abs(p.z-z)<75+Math.abs(c.z-p.z) && crossesScenery(place,z,p,c))return true;
+    }
+    return false;
   }
   // how high the ground is under a friend (the hill's steps)
   const ground=(x,z)=>terrace(x,z-centre(4))*STEP;
@@ -1046,7 +1074,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     // called every frame while away (from the festival games' update): the people here breathe and shift
     update(dt){if(area!==1)for(const a of scenes.get(area).people)a.mixer.update(dt);},
     // the camera keeps clear of walls from the ground up, and of roofs, canopies and the hill's steps at their height
-    blocked:q=>inPlace(area,q),
+    villageSight,
     stop(){land.show(0);if(landscape)landscape.visible=false;C.kit.hills.visible=true;C.skyMesh.position.z=0;for(const s of scenes.values())s.root.visible=false;if(area!==1){switchTo(1);game.p.pos.copy(origin?.pos||home);origin=null;}}
   };
 }

@@ -60,7 +60,9 @@ check(await page.evaluate(() => { const v = __k.villageProps; return v.filter(o 
     return { n: M.people.length, behind: M.people.every(a => behind(a.wrap.position.x, a.wrap.position.z)), butcher: M.people.some(a => a.role === 'butcher' && a.curName === 'SwordSlash'), z0: M.scale.rotation.z }; });
   check(m.n >= 4 && m.behind, `a pork stall in house 7's backyard with people gathered (${m.n})`);
   { const r = await page.evaluate(async () => { const M = __k.market, b = M.people.find(a => a.role === 'butcher'), buyers = M.people.filter(a => a.role === 'buyer'), seen = new Set(), p0 = buyers.map(a => a.wrap.position.clone()); let moved = 0;
-      __k.game.p.pos.set(M.spot[0] + 3, 0, M.spot[1] + 3); b.tm = 0; b.chops = Math.max(1, b.chops); /* start a burst now */
+      __k.game.p.pos.set(M.spot[0] + 3, 0, M.spot[1] + 3); // Start a complete two-stroke burst. Count only impacts from this observation.
+      const initialHits=b.hits||0;
+      b.tm=0; b.ph=0; b.chops=2;
       /* poll until a chop and a pause have both been seen and a buyer has moved: game time crawls on a software-GL runner */
       const movedNow = () => { let m = 0; buyers.forEach((a, i) => { m = Math.max(m, a.wrap.position.distanceTo(p0[i])); }); return m; };
       let fy0 = 9, fy1 = -9, odd = false, blade = 9; const bv = new __k.THREE.Vector3(); const fv = new __k.THREE.Vector3();
@@ -69,8 +71,8 @@ check(await page.evaluate(() => { const v = __k.villageProps; return v.filter(o 
         if (M.people.some(a => a.curName === 'SwordSlash' || a.curName === 'PickUp')) odd = true; await new Promise(r => setTimeout(r, 100)); }
       buyers.forEach((a, i) => { moved = Math.max(moved, a.wrap.position.distanceTo(p0[i])); });
       const dancersNear = (__k.story.debug.W.sarpa || []).some(a => a.wrap.visible && Math.hypot(a.wrap.position.x - M.spot[0], a.wrap.position.z - M.spot[1]) < 9);
-      return { chop: seen.has('chop'), pause: seen.has('rest'), moved, dancersNear, fy0, fy1, blade, odd, pig: !!M.pig, hits: b.hits || 0 }; });
-    check(r.chop && r.pause, 'the butcher chops in bursts with pauses (not a steady drum beat)');
+      return { chop: seen.has('chop'), pause: seen.has('rest'), moved, dancersNear, fy0, fy1, blade, odd, pig: !!M.pig, hits: (b.hits || 0)-initialHits }; });
+    check(r.hits>=2 && r.chop && r.pause, 'the butcher chops in bursts with pauses (not a steady drum beat)');
     check(r.fy1 > 1.15 && r.fy0 < 0.85 && r.hits > 0 && Math.abs(r.blade - 0.69) < 0.05, `the cleaver rises over his head and comes down into the meat (blade's edge at ${r.blade.toFixed(2)} m, meat 0.69; fist ${r.fy0.toFixed(2)} to ${r.fy1.toFixed(2)} m, ${r.hits} chops landed)`);
     check(!r.odd, 'nobody at the stall swings a sword or stoops to the floor (stock clips replaced by posed arms)');
     check(r.pig, 'the singed pig lies on banana leaves beside the block');

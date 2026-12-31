@@ -292,6 +292,14 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       v.speed=0;
       v.fall.crash=true;
       v.fall.side=Math.sign(v.fall.side)||side;
+      // Choose the landing before the body leaves the saddle. Tip the
+      // frame away from that side, including beside a wall.
+      const landing=stepOff(v.fall.side);
+      if(landing){
+        v.fall.landing=landing;
+        const p=game.p;
+        v.fall.side=Math.sign((landing.x-p.pos.x)*Math.cos(p.yaw)-(landing.z-p.pos.z)*Math.sin(p.yaw))||v.fall.side;
+      }
     }
     return true;
   }
@@ -303,10 +311,12 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
   // Point probes for walking and for both sides of the cart. A probe should
   // never move the real bike (camera probes and route checks share collide).
   function avoidBikes(q){
-    for(const v of fleet){
-      if(v===ride)continue;
+    for(const v of fleet)if(v!==ride)avoidFrame(q,v);
+    for(const v of peers)if(v.mesh.visible)avoidFrame(q,v);
+  }
+  function avoidFrame(q,v){
       const {position:a,rotation:r}=v.mesh;
-      if(Math.abs(q.x-a.x)>3||Math.abs(q.z-a.z)>3)continue;
+      if(Math.abs(q.x-a.x)>3||Math.abs(q.z-a.z)>3)return;
       const fx=Math.sin(r.y),fz=Math.cos(r.y),x=q.x-a.x,z=q.z-a.z;
       const along=limit(x*fx+z*fz,-.69,.69);
       const width=v.down?-.5*Math.sin(r.z):0;
@@ -316,7 +326,6 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
         q.x+=length?dx*(min/length-1):min*fz;
         q.z+=length?dz*(min/length-1):-min*fx;
       }
-    }
   }
   // A wheel touching a wall can still roll along it or reverse away.
   function contact(v,x,z,vx,vz,centre){
@@ -387,10 +396,22 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     hint(C.isTouch?'Stick to ride · Brake in a turn to drift':'WASD to ride · Space in a turn to drift · E to park',4000);
     rideHint=$('hint').textContent;
   }
-  function park(exit=true,side=1){
+  function stepOff(side){
+    const p=game.p;
+    for(const turn of [side*Math.PI/2,-side*Math.PI/2,Math.PI,0]){
+      const a=p.yaw+turn;
+      probe.copy(p.pos); probe.x+=Math.sin(a)*1.12; probe.z+=Math.cos(a)*1.12;
+      collide(probe,zero,0,true);
+      if(ride)avoidBikes(probe);
+      const d=probe.distanceTo(p.pos);
+      if(d>.8 && d<1.25)return probe.clone();
+    }
+  }
+  function park(exit=true,side=1,landing){
     if(!ride)return;
     const p=game.p,v=ride;
     snd?.park();
+    lights(false);
     if($('hint').textContent===rideHint)C.hintOff?.();
     v.fall?.rig?.free();
     resetHandling(v); v.spin(v.angle,v);
@@ -399,12 +420,8 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     const pl=C.player(); pl.wrap.rotation.z=pl.wrap.rotation.x=0; pl.wrap.rotation.order="XYZ";
     brakeLabel(false); S.jumpAsk=false;
     if(exit){
-      for(const turn of [side*Math.PI/2,-side*Math.PI/2,Math.PI,0]){
-        const a=p.yaw+turn;
-        probe.copy(p.pos); probe.x+=Math.sin(a)*1.12; probe.z+=Math.cos(a)*1.12;
-        collide(probe,zero,0,true);
-        if(probe.distanceTo(p.pos)>.8 && probe.distanceTo(p.pos)<1.25){p.pos.copy(probe);break;}
-      }
+      const dest=landing||stepOff(side);
+      if(dest)p.pos.copy(dest);
       S.lock=.25;
     }
     pl.wrap.position.copy(p.pos);
@@ -437,13 +454,15 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
         f.rig?.free();
         v.fall=null;
         if(f.crash){
-          park(true,f.side);
+          park(true,f.side,f.landing);
           topple(v,f.side,10*f.k);
           return;
         }
       }
     }
-    const throttle=free && !(v.fall && (v.fall.crash || v.fall.t<.45))?-input.y:0, steer=free?input.x:0; /* off the saddle: no throttle for a moment */
+    // No steering through another bike during the dismount.
+    if(v.fall?.crash){p.vel.set(0,0,0);return;}
+    const throttle=free && !(v.fall && v.fall.t<.45)?-input.y:0, steer=free?input.x:0; /* off the saddle: no throttle for a moment */
     if (!(dt>0)) return;
     const wet=limit(C.weather?.wet||0,0,1);
     const surface=road(p.pos);
@@ -555,7 +574,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     pl.wrap.position.z-=Math.cos(yaw)*.2;
     // bucked off the saddle: up, a little back, arms flung out, and down onto it again. Only the drawn rider moves;
     // where you are (game.p.pos) stays with the bike, so nothing can carry you into or through what you hit.
-    let up=0, scramble=0;
+    let up=0, scramble=0, landed=0, brace=0;
     if(v.fall && !C.reduceMotion){
       const {t,k:force,side}=v.fall;
       const u=Math.min(1,t/.54), v2=Math.max(0,(t-.54)/.21);
@@ -567,17 +586,30 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       pl.wrap.position.z-=arc*(Math.sin(yaw)*.31*side+Math.cos(yaw)*.32);
       pl.wrap.rotation.z-=.58*side*arc;
       pl.wrap.rotation.x=-.62*up;
+      if(v.fall.landing){
+        // Carry the arc all the way to the dismount. Flex on contact,
+        // then blend into standing so the final physics handoff is quiet.
+        const u=limit(t/.56,0,1), a=u*u*(3-2*u);
+        landed=a;
+        const b=limit((t-.43)/.32,0,1);
+        brace=Math.sin(Math.PI*b)**2;
+        const q=pl.wrap.position, dest=v.fall.landing;
+        q.x+=(dest.x-q.x)*a; q.z+=(dest.z-q.z)*a;
+        q.y-=(.31+(v.front+v.rear)*.5+.2*v.load)*a+.115*brace;
+        pl.wrap.rotation.z*=1-a;
+      }
     } else pl.wrap.rotation.x=v.load;
     const bar=v.fall?0:v.turned||0; // the shoulders turn with the handlebar and lean after it, or the outer hand cannot reach its grip
     const joints=v.fall?.rig?.angles;
     const relax=joints?.length?limit((.75-v.fall.t)/.23,0,1):0;
     if(relax)scramble=0;
     const angle=i=>relax?joints[i]*relax:0;
-    C.pose(pl,[['Abdomen','y',bar*.85],['Abdomen','x',.23-.3*up+.3*Math.abs(bar)+angle(0)],
-      ['UpperArmL','z',-1.27+1.9*up+scramble+angle(1)],['LowerArmL','z',-.24+angle(2)],
-      ['UpperLegL','x',-1.14+k+.7*up+scramble+angle(3)],['LowerLegL','x',1.05-k+angle(4)],
-      ['UpperArmR','z',1.27-1.9*up+scramble+angle(5)],['LowerArmR','z',.24+angle(6)],
-      ['UpperLegR','x',-1.14-k+.5*up-scramble+angle(7)],['LowerLegR','x',1.05+k+angle(8)]]);
+    const seated=1-landed;
+    C.pose(pl,[['Abdomen','y',bar*.85],['Abdomen','x',.23*seated-.3*up+.3*Math.abs(bar)+angle(0)+.28*brace],
+      ['UpperArmL','z',-1.27*seated+1.9*up+scramble+angle(1)],['LowerArmL','z',-.24*seated+angle(2)],
+      ['UpperLegL','x',(-1.14+k)*seated-.45*brace+.7*up+scramble+angle(3)],['LowerLegL','x',(1.05-k)*seated+.9*brace+angle(4)],
+      ['UpperArmR','z',1.27*seated-1.9*up+scramble+angle(5)],['LowerArmR','z',.24*seated+angle(6)],
+      ['UpperLegR','x',(-1.14-k)*seated-.45*brace+.5*up-scramble+angle(7)],['LowerLegR','x',(1.05+k)*seated+.9*brace+angle(8)]]);
     if(v.fall)return;
     // Hands close on the grips and feet stay on the pedals, whatever the length of the rider's arms and legs.
     const B=pl.rideB || (pl.rideB=Object.fromEntries(['UpperArm','LowerArm','Fist','UpperLeg','LowerLeg','Foot'].flatMap(n=>['L','R'].map(s=>[n+s,pl.root.getObjectByName(n+s)]))));
@@ -605,7 +637,50 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       C.lay(B['Foot'+s],way(along,side*.08,toe,1),face);
     }
   }
+  // Two unlit quads at most. No extra light pass or asset request.
+  // The cone stays on the road even when the frame leans into a turn.
+  const glow={map:C.glowTex,transparent:true,depthWrite:false,blending:T.AdditiveBlending};
+  let beam,tail;
+  function lights(outside){
+    const on=outside && ride?.motor && !ride.fall;
+    const night=on ? C.weather?.night||0 : 0;
+    const slowing=on && (braking || C.keys.Space);
+    if(beam)beam.visible=false;
+    if(tail)tail.visible=false;
+    if(!slowing && night<.08)return;
+    if(!tail){
+      tail=new T.Sprite(new T.SpriteMaterial({...glow,color:0xff3216}));
+      tail.name='Motorcycle tail light';
+      ride.mesh.add(tail);
+    }
+    tail.visible=true;
+    tail.material.opacity=slowing?.96:night*.55;
+    tail.scale.set(slowing?.64:.42,slowing?.46:.28,1);
+    tail.position.set(0,.79+(ride.front+ride.rear)*.5+.7*ride.load,-.76);
+    if(night<.08)return;
+    const p=game.p.pos,yaw=game.p.yaw+(ride.turned||0),fx=Math.sin(yaw),fz=Math.cos(yaw);
+    let length=0;
+    // The same tyre probes stop the beam at a house, rock or parked cycle.
+    for(let i=1;i<=7;i++){
+      const d=.65+.72*i, x=p.x+fx*d,z=p.z+fz*d;
+      probe.set(x,0,z); collide(probe,zero,0,true); avoidBikes(probe);
+      if(Math.abs(probe.x-x)+Math.abs(probe.z-z)>.015)break;
+      length=d-.65;
+    }
+    if(length<.8)return;
+    if(!beam){
+      beam=new T.Mesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
+        new T.MeshBasicMaterial({...glow,color:0xffecb3}));
+      beam.name='Motorcycle headlight';scene.add(beam);
+    }
+    beam.visible=true;
+    beam.material.opacity=.46*night;
+    beam.rotation.y=yaw;
+    beam.scale.set(.85+.34*length,1,length);
+    beam.position.set(p.x+fx*(.65+length/2),p.y+.083,p.z+fz*(.65+length/2));
+  }
   function show(outside,dt=0){
+    lights(outside);
     for(const v of fleet) {
       settle(v,dt);
       v.mesh.visible=outside && (ride===v || v.mesh.position.distanceToSquared(game.p.pos)<15**2);

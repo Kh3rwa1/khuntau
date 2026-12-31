@@ -285,6 +285,18 @@ export function initStory(C) {
     "Keep the drawing": "चित्र रख लो",
     "Come back tomorrow for another page.": "अगला पन्ना देखने कल लौटना।",
     "Frame report": "फ़्रेम रिपोर्ट",
+    "Where did you get stuck?": "आप कहाँ अटके?",
+    "Skip this question": "यह सवाल छोड़ें",
+    "Everything went smoothly": "सब आसानी से हो गया",
+    "Finding my way": "रास्ता ढूँढने में",
+    "Moving or riding": "चलने या सवारी करने में",
+    "Seeing past obstacles": "रुकावटों के पार देखने में",
+    "The game slowed down": "खेल धीमा हो गया",
+    "Somewhere else": "कहीं और",
+    "Copy report": "रिपोर्ट कॉपी करें",
+    "Report copied": "रिपोर्ट कॉपी हो गई",
+    "Select the text to copy it": "कॉपी करने के लिए टेक्स्ट चुनें",
+    "Kept on this screen until you reload.": "पेज फिर से लोड करने तक सिर्फ़ इस स्क्रीन पर रहेगा।",
     "Mina": "मीना",
     "After the rain": "बारिश के बाद",
     "Stop guiding": "रास्ता दिखाना बंद करो",
@@ -2840,7 +2852,7 @@ export function initStory(C) {
   }
 
   /* ---------- camera: behind the player outside, a cut-away view indoors ---------- */
-  const camLook = V(), camPos = V();
+  const camLook = V(), camPos = V(), firstClear = V(), nextHead = V(), nextEye = V();
   function camTarget(portrait) {
     if (S.mode === 'decorate') return W.house.camera(camPos,t3,portrait);
     const p = game.p.pos;
@@ -2870,11 +2882,27 @@ export function initStory(C) {
     // or canopy. Checking only the camera's own spot let it land beyond a house with the whole house in the way.
     // if even close in it is blocked (walking out of a door, the camera trails straight into the house), swing round to
     // the nearest clear side, keeping the side it swung to last time so it does not wobble
-    const sw = S.camSide || 1; let found = false; reachB = back; reachU = up;
-    for (const off of [0, 0.45 * sw, -0.45 * sw, 0.9 * sw, -0.9 * sw, 1.4 * sw, -1.4 * sw, 2 * sw, -2 * sw]) if (clearView(p, S.camYaw + off)) {
-      found = true; if (off) { S.camYaw += off; S.camSide = Math.sign(off); steer.skew += off; steer.x = C.input.x; steer.y = C.input.y; }
-      break; }
-    if (!found) stand(p, S.camYaw, 0.3); // nowhere is clear: close behind you, never off to the side with you in the corner
+    reachB = back; reachU = up;
+    if (!clearView(p, S.camYaw)) {
+      // A gap between two crowns can close again a stride later. Prefer a
+      // side that stays clear through the turn, keeping the nearest valid
+      // view if the walker is about to stop against the slope.
+      const sw = S.camSide || 1, v = game.p.vel;
+      const lead = Math.min(.16, 1 / Math.max(1, v.length()));
+      nextHead.copy(p).addScaledVector(v, lead);
+      let turn = 0;
+      for (const off of [.45 * sw, -.45 * sw, .9 * sw, -.9 * sw, 1.4 * sw, -1.4 * sw, 2 * sw, -2 * sw]) {
+        if (!clearView(p, S.camYaw + off)) continue;
+        if (!turn) { turn = off; firstClear.copy(camPos); }
+        if (v.lengthSq() < 1 || sightClear(nextHead, nextEye.copy(camPos).addScaledVector(v, lead))) {
+          turn = off; firstClear.copy(camPos); break;
+        }
+      }
+      if (turn) {
+        camPos.copy(firstClear); S.camYaw += turn; S.camSide = Math.sign(turn);
+        steer.skew += turn; steer.x = C.input.x; steer.y = C.input.y;
+      } else stand(p, S.camYaw, .3);
+    }
     t3.set(p.x - Math.sin(S.camYaw) * (drumming ? 3 : 1.2), p.y + 1.25, p.z - Math.cos(S.camYaw) * (drumming ? 3 : 1.2));
   }
   let reachB = 5, reachU = 3;
@@ -2886,11 +2914,17 @@ export function initStory(C) {
   // going, until you move the stick; or else, squeezed in behind a house, you would run in circles with your thumb still.
   const steer = { skew: 0, now: 0, x: 0, y: 0 };
   function sightClear(p, c) { // samples along the line from your head to the camera
-    for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, p.y + 1.4 + (c.y - p.y - 1.4) * t, p.z + (c.z - p.z) * t);
-      if (W.routes?.away) { if (W.routes.blocked(camQ) || W.routes.openSight(camQ)) return false; continue; }
+    if (W.routes?.villageSight?.(p,c)) return false;
+    for (let i = 1; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, p.y + 1.4 + (c.y - p.y - 1.4) * t, p.z + (c.z - p.z) * t);
+      if (W.routes?.away) { if (W.routes.openSight(camQ)) return false; continue; }
       if (W.outdoors?.blocked(camQ) || W.routes?.openSight?.(camQ)) return false;
       if (camQ.y < 4.9 && inHouse(camQ, 0.35 + (camQ.y > 2.5 ? 0.45 : 0))) return false;
-      for (const o of C.props || []) { const d = Math.hypot(camQ.x - o.x, camQ.z - o.z); if ((d < o.r + 0.3 && camQ.y < (o.top ?? 2.2)) || (o.cr && camQ.y > o.cy && d < o.cr)) return false; } }
+      for (const o of C.props || []) {
+        const dx=camQ.x-o.x,dz=camQ.z-o.z,d2=dx*dx+dz*dz;
+        if ((d2<(o.r+.3)**2 && camQ.y<(o.top??2.2)) ||
+            (o.cr && camQ.y>o.cy && d2<o.cr*o.cr)) return false;
+      }
+    }
     return true; }
   const camQ = V();
   function inHouse(q, m) { for (const h of C.houses) { const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = q.x - h.x, dz = q.z - h.z; if (Math.abs(dx * c - dz * s) < h.w / 2 + m && Math.abs(dx * s + dz * c) < h.d / 2 + m) return true; } return false; }
@@ -2997,7 +3031,13 @@ export function initStory(C) {
     if (!S.inside && !S.focus && S.mode === 'walk' && moving && now() - S.lookT > 1.4) { // drift back behind the player
       const want = p.yaw + Math.PI; let d = want - S.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       const turn = clamp(d, -1.2, 1.2) * dt * (Math.abs(d) > 2.4 ? 0.9 : 1.5);
-      if (clearView(p.pos, S.camYaw + clamp(d, -.5, .5))) { S.camYaw += turn; if (steer.skew * turn < 0) steer.skew += Math.sign(turn) * Math.min(Math.abs(turn), Math.abs(steer.skew)); } // never back to where something stood in the way
+      // A narrow trunk may lie between the present view and a clear
+      // look-ahead. Only start that return when the next angle is safe too.
+      if (Math.abs(turn)>1e-6 && clearView(p.pos, S.camYaw+clamp(d,-.5,.5)) &&
+          (!steer.skew || clearView(p.pos,S.camYaw+turn))) {
+        S.camYaw+=turn;
+        if (steer.skew*turn<0) steer.skew+=Math.sign(turn)*Math.min(Math.abs(turn),Math.abs(steer.skew));
+      }
     }
     if (moving && cine.shot && !S.focus && S.mode==='walk' && S.lock<=0) cinemaEnd();
     if (cineCam(portrait) || dialogueCam(dt,portrait)) return;
@@ -3006,7 +3046,25 @@ export function initStory(C) {
     if (moving || S.focus || S.mode!=='walk') returnAge=1;
     returnAge=Math.min(1,returnAge+dt);
     const k=follow(returnAge,dt,S.mode==='aim'?18:6.3,.19);
-    camera.position.lerp(camPos,k); camLook.lerp(t3,k); camera.lookAt(camLook); steer.now += (steer.skew - steer.now) * k;
+    camera.position.lerp(camPos,k);
+    // A safe destination can still take the lens through a wall as it
+    // follows a turn. Pull in promptly, ease back out at the usual rate.
+    if (!S.inside && !S.focus && S.mode==='walk' && camera.position.distanceToSquared(camPos)>.16 &&
+        !sightClear(p.pos,camera.position)) {
+      camera.position.lerp(camPos,.65);
+      if (!sightClear(p.pos,camera.position))camera.position.copy(camPos);
+      camLook.copy(t3);
+    }
+    camLook.lerp(t3,k); camera.lookAt(camLook);
+    // Moving the lens in a straight line does not interpolate its angle.
+    // Especially after a rapid pull-in, compensate for the actual bearing
+    // so a held stick cannot steer the player back into the obstruction.
+    if (steer.skew || steer.now) {
+      const actual=Math.atan2(camera.position.x-p.pos.x,camera.position.z-p.pos.z);
+      const offset=actual-S.camYaw;
+      steer.now=steer.skew+Math.atan2(Math.sin(offset),Math.cos(offset));
+      if (!steer.skew && Math.abs(steer.now)<.01) steer.now=0;
+    }
     lens(camera,baseFov(),k);
     if (S.tipsy > 0 && !C.reduceMotion) camera.rotateZ(Math.sin(now() * 2.1) * 0.035 * Math.min(1, S.tipsy / 2));
     if (W.rides && W.rides.kick && !C.reduceMotion) camera.rotateX(W.rides.kick * 0.022); /* a ride bumped into something: the view nods once */

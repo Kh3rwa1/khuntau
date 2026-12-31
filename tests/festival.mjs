@@ -65,7 +65,13 @@ await sleep(6000); await ev(() => { const d = __k.story.debug; d.S.dlg = null; d
 await tomorrow();
 check(await objIs(/Dakay Din: draw the alpana/) && await ev(() => __k.story.debug.fest.day === 2 && !__k.story.debug.festWaiting()), `the next calendar day opens Day 2 (${await obj()})`);
 await page.waitForFunction(() => document.getElementById('objText').textContent.includes('alpana'));
-check(await ev(async () => { const d = __k.story.debug; /* walk to the objective marker */ const m = d.W.marker.position; __k.game.p.pos.set(m.x, 0, m.z); await new Promise(r => setTimeout(r, 600)); return [d.S.near && d.S.near.label, d.S.mode, !!d.S.dlg, d.save.ch].join(' '); }).then(v => (console.log('   near/mode/dlg/ch:', v), v.startsWith('DRAW'))), 'at your door the button says DRAW');
+// A software renderer can still be finishing the last action after
+// 600 ms. Wait for the actual offer before pressing the touch button.
+await ev(() => { const m=__k.story.debug.W.marker.position; __k.game.p.pos.set(m.x,0,m.z); });
+check(await until(() => {
+  const {S}=__k.story.debug;
+  return S.mode==='walk' && !S.dlg && S.lock<=0 && S.near?.label==='DRAW' && S.label==='DRAW';
+}), 'at your door the button says DRAW');
 await ev(() => document.getElementById('actBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
 check(await until(() => __k.story.debug.save.alpana === 1 && __k.story.debug.W.alpana && __k.story.debug.W.alpana.visible && __k.story.debug.W.alpana.material.opacity > 0.9, 10000), 'the alpana is drawn on the ground in white and stays');
 await sleep(600); await page.screenshot({ path: 'tests/out/fest-2-alpana.jpg', type: 'jpeg', quality: 70 });
