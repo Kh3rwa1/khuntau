@@ -169,8 +169,9 @@ export class Room extends DurableObject {
   dropped(p) {
     if (!this.players.has(p.id)) return;
     if (!p.key || p.bye) return this.leave(p);
-    if (!p.away) this.setAway(p, true);
     p.gone = true; // no connection at all: only a resume brings this player back
+    p.visiting = 0; // also clear a visit held during an earlier quiet spell
+    if (!p.away) this.setAway(p, true);
   }
   setAway(p, on) {
     if (!!p.away === on) return;
