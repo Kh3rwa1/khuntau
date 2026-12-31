@@ -127,7 +127,7 @@ const bullShape = (page) => page.evaluate(() => { let r = null; __k.bull.root.tr
   await page.evaluate(() => document.getElementById('quickBtn').click()); await sleep(3000);
   await page.screenshot({ path: 'tests/out/look-ring-low.jpg', type: 'jpeg', quality: 70 });
   // ring: drag the right side to look round; the stick still moves you camera-relative
-  { await page.evaluate(() => { __k.hs.next = 999; const g = __k.game; g.p.pos.set(0, 0, 4); g.p.state = 'free'; g.b.state = 'watch'; }); await sleep(600);
+  { await page.evaluate(() => { __k.hs.next = 999; const g = __k.game; g.p.pos.set(0, 0, 4); g.p.state = 'free'; g.b.pos.set(0, 0, -5); g.b.state = 'watch'; g.b.t = 0; g.b.dur = 99; }); await sleep(600); // he stands still: loose, he charged and threw the player back in the middle of the measurement (31 Dec)
     const drag = async (x0, y0, dx, dy) => { await page.mouse.move(x0, y0); await page.mouse.down(); for (let i = 1; i <= 8; i++) await page.mouse.move(x0 + dx * i / 8, y0 + dy * i / 8); await page.mouse.up(); await sleep(500); };
     await drag(330, 250, -110, 60);
     const r = await page.evaluate(() => ({ yaw: __k.view.yaw, pitch: __k.view.pitch }));
