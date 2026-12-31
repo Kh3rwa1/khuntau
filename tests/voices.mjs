@@ -54,9 +54,11 @@ for (const [lang, vp] of [['en', [832, 384]], ['hi', [640, 360]]]) { const P = a
   // walk up to somebody
   // (the village people are stepped by hand, so a slow machine does not wait for its own frames)
   const g = await P.ev(() => { const D = __k.routines.debug, V = __k.audio.voices, r = D.R[0], p = __k.game.p.pos, seen = [], step = n => { while (n-- > 0) D.step(0.05); }; __k.hintOff && __k.hintOff(); D.dbg.cool = 0; D.dbg.hold = true; D.dbg.all = true;
-    for (let i = 0; i < 30 && seen.length < 12; i++) { V.stop(); r.greet = -1e9; r.rx = 0; r.st = 'do'; r.tm = 1e6; p.set(r.x + 1.3, 0, r.z + .5); document.getElementById('hint').classList.remove('show'); const n = D.dbg.greets || 0; step(6); if ((D.dbg.greets || 0) === n) continue;
-      const q = D.bub; seen.push({ sat: D.dbg.sat, text: q.textContent, last: V.said.at(-1), fits: q.hidden || q.scrollWidth <= q.clientWidth + 1 }); p.set(r.x + 6, 0, r.z); step(60); } return { seen, man: r.c.kind === 'man' }; });
+    const say0 = V.say; V.say = (k, o) => say0(seen.length < 2 ? 'bull' : k, o); // the first two are the longest line there is (about 3 s)
+    for (let i = 0; i < 30 && seen.length < 12; i++) { V.stop(); r.greet = -1e9; r.rx = 0; r.st = 'do'; r.tm = 1e6; p.set(r.x + 1.3, 0, r.z + .5); document.getElementById('hint').classList.remove('show'); { const c = __k.camera; c.position.set(r.x + 4, 2.2, r.z + 2); c.lookAt(r.x, 1.2, r.z); c.updateMatrixWorld(); } /* words off screen are hidden: look at them */ const n = D.dbg.greets || 0; step(6); if ((D.dbg.greets || 0) === n) continue;
+      const q = D.bub; const c = V.LINES[V.said.at(-1).split('.')[0]].at[V.said.at(-1).split('.')[1]]; seen.push({ stays: (() => { let t = 0.3; while (!q.hidden && t < 9) { step(1); t += 0.05; } return t; })() - c[1], sat: D.dbg.sat, text: q.textContent, last: V.said.at(-1), fits: q.hidden || q.scrollWidth <= q.clientWidth + 1 }); p.set(r.x + 6, 0, r.z); step(60); } V.say = say0; return { seen, man: r.c.kind === 'man' }; });
   check(g.seen.length >= 8 && g.seen.every(s => s.sat && s.text.startsWith(s.sat) && s.fits), `${lang}: villagers greet you aloud, with the words over their heads: ` + [...new Set(g.seen.map(s => s.text))].join(' | '));
+  check(g.seen.every(s => s.stays > 0), `${lang}: the words stay until the line has been said (shortest: ${Math.min(...g.seen.map(s => s.stays)).toFixed(2)} s after it)`);
   check(g.seen.every(s => (g.man ? /\.m\d$/ : /\.w\d$/).test(s.last)) && new Set(g.seen.map(s => s.last.split('.')[1])).size === 1, `${lang}: always in the same voice, a ${g.man ? 'man' : 'woman'}'s`);
   if (lang === 'hi') check(!g.seen.some(s => /[A-Za-z]/.test(s.text)), 'Hindi players read the meaning in Hindi');
   // the switch
