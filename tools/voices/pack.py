@@ -7,6 +7,10 @@ def clean(f):
   x,_=sf.read(f,dtype='float32'); e=np.convolve(np.abs(x),np.ones(240)/240,'same'); on=np.where(e>.012)[0]
   a=max(0,on[0]-int(.03*SR)); b=min(len(x),on[-1]+int(.09*SR)); x=x[a:b].copy(); n=int(.012*SR); x[:n]*=np.linspace(0,1,n); m=int(.05*SR); x[-m:]*=np.linspace(1,0,m)
   loud=x[np.abs(x)>.02]; x*=.11/np.sqrt((loud**2).mean()); p=np.abs(x).max(); return np.tanh(x/.6)*.6 if p>.55 else x     # same loudness for everyone, peaks rounded off
+TEMPO=1.1                                                                      # Dulor, 31 Dec: 'all audio are good but speed them all by 1.1x'. Faster, not higher
+def quick(x):
+  y=subprocess.run(['ffmpeg','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-af',f'atempo={TEMPO}','-f','f32le','-'],input=np.concatenate([x,np.zeros(int(.05*SR),'f')]).astype('<f4').tobytes(),stdout=subprocess.PIPE,check=True).stdout
+  y=np.frombuffer(y,'<f4').copy(); n=round(len(x)/TEMPO); return y[:n] if len(y)>=n else np.pad(y,(0,n-len(y)))
 lines={}; files={}; total=0
 for w in D['cast']:
   out=[np.zeros(int(.1*SR),'f')]; t=len(out[0])
@@ -14,7 +18,7 @@ for w in D['cast']:
     if w not in l['who']: continue
     take=next((r for r in H.get(f'{k}.{w}',[]) if r['ok'] and not r.get('no')),None)
     if not take: print('LEFT OUT',k,w,[ (r['err'],r['got']) for r in H.get(f'{k}.{w}',[])][:2]); continue
-    x=clean(f"{work}/takes/{take['file']}"); lines.setdefault(k,dict(sat=l['sat'],en=l['en'],at={}))['at'][w]=[round(t/SR,3),round(len(x)/SR,3)]
+    x=quick(clean(f"{work}/takes/{take['file']}")); lines.setdefault(k,dict(sat=l['sat'],en=l['en'],at={}))['at'][w]=[round(t/SR,3),round(len(x)/SR,3)]
     gap=np.zeros(int(.16*SR),'f'); out+= [x,gap]; t+=len(x)+len(gap)
   y=np.concatenate(out); sf.write(f'{work}/v-{w}.wav',y,SR); files[w]=f'v-{w}.mp3'; total+=t/SR
   subprocess.run(['ffmpeg','-v','error','-y','-i',f'{work}/v-{w}.wav','-ac','1','-ar','24000','-b:a','32k',f'{root}/public/audio/v-{w}.mp3'],check=True)

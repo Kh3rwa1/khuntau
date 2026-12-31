@@ -2822,7 +2822,8 @@ function crowdSay(keys, { rest = 9, chorus = 0, ...o } = {}) { const V = audio.v
 function shoutTick(dt) { if (!shout.c) return; shout.t -= dt; const w = shout.c.wrap.position, at = shout.t > 0 && game.mode === 'play' && !game.menuOpen && toScreen(w.x, w.y + 1.95, w.z), el = shout.el;
   if (shout.t <= 0) shout.c = null; if (!at) { el.hidden = true; return; }
   el.hidden = false; const h = el.offsetHeight, r = el.offsetWidth / 2, x = clamp(at.x, r + 8, innerWidth - r - 8), busy = Math.abs(x - innerWidth / 2) < r + 230 && ($('hint').classList.contains('show') || $('toast').classList.contains('show')), y = Math.max(at.y, h + (busy ? 124 : 60)); // kept on the screen, under the score and the tips
-  if (y - at.y > 44 || (y > innerHeight * 0.5 && (x + r > innerWidth - 250 || x - r < 170))) { el.hidden = true; return; } /* and never on the stick or the buttons */
+  const under = id => { const b = $(id).getBoundingClientRect(); return b.width && x + r > b.left - 4 && x - r < b.right + 4 && y > b.top - 4 && y - h < b.bottom + 4; };
+  if (y - at.y > 44 || (y > innerHeight * 0.5 && x - r < 170) || ['hideBtn', 'rollBtn', 'grabBtn', 'leaveBtn', 'rivalChip'].some(under)) { el.hidden = true; return; } /* and never on the stick or the buttons */
   el.style.transform = `translate(-50%,-100%) translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`; }
 const WOW = ['wow', 'boy', 'nice', 'famous', 'johar', 'mad'], OUCH = ['fell', 'ohno', 'getup', 'laugh'], DODGED = ['mad', 'boy', 'dance', 'wow', 'nice'], START = ['bull', 'pitha', 'first', 'dying', 'scared', 'sohrai', 'hurry'], CHARGE = ['run', 'careful', 'run', 'behind'];
 const calm = { t: 0, at: 0, was: '', n: 0 }; // how long the bull has stood about without anyone provoking him
