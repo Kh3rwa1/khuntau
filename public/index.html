@@ -2804,13 +2804,23 @@ for (const k of Object.keys(REAL)) { const syn = sfx[k]; if (!syn) continue;
 // Somebody in the crowd calls out, in Santali: what to do now, in the words Dulor gave (voices.js). Never over a friend's voice chat.
 function crowdSay(key, { rest = 9, ...o } = {}) { const V = audio.voices; if (!V || voiceOnNow() || !V.quiet(key, rest) || !crowd.length) return null;
   const c = crowd[(Math.random() * crowd.length) | 0]; return V.say(key, { who: V.voiceOf(c.kind !== 'man', crowd.indexOf(c)), at: c.wrap.position, vol: 1.5, rate: 1.04, ...o }); }
-const calm = { t: 0, at: 0 }; // how long the bull has stood about without anyone provoking him
+// The idle hint follows the audio clock. A slow phone caps simulation
+// steps for dodge fairness, but a player still waits in real seconds.
+const calm = { since: null, retry: 0, hit: 0, go: 0 };
 function ringTalk() { if (game.mode !== 'play' || game.menuOpen) return; const b = game.b, V = audio.voices; if (!V) return;
-  if (b.state === 'windup' || b.state === 'charge' || b.state === 'stunned') calm.at = game.t; if (game.t < calm.at) calm.at = game.t;
+  const clock=audio.ctx?.currentTime || 0;
+  if (game.coach || game.online || document.hidden || b.state==='windup' ||
+      b.state==='charge' || b.state==='stunned') calm.since=null;
+  else if (calm.since===null) calm.since=clock;
   if (b.state === 'stunned' && !calm.hit) { calm.hit = 1; calm.go = game.t + 0.3; } else if (b.state !== 'stunned') calm.hit = calm.go = 0;
   const c = game.coach; if (c && (c.step === 1 || c.step === 4) && c.spoke !== c.step && crowdSay(c.step === 1 ? 'hide' : 'grab', { rest: 3 })) c.spoke = c.step; /* the first lesson: the crowd says it too (when the voices have come) */
   if (calm.go && game.t > calm.go) { calm.go = 0; if (game.pithaReady && !game.coach) crowdSay('grab', { cut: true }); } /* he is dizzy: now! */
-  else if (!game.coach && !game.online && game.t - calm.at > 5) { calm.at = game.t + 9; crowdSay('hide', { rest: 24 }); } } /* nobody has woken him for a while: show him the hide */
+  else if (calm.since!==null && clock-calm.since>=5 && clock>=calm.retry) {
+    // Voice chat, a busy speaker or a clip still loading can decline a
+    // line. Only a spoken reminder earns the full cooldown.
+    calm.retry=clock+(crowdSay('hide',{rest:24}) ? 24 : .5);
+  }
+}
 function runDrums() {
   if (!audio.ctx || audio.muted) return;
   const c = audio.ctx, bpm = lerp(96, 168, audio.intensity), stepDur = 60 / bpm / 2;
@@ -4428,6 +4438,7 @@ function roundNotes(delay) { if (!soloRun()) return; const notes = [...(animal.i
   notes.forEach((n, i) => tipTimers.push(setTimeout(() => { if (game.mode === 'play') hint(L(n), 2500); }, delay + i * 2800))); }
 
 function resetGame() {
+  calm.since=null; calm.retry=calm.hit=calm.go=0;
   effects.clear();
   if (cineR.shot) ringShotEnd();
   cineR.returning=cineR.kick=0;
@@ -5873,6 +5884,7 @@ if (/[?&]debug\b/.test(location.search)) window.__k = { garland, get land() { re
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
   if ((game.mode !== 'play' && game.mode !== 'story') || game.menuOpen) return;
+  calm.since=null;
   showCue(); game.menuOpen = true; $('hint').classList.remove('show'); game.pausedFrom = game.mode;
   $('seenList').hidden = true; $('seenBtn').hidden = true; if (game.mode === 'story' && story && story.seenUi) story.seenUi();
   if (!game.online) { game.mode = 'paused'; gallop(false); if (music.cur === 'game') music.game.pause(); }
