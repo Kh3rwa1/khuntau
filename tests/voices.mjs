@@ -18,6 +18,13 @@ const ready = P => P.until(() => { const V = __k.audio.voices; return V && ['gog
 const said = (P, re) => P.until(re => (__k.audio.voices.said.join(' ')).includes(re), 30000, re);
 const clear = P => P.ev(() => { const V = __k.audio.voices; V.stop(); V.said.length = 0; });
 
+// 0. the speeches (Dulor, 31 Dec: 'it should talk full sentence'): two to four whole lines each, every one of them recorded in the voice that says it
+{ const { SPEECH, WORDS } = await import('../public/voices.js'), HOSTS = { rebuke: ['majhi', 'elder'], rebukeGo: ['majhi', 'elder'] }, INDOORS = /^(home|drum|pots|loom|net|rice[12]|kitchen|market|scale)2?$/ /* people met in their houses have the first of the two voices */, hole = [], story = fs.readFileSync('public/story.js', 'utf8'), T = new Function('return ' + /const T_EN = (\{[\s\S]*?\n  \});?\n/.exec(story)[1])();
+  const voices = k => HOSTS[k] || (k.includes('.') ? [T[k.split('.')[0]][+k.split('.')[1]][0].toLowerCase()] : INDOORS.test(k) ? ['w1', 'm1'] : ['w1', 'w2', 'm1', 'm2']);
+  for (const [k, sets] of Object.entries(SPEECH)) for (const set of sets) { if (set.length < 2 || set.length > 4) hole.push(k + ' has ' + set.length); if (set.map(x => WORDS[x]?.sat).join(' ').split(/\s+/).filter(w => /[\u1c5a-\u1c7d]/.test(w)).length < 4) hole.push(k + ' is too short: ' + set); for (const x of set) for (const v of voices(k)) if (!WORDS[x]?.at[v]) hole.push(`${k}: ${x} not said by ${v}`); }
+  check(!hole.length, `${Object.values(SPEECH).flat().length} speeches, every sentence of them recorded in the voice that says it ` + hole.slice(0, 12).join(', '));
+  const pages = Object.entries(T).filter(([k]) => k !== 'obj').flatMap(([k, l]) => l.map((x, i) => k + '.' + i)); check(pages.every(k => SPEECH[k]), `all ${pages.length} pages of Gogo and the Majhi are spoken ` + pages.filter(k => !SPEECH[k])); }
+
 // 1. the pack: every line in every voice it is listed for, inside its file, loud enough, about as loud as the others, in Dulor's own words
 { const P = await open(''); await P.ev(() => document.getElementById('quickBtn').click()); check(await ready(P), 'the voices arrive after the first tap');
   const words = JSON.parse(fs.readFileSync('tools/voices/lines.json', 'utf8')).lines;
@@ -57,12 +64,27 @@ const clear = P => P.ev(() => { const V = __k.audio.voices; V.stop(); V.said.len
 const village = (lang, extra = {}) => ({ 'khuntau-lang': lang, 'khuntau-played': '1', 'khuntau-coach': '1', 'khuntau-story': JSON.stringify({ ch: 1, w: 1, kh: 1, painted: [1, 1, 1], chosen: 1, oiled: 1, garland: 0, fest: { day: 1, on: day, seen: 1 }, ...extra }) });
 for (const [lang, vp] of [['en', [832, 384]], ['hi', [640, 360]]]) { const P = await open('&fest', village(lang), vp);
   await P.ev(() => document.getElementById('startBtn').click()); await P.until(() => __k.game.mode === 'story'); await ready(P); await P.until(() => !!__k.routines);
-  const talk = (key, who) => P.ev(key => { const s = __k.story.debug; s.S.dlg = null; s.say(s.T[key]); }, key).then(() => said(P, who));
-  check(await talk('majhi1', 'johar.majhi') , lang + ': the Majhi greets you in Santali'); await P.ev(() => __k.story.debug.S.dlg && 0);
-  const b = await P.ev(() => { const s = document.getElementById('dlgSat'), r = document.getElementById('dlgBox').getBoundingClientRect(); return { sat: s.hidden ? '' : s.textContent, in: r.top >= 0 && r.bottom <= innerHeight + 1 && r.left >= 0 && r.right <= innerWidth }; });
-  check(/[\u1c50-\u1c7f]/.test(b.sat) && b.in, `${lang}: his words stand over the line, the box fits (${b.sat})`); await P.page.screenshot({ path: `tests/out/voices-dlg-${lang}.jpg`, type: 'jpeg', quality: 80 });
-  await P.ev(() => { const s = __k.story.debug; s.S.dlg.t = 0; document.getElementById('dlg').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); });
-  check(await P.ev(() => document.getElementById('dlgSat').hidden && !__k.audio.voices.speaking), lang + ': tapping on stops him at once'); await P.ev(() => { __k.story.debug.S.dlg = null; document.getElementById('dlg').hidden = true; });
+  // the people who explain things: whole sentences, all of them spoken, and what you read is what you hear
+  const talk = lines => P.ev(l => { const s = __k.story.debug, V = __k.audio.voices; V.stop(); V.said.length = 0; s.S.dlg = null; s.say(typeof l === 'string' ? s.T[l] : l); }, lines);
+  const seen = () => P.ev(async () => { const { WORDS } = await import('/voices.js'), s = __k.story.debug, d = s.S.dlg, box = document.getElementById('dlgBox').getBoundingClientRect(), keys = d.keys[d.i] || [], t = id => document.getElementById(id).hidden ? '' : document.getElementById(id).textContent;
+    return { keys, sat: t('dlgSat'), mean: t('dlgText'), note: t('dlgNote'), wantSat: keys.map(k => WORDS[k].sat).join(' '), wantMean: keys.map(k => s.tr(WORDS[k].en)).join(' '), fits: box.top >= 0 && box.bottom <= innerHeight + 1 && box.left >= 0 && box.right <= innerWidth, on: [...document.querySelectorAll('#dlgSat .on, #dlgText .on')].map(e => e.textContent) }; });
+  const tap = () => P.ev(() => { const s = __k.story.debug; s.S.dlg.t = -9; document.getElementById('dlg').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); });
+  await talk('majhi1'); let b = await seen(); check(b.keys.length >= 2 && b.sat === b.wantSat && b.mean === b.wantMean && b.fits, `${lang}: the Majhi speaks in whole Santali sentences with exactly their meaning under them (${b.sat} = ${b.mean})`);
+  check(b.note && !b.mean.includes(b.note) && !/[\u1c50-\u1c7f]/.test(b.note), `${lang}: what the game tells you stands apart from his words (${b.note})`);
+  check(await P.until(() => !!document.querySelector('#dlgSat .on') && !!document.querySelector('#dlgText .on')), lang + ': the sentence you hear is marked, in Ol Chiki and in its meaning'); await P.page.screenshot({ path: `tests/out/voices-dlg-${lang}.jpg`, type: 'jpeg', quality: 80 });
+  check(await P.until(n => __k.audio.voices.said.length >= n && !__k.audio.voices.speaking && !document.querySelector('#dlgSat .on'), 60000, b.keys.length) && (await P.ev(() => __k.audio.voices.said)).join() === b.keys.map(k => k + '.majhi').join(), `${lang}: he says every sentence, in order, in his own voice: ` + (await P.ev(() => __k.audio.voices.said)).join(' '));
+  await tap(); const c = await seen(); check(c.sat && c.sat !== b.sat && c.sat === c.wantSat && c.mean === c.wantMean, `${lang}: and his next page is spoken too (${c.mean})`); await P.until(() => __k.audio.voices.speaking);
+  await tap(); check(await P.ev(() => document.getElementById('dlg').hidden && !__k.audio.voices.speaking), lang + ': tapping on stops him at once');
+  { const all = await P.ev(async () => { const { SPEECH, WORDS } = await import('/voices.js'), s = __k.story.debug, bad = [], box = document.getElementById('dlgBox'); let n = 0; __k.audio.voices.on = false;
+      const look = name => { const d = s.S.dlg, k = d.keys[d.i] || [], q = box.getBoundingClientRect(), sat = document.getElementById('dlgSat'), txt = document.getElementById('dlgText'); n++; if (!k.length || sat.textContent !== k.map(x => WORDS[x].sat).join(' ') || txt.textContent !== k.map(x => s.tr(WORDS[x].en)).join(' ') || q.top < 0 || q.bottom > innerHeight + 1 || q.right > innerWidth + 1 || box.scrollWidth > box.clientWidth + 1) bad.push(name); };
+      for (const [k, sets] of Object.entries(SPEECH)) for (const set of sets) { const [key, i] = k.split('.'), l = i ? s.T[key][+i] : ['Supai', s.tr('The dogs are thirsty. Look for the woman with the water pot near the pump.')]; s.S.dlg = null; s.say([[l[0], l[1], [set]]]); look(k + ' ' + set); }
+      s.S.dlg = null; document.getElementById('dlg').hidden = true; __k.audio.voices.on = true; return { n, bad }; });
+    check(all.n > 40 && !all.bad.length, `${lang}: all ${all.n} speeches fit the screen, and read the same as they are said ` + all.bad.slice(0, 4).join(' | ')); }
+  { // a neighbour with a story nobody has written in Santali yet: they greet you properly first, then the story comes with no Ol Chiki over it
+    await P.ev(() => new Promise(r => setTimeout(r, 2700))); await talk([['Supai', 'I can guess which way the bull will turn. Want to see how?']]); const g = await seen(); check(g.keys.length >= 2 && g.sat === g.wantSat && g.mean === g.wantMean, `${lang}: a neighbour greets you in whole sentences (${g.mean})`);
+    check(await P.until(n => __k.audio.voices.said.length >= n, 60000, g.keys.length) && (await P.ev(() => new Set(__k.audio.voices.said.map(x => x.split('.')[1])).size)) === 1, lang + ': all of them spoken, in one voice');
+    await tap(); const t = await seen(); check(!t.keys.length && !t.sat && /bull will turn/.test(t.mean), lang + ': then their story, with no Santali title over words nobody says'); await tap();
+    await talk([['Supai', 'Same place as always? I know the way by heart.']]); check(!(await seen()).sat, lang + ': talked to again at once, they do not greet you twice'); await tap(); }
   // walk up to somebody
   // (the village people are stepped by hand, so a slow machine does not wait for its own frames)
   const g = await P.ev(() => { const D = __k.routines.debug, V = __k.audio.voices, r = D.R[0], p = __k.game.p.pos, seen = [], step = n => { while (n-- > 0) D.step(0.05); }; __k.hintOff && __k.hintOff(); D.dbg.cool = 0; D.dbg.hold = true; D.dbg.all = true;

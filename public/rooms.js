@@ -238,5 +238,5 @@ export function roomArt(C, home, center, villager) {
     host.wrap.rotation.y=C.turnTo(host.wrap.rotation.y,Math.atan2(p.x-.91,p.z+1.06),4,dt);
     host.mixer.update(dt);
   }
-  return { show, update, hide(){room.visible=false;} };
+  return { show, update, hide(){room.visible=false;}, get host(){return host;} };
 }

@@ -28,8 +28,10 @@ try {
   };
   const closeTalk=async()=>{
     await wait(()=>!!d.S.dlg);
-    await ev(()=>{d.S.dlg.t-=1;});
-    await page.keyboard.press('Enter');
+    for(let i=0;i<4 && await ev(()=>!!d.S.dlg);i++){   // they greet you in Santali first, then tell the news
+      await ev(()=>{d.S.dlg.t-=1;});
+      await page.keyboard.press('Enter');
+    }
     await wait(()=>!d.S.dlg);
   };
   const boot=async()=>{

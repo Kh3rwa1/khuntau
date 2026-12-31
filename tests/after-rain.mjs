@@ -73,6 +73,7 @@ try{
       collide(game.p.pos);snapCam();
       S.act=true;story.update(.05);
       if(!S.dlg?.options.length)throw Error(i+' got '+S.label);
+      while(S.dlg.i<S.dlg.lines.length-1){S.dlg.t-=1;story.debug.nextLine();}   // past the greeting in Santali, to the story
     },i);
     if([0,3,5].includes(i))await page.screenshot({path:'tests/out/after-rain-'+i+'.jpg'});
     if(i===0)await page.tap('#dlgChoices button:last-child');
@@ -99,6 +100,7 @@ try{
       game.p.pos.copy(W.errands.rain.target().pos);game.p.pos.z+=.42;
       collide(game.p.pos);snapCam();S.act=true;story.update(.05);
       if(!S.dlg?.options.length)throw Error('Missing follow-up '+S.label);
+      while(S.dlg.i<S.dlg.lines.length-1){S.dlg.t-=1;story.debug.nextLine();}
     });
     if(day===3){
       assert(await page.evaluate(()=>!document.getElementById('dlgAward').hidden));

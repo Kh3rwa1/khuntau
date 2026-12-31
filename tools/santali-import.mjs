@@ -17,12 +17,12 @@ for (const [where, en, , sat] of rows.slice(1)) {
 }
 // dialogue lines are [speaker, text] pairs; any untranslated cell falls back to English for that whole entry
 const en = fs.readFileSync(STORY, 'utf8'), tEN = en.slice(en.indexOf('const T_EN = {'), en.indexOf('const T_HI = {'));
-const T_SAT = {};
+const T_SAT = {}; // (a page with nothing to tell beside the speech has an empty text)
 for (const [k, flat] of Object.entries(T)) {
   const src = (new RegExp(`^\\s{4}${k}:\\s*(\\[.*\\]),?\\s*$`, 'm').exec(tEN) || [])[1]; if (!src) continue;
-  const enFlat = [...src.matchAll(/'((?:[^'\\]|\\.)+)'/g)].map(x => x[1]);
-  if (enFlat.some((_, i) => !flat[i])) { console.log(`  ${k}: not every line translated, stays English`); continue; }
-  T_SAT[k] = k === 'obj' ? flat : flat.reduce((a, t, i) => (i % 2 ? a[a.length - 1].push(t) : a.push([t]), a), []);
+  const enFlat = [...src.matchAll(/'((?:[^'\\]|\\.)*)'/g)].map(x => x[1]);
+  if (enFlat.some((t, i) => t && !flat[i])) { console.log(`  ${k}: not every line translated, stays English`); continue; }
+  T_SAT[k] = k === 'obj' ? flat : enFlat.map((t, i) => (t ? flat[i] : '')).reduce((a, t, i) => (i % 2 ? a[a.length - 1].push(t) : a.push([t]), a), []);
 }
 const block = `/* SANTALI:BEGIN */\n  const T_SAT = ${JSON.stringify(T_SAT)};\n  const SAT = ${JSON.stringify(UI)};\n  /* SANTALI:END */`;
 const out = en.replace(/\/\* SANTALI:BEGIN \*\/[\s\S]*?\/\* SANTALI:END \*\//, block);

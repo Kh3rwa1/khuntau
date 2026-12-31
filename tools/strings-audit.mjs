@@ -6,7 +6,7 @@
 // village shows, English -> Hindi), words.js HI (the page's own lines: home, boards, friends, results), and the modules that
 // keep their own tables by key (album.js, talk.js, wardrobe.js, photo.js). A sheet row is found by its English text.
 import fs from 'fs';
-import { cardFields, cardPattern, TAILS } from '../public/story.js';
+import { cardFields, cardPattern } from '../public/story.js';
 const read = f => fs.readFileSync(f, 'utf8'), FIX = process.argv.includes('--fix'), REVIEW = process.argv.includes('--review');
 // the text of the object literal that starts at `start` (balanced braces, strings skipped)
 function cut(s, start) { const i0 = s.indexOf(start); if (i0 < 0) return null; let i = s.indexOf('{', i0 + start.length - 1), d = 0, q = null, j = i;
@@ -23,15 +23,13 @@ const cell = s => /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 export function collect() { const out = []; // { screen, where, en, hi, src }
   const story = read('public/story.js'), T_EN = obj(story, 'const T_EN = {'), T_HI = obj(story, 'const T_HI = {'), HI = obj(story, 'const HI = {');
   const flat = v => v.flat(); // [speaker, text] pairs -> flat; obj is flat already
-  for (const k in T_EN) { const en = flat(T_EN[k]), hi = T_HI[k] ? flat(T_HI[k]) : []; en.forEach((e, i) => out.push({ screen: k === 'obj' ? 'Story: objectives' : 'Story: dialogue', where: `dialogue.${k}.${i}`, en: e, hi: hi[i] || '', src: 'story.js T_EN' })); }
+  for (const k in T_EN) { const en = flat(T_EN[k]), hi = T_HI[k] ? flat(T_HI[k]) : []; en.forEach((e, i) => e && out.push({ screen: k === 'obj' ? 'Story: objectives' : 'Story: dialogue', where: `dialogue.${k}.${i}`, en: e, hi: hi[i] || '', src: 'story.js T_EN' })); }
   // story.js HI holds the lines of the December and Wave 1-2 modules too: each is filed under the module that writes it
   const MODS = [['almanac.js', 'Village calendar'], ['season-cycle.js', 'Village calendar'], ['farm.js', 'Farm and market'], ['house.js', 'House designs'], ['visits.js', 'Village interiors'], ['routes.js', 'Travel: River and Hill villages, deliveries'], ['gatherings.js', 'Baha, Karam, Tusu stages'], ['rides.js', 'Rides (bicycle, motorcycle)'], ['weather.js', 'Weather and sky'], ['courtyard.js', 'Yard play'], ['photo.js', 'Photo mode'], ['routines.js', 'Villagers'], ['errands.js', 'Village errands'], ['friendships.js', 'Village friendships'], ['family.js', 'Family stories'], ['events.js', 'Village events'], ['growth.js', 'Village projects'], ['index.html', 'Ring, pause card, How to play (index.html)']].map(([f, n]) => [read('public/' + f), n]);
   const home = en => { const q = [`'${en.replace(/'/g, "\\'")}'`, `"${en}"`, `'${en.replace(/#/g, "' +")}`]; for (const [src, n] of MODS) if (q.some(x => src.includes(x))) return n; return 'Village and story (story.js)'; };
   for (const en in HI) out.push({ screen: home(en), where: 'ui', en, hi: HI[en], src: 'story.js HI' });
   { const L = obj(read('public/livestock.js'), 'export const HI={'); for (const en in L) { if (HI[en] == null) HI[en] = L[en]; out.push({ screen: 'Hens, orders, farm tools (livestock.js)', where: 'ui', en, hi: L[en], src: 'livestock.js HI' }); } }
   { const L = obj(read('public/seasons.js'), 'export const HI={'); for (const en in L) { if (HI[en] == null) HI[en] = L[en]; out.push({ screen: 'After Sohrai (seasons.js)', where: 'ui', en, hi: L[en], src: 'seasons.js HI' }); } }
-  for (const [en, hi] of TAILS)
-    out.push({ screen: 'Festival reminders', where: 'ui', en, hi, src: 'story.js TAILS' });
   const words = read('public/words.js'), W = obj(words, 'const HI = {'); let sec = 'Home screen';
   { // the comments inside words.js HI name the screens
     const body = cut(words, 'const HI = {'), names = { 'home screen': 'Home screen', 'ranks': 'Ranks, levels, shirts, missions', 'the board': 'Board and villages', 'keep my progress': 'Keep my progress, reminders', 'friends': 'Friends: rooms, lobby, voice', 'Village Cup': 'Village Cup', 'results': 'Results and ring notices' };

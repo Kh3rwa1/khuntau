@@ -5,6 +5,7 @@ import { villageEvents } from './events.js';
 import { villageFriends } from './friendships.js';
 import { daily, ghostGuard } from './farm.js';
 import { wantedCrop } from './economy.js';
+import { SPEECH } from './voices.js';
 import { WATER, GRAIN, SCALE, pastJobs, villageGrowth } from './growth.js';
 
 const pay = { [WATER]: 3, [GRAIN]: 3, [SCALE]: 6 };
@@ -141,11 +142,12 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world,
     return true;
   }
 
-  function talk(person, who, line, then, greeting) {
+  // A villager talks about what they are doing (voices.js: SPEECH), in Santali. A story of theirs comes on a page of its own;
+  // `note` is the game telling you what there is to do.
+  function talk(person, who, speech, note, then, stories = []) {
     const q = person.wrap.position, p = game.p.pos;
     game.p.yaw = Math.atan2(q.x - p.x, q.z - p.z);
-    const lines = greeting ? [greeting, line] : [line];
-    say(lines.map(text => [tr(who), tr(text)]), then);
+    say([[tr(who), note ? tr(note) : '', speech], ...stories.map(text => [tr(who), tr(text)])], then);
     S.dlg.speaker = person;
   }
   function askCarrier() {
@@ -157,21 +159,6 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world,
       waterRoute.show();
     });
   }
-  // A villager's first line follows the errand they are actually on. On a return
-  // visit they skip it until they have moved on to something else.
-  const greetings = {
-    visit: 'We take turns visiting. We always have plenty to talk about.',
-    rice: 'I’m taking this basket to Maino before the market gets busy.',
-    water: 'A full pot for the house. Walk with me if you like!',
-    door: 'I’m waiting for a neighbour. Stay for a cup of tea!',
-    talk: 'We were just talking about the drums. Can you hear them from here?',
-    field: 'Can you see those ripe stalks? Cut a few sheaves and check your basket.',
-    watch: 'I watch the bull’s feet. When they stop, I run for the pitha!',
-    pump: 'I came for water and got a soaking. Who splashed that bucket?',
-    sit: 'This is the best seat in the village. I can see the whole ring.',
-    stall: 'I came for pumpkin seeds. Now I just need another plot.',
-    eave: 'There’s room under the eaves. Let’s wait for the rain to pass.'
-  };
   const lastChat = new WeakMap();
   const tips = [
     'Maino’s paying extra for paddy. Bring yours before the next rice delivery.',
@@ -198,22 +185,23 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world,
     }
     const market = farm.state().market;
     const tip = activity === 'stall' && market && tips[wantedCrop(market, C.weather)];
-    const greeting = encounter.personal ? encounter.line : lastChat.get(person) !== activity && (events.line() || tip || encounter.line || greetings[activity]);
+    // the same spot again: they talk of something else; news and memories come once
+    const again = lastChat.get(person) === activity, speech = !again && SPEECH[activity] || SPEECH.greet;
+    const story = encounter.personal ? encounter.line : !again && (events.line() || encounter.line), stories = story ? [story] : [];
     const done = () => { encounter.finish(); lastChat.set(person, activity); };
     if (encounter.meeting) {
-      talk(person, encounter.who, encounter.line, done);
+      talk(person, encounter.who, speech, '', done, [encounter.line]);
       return;
     }
     if (!grain && !paid(GRAIN)) {
-      talk(person, encounter.who, 'I saved some grain from the market. Scatter it near the chickens and watch them come running!', () => { done(); takeGrain(); }, greeting);
+      talk(person, encounter.who, speech, 'Take the grain and scatter it near the chickens.', () => { done(); takeGrain(); }, stories);
       return;
     }
-    const line = grain ? 'Hold out that grain. You can get quite close before they scatter.'
+    const note = !again && tip ? tip : grain ? 'Hold out that grain. You can get quite close before they scatter.'
       : water ? 'Look for a sleepy dog in the square. You can put the bowl right by its nose.'
       : !paid(WATER) ? 'The dogs are thirsty. Look for the woman with the water pot near the pump.'
-      : !paid(SCALE) ? 'Hear that chopping? The seller behind the house needs a hand with the scales.'
-      : 'Even the dogs have had their fill. Come sit with us for a while!';
-    talk(person, encounter.who, line, done, greeting);
+      : !paid(SCALE) ? 'Hear that chopping? The seller behind the house needs a hand with the scales.' : '';
+    talk(person, encounter.who, speech, note, done, stories);
   }
   function bend(q) {
     S.lock = .8;

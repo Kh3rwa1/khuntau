@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { reward, villageErrands } from '../public/errands.js';
 import { dayNo } from '../public/farm.js';
+import { SPEECH, WORDS } from '../public/voices.js';
 
 const now = new Date(2026, 11, 20, 12).getTime(), tomorrow = now + 86400000;
 let coins = 0, save;
@@ -46,29 +47,32 @@ assert.equal(jobs.action(p.pos), undefined);
 actor.root.visible = true;
 jobs.action(p.pos).go();
 assert.equal(state.dlg.speaker, actor);
-assert.match(state.dlg.lines[0][1], /stalks/);
+// what they say is Santali about what they are doing; the game's note says what to do
+const says = (what, note) => { const [, text, sets] = state.dlg.lines[0]; assert.equal(sets, SPEECH[what]); assert(sets.flat().every(k => WORDS[k])); if (note) assert.match(text, note); };
+says('field', /scatter it near the chickens/);
 state.dlg.then();
 assert.equal(route.pos(), bird.p);
 jobs.action(p.pos).go();
 assert.equal(state.dlg.lines.length, 1);
+says('greet', /Hold out that grain/);   // the same spot again: something else to say
 actor.rtRec.spot.kind = 'pump';
 jobs.action(p.pos).go();
-assert.match(state.dlg.lines[0][1], /bucket/);
-for (const [load,kind,line] of [['rice','stall',/basket/],['water','door',/pot/]]) {
+says('pump');
+for (const [load,kind] of [['rice','stall'],['water','door']]) {
   actor.rtRec.load = load;
   actor.rtRec.spot.kind = kind;
   jobs.action(p.pos).go();
-  assert.match(state.dlg.lines[0][1], line);
+  says(load);
 }
 actor.rtRec.load = null;
 actor.rtRec.visit = {};
 jobs.action(p.pos).go();
-assert.match(state.dlg.lines[0][1], /visiting/);
+says('visit');
 actor.rtRec.visit = null;
 actor.rtRec.spot.kind = 'stall';
 shelves.stock[1] = 1;
 jobs.action(p.pos).go();
-assert.match(state.dlg.lines[0][1], /paying extra for maize/);
+says('stall', /paying extra for maize/);
 assert.equal(places.length, 3);
 jobs.stop();
 assert.equal(route.title, 'Grain at the market');

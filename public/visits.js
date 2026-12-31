@@ -2,6 +2,7 @@
 // The names and keys stay the same when the home village is scattered anew.
 import { ghostGuard } from './farm.js';
 import { roomArt, thresholds } from './rooms.js';
+import { SPEECH } from './voices.js';
 
 export const homes = {
   1: [
@@ -20,16 +21,18 @@ export const homes = {
     ['West granary','rice'], ['Hillside pottery','pots']
   ]
 };
+// [button, what to do here, what is left of your last visit]. What the people say is Santali (voices.js: SPEECH, `home` the first
+// time and `home2` when you have been before); these stand under it as the game's note.
 const activities = {
-  home: ['FOLD','Change the quilt','I stitch these quilts from old saris. Try folding a different one over the bed.','I kept the quilt you picked out.'],
-  drum: ['BEAT','Try the drums','Listen for the deep note of the big drum. Try the smaller one next.','I heard your rhythm all the way to the square!'],
-  pots: ['PAINT','Paint a clay pot','The clay is still damp. Pick a colour for the band around the pot.','See that pot on the wheel? I kept your painted band.'],
-  loom: ['WEAVE','Weave a stripe','There is a little yarn left on each spool. Weave a colour into my cloth.','Your stripe is still there on the loom.'],
-  net: ['MEND','Mend the net','The river caught a corner of my net. Can you tie a new thread across it?','Your knots held through the morning catch!'],
-  rice: ['SORT','Sort the grain','We keep grain for planting in separate bowls. Can you sort it for me?','I saved your seed bowls for planting.'],
-  kitchen: ['SERVE','Plate the pitha','The pitha are cool enough to touch now. Set out some plates for our guests.','The plates you chose are still on the table.'],
-  market: ['TRADE','Produce shop','Bring your harvest to the counter. The prices change with the weather and what we have in stock.'],
-  scale: ['WEIGH','Pork shop','Try the balance on the counter. When the pans line up, the order is ready.']
+  home: ['FOLD','Change the quilt','The quilt you picked is still on the bed.'],
+  drum: ['BEAT','Try the drums','They heard your rhythm all the way to the square.'],
+  pots: ['PAINT','Paint a clay pot','Your painted band is still on the pot.'],
+  loom: ['WEAVE','Weave a stripe','Your stripe is still there on the loom.'],
+  net: ['MEND','Mend the net','Your knots held through the morning catch!'],
+  rice: ['SORT','Sort the grain','Your seed bowls are kept for planting.'],
+  kitchen: ['SERVE','Plate the pitha','The plates you chose are still on the table.'],
+  market: ['TRADE','Produce shop'],
+  scale: ['WEIGH','Pork shop']
 };
 
 export function initVisits(C,S,W,{ tr, say, hint, toast, fade, snapCam, drumSound, villager }) {
@@ -138,10 +141,9 @@ export function initVisits(C,S,W,{ tr, say, hint, toast, fade, snapCam, drumSoun
     if(p.distanceTo(exit)<1.06)return {label:'GO OUT',text:'Go outside',go:leave};
     if(p.distanceTo(host)<1.39)return {label:'TALK',text:name,go(){
       game.p.yaw=Math.atan2(host.x-p.x,host.z-p.z);
-      const [, , greeting, memory]=activities[type];
-      const line=score(id)>1 && memory ? memory : greeting;
-      say([[tr(name),tr(line)]]);
-      if (S.dlg) S.dlg.host=host;
+      const [,task,memory]=activities[type], again=score(id)>1 && memory;
+      say([[tr(name),tr(again ? memory : task),SPEECH[type+(again ? 2 : type==='rice' ? 1 : '')]]]);
+      if (S.dlg) { S.dlg.host=host; S.dlg.body=art.host; }
     }};
     if(p.distanceTo(bench)>1.66)return;
     const [label,text]=activities[type];

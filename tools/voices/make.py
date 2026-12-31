@@ -19,4 +19,17 @@ else:
   pick=json.load(open(work+'/refs.json'))
   heard=json.load(open(work+'/takes-heard.json')) if os.path.exists(work+'/takes-heard.json') else {}
   good=lambda k,w:any((r['ok'] if os.environ.get('ROUGH') else r['err']<=.05) and not r.get('no') for r in heard.get(f'{k}.{w}',[]))   # already clear: only the others get more takes (ROUGH=1: only the ones pack.py leaves out)
-  go([(f'{work}/takes/{k}.{w}-{s}.wav',dict(text=l.get('say',l['sat']),ref_audio=f'{work}/refs/{pick[w]}',ref_text=D['ref'],num_step=steps),s*11+3) for s in range(int(os.environ.get('N','2'))) for k,l in D['lines'].items() for w in l['who'] if not good(k,w)])
+  # several lines of one person at once, about the same length: 5 to 10 times faster on a plain processor than one by one
+  jobs=[(w,k,s) for s in range(int(os.environ.get('N','2'))) for w in D['cast'] for k,l in D['lines'].items() if w in l['who'] and not good(k,w) and not os.path.exists(f'{work}/takes/{k}.{w}-{s}.wav')]
+  size=int(os.environ.get('BATCH','6')); say=lambda k:D['lines'][k].get('say',D['lines'][k]['sat']); jobs.sort(key=lambda j:(j[2],list(D['cast']).index(j[0]),len(say(j[1])))); lots=[]
+  for j in jobs:
+    if lots and len(lots[-1])<size and lots[-1][0][::2]==j[::2]: lots[-1].append(j)
+    else: lots.append([j])
+  prompts={}
+  for i,lot in enumerate(lots):
+    if i%parts!=part: continue
+    w,_,s=lot[0]; t=time.time()
+    if w not in prompts: prompts[w]=m.create_voice_clone_prompt(ref_audio=f'{work}/refs/{pick[w]}',ref_text=D['ref'])
+    torch.manual_seed(s*11+3); out=m.generate(text=[say(k) for _,k,_ in lot],language=['sat']*len(lot),voice_clone_prompt=[prompts[w]]*len(lot),num_step=steps)
+    for (w,k,s),a in zip(lot,out): sf.write(f'{work}/takes/{k}.{w}-{s}.wav',a,24000)
+    print(f'{i+1}/{len(lots)}',w,' '.join(k for _,k,_ in lot),'in',round(time.time()-t,1),'s',flush=True)

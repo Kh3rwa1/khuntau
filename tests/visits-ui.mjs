@@ -82,7 +82,8 @@ try {
   await wait(()=>JSON.parse(localStorage.getItem('khuntau-meta')).visits['1-5']===2);
   await move(.9,-.33);await act('TALK');
   await wait(()=>d.S.dlg);
-  assert.match(await ev(()=>document.getElementById('dlgText').textContent),/Your stripe/);
+  assert.match(await ev(()=>document.getElementById('dlgNote').textContent),/Your stripe/);
+  assert.match(await ev(()=>document.getElementById('dlgText').textContent),/I made clothes\./); assert.match(await ev(()=>document.getElementById('dlgSat').textContent),/ᱞᱩᱜᱽᱲᱤ/);   // and says a whole Santali speech
   await ev(()=>{d.S.dlg.t-=1;});await page.keyboard.press('Enter');
   await wait(()=>!d.S.dlg);
   await leave(where);

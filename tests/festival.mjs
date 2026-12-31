@@ -37,7 +37,7 @@ for (const input of ['Android Back', 'Escape']) {
   check(await until(() => document.getElementById('dayCard').hidden && !__k.story.debug.S.dayCard && !__k.game.menuOpen, 3000),
     input + ' dismisses the painting without opening Pause underneath');
 }
-check(await until(() => /Today is Um Hilok, the first day of Sohrai/.test(document.getElementById('dlgText').textContent), 8000), `under it Gogo names the right day (${(await page.$eval('#dlgText', e => e.textContent)).slice(0, 110)})`);
+check(await until(() => /Um Hilok/.test(document.getElementById('dlgText').textContent) && document.getElementById('dlgSat').textContent.includes('ᱩᱢ ᱦᱤᱞᱚᱜ') && document.getElementById('dlgNote').textContent === 'Today is Um Hilok, the first day of Sohrai.', 8000), `under it Gogo names the right day (${(await page.$eval('#dlgText', e => e.textContent)).slice(0, 110)})`);
 check(await ev(() => __k.story.debug.GATED && __k.story.debug.fest.day === 1 && !__k.story.debug.festWaiting()), 'the festival is on: day 1, open');
 // day 1 (Um Hilok): wake, paint, choose the animal and oil its horns. Oiling closes the day.
 await ev(() => { const d = __k.story.debug; d.S.inside = false; d.W.room.visible = false; d.save.painted = [1, 1, 1]; d.setChapter(2); });
@@ -53,7 +53,7 @@ check(['RING'].includes(await nearLabels(0, 6, 'RING')), 'the khunt is still ope
 // free world: the garland (a day 3 thing) is offered today, but the Majhi or an elder scolds you first, then lets you
 check((await nearLabels(g[0], g[1], 'GARLAND')) === 'GARLAND', 'nothing is locked: the garland is offered on day 1');
 await ev(() => document.getElementById('actBtn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-check(await until(() => !document.getElementById('dlg').hidden && /^(Majhi|Elder)/.test(document.getElementById("dlgWho").textContent) && /Today is Um Hilok/.test(document.getElementById('dlgText').textContent) && /belongs to Khuntau, day 3/.test(document.getElementById('dlgText').textContent), 8000), `doing it on the wrong day gets you scolded (${await page.$eval('#dlgWho', e => e.textContent)}: ${await page.$eval('#dlgText', e => e.textContent)})`);
+check(await until(() => !document.getElementById('dlg').hidden && /^(Majhi|Elder)/.test(document.getElementById("dlgWho").textContent) && /keep the festival/.test(document.getElementById('dlgText').textContent) && /Today is Um Hilok/.test(document.getElementById('dlgNote').textContent) && /belongs to Khuntau, day 3/.test(document.getElementById('dlgNote').textContent), 8000), `doing it on the wrong day gets you scolded (${await page.$eval('#dlgWho', e => e.textContent)}: ${await page.$eval('#dlgText', e => e.textContent)})`);
 await page.screenshot({ path: 'tests/out/fest-scold.jpg', type: 'jpeg', quality: 70 });
 check(await ev(() => __k.story.debug.save.garland !== 1), 'the garland waits until he has finished speaking');
 for (let i = 0; i < 3 && !(await ev(() => document.getElementById('dlg').hidden)); i++) { await sleep(400); await ev(() => document.getElementById('dlg').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); await page.keyboard.press('Enter'); }
