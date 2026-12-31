@@ -128,3 +128,24 @@ until(()=>!person.visit);
 assert(visit.start && person.pal===other.i && other.pal===person.i);
 assert.equal(D.chooseActivity('',.5,'pump'),'pump');
 console.log('ok   delivery before meeting, rain delay, meet at the market and remember a completed visit');
+
+// The team reaches a walker before the axle. At 3.4 m/s the axle
+// alone would not prompt a reaction until roughly a second later.
+Object.assign(person,{x:16,z:0,yaw:0,st:'do',tm:30,rx:0,gr:0,ph:0});
+const target=person.spot;
+p.pos.set(9,0,-.25);p.vel=new THREE.Vector3(3.4,0,0);
+routine.W.outdoors={mode:'cart',cartBodies(visit){
+  for(const dx of [-.25,1.22,2.64])visit(p.pos.x+dx,p.pos.z,1.12);
+}};
+D.step(.05);
+assert(person.rx>0 && person.rxT>1);
+for(let i=0;i<23;i++){
+  p.pos.addScaledVector(p.vel,.05);
+  D.step(.05);
+  assert(!D.solid(person.x,person.z));
+}
+assert(person.z>1.4 && !person.hop);
+p.pos.set(25,0,-.25);p.vel.set(0,0,0);
+for(let i=0;i<20;i++)D.step(.05);
+assert(person.rx<=0 && person.spot===target);
+console.log('ok   a pedestrian yields to the oxen, keeps both feet down and resumes the same task');

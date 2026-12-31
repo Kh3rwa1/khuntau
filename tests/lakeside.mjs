@@ -50,7 +50,15 @@ try{
     tap('STOP');
     at(-39,-112);tap('CLIMB');step(34);check(q.y>3,'Tree');tap('DOWN');step(34);check(!q.y,'Descend');
     at(-44,-120.6);tap('CLIMB');step(34);check(q.y===3,'Roof');tap('DOWN');step(34);
-    at(-35,-115);tap('LIFT');at(-36,-118);tap('PLACE');
+    const probe=q.clone();
+    for(const [x,z,min] of [[-35,-115,.59],[-42,-119,.65],[-33,-117,.75],[-45,-95.35,.38]]){
+      probe.set(x,0,z);a.bound(probe,true);
+      check(Math.hypot(probe.x-x,probe.z-z)>=min,'Missing tyre contact at '+[x,z]);
+    }
+    at(-35,-115);tap('LIFT');
+    probe.set(-35,0,-115);a.bound(probe,true);
+    check(probe.x===-35 && probe.z===-115,'Carried pot left an invisible obstacle');
+    at(-36,-118);tap('PLACE');
     check(saved().props[0][1]<-117,'Carry');
     at(-36,-99);tap('BUILD');tap('SOW');check(saved().beds[0]>Date.now(),'Rice timer');
     const now=Date.now;let add=65000;Date.now=()=>now()+add;

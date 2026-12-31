@@ -43,18 +43,35 @@ try {
     rides.action(p.pos).go();
     const module=await import('/ride-physics.js');
     const ready=await module.preparePhysics();
+    const night=__k.weather.night;
+    __k.weather.night=1;
+    rides.show(true);
+    const beam=__k.scene.getObjectByName('Motorcycle headlight'),tail=__k.scene.getObjectByName('Motorcycle tail light');
+    const light=beam?.visible && beam.scale.z<3.3 && tail?.visible;
+    __k.weather.night=0;rides.show(true);
+    const dark=!beam?.visible && !tail?.visible;
+    __k.weather.night=night;
     input.y=-1; moto.speed=12;
     for(let i=0;i<10 && !cycle.down;i++)step();
     const gap=cycle.mesh.position.z-p.pos.z;
     input.y=0; step(2);
     const articulated=moto.fall?.rig?.angles.length===9 && !!cycle.down?.rig;
-    step(36);
+    const previous=player.wrap.position.clone();
+    let biggest=0,landed=false;
+    for(let i=0;i<36;i++){
+      step();
+      if(moto.fall?.t>.55 && player.wrap.position.distanceTo(p.pos)>.8)landed=true;
+      biggest=Math.max(biggest,previous.distanceTo(player.wrap.position));
+      previous.copy(player.wrap.position);
+    }
     S.camYaw=1.3; S.lookT=1e8; snapCam();
-    return {ready,gap,articulated,parked:!rides.current,
+    return {ready,gap,articulated,landed,biggest,light,dark,parked:!rides.current,
       tipped:rides.fleet.every(v=>Math.abs(v.mesh.rotation.z)>1.2 && v.down && !v.down.rig),
       clear:p.pos.distanceTo(moto.mesh.position)>.8};
   });
   console.log(crash);
+  check(crash.light && crash.dark,'night lights stop short of the bicycle and go out in daylight');
+  check(crash.landed && crash.biggest<.5,'the rider lands beside the frame without snapping off the saddle');
   check(crash.ready && crash.gap>=1.38 && crash.gap<1.55,'the motorcycle stops at the middle of a sideways bicycle');
   check(crash.articulated && crash.tipped && crash.parked && crash.clear,'a hard hit moves the rider, tips both frames, dismounts and frees the rigs');
   await page.waitForFunction(()=>!document.getElementById('hint').classList.contains('show'),{timeout:12000});
