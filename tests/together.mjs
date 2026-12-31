@@ -38,6 +38,20 @@ for(const p of [a,b])Object.assign(p,{x:-19,z:-7});
 send(a,'cast');send(b,'cast');send(a,'pull');assert.equal(a.bag.fish,0);
 now+=2500;send(b,'pull');send(b,'pull');assert.equal(b.bag.fish,1);assert.equal(a.bag.fish,1);
 send(a,'share',{home:[0,1,2,1]});send(b,'visit',{to:1});assert.equal(b.visiting,1);
+// The room hides a quiet member until the same socket wakes up.
+b.v=2; work.moved(b,1,0);
+const quiet=()=>{ b.away=now; work.remove(b); assert(!work.state().people.some(p=>p.id===b.id)); };
+const wake=()=>{ now+=14000; b.away=0; send(b,'sync'); };
+quiet(); wake();
+assert.equal(b.last.people.find(p=>p.id===2).visiting,1);
+quiet(); send(a,'close'); assert.equal(b.visiting,0);
+send(a,'share',{home:[0,1,2,1]}); wake(); assert.equal(b.visiting,0);
+// A disconnected socket and a pending visit outside both lose access.
+b.v=1;send(b,'visit',{to:1});assert.equal(b.visiting,1);
+quiet();wake();assert.equal(b.visiting,0);
+send(b,'visit',{to:1});assert.equal(b.visiting,1);
+b.v=2;b.gone=true;quiet();b.gone=false;wake();assert.equal(b.visiting,0);
+b.v=1;send(b,'visit',{to:1});assert.equal(b.visiting,1);
 send(a,'close');assert.equal(b.visiting,0);
 a.ride=2;a.speed=0;send(b,'board',{to:1});assert(!b.driver);
 send(a,'seat');send(b,'board',{to:1});assert.equal(work.passenger(b),a);

@@ -60,7 +60,7 @@ In **Auto**, watch the amber sunset and the lighter dawn on the opposite horizon
 After leaving the house, open **Pause → Things to do → Lakeside farm**. Follow the north road towards River village. Turn left at the red arrow, then follow the track through the hedge. Use the orange button or **E** at each activity.
 
 - Walk into the lake to swim. Steer towards the bank to get out. Choose **Row** near the boat and **Exit** to step ashore or swim. Look for baskets marking two fishing spots.
-- Climb the sal tree or the ladder on the house. Choose **Down** to return. Ride the bullock cart around the clearing and choose **Stop** to get off.
+- Climb the sal tree or the ladder on the house. Choose **Down** to return. To take the bullock cart out of the farm, steer through the wide opening towards the north road. The team moves faster on the road and slows for tight turns. You can drive to River village or take the wooden bridge to Hill village. Choose **Stop** to step down and **Ride** beside the cart to get back on.
 - Carry a pot, a basket or a bundle to a clear patch of ground, then face where you want to place it.
 - Catch a roaming chick and visit the pen behind the rice beds. Feed it twice, 30 seconds apart. A grown hen gives eggs worth two coins after 30 seconds and every minute after collection.
 - Build at the red flag. The first rice bed is free. The next two cost four and eight coins. Sow rice and return in a minute to harvest three coins per bed. The beds, flock, placed objects and discoveries stay in your save.
@@ -105,6 +105,8 @@ Neighbours bring rice from the fields and shop from the fullest tray. Watch for 
 Each crop has its own progress. Sell **8** units to gain a regular buyer who takes two at a time. Sell **20** to become partners and earn at least the normal price for that crop. Look for pennants above the trays. Stock and partnerships are personal to your save and work offline.
 
 ## Visit neighbouring villages
+
+A parked bicycle or motorcycle can block your path. A hard hit can tip it over and throw you off your own ride. Walk up to a fallen bike and mount it to stand it up again.
 
 After the first drink, take the bicycle or motorcycle and follow the marker to the north road. Ride straight at the fork for **River village**, or take the right branch over the wooden bridge for **Hill village**. To ride between them, head out through the gate and take the other branch at the fork. You can also walk this route. Park by the stall to collect or deliver goods, then get back on the same bike.
 

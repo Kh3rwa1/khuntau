@@ -304,7 +304,7 @@ export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
   function outside() {
     // The ball and goal posts use the flat playing field below the terrace stairs.
     return S.on && game.mode==='story' && !S.inside && game.p.pos.y===0 && !W.routes.onRoad?.() &&
-      !W.games.active && !W.rides.current && !C.shared();
+      !W.games.active && !W.rides.current && !W.outdoors?.active && !C.shared();
   }
   function ready() {
     return outside() && !game.menuOpen && !S.dayCard && S.mode==='walk' &&

@@ -336,6 +336,7 @@ export function initStory(C) {
     'ROW':'नाव', 'Take the boat':'नाव चलाओ', 'Step out of the boat':'नाव से उतरो',
     'CLIMB':'चढ़ो', 'DOWN':'उतरो', 'Climb down':'नीचे उतरो', 'Climb the sal tree':'साल पर चढ़ो',
     'Climb to the roof':'छत पर चढ़ो', 'Drive the bullock cart':'बैलगाड़ी चलाओ', 'Leave the bullock cart':'बैलगाड़ी से उतरो',
+    'Move the cart to open ground':'बैलगाड़ी को खुली जगह ले जाओ',
     'Set it down':'नीचे रखो', 'Carry the pot':'घड़ा उठाओ', 'Carry the basket':'टोकरी उठाओ',
     'Carry the bundle':'गट्ठर उठाओ', 'Find clear ground at the farm':'खेत के पास खाली ज़मीन ढूँढो',
     'BUILD':'बनाओ', 'Build farm':'खेत बनाओ', 'Extend farm':'खेत बढ़ाओ', 'Rice bed ready':'क्यारी तैयार है',
@@ -1268,7 +1269,7 @@ export function initStory(C) {
           W.year=seasons.homestead(C,W,tr,()=>F.fin);
         }
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
-        W.outdoors = outdoors(C,S,W,tr,fishStart,ripple);
+        W.outdoors = outdoors(C,S,W,tr,fishStart,ripple,collide);
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
         if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r,()=>LANG);
         W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
@@ -1813,7 +1814,9 @@ export function initStory(C) {
     if(S.inside && W.team?.guest)return {label:'GO OUT',text:'Go outside',go:leaveHouse};
     if (W.visits?.active) return W.visits.action();
     if (W.games.active) return W.games.action();
-    if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) : W.routes.action() || W.visits?.entrance(game.p.pos) || W.rides.action(game.p.pos);
+    // Arriving overland must not strand the driver in the destination menu.
+    if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) :
+      W.outdoors?.action() || W.routes.action() || W.visits?.entrance(game.p.pos) || W.rides.action(game.p.pos);
     if (W.rides.current) return W.rides.action(game.p.pos);
     if (!S.inside && W.outdoors) {
       const activity = W.outdoors.action();
@@ -2385,6 +2388,10 @@ export function initStory(C) {
   const openGround = (p,v,step) => { cp=p; cv=v; cs=step; if (W.routes?.openGround) W.routes.openGround(p,shove); else C.kit.land.keep(p); };
   function collide(p, v = ZERO, step = 0, tyre = false) {
     if (W.visits?.active) return W.visits.collide(p);
+    if (!S.inside && (tyre || (p===game.p.pos && !(S.jy>.8)))) {
+      if (!W.rides?.current) W.rides?.avoidBikes(p);
+      W.outdoors?.avoidCart(p);
+    }
     if (W.routes?.away) return openGround(p,v,step);
     if (S.inside) {
       const { W: RW, D: RD } = ROOM, I = W.inside, lx = p.x - IN.x, lz = p.z - IN.z;
@@ -2643,7 +2650,7 @@ export function initStory(C) {
     W.errands?.rain?.update(dt);
     W.farm.update(); W.errands?.growth.update(W.routes.away); W.errands?.events.update(W.routes.away); W.stock.update(dt, !S.inside && !W.routes.away);
     W.house.update(S.inside && !W.team?.guest && !W.visits?.active && free && !S.dayCard && !game.menuOpen && save.ch >= 1);
-    W.rides.show(!S.inside);
+    W.rides.show(!S.inside,dt);
     if (W.team?.passenger) { mag=0; pl.play('Idle'); }
     else if (W.outdoors?.active) W.outdoors.drive(dt,free,mv,mag);
     else if (W.rides.current) W.rides.drive(dt,free);
@@ -2660,10 +2667,7 @@ export function initStory(C) {
     if (!W.rides.current && !W.team?.passenger && (!W.outdoors?.active || W.outdoors.mode === 'cart')) {
       const x = p.pos.x, z = p.pos.z;
       collide(p.pos, p.vel, dt);
-      if (W.outdoors?.active) { // the bullock cart: the oxen go in front, and what stops them stops the cart
-        const fx = Math.sin(p.yaw) * 2.4, fz = Math.cos(p.yaw) * 2.4, q = t4.set(p.pos.x + fx, 0, p.pos.z + fz).clone();
-        collide(q, undefined, 0, true); p.pos.x = q.x - fx; p.pos.z = q.z - fz;
-      }
+      if (W.outdoors?.mode==='cart') W.outdoors.resolveCart(dt);
       // Use only the lost forward speed. Sliding past a person or holding
       // the stick against a wall must not replay the flinch every frame.
       const speed = p.vel.length();

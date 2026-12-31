@@ -57,7 +57,11 @@ export function together(room){
   }
   function remove(p,final=false){
     if(!p.work && !final)return;
-    unpair(p);closeHouse(p);p.visiting=0;p.work=false;
+    unpair(p);closeHouse(p);p.work=false;
+    // Drawing the first indoor frame can silence a phone past QUIET_MS.
+    // An existing guest on the same socket can resume inside. closeHouse
+    // still revokes the visit while the guest is quiet, even on a re-open.
+    if(final || !p.away || p.gone || p.v!==2)p.visiting=0;
     casts=casts.filter(c=>c.id!==p.id);
     celebrate=celebrate.filter(c=>c.id!==p.id);
     if(final){

@@ -33,7 +33,7 @@ function radial(p,[x,z],radius){
   const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);
   p.x=x+(d?dx/d:1)*radius;p.z=z+(d?dz/d:0)*radius;
 }
-export function outdoors(C,S,W,tr,fishStart,ripple){
+export function outdoors(C,S,W,tr,fishStart,ripple,collide){
   const {THREE:T,game}=C,p=game.p;
   const v=([x,z],y=0)=>new T.Vector3(x,y,z);
   const turn=v([-19,-112]),gate=v([-31,-112]),field=v(plots[0]);
@@ -93,6 +93,11 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
   function guide(){
     const q=p.pos;
     if(W.routes.away || S.inside)return;
+    if(mode==='cart'){
+      if(q.x<-23 && q.z>=-133 && q.z<=-90)
+        return {pos:q.x<-32?gate:turn,text:tr('River village')+' · '+tr('Hill village'),road:true};
+      return; // let the road signs lead to the fork
+    }
     const toField=selected();
     if(q.x<-23 && q.z>=-133 && q.z<=-90){
       const exit=q.x<-71;
@@ -113,6 +118,49 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
     climb={from:v([at[0],at[1]+(roof?2.48:.95)]),to:v([at[0],at[1]+(roof?1.52:.68)],roof?3:3.55),t:0};
     mount(climb.from,Math.PI,'up');
   }
+  // The wheel rims, shafts, yoke and two oxen have a footprint much
+  // wider than a rider. All probes stay in world coordinates across villages.
+  const cartProbe=new T.Vector3();
+  const footprint=[[-.72,-.72],[.72,-.72],[-.72,0],[.72,0],
+    [-.48,1.05],[.48,1.05],[-.74,2.32],[.74,2.32],[-.65,3.14],[.65,3.14]];
+  function resolveCart(dt){
+    const q=p.pos,fx=Math.sin(cartYaw),fz=Math.cos(cartYaw);
+    // Keep the axle behind the team. Slide along a wall rather than
+    // driving the other ox through it. Recheck the axle after corrections.
+    for(let pass=0;pass<2;pass++){
+      let changed=false;
+      for(const [right,ahead] of footprint){
+        const x=q.x+ahead*fx+right*fz,z=q.z+ahead*fz-right*fx;
+        cartProbe.set(x,0,z);
+        collide(cartProbe,undefined,0,true);
+        const dx=cartProbe.x-x,dz=cartProbe.z-z,len=dx*dx+dz*dz;
+        if(len<1e-8)continue;
+        q.x+=dx;q.z+=dz;
+        const inward=(p.vel.x*dx+p.vel.z*dz)/len;
+        if(inward<0){p.vel.x-=dx*inward;p.vel.z-=dz*inward;}
+        changed=true;
+      }
+      if(!changed)break;
+    }
+    // Only rotate the wheels for actual travel along the cart, not for
+    // an outward correction or while the stick is pressed into a wall.
+    travel+=clamp((q.x-cartAt.x)*fx+(q.z-cartAt.z)*fz,-7*dt,7*dt);
+  }
+  function avoidCart(q){
+    if(mode==='cart' || Math.abs(q.x-cartAt.x)>5 || Math.abs(q.z-cartAt.z)>5)return;
+    const fx=Math.sin(cartYaw),fz=Math.cos(cartYaw);
+    const x=q.x-cartAt.x,z=q.z-cartAt.z;
+    const side=x*fz-z*fx,along=x*fx+z*fz;
+    if(Math.abs(side)>=1.3 || along<=-1.32 || along>=3.75)return;
+    const back=along+1.32,front=3.75-along;
+    if(1.3-Math.abs(side)<Math.min(back,front)){
+      const d=Math.sign(side||1)*1.3-side;
+      q.x+=fz*d;q.z-=fx*d;
+    }else{
+      const d=back<front?-back:front;
+      q.x+=fx*d;q.z+=fz*d;
+    }
+  }
   function drive(dt,free,mv,mag){
     if(!free)return;
     const q=p.pos;
@@ -125,13 +173,16 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
       if(t===0){climb=null;start('');p.yaw=0;}
       return;
     }
-    const cart=mode==='cart',boat=mode==='boat',speed=cart?4.8:boat?3.85:2.15;
-    if(mag>.08)p.yaw=C.turnTo(p.yaw,Math.atan2(mv.x,mv.z),cart?3.6:boat?4.3:8,dt);
-    heading.set(Math.sin(p.yaw),0,Math.cos(p.yaw)).multiplyScalar(speed*mag);
+    const cart=mode==='cart',boat=mode==='boat',speed=cart?(W.routes.surface?.(q)==='road'?6.4:4.8):boat?3.85:2.15;
+    const target=Math.atan2(mv.x,mv.z);
+    if(mag>.08)p.yaw=C.turnTo(p.yaw,target,cart?3.6:boat?4.3:8,dt);
+    // Slow the team for tight turns, so the axle cannot skid into the hedge.
+    const pace=cart?Math.max(0,Math.cos(target-p.yaw)):1;
+    heading.set(Math.sin(p.yaw),0,Math.cos(p.yaw)).multiplyScalar(speed*mag*pace);
     p.vel.lerp(heading,1-Math.exp(-(boat?2.1:cart?3.4:7)*dt));
     q.addScaledVector(p.vel,dt);
     if(cart){
-      cartYaw=p.yaw;travel+=dt*p.vel.length();   // story.js keeps it off things; update() follows it
+      cartYaw=p.yaw;
     }else{
       const d=dist(q,lake);
       if(boat){
@@ -150,7 +201,16 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
     if(W.routes.away && mode!=='cart' && dist(q,[cartAt.x,cartAt.z])>2.25)return;
     if(climb)return mode==='perch'?prompt('DOWN','Climb down',()=>start('down')):null;
     if(mode==='cart')return prompt('STOP','Leave the bullock cart',()=>{
-      start('');q.x+=1.4*Math.cos(cartYaw);q.z-=1.4*Math.sin(cartYaw);bound(q);
+      // Step down on open ground even when parked alongside a fence.
+      for(const turn of [Math.PI/2,-Math.PI/2,Math.PI]){
+        const x=q.x+1.48*Math.sin(cartYaw+turn),z=q.z+1.48*Math.cos(cartYaw+turn);
+        cartProbe.set(x,0,z);
+        collide(cartProbe,undefined,0,true);
+        if(Math.hypot(cartProbe.x-x,cartProbe.z-z)<.12){
+          start('');q.copy(cartProbe);return;
+        }
+      }
+      say('Move the cart to open ground');
     });
     if(mode==='boat')return prompt('EXIT','Step out of the boat',()=>{
       if(dist(q,lake)>6.8){radial(q,lake,9.3);start('');}
@@ -289,7 +349,7 @@ export function outdoors(C,S,W,tr,fishStart,ripple){
     if(art)art.root.visible=false;
     held=-1;mode='';climb=null;
   }
-  return {action,drive,update,pose,stop,guide,bound,blocked,camera,labels,
+  return {action,drive,update,pose,stop,guide,bound,blocked,camera,labels,avoidCart,resolveCart,
     get active(){return !!mode;},get busy(){return !!mode||held>=0;},get mode(){return mode;}};
 }
 

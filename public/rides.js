@@ -1,3 +1,5 @@
+import {preparePhysics,bikeContact,tipRig,riderRig} from './ride-physics.js';
+
 // Local village rides. Parked frames, tyres and fittings share one draw per vehicle.
 // Resolve the incoming velocity along the surface normal. A shallow scrape
 // keeps some forward motion and steers parallel to the wall.
@@ -231,8 +233,92 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
   let kick=0;
   let snd=null, sndP=null;
   const sound=()=>{if(!snd && !sndP)sndP=import('./soundscape.js').then(m=>{snd=m.rideSound(C);}).catch(()=>{sndP=null;});};
-  // A probe is a constraint, not a player step. Let a wheel already close
-  // to a wall roll along it or away from it instead of bouncing repeatedly.
+  // Parked frames are part of the village. A peer owns their own bike and
+  // crash animation. Never move, tip or send packets on their behalf.
+  const peers=new Set();
+  function upright(v){
+    v.down?.rig?.free();
+    v.down=null;
+    v.parked.rotation.z=0;
+    v.parked.position.set(0,0,0);
+    v.mesh.rotation.z=0;
+    v.mesh.position.y=0;
+  }
+  function topple(v,side,force){
+    if(v.down)return;
+    const rig=C.reduceMotion?null:tipRig(side,force);
+    v.down={side,t:0,rig};
+    if(C.reduceMotion)settle(v,.75);
+  }
+  function settle(v,dt){
+    const d=v.down;
+    if(!d || d.t>=.75)return;
+    d.t=Math.min(.75,d.t+dt);
+    d.rig?.sample(d.t);
+    const u=Math.min(1,d.t/.42);
+    const roll=d.rig?d.rig.angles[0]||0:d.side*1.29*u*(2-u);
+    v.mesh.rotation.z=roll;
+    const height=.08*Math.abs(Math.sin(roll));
+    v.mesh.position.y=height;
+    // Keep the contact shadow flat under the fallen frame.
+    const x=-.5*Math.sin(roll), c=Math.cos(roll), s=Math.sin(roll);
+    v.parked.rotation.z=-roll;
+    v.parked.position.set(c*x-s*height,-s*x-c*height,0);
+    if(d.t>=.75){d.rig?.free();d.rig=null;}
+  }
+  // Include the width of a fallen bike, from tyres to handlebars.
+  function frameAt(x,z,yaw,v){
+    const {position:q,rotation:r}=v.mesh;
+    if(Math.abs(x-q.x)>3.5||Math.abs(z-q.z)>3.5)return null;
+    let hit=bikeContact(x,z,yaw,q.x,q.z,r.y);
+    if(!v.down)return hit;
+    const reach=-Math.sin(r.z);
+    for(const k of [.5,1]){
+      const edge=bikeContact(x,z,yaw,q.x+k*reach*Math.cos(r.y),q.z-k*reach*Math.sin(r.y),r.y);
+      if(edge && (!hit || edge.depth>hit.depth))hit=edge;
+    }
+    return hit;
+  }
+  function strike(v,other,x,z,vx,vz){
+    const hit=frameAt(x,z,game.p.yaw,other);
+    if(!hit)return false;
+    const force=-(vx*hit.x+vz*hit.z)*v.speed;
+    if(force<=.001)return false; // reversing away or already sharing a spawn
+    const yaw=other.mesh.rotation.y;
+    const side=Math.sign(hit.x*Math.cos(yaw)-hit.z*Math.sin(yaw))||1;
+    bump(v,v.speed,hit.x,hit.z);
+    if(fleet.includes(other) && force>=2.2)topple(other,side,force);
+    if(force>=7 && v.fall){
+      v.speed=0;
+      v.fall.crash=true;
+      v.fall.side=Math.sign(v.fall.side)||side;
+    }
+    return true;
+  }
+  function traffic(v,x,z,vx,vz){
+    for(const other of fleet)if(other!==v && strike(v,other,x,z,vx,vz))return true;
+    for(const other of peers)if(other.mesh.visible && strike(v,other,x,z,vx,vz))return true;
+    return false;
+  }
+  // Point probes for walking and for both sides of the cart. A probe should
+  // never move the real bike (camera probes and route checks share collide).
+  function avoidBikes(q){
+    for(const v of fleet){
+      if(v===ride)continue;
+      const {position:a,rotation:r}=v.mesh;
+      if(Math.abs(q.x-a.x)>3||Math.abs(q.z-a.z)>3)continue;
+      const fx=Math.sin(r.y),fz=Math.cos(r.y),x=q.x-a.x,z=q.z-a.z;
+      const along=limit(x*fx+z*fz,-.69,.69);
+      const width=v.down?-.5*Math.sin(r.z):0;
+      const dx=x-fx*along-fz*width,dz=z-fz*along+fx*width;
+      const length=Math.hypot(dx,dz),min=.65+Math.abs(width);
+      if(length<min){
+        q.x+=length?dx*(min/length-1):min*fz;
+        q.z+=length?dz*(min/length-1):-min*fx;
+      }
+    }
+  }
+  // A wheel touching a wall can still roll along it or reverse away.
   function contact(v,x,z,vx,vz,centre){
     probe.set(x,0,z); collide(probe,zero,0,true);
     const nx=probe.x-x,nz=probe.z-z,len=Math.hypot(nx,nz);
@@ -271,7 +357,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       vel:dustV.set(-Math.sin(p.yaw)*way*C.rand(.4,1.6)+C.rand(-.9,.9),C.rand(.3,.9),-Math.cos(p.yaw)*way*C.rand(.4,1.6)+C.rand(-.9,.9))});
     // The throttle recovers at the same instant with or without animation.
     if(s>=7 && !v.fall){
-      v.fall={t:0,k,side:hit.side};
+      v.fall={t:0,k,side:hit.side,rig:C.reduceMotion?null:riderRig(s,hit.side)};
       if(!C.reduceMotion && C.sfx.gate('rideOops',.8))C.sfx.hop?.();
     }
     if(!C.reduceMotion)v.bump={t:0,k,way,side:hit.side};
@@ -283,8 +369,11 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     const b=$('jumpBtn'), word=tr(on?'BRAKE':'JUMP');
     b.textContent=word; b.setAttribute('aria-label',word);
   }
+  let rideHint='';
   function mount(v){
     const p=game.p;
+    preparePhysics();
+    upright(v);
     resetHandling(v); ride=v; braking=false; v.speed=0; S.join=0; S.jumpAsk=false; C.track?.(v.motor?'ride.moto':'ride.cycle');
     sound(); snd?.mount(v);
     p.vel.set(0,0,0); p.pos.copy(v.mesh.position); p.yaw=v.mesh.rotation.y;
@@ -296,21 +385,24 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     }
     C.player().play('Idle',{fade:.08}); brakeLabel(true);
     hint(C.isTouch?'Stick to ride · Brake in a turn to drift':'WASD to ride · Space in a turn to drift · E to park',4000);
+    rideHint=$('hint').textContent;
   }
-  function park(exit=true){
+  function park(exit=true,side=1){
     if(!ride)return;
     const p=game.p,v=ride;
     snd?.park();
+    if($('hint').textContent===rideHint)C.hintOff?.();
+    v.fall?.rig?.free();
     resetHandling(v); v.spin(v.angle,v);
     button.classList.remove('skidding'); braking=false;
     ride=null; v.speed=0; v.mesh.rotation.z=v.mesh.rotation.x=0; v.bump=v.fall=null; v.lean=0; kick=0; p.vel.set(0,0,0);
     const pl=C.player(); pl.wrap.rotation.z=pl.wrap.rotation.x=0; pl.wrap.rotation.order="XYZ";
     brakeLabel(false); S.jumpAsk=false;
     if(exit){
-      for(const turn of [Math.PI/2,-Math.PI/2,Math.PI,0]){
+      for(const turn of [side*Math.PI/2,-side*Math.PI/2,Math.PI,0]){
         const a=p.yaw+turn;
         probe.copy(p.pos); probe.x+=Math.sin(a)*1.12; probe.z+=Math.cos(a)*1.12;
-        collide(probe,zero,0);
+        collide(probe,zero,0,true);
         if(probe.distanceTo(p.pos)>.8 && probe.distanceTo(p.pos)<1.25){p.pos.copy(probe);break;}
       }
       S.lock=.25;
@@ -337,8 +429,21 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     }
     const brake=braking || S.jumpAsk || C.keys.Space || !free;
     S.jumpAsk=false;
-    if(v.fall){v.fall.t+=dt; if(v.fall.t>=.75)v.fall=null;}
-    const throttle=free && !(v.fall && v.fall.t<.45)?-input.y:0, steer=free?input.x:0; /* off the saddle: no throttle for a moment */
+    if(v.fall){
+      const f=v.fall;
+      f.t+=dt;
+      f.rig?.sample(Math.min(.75,f.t));
+      if(f.t>=.75){
+        f.rig?.free();
+        v.fall=null;
+        if(f.crash){
+          park(true,f.side);
+          topple(v,f.side,10*f.k);
+          return;
+        }
+      }
+    }
+    const throttle=free && !(v.fall && (v.fall.crash || v.fall.t<.45))?-input.y:0, steer=free?input.x:0; /* off the saddle: no throttle for a moment */
     if (!(dt>0)) return;
     const wet=limit(C.weather?.wet||0,0,1);
     const surface=road(p.pos);
@@ -359,7 +464,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       const vx=Math.sin(p.yaw+v.slip),vz=Math.cos(p.yaw+v.slip);
       const x=p.pos.x+vx*ds,z=p.pos.z+vz*ds;
       const ax=Math.sin(p.yaw)*.68*Math.sign(ds),az=Math.cos(p.yaw)*.68*Math.sign(ds);
-      if(contact(v,x+ax,z+az,vx,vz,false) ||
+      if(traffic(v,x,z,vx,vz) || contact(v,x+ax,z+az,vx,vz,false) ||
          (Math.abs(v.slip)>.08 && contact(v,x-ax,z-az,vx,vz,false)) ||
          contact(v,x,z,vx,vz,true)) break;
       p.pos.copy(probe); travelled+=ds;
@@ -409,6 +514,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
   // the interpolated actor. The rider offset never feeds back into physics.
   function drop(r) {
     if (!r.bike) return;
+    peers.delete(r.bike);
     const mesh = r.bike.mesh;
     scene.remove(mesh); mesh.geometry.dispose(); mesh.material.dispose();
     r.bike = null;
@@ -422,6 +528,7 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     if (kind !== 1 && kind !== 2) { drop(r); return; }
     if (r.bike && r.bike.motor !== (kind === 2)) drop(r);
     const v = r.bike || (r.bike = build(kind === 2));
+    peers.add(v);
     const wrap = r.a.wrap, yaw = wrap.rotation.y;
     v.mesh.visible = wrap.visible;
     v.mesh.position.copy(wrap.position);
@@ -462,9 +569,15 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       pl.wrap.rotation.x=-.62*up;
     } else pl.wrap.rotation.x=v.load;
     const bar=v.fall?0:v.turned||0; // the shoulders turn with the handlebar and lean after it, or the outer hand cannot reach its grip
-    C.pose(pl,[['Abdomen','y',bar*.85],['Abdomen','x',.23-.3*up+.3*Math.abs(bar)],['UpperArmR','z',1.27-1.9*up+scramble],['UpperArmL','z',-1.27+1.9*up+scramble],
-      ['LowerArmR','z',.24],['LowerArmL','z',-.24],['UpperLegL','x',-1.14+k+.7*up+scramble],['UpperLegR','x',-1.14-k+.5*up-scramble],
-      ['LowerLegL','x',1.05-k],['LowerLegR','x',1.05+k]]);
+    const joints=v.fall?.rig?.angles;
+    const relax=joints?.length?limit((.75-v.fall.t)/.23,0,1):0;
+    if(relax)scramble=0;
+    const angle=i=>relax?joints[i]*relax:0;
+    C.pose(pl,[['Abdomen','y',bar*.85],['Abdomen','x',.23-.3*up+.3*Math.abs(bar)+angle(0)],
+      ['UpperArmL','z',-1.27+1.9*up+scramble+angle(1)],['LowerArmL','z',-.24+angle(2)],
+      ['UpperLegL','x',-1.14+k+.7*up+scramble+angle(3)],['LowerLegL','x',1.05-k+angle(4)],
+      ['UpperArmR','z',1.27-1.9*up+scramble+angle(5)],['LowerArmR','z',.24+angle(6)],
+      ['UpperLegR','x',-1.14-k+.5*up-scramble+angle(7)],['LowerLegR','x',1.05+k+angle(8)]]);
     if(v.fall)return;
     // Hands close on the grips and feet stay on the pedals, whatever the length of the rider's arms and legs.
     const B=pl.rideB || (pl.rideB=Object.fromEntries(['UpperArm','LowerArm','Fist','UpperLeg','LowerLeg','Foot'].flatMap(n=>['L','R'].map(s=>[n+s,pl.root.getObjectByName(n+s)]))));
@@ -492,12 +605,13 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
       C.lay(B['Foot'+s],way(along,side*.08,toe,1),face);
     }
   }
-  function show(outside){
+  function show(outside,dt=0){
     for(const v of fleet) {
+      settle(v,dt);
       v.mesh.visible=outside && (ride===v || v.mesh.position.distanceToSquared(game.p.pos)<15**2);
       v.parked.visible=ride!==v;
     }
   }
-  return {packet,sync,drop,fleet,action,drive,pose,show,brakeLabel,get current(){return ride;},get sound(){return snd?.state;},stop(){park(false);show(false);},
+  return {packet,sync,drop,fleet,action,drive,pose,show,avoidBikes,brakeLabel,get current(){return ride;},get sound(){return snd?.state;},stop(){park(false);show(false,.75);},
     onBump(f){listeners.push(f);},get kick(){return ride?kick:0;}};
 }
