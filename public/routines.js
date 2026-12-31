@@ -551,6 +551,7 @@ export function initRoutines(C) {
     // a plain greeting is spoken in Santali: Johar, or something to do here; the bubble shows the words with their meaning.
     // An invitation or a neighbour's own words stay as they are, after a Johar.
     const own = invitation || !LINES.any.concat(LINES[part()], LINES.wet, LINES[season.id] || []).includes(line), key = own || line === 'Johar!' || Math.random() < 0.4 ? 'johar' : pickOf(doing(r)), spoken = aloud(r, key, { cut: true }) /* a word to you comes before two people chatting */, text = spoken && key !== 'johar' ? spoken.en : line;
+    if (spoken) { sayT = Math.max(sayT, spoken.secs + 0.5); r.gr = Math.max(r.gr, sayT); } // the words stay, and they keep looking at you, until the line has been said
     bub.replaceChildren(); if (spoken) { const o = document.createElement('b'); o.lang = 'sat'; o.textContent = spoken.sat; bub.append(o); } if (text !== 'Johar!' || !spoken) bub.append(tr ? tr(text) : text); bub.classList.toggle('two', !!spoken);
     bub.hidden = false; dbg.said = text; dbg.sat = spoken ? spoken.sat : ''; dbg.greets = (dbg.greets || 0) + 1;
     const v = sfx.near(r, 6); if (!spoken && v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6, r);
