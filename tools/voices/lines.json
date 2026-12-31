@@ -13,7 +13,7 @@
   "lines": {
     "johar":    { "sat": "ᱡᱳᱦᱟᱨ !", "en": "Johar!", "who": ["w1", "w2", "m1", "m2", "gogo", "majhi", "elder"] },
     "sohrai":   { "sat": "ᱥᱚᱦᱨᱟᱭ ᱡᱳᱦᱟᱨ !", "say": "ᱥᱳᱦᱨᱟᱭ ᱡᱳᱦᱟᱨ !", "en": "Sohrai Johar!", "who": ["w1", "w2", "m1", "m2"] },
-    "tamak":    { "sat": "ᱴᱟᱢᱟᱠ ᱵᱟᱡᱟᱣ ᱢᱮ !", "en": "Beat the tamak!", "who": ["w1", "w2", "m1", "m2", "majhi"] },
+    "tamak":    { "sat": "ᱴᱟᱢᱟᱠ ᱨᱩᱭ ᱢᱮ !", "en": "Beat the tamak!", "who": ["w1", "w2", "m1", "m2", "majhi"] },
     "bow":      { "sat": "ᱟᱜ ᱵᱮᱱᱟᱣ ᱢᱮ !", "en": "Draw the bow!", "who": ["w1", "w2", "m1", "m2"] },
     "fish":     { "sat": "ᱦᱟᱠᱩ ᱥᱟᱵᱽ ᱢᱮ !", "en": "Catch the fish!", "who": ["w1", "w2", "m1", "m2", "majhi"] },
     "reap":     { "sat": "ᱦᱳᱲᱳ ᱤᱨ ᱢᱮ !", "en": "Reap the paddy!", "who": ["w1", "w2", "m1", "m2"] },

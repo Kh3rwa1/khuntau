@@ -112,7 +112,7 @@ export const HI={
   'Each crop earns 1 point. A sale earns 4, crafting 5 and a new hen 8.':'हर उपज का 1 अंक। दुकान की बिक्री के 4, सामान बनाने के 5 और नई मुर्गी के 8 अंक।',
   'Back to farm':'खेत पर लौटें','Back to market':'बाज़ार लौटें','Open After Sohrai at your farm':'अपने खेत पर सोहराय के बाद खोलें',
   'Season changes on Monday':'सोमवार को मौसम बदलता है',
-  'Santali voices':'संताली आवाज़ें','Instrument recordings':'वाद्य रिकॉर्डिंग'
+  'Instrument recordings':'वाद्य रिकॉर्डिंग'
 };
 
 // The veranda extends the open front of the cutaway room. One draw, including

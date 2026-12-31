@@ -17,9 +17,10 @@ let server; const up = () => new Promise(res => { server = http.createServer((q,
 const down = () => new Promise(res => { server.closeAllConnections(); server.close(res); });
 // ---- the strings: every run of Ol Chiki letters in the files the game serves
 const CONFIRMED = ['ᱥᱚᱦᱨᱟᱭ', 'ᱩᱢ ᱦᱤᱞᱚᱜ', 'ᱫᱟᱠᱟᱭ ᱫᱤᱱ', 'ᱠᱷᱩᱱᱴᱟᱣ', 'ᱡᱟᱞᱮ', 'ᱦᱟᱠᱚ ᱠᱟᱴᱠᱚᱢ', 'ᱜᱚᱜᱚ', 'ᱢᱟᱹᱡᱷᱤ']; // Dulor, 24 Nov: 'olchiki are fine'
+const CORRECTED = ['ᱴᱟᱢᱟᱠ ᱨᱩᱭ ᱢᱮ']; // lines Dulor corrected after the reel: 31 Dec, the tamak (was ᱵᱟᱡᱟᱣ)
 const used = new Map(); for (const f of fs.readdirSync('public').filter(f => /\.(js|html|webmanifest)$/.test(f))) for (const m of fs.readFileSync('public/' + f, 'utf8').matchAll(/[\u1C50-\u1C7F][\u1C50-\u1C7F ]*/g)) { const s = m[0].trim(); if (!used.has(s)) used.set(s, new Set()); used.get(s).add(f); }
 const strings = [...used.keys()], points = [...new Set(strings.join('').replace(/ /g, ''))];
-const reel = new Set(JSON.parse(fs.readFileSync('promo/reel/vo_sat.json', 'utf8')).lines.flatMap(l => l.sat.match(/[\u1C5A-\u1C7D]+/g)).concat(CONFIRMED.flatMap(s => s.split(' ')))); // what the villagers say (voices.js, 31 Dec) is made only of words from the reel's Santali, which Dulor corrected on 26 Nov
+const reel = new Set(JSON.parse(fs.readFileSync('promo/reel/vo_sat.json', 'utf8')).lines.flatMap(l => l.sat.match(/[\u1C5A-\u1C7D]+/g)).concat(CONFIRMED.concat(CORRECTED).flatMap(s => s.split(' ')))); // what the villagers say (voices.js, 31 Dec) is made only of words from the reel's Santali, which Dulor corrected on 26 Nov
 const okay = s => CONFIRMED.includes(s) || ([...used.get(s)].join() === 'voices.js' && s.match(/[\u1C5A-\u1C7D]+/g).every(w => reel.has(w)));
 check(strings.every(okay), 'every Ol Chiki string in the game is one Dulor has confirmed, or made of the words of the reel (what villagers say)' + strings.filter(s => !okay(s)).map(s => `\n     not confirmed: ${s} (${[...used.get(s)].join(', ')})`).join(''));
 check(CONFIRMED.every(s => used.has(s)), 'and all eight confirmed names are still in the game');
