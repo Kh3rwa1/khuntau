@@ -791,7 +791,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   // bridge crosses it), the steps of the hill, trunks, boulders, termite mounds and straw stacks. `push(x,z,r)` moves p
   // out of a round thing (story.js, so that you slide past it).
   function openGround(p,push){
-    const me=p===game.p.pos, feet=me && !W.rides.current;
+    const me=p===game.p.pos, feet=me && !W.rides.current && W.outdoors?.mode!=='cart';
     if(land.keep(p,area===4 && feet?p.y+.32:.32) && me && !toldHills){toldHills=true;C.hint(tr('The hills are too steep to climb'),2600);}
     const rz=p.z-ROAD_Z;
     if(rz<70 && rz>-32){

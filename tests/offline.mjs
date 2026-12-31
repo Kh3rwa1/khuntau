@@ -49,6 +49,8 @@ check(await page.waitForFunction(() => { const W = __k.story.debug.W; return !W.
 check(await page.evaluate(async () => (await __k.setAnimal('redcow')).id === 'redcow'), 'offline: picking the cow loads its model (setAnimal keeps the old animal if the load fails)');
 await page.screenshot({ path: 'tests/out/offline-story.jpg', type: 'jpeg', quality: 70 });
 
+check(await page.evaluate(async () => (await import('/ride-physics.js')).preparePhysics()), 'offline: a first ride can start the cached Rapier engine with the server down');
+
 // a deploy: new story.js on the server, same service worker. Next load must run the new code.
 fs.appendFileSync(path.join(root, 'story.js'), '\nwindow.__deployStamp = 2;\n');
 await up();

@@ -120,6 +120,13 @@ On `/stats.html`, the next-day rate uses new storage-enabled browsers counted by
 
 Observe three first-time players doing Day 1 without coaching. Record elapsed time to their first meaningful action, timeouts, prompts they could not follow and the first place they asked for help. Keep the cultural review separate in `design/culture-review.md`.
 
+## Ride and ring physics
+
+- [ride-physics.js](../public/ride-physics.js) loads [Rapier](https://github.com/dimforge/rapier.js) on first mount. The service worker saves it with the offline copy. The local file `public/vendor/rapier/rapier-0.19.3.js` is the unmodified `package/rapier.mjs` from `npm pack @dimforge/rapier3d-compat@0.19.3` (Dimforge, [Apache 2.0](../public/vendor/rapier/LICENSE.txt)). The file has SHA-256 `bce2c762b440101ebf8cbff038a71fe1884488becd0a53b9a7c0a7e3daf13a2b`. Its embedded WebAssembly works without a CDN or a separate loader.
+- Distances use metres on the XZ plane. Bike contacts use the closest points along the axle segments. Analytic contact and a preset fall cover startup or unavailable WebAssembly. During a hard impact, short-lived Rapier worlds step at 120 Hz for the tipping bike and nine rider joints. Reduced motion skips the animated falls. The driver owns their rider. Remote vehicles are obstacles and receive no new packets.
+- [impacts.js](../public/impacts.js) sweeps the lowered head against the khunt and clears the full animal footprint when turning. The Worker and solo game use the same functions. Keep the engine out of room simulation.
+- Run `node tests/physics.mjs` for numerical checks and `node tests/physics-ui.mjs` against the static server for a broadside collision, cart trip and cow charge. `node tests/offline.mjs` checks engine startup with the server stopped.
+
 ## Ship web assets
 
 1. Update the precache list and fetch handling in [sw.js](../public/sw.js) when adding a game module. Keep network requests for live game data separate from offline assets.
