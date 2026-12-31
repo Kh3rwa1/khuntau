@@ -26,6 +26,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      # The game counts days. On 31 Dec a test that began at 23:59 UTC talked to Maino on two different days and failed.
+      # A run that starts late in the UTC day keeps India's time, like the players' phones: there it is early morning.
+      - name: No midnight in the middle of a run
+        run: if [ "$(date -u +%H)" -ge 22 ]; then echo "TZ=Asia/Kolkata" >> "$GITHUB_ENV"; fi
       - name: Browser tests (static server)
         if: matrix.suite != 'online'
         run: |
