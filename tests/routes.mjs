@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {hillSupport,hillWalk,routeState,nextStop,exchange,nextSceneryStep} from '../public/routes.js';
+import {crossesScenery,hillSupport,hillWalk,routeState,nextStop,exchange,nextSceneryStep} from '../public/routes.js';
 const day='2026-12-18';
 assert.deepEqual(routeState({day,3:1,4:1},day),{day,3:1,4:0});
 assert.deepEqual(routeState({day,3:-1,4:'2'},day),{day,3:0,4:0});
@@ -59,3 +59,15 @@ for (const [x,z,level,west] of [[-1.2,-19,1,false],[-.5,-24,2,false],[-16.5,0,1,
 }
 assert.equal(hillSupport(5,-18,0),0);
 console.log('OK soles follow all fifteen treads without moving the controller off its incline');
+
+// Nearer than the old first camera sample. Reversing direction, running
+// parallel and looking below the canopy must all obey the same bounds.
+const rack={walls:[[-7.5,-3,2.65,.15,3]],roofs:[[0,1,2,1,3,5]]};
+const at=(x,z,y=0)=>({x,y,z:z-840});
+assert(crossesScenery(rack,-840,at(-5.902,-3.752),at(-7.485,1.129,3.242)));
+assert(crossesScenery(rack,-840,at(-7,-2.5),at(-7,-8,2)));
+assert(!crossesScenery(rack,-840,at(-7,-2.5),at(-9,-2.5,2)));
+assert(!crossesScenery(rack,-840,at(0,-1),at(0,3,2)));
+assert(crossesScenery(rack,-840,at(0,1),at(0,1,6)));
+assert(!crossesScenery(rack,-840,at(0,1,4),at(0,1,6)));
+console.log('ok   continuous camera clearance at thin racks and above and below canopies');

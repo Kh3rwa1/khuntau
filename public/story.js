@@ -287,6 +287,18 @@ export function initStory(C) {
     "Keep the drawing": "चित्र रख लो",
     "Come back tomorrow for another page.": "अगला पन्ना देखने कल लौटना।",
     "Frame report": "फ़्रेम रिपोर्ट",
+    "Where did you get stuck?": "आप कहाँ अटके?",
+    "Skip this question": "यह सवाल छोड़ें",
+    "Everything went smoothly": "सब आसानी से हो गया",
+    "Finding my way": "रास्ता ढूँढने में",
+    "Moving or riding": "चलने या सवारी करने में",
+    "Seeing past obstacles": "रुकावटों के पार देखने में",
+    "The game slowed down": "खेल धीमा हो गया",
+    "Somewhere else": "कहीं और",
+    "Copy report": "रिपोर्ट कॉपी करें",
+    "Report copied": "रिपोर्ट कॉपी हो गई",
+    "Select the text to copy it": "कॉपी करने के लिए टेक्स्ट चुनें",
+    "Kept on this screen until you reload.": "पेज फिर से लोड करने तक सिर्फ़ इस स्क्रीन पर रहेगा।",
     "Mina": "मीना",
     "After the rain": "बारिश के बाद",
     "Stop guiding": "रास्ता दिखाना बंद करो",
@@ -2898,11 +2910,17 @@ export function initStory(C) {
   // going, until you move the stick; or else, squeezed in behind a house, you would run in circles with your thumb still.
   const steer = { skew: 0, now: 0, x: 0, y: 0 };
   function sightClear(p, c) { // samples along the line from your head to the camera
-    for (let i = 2; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, p.y + 1.4 + (c.y - p.y - 1.4) * t, p.z + (c.z - p.z) * t);
-      if (W.routes?.away) { if (W.routes.blocked(camQ) || W.routes.openSight(camQ)) return false; continue; }
+    if (W.routes?.villageSight?.(p,c)) return false;
+    for (let i = 1; i <= 8; i++) { const t = i / 8; camQ.set(p.x + (c.x - p.x) * t, p.y + 1.4 + (c.y - p.y - 1.4) * t, p.z + (c.z - p.z) * t);
+      if (W.routes?.away) { if (W.routes.openSight(camQ)) return false; continue; }
       if (W.outdoors?.blocked(camQ) || W.routes?.openSight?.(camQ)) return false;
       if (camQ.y < 4.9 && inHouse(camQ, 0.35 + (camQ.y > 2.5 ? 0.45 : 0))) return false;
-      for (const o of C.props || []) { const d = Math.hypot(camQ.x - o.x, camQ.z - o.z); if ((d < o.r + 0.3 && camQ.y < (o.top ?? 2.2)) || (o.cr && camQ.y > o.cy && d < o.cr)) return false; } }
+      for (const o of C.props || []) {
+        const dx=camQ.x-o.x,dz=camQ.z-o.z,d2=dx*dx+dz*dz;
+        if ((d2<(o.r+.3)**2 && camQ.y<(o.top??2.2)) ||
+            (o.cr && camQ.y>o.cy && d2<o.cr*o.cr)) return false;
+      }
+    }
     return true; }
   const camQ = V();
   function inHouse(q, m) { for (const h of C.houses) { const c = Math.cos(h.rot), s = Math.sin(h.rot), dx = q.x - h.x, dz = q.z - h.z; if (Math.abs(dx * c - dz * s) < h.w / 2 + m && Math.abs(dx * s + dz * c) < h.d / 2 + m) return true; } return false; }
@@ -3018,7 +3036,16 @@ export function initStory(C) {
     if (moving || S.focus || S.mode!=='walk') returnAge=1;
     returnAge=Math.min(1,returnAge+dt);
     const k=follow(returnAge,dt,S.mode==='aim'?18:6.3,.19);
-    camera.position.lerp(camPos,k); camLook.lerp(t3,k); camera.lookAt(camLook); steer.now += (steer.skew - steer.now) * k;
+    camera.position.lerp(camPos,k);
+    // A safe destination can still take the lens through a wall as it
+    // follows a turn. Pull in promptly, ease back out at the usual rate.
+    if (!S.inside && !S.focus && S.mode==='walk' && camera.position.distanceToSquared(camPos)>.16 &&
+        !sightClear(p.pos,camera.position)) {
+      camera.position.lerp(camPos,.65);
+      if (!sightClear(p.pos,camera.position))camera.position.copy(camPos);
+      camLook.copy(t3);
+    }
+    camLook.lerp(t3,k); camera.lookAt(camLook); steer.now += (steer.skew - steer.now) * k;
     lens(camera,baseFov(),k);
     if (S.tipsy > 0 && !C.reduceMotion) camera.rotateZ(Math.sin(now() * 2.1) * 0.035 * Math.min(1, S.tipsy / 2));
     if (W.rides && W.rides.kick && !C.reduceMotion) camera.rotateX(W.rides.kick * 0.022); /* a ride bumped into something: the view nods once */
