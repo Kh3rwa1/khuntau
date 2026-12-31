@@ -782,6 +782,7 @@ html.hs-remind .sheet-grid #remindBtn[hidden] { display: grid !important; visibi
 @media (min-height: 700px) and (min-width: 900px) { .home h1 { font-size: 120px; } .home-a { gap: 14px; } }
 html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
 @media (prefers-reduced-motion: reduce) { .pic i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #hint, #toast, #grabBtn, .lamps svg, .bar i, .xpbar i, #objChip svg { transition: none; } } /* these come, go and turn at once too (31 Dec: the hint still faded in) */
 /* the other full screens (room, progress, board, village): the same bright card as the pause menu, never taller than a phone held sideways */
 :is(#lobbyScreen, #keepScreen, #boardScreen, #villageScreen) { background: rgba(255, 236, 190, .8); padding: 10px; }
 :is(#lobbyScreen, #keepScreen, #boardScreen, #villageScreen) .card { box-sizing: border-box; padding: 0 16px 14px; border-radius: 20px; background: #fff8e4; box-shadow: 0 0 0 3px #ffb52e, 0 8px 0 2px #c9622a; gap: 9px; overflow: hidden; }
