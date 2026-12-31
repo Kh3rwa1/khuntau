@@ -1,5 +1,5 @@
 {
- "v": "6eaaac48c5",
+ "v": "f4a5faec8a",
  "files": {
   "after-rain.js": "685886251905907635c17a1b2397fe729da74b356fa65e7f0931454138fc2765",
   "album.js": "5dc8743dd6e289d4c3f0a42c75e2c770e306f4156200bf60e568ae9df858e8bf",
@@ -151,7 +151,7 @@
   "soundscape.js": "5f93a6ec732a875cce0b992cc709e4f7bd6ce542ff03f9042f4d419453ea25fe",
   "sports.js": "3c105e325c93fdb673404785cd107dd04ee0b7c63eac6e778f3d6518a30ba5dd",
   "stats.html": "4e63321fab02e7a97843cc60e21948253a080af9ceec863bf7efbb4866519d9d",
-  "story.js": "a5f19f9428f54dc39c690a2a8e092661aad098abbfa5f28555ffe82300f73ecc",
+  "story.js": "6824cf41a743aa82eab87cfcbda74619e7a984e295f210378542b137ad0735d9",
   "surfaces.js": "4a05fd9bbe33b5746aaf7f563a129689fae0e0275254b69bd45f35bbc0eeb0f2",
   "talk.js": "6085843eacc8b6b8269481feddc69211baf2fe3bd6001feb14930ea29e93d542",
   "today.js": "88ef23c3ae7cf977a822ccbd593beddd651b06bdc4cf2d29103a051d990c5f33",
