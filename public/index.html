@@ -3842,7 +3842,9 @@ renderBestLine();
 const istDay = (off = 0) => new Date(Date.now() + 5.5 * 3600e3 + off * 86400e3).toISOString().slice(0, 10);
 /* ---------- counting (anonymous, no ids, no cookies): each step once per visit, sent in small batches. See /stats.html ---------- */
 const seenEv = new Set(), evQ = []; let evT = 0, trackHook = null; // trackHook: today.js remembers on the phone what has been tried, from these same step names
-function track(k) { if (trackHook) try { trackHook(k); } catch (e) {} if (seenEv.has(k)) return; seenEv.add(k); evQ.push(k); clearTimeout(evT); evT = setTimeout(flushEv, 5000); if (DID.test(k)) didSomething(); }
+function track(k) {
+  if (/^(ch\.[1-5]|fest\.[1-5])$/.test(k)) benchStep(k);
+  if (trackHook) try { trackHook(k); } catch (e) {} if (seenEv.has(k)) return; seenEv.add(k); evQ.push(k); clearTimeout(evT); evT = setTimeout(flushEv, 5000); if (DID.test(k)) didSomething(); }
 /* Counts a person, not a page load (12 Dec; design/numbers.md): each of these is sent once per phone, kept in localStorage.
    u.day: this phone came today. u.d1 / u.d3 / u.d7: it came 1 / 3 / 7 days after its first day (u.d1p: and had done something on that first day).
    did: this visit finished a round, a lesson, a story step, a festival day or a daily thing. did.d0: a new phone did so on its first day.
@@ -3851,6 +3853,11 @@ function track(k) { if (trackHook) try { trackHook(k); } catch (e) {} if (seenEv
    New = the phone had no trace of the game when it first loaded this code (khuntau-new holds that day); a player from before never is. */
 const DID = /^(round_end|coach\.done|ch\.[1-5]|fest\.[1-5]|daily\.)/; let playT = 0, day0 = false;
 function lsOnce(key, val = '1') { try { if (localStorage.getItem(key) === val) return false; localStorage.setItem(key, val); return localStorage.getItem(key) === val; } catch (e) { return false; } }
+function benchStep(k) {
+  if(!qs.has('bench') || !playT || launchTiming.first_step)return;
+  launchTiming.first_step=k;
+  launchTiming.first_step_ms=Math.max(0,Date.now()-playT);
+}
 function playTap() { if (playT) return; playT = Date.now(); if (day0) try { const t = +localStorage.getItem('khuntau-play0'); if (t > 0 && t <= playT) playT = t; else localStorage.setItem('khuntau-play0', playT); } catch (e) {} }
 function didSomething() { track('did'); if (!day0 || !lsOnce('khuntau-did0')) return; track('did.d0');
   if (playT) { const s = (Date.now() - playT) / 1000; track('win.' + (s < 60 ? 'lt60' : s < 120 ? '60_120' : s < 300 ? '120_300' : 'gt300')); } }
@@ -4891,7 +4898,7 @@ function updatePlayer(dt) {
     if (!p.grabbed && p.t > 0.42 && game.online) { p.grabbed = true; netSend({ t: 'grab' }); }
     if (!p.grabbed && p.t > 0.42) {
       p.grabbed = true; game.pithaReady = false; game.pithaTimer = 0; pitha.visible = false;
-      game.combo++; game.pitha++;
+      game.combo++; game.pitha++; benchStep('pitha');
       if (soloRun()) {
         game.runMarks |= 1;
         if (game.combo >= 3) game.runMarks |= 4;

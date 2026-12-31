@@ -57,6 +57,8 @@ In **Auto**, watch the amber sunset and the lighter dawn on the opposite horizon
 
 ## Lakeside farm
 
+Villagers step aside for the oxen. Give them time and leave space for both wheels. If a pot, basket or bundle blocks the path, stop the cart and use **Lift** to move it. Use **Place** on clear ground away from the pen rails and vehicles.
+
 After leaving the house, open **Pause → Things to do → Lakeside farm**. Follow the north road towards River village. Turn left at the red arrow, then follow the track through the hedge. Use the orange button or **E** at each activity.
 
 - Walk into the lake to swim. Steer towards the bank to get out. Choose **Row** near the boat and **Exit** to step ashore or swim. Look for baskets marking two fishing spots.
@@ -106,7 +108,7 @@ Each crop has its own progress. Sell **8** units to gain a regular buyer who tak
 
 ## Visit neighbouring villages
 
-A parked bicycle or motorcycle can block your path. A hard hit can tip it over and throw you off your own ride. Walk up to a fallen bike and mount it to stand it up again.
+A parked bicycle or motorcycle can block your path. A hard hit can tip it over and throw you off your own ride. Walk up to a fallen bike and mount it to stand it up again. At night the motorcycle lights the ground ahead. Watch the rear light when you brake.
 
 After the first drink, take the bicycle or motorcycle and follow the marker to the north road. Ride straight at the fork for **River village**, or take the right branch over the wooden bridge for **Hill village**. To ride between them, head out through the gate and take the other branch at the fork. You can also walk this route. Park by the stall to collect or deliver goods, then get back on the same bike.
 
