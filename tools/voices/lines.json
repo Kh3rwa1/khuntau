@@ -117,7 +117,6 @@
   "nolisten": {"sat": "ᱪᱤᱞᱤᱦᱚᱸ ᱵᱟᱠᱚ ᱟᱧᱡᱚᱢ ᱟ ᱾", "en": "Nobody listens.", "who": ["majhi", "elder"], "src": "Tatoeba"},
   "go": {"sat": "ᱪᱟᱞᱟᱜ ᱢᱮ ᱾", "en": "Go.", "who": ["majhi", "elder"], "src": "Tatoeba"},
   "comesee": {"sat": "ᱦᱟᱹᱡᱩᱜ ᱢᱮ ᱟᱨ ᱧᱮᱞ ᱢᱮ ᱾", "en": "Come and see.", "who": ["w1", "m1"], "src": "Tatoeba"},
-  "river": {"sat": "ᱱᱚᱶᱟ ᱵᱟᱰᱟ ᱫᱚ ᱤᱧᱟᱜ ᱟᱹᱛᱩ ᱥᱮᱫ ᱛᱮ ᱪᱟᱞᱟᱜ ᱠᱟᱱᱟ ᱾", "en": "This river runs through my village.", "who": ["w1", "m1"], "src": "Tatoeba"},
   "fishing": {"sat": "ᱤᱧ ᱦᱟᱹᱠᱩ ᱥᱟᱵ ᱤᱧ ᱪᱟᱞᱟᱣ ᱟ ᱾", "en": "I went fishing.", "who": ["w1", "m1"], "src": "Tatoeba"},
   "planted": {"sat": "ᱟᱞᱮ ᱦᱩᱲᱩ ᱫᱟᱨᱮ ᱞᱮ ᱨᱚᱦᱚᱭ ᱠᱮᱜᱼᱟ ᱾", "en": "We planted rice.", "who": ["w1", "w2", "m1", "m2"], "src": "Tatoeba"},
   "birds": {"sat": "ᱪᱮᱬᱮ ᱫᱟᱠᱟ ᱠᱚ ᱠᱩᱥᱤᱭᱟᱜᱼᱟ ᱾", "en": "Birds love rice.", "who": ["w1", "w2", "m1", "m2"], "src": "Tatoeba"},

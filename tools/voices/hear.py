@@ -5,7 +5,7 @@ work,asr,what=sys.argv[1:4]
 D=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'lines.json'),encoding='utf8'))
 m=onnx_asr.load_model('nemo-conformer-ctc',asr)
 norm=lambda s:re.sub('[^\u1c5a-\u1c78]','',s).replace('\u1c73','\u1c5a')          # Ol Chiki letters only: no spaces, marks or full stops
-SAME=[('[\u1c67\u1c71](?=[\u1c61\u1c6a\u1c6b\u1c5b\u1c70\u1c74])','\u1c78'),('\u1c76','\u1c63'),('\u1c6c','\u1c72')]  # one sound, two spellings people use: anjom with \u1c67 or \u1c78, nowa with \u1c76 or \u1c63, haru with \u1c6c or \u1c72
+SAME=[('\u1c66\u1c5f\u1c61\u1c69\u1c5c','\u1c66\u1c64\u1c61\u1c69\u1c5c'),('[\u1c67\u1c71](?=[\u1c61\u1c6a\u1c6b\u1c5b\u1c70\u1c74])','\u1c78'),('\u1c76','\u1c63'),('\u1c6c','\u1c72')]  # one sound, two spellings people use: anjom with \u1c67 or \u1c78, nowa with \u1c76 or \u1c63, haru with \u1c6c or \u1c72, and 'come', hajuk or hijuk
 plain=norm
 def norm(s):
   s=plain(s)

@@ -17,7 +17,7 @@ every voice that can say it (`tests/voices.mjs` checks).
 
 `say` may hold sounds between square brackets: `[laughter]`, `[sigh]`, `[surprise-ah]`, `[surprise-wa]`, `[dissatisfaction-hnn]`.
 
-Make them again, or add a line (8 to 20 seconds a clip on 4 processor cores with nothing else running, no graphics card needed;
+Make them again, or add a line (8 to 20 seconds a clip, six at once, on 4 processor cores with nothing else running, no graphics card needed;
 `DT=bfloat16` only if `grep amx_bf16 /proc/cpuinfo` finds something, else `DT=float32`: the wrong one is four times slower):
 
     python3 -m venv venv && venv/bin/pip install torch==2.8.0 torchaudio==2.8.0 --index-url https://download.pytorch.org/whl/cpu
