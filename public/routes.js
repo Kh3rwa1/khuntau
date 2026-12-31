@@ -190,15 +190,16 @@ function country(C,open){
     if(x<-26 && x>-88 && z<-87 && z>-136)return false;
     for(const id of [3,4])if(x>-35 && x<37 && Math.abs(z-centre(id))<36)return false;
     if(C.fieldAt?.(x,z))return false;
-    return open.land.height(x,z)<.2;
+    return true;
   };
   function grass(x,z){
     if(Math.hypot(x-laidX,z-laidZ)<SIZE*.09)return;
     laidX=x;laidZ=z;let n=0;
     for(const [a,b,yaw,s,sy] of seed){
       const u=x-SIZE/2+(((a-x+SIZE/2)%SIZE)+SIZE)%SIZE, v=z-SIZE/2+(((b-z+SIZE/2)%SIZE)+SIZE)%SIZE;
-      if(!grows(u,v))continue;
-      blades.setMatrixAt(n++,m4.compose(at.set(u,0,v),q.setFromAxisAngle(up,yaw),sc.set(s,sy,s)));
+      const y=open.land.height(u,v);
+      if(y>4.5 || !grows(u,v))continue;   // it climbs the foot of the hills
+      blades.setMatrixAt(n++,m4.compose(at.set(u,Math.max(0,y-.04),v),q.setFromAxisAngle(up,yaw),sc.set(s,sy,s)));
     }
     blades.count=n;blades.instanceMatrix.needsUpdate=true;
   }
@@ -1018,7 +1019,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   }
   // for the camera: a hill, a trunk, a crown or a boulder of the open land in the line of sight, or a house of the village you walk past
   function openSight(q){
-    if(q.y<land.height(q.x,q.z)+.35)return true;
+    if(q.y<land.height(q.x,q.z)+.35 || K.wood?.hides(q))return true;
     for(const id of [3,4])if(id!==area && scenes.has(id) && Math.abs(q.z-centre(id))<75 && inPlace(id,q))return true;
     let hit=false;
     open.around(q.x,q.z,o=>{const d=Math.hypot(q.x-o.x,q.z-o.z);if((d<o.r+.3 && q.y<o.top) || (o.balls?o.balls.some(b=>(q.x-b.x)**2+(q.y-b.y)**2+(q.z-b.z)**2<b.r*b.r):o.cr && q.y>o.cy && d<o.cr))hit=true;});
