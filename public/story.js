@@ -2868,7 +2868,7 @@ export function initStory(C) {
   }
 
   /* ---------- camera: behind the player outside, a cut-away view indoors ---------- */
-  const camLook = V(), camPos = V();
+  const camLook = V(), camPos = V(), firstClear = V(), nextHead = V(), nextEye = V();
   function camTarget(portrait) {
     if (S.mode === 'decorate') return W.house.camera(camPos,t3,portrait);
     const p = game.p.pos;
@@ -2898,11 +2898,27 @@ export function initStory(C) {
     // or canopy. Checking only the camera's own spot let it land beyond a house with the whole house in the way.
     // if even close in it is blocked (walking out of a door, the camera trails straight into the house), swing round to
     // the nearest clear side, keeping the side it swung to last time so it does not wobble
-    const sw = S.camSide || 1; let found = false; reachB = back; reachU = up;
-    for (const off of [0, 0.45 * sw, -0.45 * sw, 0.9 * sw, -0.9 * sw, 1.4 * sw, -1.4 * sw, 2 * sw, -2 * sw]) if (clearView(p, S.camYaw + off)) {
-      found = true; if (off) { S.camYaw += off; S.camSide = Math.sign(off); steer.skew += off; steer.x = C.input.x; steer.y = C.input.y; }
-      break; }
-    if (!found) stand(p, S.camYaw, 0.3); // nowhere is clear: close behind you, never off to the side with you in the corner
+    reachB = back; reachU = up;
+    if (!clearView(p, S.camYaw)) {
+      // A gap between two crowns can close again a stride later. Prefer a
+      // side that stays clear through the turn, keeping the nearest valid
+      // view if the walker is about to stop against the slope.
+      const sw = S.camSide || 1, v = game.p.vel;
+      const lead = Math.min(.16, 1 / Math.max(1, v.length()));
+      nextHead.copy(p).addScaledVector(v, lead);
+      let turn = 0;
+      for (const off of [.45 * sw, -.45 * sw, .9 * sw, -.9 * sw, 1.4 * sw, -1.4 * sw, 2 * sw, -2 * sw]) {
+        if (!clearView(p, S.camYaw + off)) continue;
+        if (!turn) { turn = off; firstClear.copy(camPos); }
+        if (v.lengthSq() < 1 || sightClear(nextHead, nextEye.copy(camPos).addScaledVector(v, lead))) {
+          turn = off; firstClear.copy(camPos); break;
+        }
+      }
+      if (turn) {
+        camPos.copy(firstClear); S.camYaw += turn; S.camSide = Math.sign(turn);
+        steer.skew += turn; steer.x = C.input.x; steer.y = C.input.y;
+      } else stand(p, S.camYaw, .3);
+    }
     t3.set(p.x - Math.sin(S.camYaw) * (drumming ? 3 : 1.2), p.y + 1.25, p.z - Math.cos(S.camYaw) * (drumming ? 3 : 1.2));
   }
   let reachB = 5, reachU = 3;

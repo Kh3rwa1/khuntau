@@ -95,7 +95,8 @@ check(real.bank < -422 && real.bank > -431, 'the river stops you at its bank');
 check(real.ride.runs === 64 && real.ride.metres > 3000 && !real.ride.blind.length, `a motorcycle across the grass: ${real.ride.runs} runs, ${real.ride.metres} m, ${real.ride.bumps} bumps, each into something you can see`);
 check(real.cart[0] === 'cart' && real.cart[3] === 'cart' && real.cart[2] < -135 && real.cart[4] === '', 'the bullock cart drives out of its gate and over the land');
 // ---- the camera out there (31 Dec: it knew nothing of the hills, the hedges and the villages you walk past; it stood inside them, or swung round and round)
-const eye = await page.evaluate(() => {
+const eye = await page.evaluate(async () => {
+  const { hillRange } = await import('/surfaces.js');
   const { scene, THREE: T, story, game, input, player, camera } = __k, { collide, W, S, snapCam } = story.debug, p = game.p, q = new T.Vector3(); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const free = (x, z) => { q.set(x, 0, z); collide(q, undefined, 0, true); return Math.hypot(q.x - x, q.z - z) < .02; };
   const put = (x, z, yaw) => { p.pos.set(x, 0, z); p.vel.set(0, 0, 0); input.x = input.y = 0; Object.assign(S, { lock: 0, dlg: null, dayCard: false, inside: false, mode: 'walk', focus: null, camYaw: yaw, camPitch: undefined, camZoom: 1, camSide: 1 }); };
@@ -136,9 +137,33 @@ const eye = await page.evaluate(() => {
   // walking into things for twelve seconds with the stick held: how often does the view jump to another side?
   const known = [[-72.5, -80, .53], [-60, -80, .53], [-92, -120, 4.9], [-72, -141, 3.63], [-74, -82.8, 6.03], [-73, -140.2, 2.92],
     [79.94843138146607,-781.8550867991778,3.5770962420283334]]; // hillside near Hill village
+  function walk(x, z, yaw) {
+    put(x, z, yaw); snapCam(); input.y = -1;
+    let n = 0, last = S.camYaw;
+    for (let i = 0; i < 360; i++) { step(); if (Math.abs(S.camYaw - last) > .3) n++; last = S.camYaw; }
+    input.y = 0;
+    return { turns: n, distance: Math.hypot(p.pos.x - x, p.pos.z - z) };
+  }
   while (out.walks < 61) { const k = known[out.walks], [x, z, yaw] = k || [-115 + rnd() * 240, -855 + rnd() * 960, rnd() * 6.283]; if (!k && (!free(x, z) || free(x - Math.sin(yaw) * 5, z - Math.cos(yaw) * 5))) continue; out.walks++;
-    put(x, z, yaw); snapCam(); input.y = -1; let n = 0, last = S.camYaw; for (let i = 0; i < 360; i++) { step(); if (Math.abs(S.camYaw - last) > .3) n++; last = S.camYaw; } input.y = 0; out.metres += Math.hypot(p.pos.x - x, p.pos.z - z); if (n > 4) out.swings.push([+x.toFixed(1), +z.toFixed(1), +yaw.toFixed(2), n]); }
+    const { turns, distance } = walk(x, z, yaw);
+    out.metres += distance;
+    if (turns > 4) out.swings.push([+x.toFixed(1), +z.toFixed(1), +yaw.toFixed(2), turns]);
+  }
+  // The same path past two groups of crowns used to trigger five quick turns.
+  // Replay its ground profile independently of the random valley on this load.
+  const terrain = hillRange(T, 0, 173.5431), land = __k.land, original = land.height;
+  try {
+    land.height = terrain.userData.land.height;
+    __k.wood.hides(q.set(0, 0, 0)); // rebuild the trees on this slope on arrival
+    p.yaw = 5.241;
+    out.slope = walk(103, -491.5188666975679, 5.95);
+  } finally {
+    land.height = original;
+    __k.wood.hides(q.set(0, 0, 0));
+    terrain.dispose();
+  }
   return out; });
+check(eye.slope.turns <= 4 && eye.slope.distance > 50, 'the camera clears both groups of crowns without a series of jumps ' + JSON.stringify(eye.slope));
 check(eye.crownPoints>0 && !eye.missedCrown,`rotated hill crowns block the camera at their rendered positions (${eye.crownPoints} samples, ${eye.missedCrown} missed)`);
 check(eye.regressions.length===4 && eye.regressions.every(Boolean),'head visible in the stone passage and beside the River trees and Hill racks '+JSON.stringify(eye.regressions));
 check(eye.wood > 100 && eye.hid.length <= eye.spots * .02 && !eye.side.length, `the camera sees you wherever you stand (${eye.spots} spots, ${eye.wood} with trees on a slope in the picture, beside hills, hedges, houses and trees; hidden at ${eye.hid.length}, at the edge of the picture at ${eye.side.length}) ${JSON.stringify(eye.hid.slice(0, 8))}`);
