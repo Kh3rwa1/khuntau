@@ -228,6 +228,7 @@ html.gathering :is(#controls,#prompt,#objChip,#friendGuide,#joyGhost) {display:n
   .pc-s .set { min-height: 44px; }
   #pauseScreen { padding-block: max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom)); }
 }
+@media (max-height: 375px) { .pc-s label.set[for^=set] { min-height: 40px; } } /* the smallest phones, sideways: seven rows without scrolling; the buttons keep their size */
 .pcard.dir > :not(.pc-head):not(#dirBox) { display: none !important; }
 #dirBox .later { display: none !important; }
 #dirMore { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; font: 700 14px/18px var(--font-ui); color: #a63608; } #dirMore[hidden] { display: none; }
