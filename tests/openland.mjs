@@ -111,16 +111,35 @@ const eye = await page.evaluate(() => {
     spots.push([q.x,q.z,yaw,true]);
   }
   out.regressions=[];
+  const tree=__k.wood.meshes[0],vertex=new T.Vector3(),matrix=new T.Matrix4();
+  out.crownPoints=out.missedCrown=0;
   for (const [x, z, yaw, replay] of spots.sort((a, b) => b[1] - a[1])) { put(x, z, yaw); out.spots++;
     if (Math.abs(z - at) > 3) { story.restorePose(); story.update(.033); at = z; scene.updateMatrixWorld(); list = []; scene.traverseVisible(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.geometry.attributes.position && o.material.type !== 'ShaderMaterial' && !o.material.transparent && !/grass|ground|sky|leav/i.test(o.name)) list.push(o); }); list.push(__k.wood.meshes[0]); put(x, z, yaw); }
     snapCam(); __k.wood.view(camera); /* the trees on the slopes go with the camera, before every drawn frame */ __k.wood.meshes[0].boundingSphere = null; if (__k.wood.meshes[0].visible) out.wood++; head.set(p.pos.x, p.pos.y + 1.4, p.pos.z); dir.copy(head).sub(camera.position); ray.near = 0; ray.far = dir.length() - .1; ray.set(camera.position, dir.normalize()); let h = ray.intersectObjects(list, false)[0]; if (!h) { ray.set(head, dir.negate()); h = ray.intersectObjects(list, false)[0]; }
+    // Check the actual opaque mesh in world space, including off-centre
+    // crowns. The seed and position of nearby hills vary across loads.
+    if(tree.visible && tree.count && out.crownPoints<4000){
+      tree.getMatrixAt(0,matrix);
+      if(Math.hypot(matrix.elements[12]-camera.position.x,matrix.elements[14]-camera.position.z)<11){
+        const attr=tree.geometry.attributes.position;
+        for(let i=0;i<attr.count;i+=3){
+          vertex.fromBufferAttribute(attr,i);
+          if(vertex.y<3.6)continue;
+          vertex.applyMatrix4(matrix);
+          out.crownPoints++;
+          if(!__k.wood.hides(vertex))out.missedCrown++;
+        }
+      }
+    }
     if(replay){out.regressions.push(!h);out.spots--;continue;}
     if (h) out.hid.push([+x.toFixed(1), +z.toFixed(1), +yaw.toFixed(2), h.object.name || h.object.parent.name]); const n = head.clone().project(camera); if (Math.abs(n.x) > .35 || Math.abs(n.y) > .8) out.side.push([+x.toFixed(1), +z.toFixed(1), +yaw.toFixed(2)]); }
   // walking into things for twelve seconds with the stick held: how often does the view jump to another side?
-  const known = [[-72.5, -80, .53], [-60, -80, .53], [-92, -120, 4.9], [-72, -141, 3.63], [-74, -82.8, 6.03], [-73, -140.2, 2.92]];
-  while (out.walks < 60) { const k = known[out.walks], [x, z, yaw] = k || [-115 + rnd() * 240, -855 + rnd() * 960, rnd() * 6.283]; if (!k && (!free(x, z) || free(x - Math.sin(yaw) * 5, z - Math.cos(yaw) * 5))) continue; out.walks++;
+  const known = [[-72.5, -80, .53], [-60, -80, .53], [-92, -120, 4.9], [-72, -141, 3.63], [-74, -82.8, 6.03], [-73, -140.2, 2.92],
+    [79.94843138146607,-781.8550867991778,3.5770962420283334]]; // hillside near Hill village
+  while (out.walks < 61) { const k = known[out.walks], [x, z, yaw] = k || [-115 + rnd() * 240, -855 + rnd() * 960, rnd() * 6.283]; if (!k && (!free(x, z) || free(x - Math.sin(yaw) * 5, z - Math.cos(yaw) * 5))) continue; out.walks++;
     put(x, z, yaw); snapCam(); input.y = -1; let n = 0, last = S.camYaw; for (let i = 0; i < 360; i++) { step(); if (Math.abs(S.camYaw - last) > .3) n++; last = S.camYaw; } input.y = 0; out.metres += Math.hypot(p.pos.x - x, p.pos.z - z); if (n > 4) out.swings.push([+x.toFixed(1), +z.toFixed(1), +yaw.toFixed(2), n]); }
   return out; });
+check(eye.crownPoints>0 && !eye.missedCrown,`rotated hill crowns block the camera at their rendered positions (${eye.crownPoints} samples, ${eye.missedCrown} missed)`);
 check(eye.regressions.length===4 && eye.regressions.every(Boolean),'head visible in the stone passage and beside the River trees and Hill racks '+JSON.stringify(eye.regressions));
 check(eye.wood > 100 && eye.hid.length <= eye.spots * .02 && !eye.side.length, `the camera sees you wherever you stand (${eye.spots} spots, ${eye.wood} with trees on a slope in the picture, beside hills, hedges, houses and trees; hidden at ${eye.hid.length}, at the edge of the picture at ${eye.side.length}) ${JSON.stringify(eye.hid.slice(0, 8))}`);
 check(eye.metres > 1500 && !eye.swings.length, `and it does not swing about when you walk into them (${eye.walks} walks, ${Math.round(eye.metres)} m) ${JSON.stringify(eye.swings)}`);

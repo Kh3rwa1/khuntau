@@ -3027,7 +3027,13 @@ export function initStory(C) {
     if (!S.inside && !S.focus && S.mode === 'walk' && moving && now() - S.lookT > 1.4) { // drift back behind the player
       const want = p.yaw + Math.PI; let d = want - S.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       const turn = clamp(d, -1.2, 1.2) * dt * (Math.abs(d) > 2.4 ? 0.9 : 1.5);
-      if (clearView(p.pos, S.camYaw + clamp(d, -.5, .5))) { S.camYaw += turn; if (steer.skew * turn < 0) steer.skew += Math.sign(turn) * Math.min(Math.abs(turn), Math.abs(steer.skew)); } // never back to where something stood in the way
+      // A narrow trunk may lie between the present view and a clear
+      // look-ahead. Only start that return when the next angle is safe too.
+      if (Math.abs(turn)>1e-6 && clearView(p.pos, S.camYaw+clamp(d,-.5,.5)) &&
+          (!steer.skew || clearView(p.pos,S.camYaw+turn))) {
+        S.camYaw+=turn;
+        if (steer.skew*turn<0) steer.skew+=Math.sign(turn)*Math.min(Math.abs(turn),Math.abs(steer.skew));
+      }
     }
     if (moving && cine.shot && !S.focus && S.mode==='walk' && S.lock<=0) cinemaEnd();
     if (cineCam(portrait) || dialogueCam(dt,portrait)) return;
@@ -3045,7 +3051,16 @@ export function initStory(C) {
       if (!sightClear(p.pos,camera.position))camera.position.copy(camPos);
       camLook.copy(t3);
     }
-    camLook.lerp(t3,k); camera.lookAt(camLook); steer.now += (steer.skew - steer.now) * k;
+    camLook.lerp(t3,k); camera.lookAt(camLook);
+    // Moving the lens in a straight line does not interpolate its angle.
+    // Especially after a rapid pull-in, compensate for the actual bearing
+    // so a held stick cannot steer the player back into the obstruction.
+    if (steer.skew || steer.now) {
+      const actual=Math.atan2(camera.position.x-p.pos.x,camera.position.z-p.pos.z);
+      const offset=actual-S.camYaw;
+      steer.now=steer.skew+Math.atan2(Math.sin(offset),Math.cos(offset));
+      if (!steer.skew && Math.abs(steer.now)<.01) steer.now=0;
+    }
     lens(camera,baseFov(),k);
     if (S.tipsy > 0 && !C.reduceMotion) camera.rotateZ(Math.sin(now() * 2.1) * 0.035 * Math.min(1, S.tipsy / 2));
     if (W.rides && W.rides.kick && !C.reduceMotion) camera.rotateX(W.rides.kick * 0.022); /* a ride bumped into something: the view nods once */
