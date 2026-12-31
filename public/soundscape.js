@@ -47,7 +47,7 @@ export function initSoundscape(C){
   const echo=ctx.createDelay(.1),room=ctx.createGain();
   echo.delayTime.value=.042;room.gain.value=0;
   SB().connect(echo);echo.connect(room);room.connect(audio.sfxBus);
-  function spatial(source){
+  function spatial(source,secs=1.6){
     if(!source||!C.camera||!ctx.createStereoPanner)return SB();
     let c=channels.find(o=>o.until<=ctx.currentTime);
     if(!c){
@@ -55,7 +55,7 @@ export function initSoundscape(C){
       const node=ctx.createStereoPanner(),gain=ctx.createGain();
       node.connect(gain);gain.connect(air);channels.push(c={node,gain});
     }
-    c.source=source;c.until=ctx.currentTime+1.6;
+    c.source=source;c.until=ctx.currentTime+Math.max(1.6,secs+.1);
     locate(c,true);
     return c.node;
   }

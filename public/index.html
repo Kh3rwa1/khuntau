@@ -649,6 +649,8 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 @media (max-height: 460px) { #dlgFace { width: 64px; bottom: calc(100% - 14px); border-radius: 32px 32px 8px 8px; } #dlgBox.has-face #dlgWho { margin-left: 80px; } } /* landscape phones: keep the view clear */
 #dlgWho { font-family: var(--font-display); font-size: 22px; color: var(--title); line-height: 1; margin-bottom: 4px; }
 #dlgText { margin: 0; font-size: 17px; line-height: 1.35; min-height: 2.7em; text-wrap: pretty; }
+#dlgSat { font: 600 15px/1.3 var(--font-olchiki); color: var(--title); margin: 0 0 1px; }
+#dlgSat[hidden] { display: none; }
 .olname { font-family: var(--font-olchiki); font-size: 15px; color: var(--text); opacity: .85; margin-left: 10px; letter-spacing: .06em; vertical-align: middle; }
 #dlgNext { text-align: right; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-top: 2px; }
 #pick { position: fixed; z-index: 7; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: grid; gap: 10px; justify-items: center; width: min(420px, calc(100vw - 24px)); background: rgba(255, 248, 228, .94); border: 1px solid rgba(255, 179, 71, .45); border-radius: 18px; padding: 12px; box-sizing: border-box; zoom: var(--ui, 1); }
@@ -1007,7 +1009,7 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
       <button class="hbtn" id="keepBtn" type="button">Keep my progress</button>
       <button class="hbtn" id="creditsBtn" type="button">Credits</button>
       </div>
-      <p class="fine" id="credits" hidden>Made by Dulor (Tumdah). Music: Dulor (Tumdah), all rights reserved. Bull, cow &amp; movements: Quaternius (CC0). People: MakeHuman (CC0). Tree bark and leaves: Poly Haven, ambientCG (CC0). Sound effects via Openverse: Freesound, CC0; bull bellow by confusion_music (CC BY 4.0). three.js (MIT). Fonts: SIL Open Font License. <a href="/privacy.html" style="color:inherit">Privacy policy</a></p>
+      <p class="fine" id="credits" hidden>Made by Dulor (Tumdah). Music: Dulor (Tumdah), all rights reserved. Bull, cow &amp; movements: Quaternius (CC0). People: MakeHuman (CC0). Villagers’ Santali voices: made with OmniVoice (k2-fsa, CC BY-NC), words by Dulor. Tree bark and leaves: Poly Haven, ambientCG (CC0). Sound effects via Openverse: Freesound, CC0; bull bellow by confusion_music (CC BY 4.0). three.js (MIT). Fonts: SIL Open Font License. <a href="/privacy.html" style="color:inherit">Privacy policy</a></p>
     </div></div>
     <div class="sheet online-box" id="onlineBox" hidden><div class="sheet-in"><div class="sheet-top"><b>Play with friends</b><button class="sheet-x" id="onlineX" type="button" aria-label="Close" onclick="document.getElementById('onlineBox').hidden=true;document.documentElement.classList.remove('hs-room')">✕</button></div>
       <div class="sheet-two"><div class="online-in">
@@ -1136,6 +1138,7 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
       <label class="set" for="setMus"><span id="setMusL">Music</span><input type="range" id="setMus" min="0" max="200" step="10" value="100"><b id="setMusV">100%</b></label>
       <label class="set" for="skyMode"><span id="skyLabel">Weather</span><select class="setchip" id="skyMode" aria-describedby="skyInfo"></select></label>
       <div id="skyInfo" hidden><span role="status" id="skyStatus"></span> · <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" id="skyCredit">Open-Meteo</a></div>
+      <div class="set"><span id="setVoL">Santali voices</span><button class="setchip" id="voBtn" type="button" aria-pressed="true">On</button></div>
       <div class="set" id="langRow2" hidden><span id="setLangL">Language</span><button class="setchip" id="langBtn" type="button" hidden>हिन्दी</button></div>
       <div class="set" id="fsRow" hidden><span id="setFsL">Full screen</span><button class="setchip" id="fsBtn2" type="button" hidden>Full screen</button></div>
     </div>
@@ -2538,7 +2541,7 @@ function bendRope(len, y0, y1, dt) {
 // own level on top of that (1 = as before, up to 2).
 const skies = ['Auto','Daylight','Rain','Thunderstorm','Night','Live · nearby','Live · Dumka']; // as in weather.js
 const SET = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('khuntau-set') || '{}') || {}; } catch (e) {} const n = (v, a, b, d) => (typeof v === 'number' && v >= a && v <= b ? v : d);
-  return { sky: skies.includes(o.sky) ? o.sky : "Daylight", look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1), mute: o.mute === true, all: o.all === 1 ? 1 : 0 }; })(); // mute: the speaker button, kept (QA 19 Dec: a phone muted on the bus played the music again on the next open)
+  return { sky: skies.includes(o.sky) ? o.sky : "Daylight", look: n(o.look, 0.4, 2.5, 1), snd: n(o.snd, 0, 1, 1), mus: n(o.mus, 0, 2, 1), mute: o.mute === true, vo: o.vo !== false, all: o.all === 1 ? 1 : 0 }; })(); // mute: the speaker button, kept (QA 19 Dec: a phone muted on the bus played the music again on the next open)
 const saveSet = () => { try { localStorage.setItem('khuntau-set', JSON.stringify(SET)); } catch (e) {} };
 const masterVol = () => (audio.muted ? 0 : 0.8 * SET.snd);
 const audio = { ctx: null, master: null, muted: SET.mute, intensity: 0, next: 0, step: 0, noise: null };
@@ -2562,6 +2565,7 @@ function initAudio() {
   }
   loadSamples();
   import('./recordings.js').then(m=>{audio.clips=m.install(audio);}).catch(()=>{});
+  setTimeout(() => import('./voices.js').then(m => { audio.voices = m.initVoices({ audio, light: CHEAP, on: SET.vo }); if (SET.vo) audio.voices.preload(); }).catch(() => {}), 2500); /* the villagers' Santali: after the first rush, like the recordings */
   const len = ctx.sampleRate; const b = ctx.createBuffer(1, len, ctx.sampleRate); const d = b.getChannelData(0);
   for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
   audio.noise = b; audio.next = ctx.currentTime + 0.1;
@@ -2773,7 +2777,7 @@ Object.assign(sfx, {
   snap() { if (!play('snap', { vol: 0.8 })) synthSfx.snap(); },
   bonk() { if (!play('bonk', { vol: 1, rate: 0.8 })) synthSfx.snap(); },
   whoosh() { if (!play('whoosh', { vol: 0.7, rate: 1.1 })) synthSfx.whoosh(); },
-  grab() { if (!play('bells', { vol: 0.9 })) return synthSfx.grab(); crowdCheer(0.85, 1, 0.05); },
+  grab() { if (!play('bells', { vol: 0.9 })) return synthSfx.grab(); crowdCheer(0.85, 1, 0.05); audio.voices?.stop(); if (audio.voices?.quiet('johar', 5)) for (let i = 0; i < 3; i++) setTimeout(() => crowdSay('johar', { rest: 0, over: true, vol: 1.2 }), 260 + i * 90); }, /* a few of them together: Johar! */
   bellow() { play('bellow', { vol: 0.8 }); },
   cheer() { crowdCheer(0.9); },
   cough(v = 1, hi = false) { if (!play(hi ? 'cough-f' : 'cough-m', { vol: 1.3 * v })) synthSfx.cough(v, hi); }, /* real recordings (Freesound, CC0: ckvoiceover, OwlStorm); the synthesized cough only until they have loaded */
@@ -2794,6 +2798,17 @@ for (const k of Object.keys(REAL)) { const syn = sfx[k]; if (!syn) continue;
     if (!audio.buf[file]) return syn(...a);
     const output=a[1]?.isVector3?audio.spatial?.(a[1]):undefined;
     for (let i = 0; i < n; i++) play(file, { output, vol: vol * v, rate: rate * (1 + (i ? rand(-0.06, 0.06) : 0)), when: i * gap }); }; }
+{ const syn = sfx.chatter; sfx.chatter = (v = 1, at) => { if (!audio.voices?.murmur(v, at)) syn(v, at); }; } // people talking further off: Santali, muffled (voices.js)
+// Somebody in the crowd calls out, in Santali: what to do now, in the words Dulor gave (voices.js). Never over a friend's voice chat.
+function crowdSay(key, { rest = 9, ...o } = {}) { const V = audio.voices; if (!V || voiceOnNow() || !V.quiet(key, rest) || !crowd.length) return null;
+  const c = crowd[(Math.random() * crowd.length) | 0]; return V.say(key, { who: V.voiceOf(c.kind !== 'man', crowd.indexOf(c)), at: c.wrap.position, vol: 1.5, rate: 1.04, ...o }); }
+const calm = { t: 0, at: 0 }; // how long the bull has stood about without anyone provoking him
+function ringTalk() { if (game.mode !== 'play' || game.menuOpen) return; const b = game.b, V = audio.voices; if (!V) return;
+  if (b.state === 'windup' || b.state === 'charge' || b.state === 'stunned') calm.at = game.t; if (game.t < calm.at) calm.at = game.t;
+  if (b.state === 'stunned' && !calm.hit) { calm.hit = 1; calm.go = game.t + 0.3; } else if (b.state !== 'stunned') calm.hit = calm.go = 0;
+  const c = game.coach; if (c && (c.step === 1 || c.step === 4) && c.spoke !== c.step && crowdSay(c.step === 1 ? 'hide' : 'grab', { rest: 3 })) c.spoke = c.step; /* the first lesson: the crowd says it too (when the voices have come) */
+  if (calm.go && game.t > calm.go) { calm.go = 0; if (game.pithaReady && !game.coach) crowdSay('grab', { cut: true }); } /* he is dizzy: now! */
+  else if (!game.coach && !game.online && game.t - calm.at > 5) { calm.at = game.t + 9; crowdSay('hide', { rest: 24 }); } } /* nobody has woken him for a while: show him the hide */
 function runDrums() {
   if (!audio.ctx || audio.muted) return;
   const c = audio.ctx, bpm = lerp(96, 168, audio.intensity), stepDur = 60 / bpm / 2;
@@ -3664,7 +3679,7 @@ function onCrowdLoaded() {
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
   nbArt.p?.then(() => { if (warm.on) warm.again = performance.now() + 1500; });
   muralsP = loadMurals(); // painted figures on the houses' wall bands (one draw); the story's wall motifs use them too
-  import('./routines.js').then(m => { routines = m.initRoutines({ THREE, scene, kit: worldKit, mergeGeometries, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
+  import('./routines.js').then(m => { routines = m.initRoutines({ THREE, scene, kit: worldKit, mergeGeometries, game, houses, props: villageProps, market, QUALITY, perf, reduceMotion, sfx, voices: () => audio.voices, pose: poseFrame, turnTo, camera, $, weather: weather.state, story: () => story }); }).catch(e => console.error(e)); // the village people's everyday routines
   import('./life.js').then(m => { life = m.initLife({ THREE, scene, game, houses, props: villageProps, QUALITY, perf, Mat, mergeGeometries, bakeStatic, sfx, reduceMotion, wind: surfaces.wind }); }).catch(e => console.error(e)); // chickens, goats, birds, smoke, straw
   { let l = null; try { l = localStorage.getItem('khuntau-lang'); if (!l && /^hi\b/i.test(navigator.language || '')) { l = 'hi'; localStorage.setItem('khuntau-lang', l); } } catch (e) {} // before the story loads: it reads the saved language
     loadWords();
@@ -4429,6 +4444,7 @@ function startGame() {
   ringLabels();
   if (!game.villageRun || game.storyRun || game.online) game.mod = null; /* day rules and village help belong to rounds started at the khunt */
   initAudio(); resetGame(); applyShirt(); getTicket(); runGain.xp = 0; runGain.notes = []; game.mode = 'play'; MUSIC_VOL.game = BED.ring; refreshMusicVol(); setMusic('game'); setTimeout(() => sfx.bellow(), 300);
+  setTimeout(() => { if (game.mode === 'play' && !game.coach && !game.online) crowdSay(['bull', 'pitha', 'sohrai'][(Math.random() * 3) | 0], { rest: 40 }); }, 1900);
   $('startScreen').hidden = true; $('overScreen').hidden = true; $('hudScore').hidden = false;
   $('bestChip').hidden = best === 0 || innerWidth < 560; $('best').textContent = best; renderRival();
   let played = false; try { played = !!localStorage.getItem('khuntau-played'); localStorage.setItem('khuntau-played', '1'); } catch (e) {}
@@ -5141,6 +5157,7 @@ function marketPeople(dt, v) {
   if (v > 0 && Math.random() < dt * 1.2 && gate('chatter', 0.6)) sfx.chatter(v * 0.7,{x:T[0],z:T[1]});
 }
 function audioFrame() {
+  ringTalk();
   if (game.mode === 'play' && soloRun() && game.lives === 1 && !game.menuOpen && gate('heart', 0.95)) sfx.heart(game.b.state === 'windup' || game.b.state === 'charge' ? 1 : 0.6);
   if (!audio.ctx) return; const c = audio.ctx, slow = game.slow > 0 && !game.online;
   if (audio.lp) audio.lp.frequency.setTargetAtTime(slow ? 650 : 18000, c.currentTime, slow ? 0.05 : 0.25);
@@ -5884,7 +5901,7 @@ const HOW = { // what the buttons do, for the place you paused in
   ring: { touch: ['WAVE: shake the hide so he charges', 'ROLL: jump aside when he runs at you', 'GRAB: snatch a pitha at the post while he is dizzy', 'LEAVE: walk out with a bonus, from 3 points', 'Drag the right side to turn the camera'],
     keys: ['WASD or arrow keys: move', 'Q: wave the hide. Space: roll aside', 'E: grab a pitha at the post while he is dizzy', 'L: leave with a bonus, from 3 points'] } };
 function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.muted ? 0 : SET.snd;
-  $('setLook').value = Math.round(Math.log(SET.look) / Math.log(2.5) * 10); $('setLookV').textContent = pc(SET.look); $('setSnd').value = Math.round(snd * 100); $('setSndV').textContent = pc(snd); $('setMus').value = Math.round(SET.mus * 100); $('setMusV').textContent = pc(SET.mus);
+  $('setLook').value = Math.round(Math.log(SET.look) / Math.log(2.5) * 10); $('setLookV').textContent = pc(SET.look); $('setSnd').value = Math.round(snd * 100); $('setSndV').textContent = pc(snd); $('setMus').value = Math.round(SET.mus * 100); $('setMusV').textContent = pc(SET.mus); $('setVoL').textContent = T2('Santali voices'); $('voBtn').textContent = T2(SET.vo ? 'On' : 'Off'); $('voBtn').setAttribute('aria-pressed', SET.vo);
   for (const id of ['setLook', 'setSnd', 'setMus']) { const el = $(id); el.style.setProperty('--fill', ((el.value - el.min) / (el.max - el.min) * 100) + '%'); } }
 let latestSky;
 function skyReport(area,status,label,temp) {
@@ -5945,6 +5962,7 @@ $('setLook').addEventListener('input', e => { SET.look = clamp(Math.round(Math.p
 let sndBlip = 0;
 $('setSnd').addEventListener('input', e => { SET.snd = clamp(+e.target.value / 100, 0, 1); if (audio.muted && SET.snd > 0) $('muteBtn').click(); /* moving it up unmutes */ if (audio.master) audio.master.gain.value = masterVol(); setPaint(); saveSet(); track('set.snd');
   const n = performance.now(); if (audio.ctx && n - sndBlip > 160) { sndBlip = n; tone(audio.ctx.currentTime, 'sine', 620, 760, 0.09, 0.22); } }); // a short note, so you hear the level you are setting
+$('voBtn').addEventListener('click', () => { SET.vo = !SET.vo; const V = audio.voices; if (V) { V.on = SET.vo; if (SET.vo) { V.preload(); V.say('johar', { who: 'w1' }); } else V.stop(); } setPaint(); saveSet(); });
 let musPeek = 0;
 $('setMus').addEventListener('input', e => { SET.mus = clamp(+e.target.value / 100, 0, 2); setPaint(); saveSet(); track('set.mus');
   // the music is stopped while the game is paused, and in the village it comes and goes: play it while the slider moves, so the level can be heard

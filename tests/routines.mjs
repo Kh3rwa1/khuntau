@@ -200,8 +200,8 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
   await ev(() => { document.getElementById('hint').classList.remove('show'); __k.game.coach = { step: 1 }; __run(3); __k.game.coach = null; });
   check(await greets() === 0, 'none during a lesson');
   await ev(() => { __run(0.5); });
-  const g1 = await ev(() => { const D = __k.routines.debug, r = D.R[0], p = __k.game.p.pos; let e = Math.atan2(p.x - r.x, p.z - r.z) - r.yaw; __run(0.9); e = Math.atan2(p.x - r.x, p.z - r.z) - r.yaw; return { n: D.dbg.greets || 0, text: D.bub.textContent, shown: !D.bub.hidden, line: D.dbg.said, face: Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) }; });
-  check(g1.n === 1 && g1.shown && g1.text === g1.line && g1.text.length > 3, `walking up close: one greeting in a bubble ("${g1.text}")`);
+  const g1 = await ev(() => { const D = __k.routines.debug, r = D.R[0], p = __k.game.p.pos; let e = Math.atan2(p.x - r.x, p.z - r.z) - r.yaw; __run(0.9); e = Math.atan2(p.x - r.x, p.z - r.z) - r.yaw; return { n: D.dbg.greets || 0, text: D.bub.textContent, shown: !D.bub.hidden, line: D.dbg.said, sat: D.dbg.sat, face: Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) }; });
+  check(g1.n === 1 && g1.shown && g1.text === (g1.sat || "") + (g1.sat && g1.line === "Johar!" ? "" : g1.line) && g1.text.length > 3, `walking up close: one greeting in a bubble ("${g1.text}")`);
   check(g1.face < 0.35, 'they turn to you');
   await ev(() => __fr(3)); await page.screenshot({ path: 'tests/out/rt-greet.jpg', type: 'jpeg', quality: 75 });
   check(await ev(() => { const b = __k.routines.debug.bub.getBoundingClientRect(); return b.width > 20 && b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight; }), 'the bubble is on the screen, above their head');

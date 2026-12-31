@@ -108,12 +108,12 @@ export function initStory(C) {
   const scolded = F.sc || (F.sc = {}); /* kept with the save: a reload must not bring the same scolding again the same day */
   function rebuke(day, what, go) { const d = festDay(); if (!GATED || F.fin || d === day || scolded[what] === dateKey()) return go();
     scolded[what] = dateKey(); F.reb = (F.reb || 0) + 1; persist(); if (C.track) C.track('rebuke'); const hi = LANG === 'hi', elder = F.reb % 2 === 0, tail = TAILS[(F.reb >> 1) % TAILS.length];
-    if (C.sfx.chatter) { C.sfx.chatter(1.4); setTimeout(() => C.sfx.chatter(1.2), 500); }
+    if (C.sfx.chatter && !C.audio.voices?.on) { C.sfx.chatter(1.4); setTimeout(() => C.sfx.chatter(1.2), 500); }
     const subject = hi || LANG === 'sat' ? tr(what) : what.charAt(0).toUpperCase() + what.slice(1);
     const parts = { a: FEST[d - 1][0], b: subject, c: FEST[day - 1][0], d: day };
     const line = tr('Hoy! Today is {a}. {b} belongs to {c}, day {d}.').replace(/\{([abcd])\}/g, (_, key) => parts[key]);
     const speaker = hi ? (elder ? 'बुज़ुर्ग' : 'माझी') : tr(elder ? 'Elder' : 'Majhi');
-    say([[speaker, line + ' ' + (hi ? tail[1] : tr(tail[0]))], [speaker, tr('Go on then. But remember it.')]], go); }
+    say([[speaker, line + ' ' + (hi ? tail[1] : tr(tail[0])), 'keep'], [speaker, tr('Go on then. But remember it.')]], go); }
   let pendingDay = null, dismissDay = null;
   function festHello() { if (!GATED || F.fin) return; const d = festDay(); if (F.seen === d || festWaiting()) return; F.seen = d; persist();
     const img = new Image(); img.src = 'art/day' + d + '.webp'; const ready = img.decode().then(() => true, () => false); /* fetched while the village settles */
@@ -134,9 +134,9 @@ export function initStory(C) {
   function dayCard(d, src) { dismissDay?.(true); const el = $('dayCard'); if (!el) return; el.querySelector('img').src = src; el.querySelector('i').textContent = OLD[d - 1] || '';
     const title = tr('Day ' + d + ' of Sohrai: ' + FEST[d - 1][0]), cut = title.lastIndexOf(': '); /* 'Day 3 of Sohrai' small, 'Khuntau' large (Hindi too) */
     el.querySelector('em').textContent = cut > 0 ? title.slice(0, cut) : ''; el.querySelector('b').textContent = cut > 0 ? title.slice(cut + 2) : title; el.querySelector('p').textContent = tr(FEST[d - 1][1]); el.querySelector('small').textContent = tr('Tap to begin');
-    el.hidden = false; S.dayCard = true;
+    el.hidden = false; S.dayCard = true; C.audio.voices?.say('day' + d, { who: 'gogo', cut: true, vol: 1.1 });
     const close = (immediate = false) => {
-      el.classList.remove('show'); S.dayCard = false; dismissDay = null; el.onclick = null;
+      el.classList.remove('show'); S.dayCard = false; dismissDay = null; el.onclick = null; if (S.dlg && !immediate) aloud(S.dlg.lines[S.dlg.i]);
       removeEventListener('keydown', key, true);
       if (immediate || C.reduceMotion) el.hidden = true;
       else setTimeout(() => { if (!dismissDay) el.hidden = true; }, 450);
@@ -928,7 +928,7 @@ export function initStory(C) {
     'Handi!': 'हँड़िया!', 'You feel strong': 'ताक़त आ गई', 'The plate is empty. Gogo will make more tomorrow.': 'थाली खाली है। गोगो कल और बनाएगी।', 'Pitha!': 'पीठा!', 'Sweet rice cake': 'चावल की मीठी रोटी', 'You rest a while': 'थोड़ा आराम किया',
     'One more to paint': 'एक और रंगना है', '# more to paint': '# और रंगने हैं', 'Oiled': 'तेल लग गया', 'The horns shine': 'सींग चमक रहे हैं', 'Garlanded': 'माला पहना दी', 'Marigolds and paddy sheaves': 'गेंदे के फूल और धान की बालियाँ',
     'Play anything. The village follows your hands.': 'कुछ भी बजाओ। गाँव तुम्हारे हाथों के पीछे चलता है।', 'The village is dancing!': 'गाँव नाच रहा है!', 'The beat is yours': 'ताल तुम्हारी है', 'Need #. Try again': '# चाहिए। फिर कोशिश करो',
-    'Sohrai Day complete': 'सोहराय का दिन पूरा', 'Johar!': 'जोहार!', 'Have you eaten?': 'खाना खाया?', 'Going to the khunt?': 'खूँटे की ओर जा रहे हो?', 'Mind the chickens!': 'मुर्गियों का ध्यान रखना!', 'Up early today!': 'आज जल्दी उठ गए!', 'The sun is strong today.': 'आज धूप तेज़ है।', 'The paddy is good this year.': 'इस साल धान अच्छा हुआ है।', 'Come in under the eave!': 'छज्जे के नीचे आ जाओ!', 'Three more pitha': 'तीन और पीठा', 'When the ball sits in the ring, tap TAMAK': 'गोला घेरे में बैठे तो तामाक मारो', 'When the ball sits in the ring, press F': 'गोला घेरे में बैठे तो F दबाओ', 'Now the other drum: tap TUMDAK': 'अब दूसरा ढोल: तुमदाक मारो', 'Now the other drum: press J': 'अब दूसरा ढोल: J दबाओ', 'Now with the beat. # hits and the beat is yours': 'अब ताल के साथ। # चोट लगीं तो ताल तुम्हारी', 'Again. # is enough now': 'फिर से। अब # काफ़ी हैं', 'At the drums: hit TAMAK or TUMDAK when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो तामाक या तुमदाक मारो', 'At the drums: F and J, when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो F और J', 'Perfect': 'वाह', 'Good': 'ठीक', 'Early': 'जल्दी', 'Miss': 'चूक', 'Again': 'फिर से',
+    'Sohrai Day complete': 'सोहराय का दिन पूरा', 'Johar!': 'जोहार!', 'Sohrai Johar!': 'सोहराय जोहार!', 'Beat the tamak!': 'तामाक बजाओ!', 'Draw the bow!': 'तीर चलाओ!', 'Catch the fish!': 'मछली पकड़ो!', 'Reap the paddy!': 'धान काटो!', 'The whole village, together.': 'पूरा गाँव, एक साथ।', 'Every Sohrai, one angry bull.': 'हर सोहराय, एक गुस्सैल बैल।', 'And on the post? Hot pitha!': 'और खूँटे पर? गरम-गरम पीठा!', 'Now! Grab the pitha!': 'अब! पीठा छीनो!', 'Have you eaten?': 'खाना खाया?', 'Going to the khunt?': 'खूँटे की ओर जा रहे हो?', 'Mind the chickens!': 'मुर्गियों का ध्यान रखना!', 'Up early today!': 'आज जल्दी उठ गए!', 'The sun is strong today.': 'आज धूप तेज़ है।', 'The paddy is good this year.': 'इस साल धान अच्छा हुआ है।', 'Come in under the eave!': 'छज्जे के नीचे आ जाओ!', 'Three more pitha': 'तीन और पीठा', 'When the ball sits in the ring, tap TAMAK': 'गोला घेरे में बैठे तो तामाक मारो', 'When the ball sits in the ring, press F': 'गोला घेरे में बैठे तो F दबाओ', 'Now the other drum: tap TUMDAK': 'अब दूसरा ढोल: तुमदाक मारो', 'Now the other drum: press J': 'अब दूसरा ढोल: J दबाओ', 'Now with the beat. # hits and the beat is yours': 'अब ताल के साथ। # चोट लगीं तो ताल तुम्हारी', 'Again. # is enough now': 'फिर से। अब # काफ़ी हैं', 'At the drums: hit TAMAK or TUMDAK when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो तामाक या तुमदाक मारो', 'At the drums: F and J, when a ball reaches the ring': 'ढोल पर: गोला घेरे में पहुँचे तो F और J', 'Perfect': 'वाह', 'Good': 'ठीक', 'Early': 'जल्दी', 'Miss': 'चूक', 'Again': 'फिर से',
     'Tap on the green': 'हरे पर दबाओ', 'Drag to aim, let go to shoot': 'खींचकर निशाना लगाओ, छोड़कर तीर चलाओ', 'Drag to aim, let go to shoot. Or arrow keys and Space': 'खींचकर निशाना लगाओ, छोड़कर तीर चलाओ। या तीर वाली कुंजियाँ और Space', 'Hit!': 'लगा!', 'Bullseye!': 'बीचोंबीच!', 'Missed': 'चूक गया', 'Sharp eye': 'पक्की नज़र', 'Archery contest': 'तीरंदाज़ी',
     'Tap to cast': 'काँटा डालने के लिए दबाओ', 'Wait for the bite…': 'मछली का इंतज़ार…', 'PULL!': 'खींचो!', 'Too early': 'बहुत जल्दी', 'It got away': 'निकल गई', 'Got one!': 'पकड़ ली!', '# fish': '# मछली', 'A good catch': 'अच्छा शिकार', 'Fishing': 'मछली पकड़ना',
     'Listen…': 'सुनो…', 'Your turn': 'अब तुम', 'The women sing it back': 'औरतें गीत दोहराती हैं', 'The road dances with you': 'पूरी सड़क तुम्हारे साथ नाचती है', 'The song goes down the road': 'गीत सड़क पर आगे बढ़ता है', 'Sarpa enej sung': 'सरपा एनेज गा लिया', 'Tamak played': 'तामाक बजा लिया',
@@ -1640,6 +1640,7 @@ export function initStory(C) {
   // Keep new dialogue elements with the module, including when an older
   // installed page picks up the current story script on reconnect.
   $('dlgText').insertAdjacentHTML('beforebegin', '<div id="dlgAward" hidden><canvas width="128" height="128" aria-hidden="true"></canvas><b></b><span></span></div>');
+  $('dlgText').insertAdjacentHTML('beforebegin', '<div id="dlgSat" lang="sat" hidden></div>');
   $('dlgText').insertAdjacentHTML('afterend', '<div id="dlgChoices"></div>');
   function say(lines, then, subject, { options = [], keepsake } = {}) {
     const award = $('dlgAward');
@@ -1657,15 +1658,25 @@ export function initStory(C) {
   let faces = {}; if (C.murals) Promise.resolve(C.murals()).then(m => { if (m && m.faces) faces = m.faces; });
   function showFace(who) { const f = faces[FACE[who]], el = $('dlgFace'); $('dlgBox').classList.toggle('has-face', !!f); el.hidden = !f;
     if (f) { el.style.backgroundImage = `url(art/${f.file})`; el.dataset.who = FACE[who]; } }
+  // What Gogo, the Majhi and the Elder say aloud in Santali (voices.js) as a line comes up: only words that fit it. The words
+  // stand over the line in Ol Chiki. A recording of the whole line (recordings.js) comes first when there is one.
+  const DAYSAY = { 2: 'alpana', 3: 'tamak', 5: 'fish' }, dayKey = () => (GATED && !F.fin && !festWaiting() ? DAYSAY[festDay()] : '') || 'together';
+  const ALOUD = { 'wake.0': () => ['johar'], 'wakeFest.0': () => ['johar', 'day1'], 'drank.0': () => ['paint'], 'gogoIdle.0': () => [dayKey() === 'alpana' ? 'alpana' : GATED && !F.fin ? 'keep' : 'together'], 'majhi1.0': () => ['johar'], 'majhi3.1': () => ['tamak'],
+    'majhiIdle.0': () => [dayKey()], 'drumWin.0': () => ['together'], 'ringWin.1': () => ['johar'] };
+  function aloud(l) { const V = C.audio.voices; if (!V) return; V.stop(); const box = $('dlgSat'); box.hidden = true; const who = { Gogo: 'gogo', Majhi: 'majhi', Elder: 'elder' }[FACE[l[0]]]; if (!who || S.dayCard || pendingDay) return; /* the day's card is up or on its way: they wait under it */
+    let keys = l[2] ? [l[2]] : null; if (!keys) for (const k of Object.keys(T_EN)) { const i = T[k]?.indexOf?.(l) ?? -1; if (i >= 0) { keys = ALOUD[k + '.' + i]?.(); break; } } if (!keys) return;
+    const next = () => { if (!S.dlg || S.dlg.lines[S.dlg.i] !== l || S.dayCard) return; const k = keys.shift(), x = k && V.say(k, { who, cut: true, vol: 1.1 }); if (!x) return; box.textContent += (box.hidden ? '' : ' ') + x.sat; box.hidden = false; if (keys.length) setTimeout(next, x.secs * 1000 + 220); };
+    box.textContent = ''; next(); }
   function showLine() { const d = S.dlg, l = d.lines[d.i];
-    const clips=C.audio.clips;
+    const clips=C.audio.clips; let recorded=false;
     if(clips?.catalog.size){
       clips.stop();
       for(const key of Object.keys(T_EN)){
         const i=T[key]?.indexOf?.(l)??-1;
-        if(i>=0){clips.play('voice.'+key+'.'+i);break;}
+        if(i>=0){recorded=clips.play('voice.'+key+'.'+i);break;}
       }
     }
+    $('dlgSat').hidden=true; if(!recorded)aloud(l); else C.audio.voices?.stop();
     // Only cast a local speaker. Gogo can also be heard from the yard,
     // and the Majhi speaks over the dancing and the end of the round.
     const face=FACE[l[0]];
@@ -1682,7 +1693,7 @@ export function initStory(C) {
       button.textContent = (C.isTouch ? '' : (index + 1) + ' · ') + label;
       button.onclick = () => {
         if (S.dlg !== d) return;
-        C.audio.clips?.stop(); S.dlg = null; $('dlg').hidden = true;
+        C.audio.clips?.stop(); C.audio.voices?.stop(); S.dlg = null; $('dlg').hidden = true;
         if (d.then?.() !== false) choose();
       };
       replies.append(button);
@@ -1691,7 +1702,7 @@ export function initStory(C) {
   function nextLine() {
     const d = S.dlg; if (!d || now() - d.t < 0.25) return;
     if (++d.i < d.lines.length) { showLine(); return; }
-    C.audio.clips?.stop(); S.dlg = null; $('dlg').hidden = true;
+    C.audio.clips?.stop(); C.audio.voices?.stop(); S.dlg = null; $('dlg').hidden = true;
     if (d.then) d.then();
   }
   $('dlg').addEventListener('pointerdown', (e) => {
@@ -2305,7 +2316,7 @@ export function initStory(C) {
     snapCam();
   }
   function stop(keepUi) {
-    C.audio.clips?.stop();
+    C.audio.clips?.stop(); C.audio.voices?.stop();
     if (pendingDay) { pendingDay = null; F.seen = 0; persist(); }
     dismissDay?.(true);
     if (cine.shot) cinemaEnd();
@@ -3099,6 +3110,6 @@ export function initStory(C) {
     tomorrow: () => !GATED ? 0 : F.fin ? (Math.floor(Date.now() / 864e5 + 5.5 / 24) + 1) % 5 + 1 : festWaiting() ? Math.min(F.day + 1, 5) : 0, // which day's rule the khunt has tomorrow (0: today's part is still open)
     dayOl: () => GATED && !F.fin && !festWaiting() ? OLD[festDay() - 1] : '', // the festival day's name in Ol Chiki, for the home screen
     label: () => GATED && !F.fin ? (festWaiting() ? `Into the village · Day ${F.day + 1} opens tomorrow` : `Into the village · Sohrai Day ${festDay()} of 5: ${FEST[festDay() - 1][0]}`) : save.done ? `Into the village · ${doneToday()}/4 done today` : save.ch > 0 ? `Into the village · Sohrai Day ${save.ch}/5` : 'Into the village · Sohrai Day',
-    debug: { need, oilHorns, fences, collide, SHEAF, enterHouse, leaveHouse, dayCard, SIGHTS, sightAt, seenUi, ringHelp, villageRound, rebuke, scolded, fest: F, festDay, festWaiting, festCheck, FEST, GATED, calib: () => calib, S, save, dance, drum, W, arch, fish, echo, today, strike, setChapter, persist, placeAnimal, snapCam, say },
+    debug: { need, oilHorns, fences, collide, SHEAF, enterHouse, leaveHouse, dayCard, SIGHTS, sightAt, seenUi, ringHelp, villageRound, rebuke, scolded, fest: F, festDay, festWaiting, festCheck, FEST, GATED, calib: () => calib, S, save, dance, drum, W, arch, fish, echo, today, strike, setChapter, persist, placeAnimal, snapCam, say, get T() { return T; } },
   };
 }

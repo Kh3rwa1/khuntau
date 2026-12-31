@@ -413,7 +413,7 @@ export function initRoutines(C) {
     else { anim(r, 'Idle');
       if (r.gr > 0 || r.rx > 0) { /* posed by the greeting or the look */ }
       else if (r.talk) { const mine = r.visit ? r.visit.speaker === r : Math.sin(T * 0.45 + (s.first ? 0 : Math.PI)) > 0, g = mine ? 0.5 + 0.5 * Math.sin(t * 5.2) : 0; setPose(c, mine ? 0.55 + 0.2 * g : 0, mine ? 0.9 + 0.5 * g : 0, 0, 0, mine ? 0 : 0.07 + 0.07 * Math.sin(t * 2.6), 0);
-        if (mine && r.seen && Math.random() < dt * 0.9) { const v = sfx.near(r, 11); if (v > 0 && sfx.gate('chatter', 1.1)) { sfx.chatter(v * 0.7); if (Math.random() < 0.08) sfx.laugh(v * 0.5); } } }
+        if (mine && r.seen && Math.random() < dt * 0.9) { const v = sfx.near(r, 11); if (v > 0 && sfx.gate('chatter', 1.1)) { const V = vo(); if (v > 0.45 && V && V.since() > 11 && Math.random() < 0.5 && aloud(r, pickOf(doing(r)), { vol: 0.5 + v * 0.5 })) { /* close enough to follow a whole line */ } else sfx.chatter(v * 0.7, r); if (Math.random() < 0.08) sfx.laugh(v * 0.5); } } }
       else if (k === 'watch' || k === 'eave') setPose(c, 0.5, 1.45, -0.5, -1.45, k === 'eave' ? 0.1 : 0, k === 'eave' ? 0.07 : 0)                 // arms folded
       else if (k === 'pump') { const g = Math.sin(t * 3.1); setPose(c, 0.75 + 0.12 * g, 0.45, -0.75 + 0.12 * g, -0.45, 0.2, 0.36); }             // bent to the water, washing hands
       else if (k === 'field' || k === 'stall' || r.load) {
@@ -500,11 +500,15 @@ export function initRoutines(C) {
   }
 
   /* ---------- greeting ---------- */
+  // Said aloud in Santali (voices.js), each villager always in the same voice. What a person says fits what they are doing.
+  const vo = () => I.voices?.(), kin = r => r.c.kind !== 'man', pickOf = a => a[(Math.random() * a.length) | 0];
+  const aloud = (r, key, o = {}) => { const V = vo(); if (!V) return null; const how = { who: V.voiceOf(kin(r), r.i), at: r, rate: 0.95 + (r.i % 5) * 0.025, ...o }; return V.say(key, how) || V.say('johar', how); };
+  const doing = r => r.spot?.kind === 'field' ? ['reap', 'reap', 'sohrai'] : r.spot?.kind === 'watch' ? ['bull', 'pitha', 'grab'] : ['sohrai', 'tamak', 'bow', 'fish', 'reap', 'together', 'pitha', 'bull'];
   const LINES = { any: ['Johar!', 'Have you eaten?', 'Going to the khunt?', 'Mind the chickens!'], morning: ['Up early today!'], afternoon: ['The sun is strong today.'], evening: ['The paddy is good this year.'], wet: ['Come in under the eave!'],
     winter:['Let’s talk in the winter sun.'], summer:['Have you filled your water pot?'],
     monsoon:['Time to plant the paddy!'], harvest:['Come see the new grain at the stall!'] };
   const bub = document.createElement('div'); bub.id = 'villSay'; bub.hidden = true; bub.setAttribute('aria-live', 'off');
-  { const st = document.createElement('style'); st.textContent = '#villSay{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-100%);max-width:min(64vw,260px);box-sizing:border-box;padding:6px 11px 7px;border-radius:13px;background:rgba(246,238,221,.96);color:#24130c;font:600 14px/1.3 var(--font-ui,sans-serif);box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#villSay[hidden]{display:none}';
+  { const st = document.createElement('style'); st.textContent = '#villSay{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-100%);max-width:min(64vw,260px);box-sizing:border-box;padding:6px 11px 7px;border-radius:13px;background:rgba(246,238,221,.96);color:#24130c;font:600 14px/1.3 var(--font-ui,sans-serif);box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#villSay[hidden]{display:none}#villSay b{display:block;color:#9a3d1c;font:600 15px/1.35 var(--font-olchiki,sans-serif)}';
     document.head.appendChild(st); document.body.appendChild(bub); }
   let say = null, sayT = 0; const _v = new THREE.Vector3();
   const quiet = () => { const S = I.S, h = C.$('hint'), d = C.$('dlg'); return S.mode === 'walk' && !S.dlg && !S.dayCard && !S.teachOn && !S.rest && !S.focus && !game.coach && !game.menuOpen && !(h && h.classList.contains('show')) && (!d || d.hidden) && !I.W.rides.current; };
@@ -541,8 +545,13 @@ export function initRoutines(C) {
     const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet :
       local && Math.random()<.5 ? LINES[season.id] : LINES.any.concat(LINES[part()]);
     const line = invitation || I.W.errands?.friends.people.greet(r) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
-    lastGreet = T; r.greet = T; r.gr = invitation ? 6 : 2.3; say = r; sayT = invitation ? 4 : 2.3; bub.textContent = tr ? tr(line) : line; bub.hidden = false; dbg.said = line; dbg.greets = (dbg.greets || 0) + 1;
-    const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6);
+    lastGreet = T; r.greet = T; r.gr = invitation ? 6 : 2.3; say = r; sayT = invitation ? 4 : 2.3; 
+    // a plain greeting is spoken in Santali: Johar, or something to do here; the bubble shows the words with their meaning.
+    // An invitation or a neighbour's own words stay as they are, after a Johar.
+    const own = invitation || !LINES.any.concat(LINES[part()], LINES.wet, LINES[season.id] || []).includes(line), key = own || line === 'Johar!' || Math.random() < 0.4 ? 'johar' : pickOf(doing(r)), spoken = aloud(r, key), text = spoken && key !== 'johar' ? spoken.en : line;
+    bub.replaceChildren(); if (spoken) { const o = document.createElement('b'); o.lang = 'sat'; o.textContent = spoken.sat; bub.append(o); } if (text !== 'Johar!' || !spoken) bub.append(tr ? tr(text) : text); bub.classList.toggle('two', !!spoken);
+    bub.hidden = false; dbg.said = text; dbg.sat = spoken ? spoken.sat : ''; dbg.greets = (dbg.greets || 0) + 1;
+    const v = sfx.near(r, 6); if (!spoken && v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6, r);
   }
   function bubble(dt) { if (!say) return; sayT -= dt; const ok = sayT > 0 && say.seen && quiet();
     if (ok) { _v.set(say.x, say.y + 1.95, say.z).project(camera); if (_v.z < 1 && Math.abs(_v.x) < 1 && Math.abs(_v.y) < 1) { bub.style.transform = `translate(-50%,-100%) translate(${((_v.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - _v.y) / 2 * innerHeight).toFixed(0)}px)`; return; } }

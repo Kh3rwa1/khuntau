@@ -19,7 +19,9 @@ const down = () => new Promise(res => { server.closeAllConnections(); server.clo
 const CONFIRMED = ['ᱥᱚᱦᱨᱟᱭ', 'ᱩᱢ ᱦᱤᱞᱚᱜ', 'ᱫᱟᱠᱟᱭ ᱫᱤᱱ', 'ᱠᱷᱩᱱᱴᱟᱣ', 'ᱡᱟᱞᱮ', 'ᱦᱟᱠᱚ ᱠᱟᱴᱠᱚᱢ', 'ᱜᱚᱜᱚ', 'ᱢᱟᱹᱡᱷᱤ']; // Dulor, 24 Nov: 'olchiki are fine'
 const used = new Map(); for (const f of fs.readdirSync('public').filter(f => /\.(js|html|webmanifest)$/.test(f))) for (const m of fs.readFileSync('public/' + f, 'utf8').matchAll(/[\u1C50-\u1C7F][\u1C50-\u1C7F ]*/g)) { const s = m[0].trim(); if (!used.has(s)) used.set(s, new Set()); used.get(s).add(f); }
 const strings = [...used.keys()], points = [...new Set(strings.join('').replace(/ /g, ''))];
-check(strings.every(s => CONFIRMED.includes(s)), 'every Ol Chiki string in the game is one Dulor has confirmed' + strings.filter(s => !CONFIRMED.includes(s)).map(s => `\n     not confirmed: ${s} (${[...used.get(s)].join(', ')})`).join(''));
+const reel = new Set(JSON.parse(fs.readFileSync('promo/reel/vo_sat.json', 'utf8')).lines.flatMap(l => l.sat.match(/[\u1C5A-\u1C7D]+/g)).concat(CONFIRMED.flatMap(s => s.split(' ')))); // what the villagers say (voices.js, 31 Dec) is made only of words from the reel's Santali, which Dulor corrected on 26 Nov
+const okay = s => CONFIRMED.includes(s) || ([...used.get(s)].join() === 'voices.js' && s.match(/[\u1C5A-\u1C7D]+/g).every(w => reel.has(w)));
+check(strings.every(okay), 'every Ol Chiki string in the game is one Dulor has confirmed, or made of the words of the reel (what villagers say)' + strings.filter(s => !okay(s)).map(s => `\n     not confirmed: ${s} (${[...used.get(s)].join(', ')})`).join(''));
 check(CONFIRMED.every(s => used.has(s)), 'and all eight confirmed names are still in the game');
 { const sw = fs.readFileSync('public/sw.js', 'utf8'), css = fs.readFileSync('public/fonts/fonts.css', 'utf8'), files = [...css.matchAll(/url\((\/fonts\/noto-sans-ol-chiki[^)]+)\)/g)].map(m => m[1]);
   check(files.length === 3 && files.every(f => sw.includes(`"${f}"`) && fs.existsSync('public' + f)), 'the three Ol Chiki font files exist and are in the offline cache list');
