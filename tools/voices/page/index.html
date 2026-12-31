@@ -13,7 +13,7 @@ header::after{content:"";position:absolute;inset:auto 0 -1px;height:14px;backgro
 .faces{display:flex;gap:10px;margin-bottom:14px}.faces figure{margin:0;width:min(30%,170px)}.faces img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}
 figcaption{font-size:15px;margin-top:4px;color:var(--soft)}
 h1{font-weight:800;font-size:clamp(32px,7vw,52px);line-height:1.05;margin:0 0 8px}h2{font-weight:800;font-size:clamp(26px,5vw,36px);line-height:1.1;margin:44px 0 6px}
-p{margin:0 0 12px;max-width:62ch}main{padding:8px 16px 110px}
+p{margin:0 0 12px;max-width:62ch}main{padding:8px 16px 110px}main.in{max-width:1112px}
 .line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;padding:18px 0;border-bottom:2px solid var(--soft)}
 .ol{font:700 23px/1.4 "Noto Sans Ol Chiki",sans-serif;color:var(--ochre)}.en{font-size:16px}
 .who{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
@@ -27,7 +27,7 @@ footer{position:fixed;inset:auto 0 0;background:var(--coal);color:var(--lime);pa
 footer .in{display:flex;gap:12px;align-items:center}footer button{background:var(--pink);border-color:var(--pink);flex:none}footer span{font-size:15px}
 </style></head><body>
 <header><div class="in"><div class="faces"><figure><img src="face-gogo.webp" alt="Painting of Gogo"><figcaption>Gogo</figcaption></figure><figure><img src="face-majhi.webp" alt="Painting of the Majhi"><figcaption>Majhi</figcaption></figure><figure><img src="face-elder.webp" alt="Painting of the Elder"><figcaption>Elder</figcaption></figure></div>
-<h1>Hear the village speak</h1><p>Tap a name to hear that person. If a line sounds wrong, tap Wrong and say what is off. The words are the ones you corrected for the reel.</p></div></header>
+<h1>Hear the village speak</h1><p>Tap a name to hear that person. If a line sounds wrong, tap Wrong and say what is off. The words are the ones you corrected for the reel, and the day names you confirmed. The seven voices are made by a computer; nobody real was recorded.</p></div></header>
 <main class="in"><section id="lines" aria-live="off"><p>Loading the voices…</p></section>
 <h2>Write what they should say next</h2><p>Write it the way people really talk at home, slang too. Ol Chiki or Roman letters, both are fine. Leave out any you don’t want.</p><section id="more"></section></main>
 <footer><div class="in"><button id="copy" type="button">Copy my answers</button><span id="msg">Then paste them in the chat.</span></div></footer>

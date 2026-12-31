@@ -1665,7 +1665,8 @@ export function initStory(C) {
     'majhiIdle.0': () => [dayKey()], 'drumWin.0': () => ['together'], 'ringWin.1': () => ['johar'] };
   function aloud(l) { const V = C.audio.voices; if (!V) return; V.stop(); const box = $('dlgSat'); box.hidden = true; const who = { Gogo: 'gogo', Majhi: 'majhi', Elder: 'elder' }[FACE[l[0]]]; if (!who || S.dayCard || pendingDay) return; /* the day's card is up or on its way: they wait under it */
     let keys = l[2] ? [l[2]] : null; if (!keys) for (const k of Object.keys(T_EN)) { const i = T[k]?.indexOf?.(l) ?? -1; if (i >= 0) { keys = ALOUD[k + '.' + i]?.(); break; } } if (!keys) return;
-    const next = () => { if (!S.dlg || S.dlg.lines[S.dlg.i] !== l || S.dayCard) return; const k = keys.shift(), x = k && V.say(k, { who, cut: true, vol: 1.1 }); if (!x) return; box.textContent += (box.hidden ? '' : ' ') + x.sat; box.hidden = false; if (keys.length) setTimeout(next, x.secs * 1000 + 220); };
+    const next = (tries = 0) => { if (!S.dlg || S.dlg.lines[S.dlg.i] !== l || S.dayCard) return; const k = keys[0], x = k && V.say(k, { who, cut: true, vol: 1.1 });
+      if (!x) { if (V.on && tries < 14 && V.line(k)?.at[who]) setTimeout(() => next(tries + 1), 180); return; } /* the voice is still on its way: give it a moment */ keys.shift(); box.textContent += (box.hidden ? '' : ' ') + x.sat; box.hidden = false; if (keys.length) setTimeout(next, x.secs * 1000 + 220, 0); };
     box.textContent = ''; next(); }
   function showLine() { const d = S.dlg, l = d.lines[d.i];
     const clips=C.audio.clips; let recorded=false;

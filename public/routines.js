@@ -501,7 +501,7 @@ export function initRoutines(C) {
 
   /* ---------- greeting ---------- */
   // Said aloud in Santali (voices.js), each villager always in the same voice. What a person says fits what they are doing.
-  const vo = () => I.voices?.(), kin = r => r.c.kind !== 'man', pickOf = a => a[(Math.random() * a.length) | 0];
+  const vo = () => C.voices?.(), kin = r => r.c.kind !== 'man', pickOf = a => a[(Math.random() * a.length) | 0];
   const aloud = (r, key, o = {}) => { const V = vo(); if (!V) return null; const how = { who: V.voiceOf(kin(r), r.i), at: r, rate: 0.95 + (r.i % 5) * 0.025, ...o }; return V.say(key, how) || V.say('johar', how); };
   const doing = r => r.spot?.kind === 'field' ? ['reap', 'reap', 'sohrai'] : r.spot?.kind === 'watch' ? ['bull', 'pitha', 'grab'] : ['sohrai', 'tamak', 'bow', 'fish', 'reap', 'together', 'pitha', 'bull'];
   const LINES = { any: ['Johar!', 'Have you eaten?', 'Going to the khunt?', 'Mind the chickens!'], morning: ['Up early today!'], afternoon: ['The sun is strong today.'], evening: ['The paddy is good this year.'], wet: ['Come in under the eave!'],
@@ -548,7 +548,7 @@ export function initRoutines(C) {
     lastGreet = T; r.greet = T; r.gr = invitation ? 6 : 2.3; say = r; sayT = invitation ? 4 : 2.3; 
     // a plain greeting is spoken in Santali: Johar, or something to do here; the bubble shows the words with their meaning.
     // An invitation or a neighbour's own words stay as they are, after a Johar.
-    const own = invitation || !LINES.any.concat(LINES[part()], LINES.wet, LINES[season.id] || []).includes(line), key = own || line === 'Johar!' || Math.random() < 0.4 ? 'johar' : pickOf(doing(r)), spoken = aloud(r, key), text = spoken && key !== 'johar' ? spoken.en : line;
+    const own = invitation || !LINES.any.concat(LINES[part()], LINES.wet, LINES[season.id] || []).includes(line), key = own || line === 'Johar!' || Math.random() < 0.4 ? 'johar' : pickOf(doing(r)), spoken = aloud(r, key, { cut: true }) /* a word to you comes before two people chatting */, text = spoken && key !== 'johar' ? spoken.en : line;
     bub.replaceChildren(); if (spoken) { const o = document.createElement('b'); o.lang = 'sat'; o.textContent = spoken.sat; bub.append(o); } if (text !== 'Johar!' || !spoken) bub.append(tr ? tr(text) : text); bub.classList.toggle('two', !!spoken);
     bub.hidden = false; dbg.said = text; dbg.sat = spoken ? spoken.sat : ''; dbg.greets = (dbg.greets || 0) + 1;
     const v = sfx.near(r, 6); if (!spoken && v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6, r);
