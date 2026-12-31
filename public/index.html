@@ -161,6 +161,9 @@ html:has(#startScreen:not([hidden])) .hud-tr { z-index: 11; }
 @keyframes stageFade { 0% { opacity: 0; } 12% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #stageBanner.show { animation-name: stageFade; } }
 #toast { position: fixed; z-index: 6; left: 50%; top: calc(18% + env(safe-area-inset-top, 0px)); transform: translateX(-50%); pointer-events: none; font-family: var(--font-display); font-size: clamp(26px, 6vw, 44px); color: var(--paste); text-shadow: 0 3px 0 var(--ochre), 0 8px 24px rgba(0, 0, 0, .55); white-space: nowrap; opacity: 0; transition: opacity .25s, transform .25s; }
+#crowdSay { position: fixed; z-index: 4; left: 0; top: 0; max-width: min(56vw, 250px); box-sizing: border-box; padding: 5px 10px 6px; border-radius: 13px; background: rgba(246, 238, 221, .94); color: #24130c; font: 600 13px/1.25 var(--font-ui, sans-serif); box-shadow: 0 3px 10px rgba(0, 0, 0, .3); pointer-events: none; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#crowdSay[hidden] { display: none; }
+#crowdSay b { display: block; font: 600 15px/1.35 var(--font-olchiki); color: #8c1f1f; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(-6px); }
 #hint { position: fixed; z-index: 5; left: 50%; bottom: calc(150px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); pointer-events: none; font-size: 15px; background: var(--glass); padding: 6px 14px; border-radius: 999px; opacity: 0; transition: opacity .3s; width: max-content; max-width: min(88vw, 520px); text-align: center; box-sizing: border-box; }
 #hint.show { opacity: 1; }
@@ -652,6 +655,7 @@ html.story-on:not(.touch) #prompt { bottom: calc(40px + env(safe-area-inset-bott
 #dlgText { margin: 0; font-size: 17px; line-height: 1.35; min-height: 2.7em; text-wrap: pretty; }
 #dlgSat { font: 600 15px/1.3 var(--font-olchiki); color: var(--title); margin: 0 0 1px; }
 #dlgSat[hidden] { display: none; }
+#dlgSat i { font: 500 12.5px/1.3 var(--font-ui, sans-serif); color: var(--text); opacity: .82; margin-left: 3px; }
 .olname { font-family: var(--font-olchiki); font-size: 15px; color: var(--text); opacity: .85; margin-left: 10px; letter-spacing: .06em; vertical-align: middle; }
 #dlgNext { text-align: right; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-top: 2px; }
 #pick { position: fixed; z-index: 7; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); display: grid; gap: 10px; justify-items: center; width: min(420px, calc(100vw - 24px)); background: rgba(255, 248, 228, .94); border: 1px solid rgba(255, 179, 71, .45); border-radius: 18px; padding: 12px; box-sizing: border-box; zoom: var(--ui, 1); }
@@ -1011,7 +1015,7 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
       <button class="hbtn" id="keepBtn" type="button">Keep my progress</button>
       <button class="hbtn" id="creditsBtn" type="button">Credits</button>
       </div>
-      <p class="fine" id="credits" hidden>Made by Dulor (Tumdah). Music: Dulor (Tumdah), all rights reserved. Bull, cow &amp; movements: Quaternius (CC0). People: MakeHuman (CC0). Villagers’ Santali voices: made with OmniVoice (k2-fsa, CC BY-NC), words by Dulor. Tree bark and leaves: Poly Haven, ambientCG (CC0). Sound effects via Openverse: Freesound, CC0; bull bellow by confusion_music (CC BY 4.0). three.js (MIT). Fonts: SIL Open Font License. <a href="/privacy.html" style="color:inherit">Privacy policy</a></p>
+      <p class="fine" id="credits" hidden>Made by Dulor (Tumdah). Music: Dulor (Tumdah), all rights reserved. Bull, cow &amp; movements: Quaternius (CC0). People: MakeHuman (CC0). Villagers’ Santali voices: made with OmniVoice (k2-fsa, CC BY-NC); words by Dulor, and by Santali speakers in Tatoeba (tatoeba.org, CC BY 2.0) and IN22-Conv (AI4Bharat, CC BY 4.0). Tree bark and leaves: Poly Haven, ambientCG (CC0). Sound effects via Openverse: Freesound, CC0; bull bellow by confusion_music (CC BY 4.0). three.js (MIT). Fonts: SIL Open Font License. <a href="/privacy.html" style="color:inherit">Privacy policy</a></p>
     </div></div>
     <div class="sheet online-box" id="onlineBox" hidden><div class="sheet-in"><div class="sheet-top"><b>Play with friends</b><button class="sheet-x" id="onlineX" type="button" aria-label="Close" onclick="document.getElementById('onlineBox').hidden=true;document.documentElement.classList.remove('hs-room')">✕</button></div>
       <div class="sheet-two"><div class="online-in">
@@ -2779,7 +2783,7 @@ Object.assign(sfx, {
   snap() { if (!play('snap', { vol: 0.8 })) synthSfx.snap(); },
   bonk() { if (!play('bonk', { vol: 1, rate: 0.8 })) synthSfx.snap(); },
   whoosh() { if (!play('whoosh', { vol: 0.7, rate: 1.1 })) synthSfx.whoosh(); },
-  grab() { if (!play('bells', { vol: 0.9 })) return synthSfx.grab(); crowdCheer(0.85, 1, 0.05); audio.voices?.stop(); if (audio.voices?.quiet('johar', 5)) for (let i = 0; i < 3; i++) setTimeout(() => crowdSay('johar', { rest: 0, over: true, vol: 1.2 }), 260 + i * 90); }, /* a few of them together: Johar! */
+  grab() { if (!play('bells', { vol: 0.9 })) return synthSfx.grab(); crowdCheer(0.85, 1, 0.05); audio.voices?.stop(); setTimeout(() => { if (game.mode === 'play') crowdSay(WOW, { rest: 14, cut: true, chorus: 2 }); }, 260); }, /* a few of them together */
   bellow() { play('bellow', { vol: 0.8 }); },
   cheer() { crowdCheer(0.9); },
   cough(v = 1, hi = false) { if (!play(hi ? 'cough-f' : 'cough-m', { vol: 1.3 * v })) synthSfx.cough(v, hi); }, /* real recordings (Freesound, CC0: ckvoiceover, OwlStorm); the synthesized cough only until they have loaded */
@@ -2801,16 +2805,32 @@ for (const k of Object.keys(REAL)) { const syn = sfx[k]; if (!syn) continue;
     const output=a[1]?.isVector3?audio.spatial?.(a[1]):undefined;
     for (let i = 0; i < n; i++) play(file, { output, vol: vol * v, rate: rate * (1 + (i ? rand(-0.06, 0.06) : 0)), when: i * gap }); }; }
 { const syn = sfx.chatter; sfx.chatter = (v = 1, at) => { if (!audio.voices?.murmur(v, at)) syn(v, at); }; } // people talking further off: Santali, muffled (voices.js)
-// Somebody in the crowd calls out, in Santali: what to do now, in the words Dulor gave (voices.js). Never over a friend's voice chat.
-function crowdSay(key, { rest = 9, ...o } = {}) { const V = audio.voices; if (!V || voiceOnNow() || !V.quiet(key, rest) || !crowd.length) return null;
-  const c = crowd[(Math.random() * crowd.length) | 0]; return V.say(key, { who: V.voiceOf(c.kind !== 'man', crowd.indexOf(c)), at: c.wrap.position, vol: 1.5, rate: 1.04, ...o }); }
-const calm = { t: 0, at: 0 }; // how long the bull has stood about without anyone provoking him
+// Somebody in the crowd shouts, in Santali (voices.js), and the words stand over their head when you can see them: what to do now,
+// or what they think of you. Give it one line or several: with several it takes one that has not been heard for a while.
+// Never over a friend's voice chat.
+const shout = { el: null, c: null, t: 0, heard: [] };
+function crowdSay(keys, { rest = 9, chorus = 0, ...o } = {}) { const V = audio.voices; if (!V || !V.on || voiceOnNow() || !crowd.length) return null;
+  const can = [].concat(keys).filter(k => V.line(k) && V.quiet(k, rest) && (k !== 'boy' || player?.kind !== 'woman')); if (!can.length) return null;
+  const fresh = can.filter(k => !shout.heard.includes(k)), key = fresh.length ? fresh[(Math.random() * fresh.length) | 0] : can.sort((a, b) => shout.heard.indexOf(a) - shout.heard.indexOf(b))[0];
+  const own = c => V.voiceOf(c.kind !== 'man', crowd.indexOf(c)), who = crowd.filter(c => V.line(key).at[own(c)]); if (!who.length) return null;
+  const seen = who.filter(c => c.root.visible && toScreen(c.wrap.position.x, 2, c.wrap.position.z)), c = (seen.length ? seen : who)[(Math.random() * (seen.length || who.length)) | 0];
+  const l = V.say(key, { who: own(c), at: c.wrap.position, vol: 1.5, rate: 1.04, ...o }); if (!l) return null;
+  shout.heard.push(key); if (shout.heard.length > 9) shout.heard.shift();
+  for (let i = 0; i < chorus; i++) { const d = who[(Math.random() * who.length) | 0]; if (d !== c) setTimeout(() => V.say(key, { who: own(d), at: d.wrap.position, vol: 1.1, rate: 1.02, over: true }), 90 + i * 90); } /* a few of them together */
+  if (!shout.el) { shout.el = document.createElement('div'); shout.el.id = 'crowdSay'; shout.el.setAttribute('aria-hidden', 'true'); document.body.append(shout.el); }
+  const b = document.createElement('b'); b.lang = 'sat'; b.textContent = l.sat; const m = story ? story.tr(l.en) : l.en; shout.el.replaceChildren(b, ...(m === 'Johar!' ? [] : [m])); shout.c = c; shout.t = Math.max(1.5, l.secs + 0.4); shout.el.hidden = true; return l; }
+function shoutTick(dt) { if (!shout.c) return; shout.t -= dt; const w = shout.c.wrap.position, at = shout.t > 0 && game.mode === 'play' && !game.menuOpen && toScreen(w.x, w.y + 1.95, w.z), el = shout.el;
+  if (shout.t <= 0) shout.c = null; const h = at && (el.hidden = false, el.offsetHeight), r = at && el.offsetWidth / 2, busy = at && Math.abs(at.x - innerWidth / 2) < r + 230 && ($('hint').classList.contains('show') || $('toast').classList.contains('show')), ok = at && at.y - h > (busy ? 124 : 58) && at.x - r > 8 && at.x + r < innerWidth - 8 && !(at.y > innerHeight * 0.5 && (at.x + r > innerWidth - 250 || at.x - r < 170)); /* never on the score, the stick or the buttons */
+  if (!ok) { el.hidden = true; return; } el.style.transform = `translate(-50%,-100%) translate(${at.x.toFixed(0)}px,${at.y.toFixed(0)}px)`; }
+const WOW = ['wow', 'boy', 'nice', 'famous', 'johar', 'mad'], OUCH = ['fell', 'ohno', 'getup', 'laugh'], DODGED = ['mad', 'boy', 'dance', 'wow', 'nice'], START = ['bull', 'pitha', 'first', 'dying', 'scared', 'sohrai', 'hurry'], CHARGE = ['run', 'careful', 'run', 'behind'];
+const calm = { t: 0, at: 0, was: '', n: 0 }; // how long the bull has stood about without anyone provoking him
 function ringTalk() { if (game.mode !== 'play' || game.menuOpen) return; const b = game.b, V = audio.voices; if (!V) return;
   if (b.state === 'windup' || b.state === 'charge' || b.state === 'stunned') calm.at = game.t; if (game.t < calm.at) calm.at = game.t;
+  if (b.state === 'charge' && calm.was !== 'charge' && !game.coach && Math.random() < 0.45) { const p = game.p, away = (b.pos.x - p.pos.x) * Math.sin(p.yaw) + (b.pos.z - p.pos.z) * Math.cos(p.yaw) < 0; crowdSay(away ? ['behind', 'careful'] : ['run', 'careful'], { rest: 7, cut: true }); } calm.was = b.state;
   if (b.state === 'stunned' && !calm.hit) { calm.hit = 1; calm.go = game.t + 0.3; } else if (b.state !== 'stunned') calm.hit = calm.go = 0;
   const c = game.coach; if (c && (c.step === 1 || c.step === 4) && c.spoke !== c.step && crowdSay(c.step === 1 ? 'hide' : 'grab', { rest: 3 })) c.spoke = c.step; /* the first lesson: the crowd says it too (when the voices have come) */
   if (calm.go && game.t > calm.go) { calm.go = 0; if (game.pithaReady && !game.coach) crowdSay('grab', { cut: true }); } /* he is dizzy: now! */
-  else if (!game.coach && !game.online && game.t - calm.at > 5) { calm.at = game.t + 9; crowdSay('hide', { rest: 24 }); } } /* nobody has woken him for a while: show him the hide */
+  else if (!game.coach && !game.online && game.t - calm.at > 5) { calm.at = game.t + 6; crowdSay(calm.n++ % 2 ? ['scared', 'hurry', 'dream'] : 'hide', { rest: 16 }); } } /* nobody has woken him for a while: show him the hide; are you scared? */
 function runDrums() {
   if (!audio.ctx || audio.muted) return;
   const c = audio.ctx, bpm = lerp(96, 168, audio.intensity), stepDur = 60 / bpm / 2;
@@ -4446,7 +4466,7 @@ function startGame() {
   ringLabels();
   if (!game.villageRun || game.storyRun || game.online) game.mod = null; /* day rules and village help belong to rounds started at the khunt */
   initAudio(); resetGame(); applyShirt(); getTicket(); runGain.xp = 0; runGain.notes = []; game.mode = 'play'; MUSIC_VOL.game = BED.ring; refreshMusicVol(); setMusic('game'); setTimeout(() => sfx.bellow(), 300);
-  setTimeout(() => { if (game.mode === 'play' && !game.coach && !game.online) crowdSay(['bull', 'pitha', 'sohrai'][(Math.random() * 3) | 0], { rest: 40 }); }, 1900);
+  setTimeout(() => { if (game.mode === 'play' && !game.coach && !game.online) crowdSay(START, { rest: 40 }); }, 1900);
   $('startScreen').hidden = true; $('overScreen').hidden = true; $('hudScore').hidden = false;
   $('bestChip').hidden = best === 0 || innerWidth < 560; $('best').textContent = best; renderRival();
   let played = false; try { played = !!localStorage.getItem('khuntau-played'); localStorage.setItem('khuntau-played', '1'); } catch (e) {}
@@ -4466,7 +4486,7 @@ function gameOver() {
   game.mode = 'over'; showCue(); audio.intensity = 0;
   coachEnd(false); tipTimers.forEach(clearTimeout); tipTimers = []; $('hint').classList.remove('show');
   if (game.storyRun && story) { const won = game.pitha >= 3; setTimeout(() => { if (game.storyRun) story.afterRing(won); }, 1700); return; }
-  const pts = game.score, isBest = pts > best; finishMarks(pts); $('leaveBtn').hidden = true;
+  const pts = game.score, isBest = pts > best; finishMarks(pts); if (!game.online) setTimeout(() => { if (game.mode === 'over') crowdSay(game.left || (isBest && pts >= 3) ? ['won', 'boy', 'wow'] : ['again', 'laugh', 'getup'], { rest: 5 }); }, 1500); $('leaveBtn').hidden = true;
   roundsPlayed++; try { localStorage.setItem('khuntau-rounds', roundsPlayed); } catch (e) {}
   track('round_end'); track('score.' + (pts === 0 ? '0' : pts < 5 ? '1_4' : pts < 15 ? '5_14' : pts < 30 ? '15_29' : '30p'));
   setTimeout(() => { setMusic('intro'); if (isBest && pts > 0) sfx.cheer(); }, 1500);
@@ -4769,6 +4789,7 @@ function dodgeReact(b, p) {
   const n = game.dodgeN = (game.dodgeN || 0) + 1, daring = !!b.provoked;
   if (gate('pass', 0.3)) sfx.pass(daring ? 1 : 0.7);
   if (gate('ooh', 0.5)) { if (n % 3 === 2) sfx.laugh(0.5); else sfx.ooh(daring ? 1 : 0.7); }
+  if (n % 2 === 0 || daring) setTimeout(() => { if (game.mode === 'play' && b.state !== 'stunned') crowdSay(DODGED, { rest: 12 }); }, 380); /* and somebody says what they think of it */
   p.flair = { n: (n - 1) % FLAIRS.length, from: game.t + 0.15, until: game.t + 1.7, on: false };
   // the people his charge was pointing at start back; a few others throw their arms up. Clips only, each where they stand.
   const list = [];
@@ -4804,7 +4825,7 @@ function hitPlayer() {
   p.impact = trajectory(hit);
   localToss.startToss(p, b.dir, p.impact);
   launch(p.vel, b.dir, p.impact, (warning ? 7 : 9) * Math.sqrt(hit.strength));
-  hitStop(0.09); setTimeout(() => { if (!warning && game.lives <= 0) sfx.groan(); else if (gate('gasp', 0.6)) sfx.gasp(); }, 130);
+  hitStop(0.09); setTimeout(() => { if (!warning && game.lives <= 0) sfx.groan(); else if (gate('gasp', 0.6)) sfx.gasp(); }, 130); if (!game.coach) setTimeout(() => crowdSay(!warning && game.lives <= 0 ? ['ohno', 'fell'] : OUCH, { rest: 12, cut: true }), 700);
   p.t = 0;
   if (game.coach) { // being taught: knocked over, no lamp lost, and the lesson starts again at WAVE
     sfx.hit(); game.shake = 0.5; cineR.kick = 1; buzz([40, 30, 40]); p.state = 'hit'; p.invuln = 2.4;
@@ -5861,7 +5882,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { garland, get land() { return worldKit.land; }, get wood() { return worldKit.wood; }, warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { crowdSay, shout, shoutTick, WOW, hitPlayer, garland, get land() { return worldKit.land; }, get wood() { return worldKit.wood; }, warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -5967,7 +5988,7 @@ $('setLook').addEventListener('input', e => { SET.look = clamp(Math.round(Math.p
 let sndBlip = 0;
 $('setSnd').addEventListener('input', e => { SET.snd = clamp(+e.target.value / 100, 0, 1); if (audio.muted && SET.snd > 0) $('muteBtn').click(); /* moving it up unmutes */ if (audio.master) audio.master.gain.value = masterVol(); setPaint(); saveSet(); track('set.snd');
   const n = performance.now(); if (audio.ctx && n - sndBlip > 160) { sndBlip = n; tone(audio.ctx.currentTime, 'sine', 620, 760, 0.09, 0.22); } }); // a short note, so you hear the level you are setting
-$('voBtn').addEventListener('click', () => { SET.vo = !SET.vo; const V = audio.voices; if (V) { V.on = SET.vo; if (SET.vo) { V.preload(); V.say('johar', { who: 'w1' }); } else V.stop(); } setPaint(); saveSet(); });
+$('voBtn').addEventListener('click', () => { SET.vo = !SET.vo; const V = audio.voices; if (V) { V.on = SET.vo; if (SET.vo) { V.preload(); V.say(['crazy', 'monkey', 'famous'].find(k => V.line(k)?.at.w1 && V.quiet(k, 20)) || 'johar', { who: 'w1' }); } else V.stop(); } setPaint(); saveSet(); });
 let musPeek = 0;
 $('setMus').addEventListener('input', e => { SET.mus = clamp(+e.target.value / 100, 0, 2); setPaint(); saveSet(); track('set.mus');
   // the music is stopped while the game is paused, and in the village it comes and goes: play it while the slider moves, so the level can be heard

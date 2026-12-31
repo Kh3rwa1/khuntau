@@ -8,6 +8,7 @@
 // Everyday life only: nothing here is a custom or a ritual.
 import { seasonAt } from './season-cycle.js';
 import { marketShift } from './economy.js';
+import { WORDS } from './voices.js';
 
 export function initRoutines(C) {
   const { game, houses, props, market, QUALITY, reduceMotion, sfx, pose, turnTo, camera, THREE } = C;
@@ -143,11 +144,7 @@ export function initRoutines(C) {
     for (const [i, r] of R.entries()) r.home = homes[i] || null;
   }
 
-  const doorstep = [
-    ['Come in! The rice is ready.', 'I brought greens from the field.', 'Stay and eat with us.', 'Let me wash my hands first.'],
-    ['Did you hear the drums?', 'Even from the far field!', 'Shall we go together?', 'Save me a place in the line.'],
-    ['You’re just in time for tea.', 'I found your basket by the pump.', 'I was looking everywhere!', 'Come to mine next time.']
-  ];
+  const doorstep = [['inside', 'hungry', 'cook', 'tasty'], ['drink', 'alone', 'sober', 'laugh'], ['been', 'broke', 'liar', 'whatever'], ['been', 'roof', 'laugh', 'idiot'], ['inside', 'monkey', 'really', 'bit'], ['eaten', 'thief', 'hell', 'laugh']]; // lines of voices.js, said in turn
   let visitDue = 0, visitNumber = 0;
   function endVisit(v) {
     if (say?.visit === v) { say = null; bub.hidden = true; }
@@ -203,8 +200,7 @@ export function initRoutines(C) {
     if (turn !== v.turn && T - v.start - turn * 3.5 > .7) {
       v.turn = turn;
       if (!say && speaker.seen && quiet() && Math.hypot(game.p.pos.x - speaker.x, game.p.pos.z - speaker.z) < 11) {
-        say = speaker; sayT = 2.55;
-        bub.textContent = C.story().tr(v.lines[turn]); bub.hidden = false;
+        const k = has(speaker, v.lines[turn]) ? v.lines[turn] : choose(speaker, REPLY[v.lines[turn - 1]] || TALK.any); if (k) utter(speaker, k, { back: 0, vol: 0.9 });
       }
     }
   }
@@ -413,7 +409,7 @@ export function initRoutines(C) {
     else { anim(r, 'Idle');
       if (r.gr > 0 || r.rx > 0) { /* posed by the greeting or the look */ }
       else if (r.talk) { const mine = r.visit ? r.visit.speaker === r : Math.sin(T * 0.45 + (s.first ? 0 : Math.PI)) > 0, g = mine ? 0.5 + 0.5 * Math.sin(t * 5.2) : 0; setPose(c, mine ? 0.55 + 0.2 * g : 0, mine ? 0.9 + 0.5 * g : 0, 0, 0, mine ? 0 : 0.07 + 0.07 * Math.sin(t * 2.6), 0);
-        if (mine && r.seen && Math.random() < dt * 0.9) { const v = sfx.near(r, 11); if (v > 0 && sfx.gate('chatter', 1.1)) { const V = vo(); if (v > 0.45 && V && V.since() > 11 && Math.random() < 0.5 && aloud(r, pickOf(doing(r)), { vol: 0.5 + v * 0.5 })) { /* close enough to follow a whole line */ } else sfx.chatter(v * 0.7, r); if (Math.random() < 0.08) sfx.laugh(v * 0.5); } } }
+        if (mine && r.seen && Math.random() < dt * 0.9) { const v = sfx.near(r, 11); if (v > 0 && sfx.gate('chatter', 1.1)) { const V = vo(); if (v > 0.3 && !say && !answer && T - lastGreet > 5 && (!V || V.since() > 6) && Math.random() < 0.6 && quiet()) { const k = choose(r, TALK.any.concat(TALK[part()])); if (k) { lastGreet = Math.max(lastGreet, T - dbg.cool + 5); utter(r, k, { vol: 0.5 + v * 0.5, back: 0.9 }); } } /* close enough to follow what two of them are saying */ else sfx.chatter(v * 0.7, r); if (Math.random() < 0.08) sfx.laugh(v * 0.5); } } }
       else if (k === 'watch' || k === 'eave') setPose(c, 0.5, 1.45, -0.5, -1.45, k === 'eave' ? 0.1 : 0, k === 'eave' ? 0.07 : 0)                 // arms folded
       else if (k === 'pump') { const g = Math.sin(t * 3.1); setPose(c, 0.75 + 0.12 * g, 0.45, -0.75 + 0.12 * g, -0.45, 0.2, 0.36); }             // bent to the water, washing hands
       else if (k === 'field' || k === 'stall' || r.load) {
@@ -441,7 +437,7 @@ export function initRoutines(C) {
     const tr = (rx * v.x + rz * v.z) / (sp * sp), tc = clamp(tr, 0, 1.5), mx = rx - v.x * tc, mz = rz - v.z * tc, miss = Math.hypot(mx, mz);
     if (tr < 0 || tr > 1.6 || miss > 4.2) return false;                                                       // going away, or passing wide
     if (r.spot && r.spot.kind === 'sit' && r.ph > 0) return false;                                                 // seated: let it pass
-    r.rx = 1.9; r.rxT = 0; r.gr = 0; r.hopd = 0;
+    r.rx = 1.9; r.rxT = 0; r.gr = 0; r.hopd = 0; if (!say && T - bumped > 6 && quiet(true)) { const k = choose(r, NEAR); if (k) { bumped = T; utter(r, k, { cut: true, riding: true, vol: 1.2, back: 0.35 }); } }
     if (miss < 1.7) { const s = miss > 0.05 ? 1 / miss : 0; r.vx = s ? mx * s : -v.z / sp; r.vz = s ? mz * s : v.x / sp; r.rxT = 0.62;                 // straight out of its line
 }
     else r.hopd = 1;
@@ -500,18 +496,26 @@ export function initRoutines(C) {
   }
 
   /* ---------- greeting ---------- */
-  // Said aloud in Santali (voices.js), each villager always in the same voice. What a person says fits what they are doing.
-  const vo = () => C.voices?.(), kin = r => r.c.kind !== 'man', pickOf = a => a[(Math.random() * a.length) | 0];
-  const aloud = (r, key, o = {}) => { const V = vo(); if (!V) return null; const how = { who: V.voiceOf(kin(r), r.i), at: r, rate: 0.95 + (r.i % 5) * 0.025, ...o }; return V.say(key, how) || V.say('johar', how); };
-  const doing = r => r.spot?.kind === 'field' ? ['reap', 'reap', 'sohrai'] : r.spot?.kind === 'watch' ? ['bull', 'pitha', 'grab'] : ['sohrai', 'tamak', 'bow', 'fish', 'reap', 'together', 'pitha', 'bull'];
-  const LINES = { any: ['Johar!', 'Have you eaten?', 'Going to the khunt?', 'Mind the chickens!'], morning: ['Up early today!'], afternoon: ['The sun is strong today.'], evening: ['The paddy is good this year.'], wet: ['Come in under the eave!'],
-    winter:['Let’s talk in the winter sun.'], summer:['Have you filled your water pot?'],
-    monsoon:['Time to plant the paddy!'], harvest:['Come see the new grain at the stall!'] };
+  // Everything they say in passing is Santali that people wrote (voices.js), each villager always in the same voice. What stands
+  // over their head is what you hear, with its meaning: never another line. TALK: what fits the hour, the weather and what they
+  // are doing. REPLY: what the nearest neighbour answers. Johar is for meeting somebody, so it is one line among many.
+  const vo = () => C.voices?.(), kin = r => r.c.kind !== 'man', voiceOf = r => vo()?.voiceOf(kin(r), r.i) || (kin(r) ? 'w' : 'm') + (1 + (r.i & 1));
+  const TALK = { any: ['where', 'been', 'crazy', 'monkey', 'thief', 'broke', 'roof', 'bit', 'snake', 'famous', 'drink', 'alone', 'jealous', 'stink', 'eaten', 'hungry', 'walk', 'dream', 'johar', 'sohrai'],
+    morning: ['eaten', 'head', 'cook', 'norun', 'getup'], afternoon: ['drink', 'cook', 'hungry', 'fish', 'bow'], evening: ['drink', 'alone', 'tamak', 'dance', 'eaten'], wet: ['inside', 'inside', 'hurry', 'cold', 'drink', 'cook', 'hungry'],
+    winter: ['cold'], summer: ['drink', 'head'], monsoon: ['inside', 'hurry'], harvest: ['reap'], field: ['reap', 'hurry', 'head', 'snake'], watch: ['bull', 'pitha', 'scared', 'dying', 'first'], friend: ['friend', 'walk', 'been', 'drink', 'nice', 'jealous', 'eaten'] };
+  const REPLY = { crazy: ['really', 'mad', 'liar'], monkey: ['liar', 'really', 'laugh', 'mad'], thief: ['really', 'liar', 'hell'], broke: ['idiot', 'laugh', 'whatever', 'hell'], roof: ['laugh', 'mad', 'idiot', 'fell'], bit: ['laugh', 'really', 'liar'], snake: ['liar', 'really', 'hell', 'mad'],
+    famous: ['whatever', 'jealous'], drink: ['alone', 'head', 'sober', 'hurry'], alone: ['liar', 'sober', 'mad'], jealous: ['whatever', 'idiot'], stink: ['really', 'hell'], head: ['sober', 'laugh', 'idiot'], where: ['whatever', 'walk'], been: ['whatever', 'hell'], eaten: ['hungry', 'cook'], hungry: ['eaten', 'cook', 'tasty'], cook: ['tasty', 'thief', 'hungry'],
+    scared: ['liar', 'whatever', 'idiot'], dying: ['mad', 'whatever'], push: ['fell', 'idiot'], hell: ['idiot', 'laugh', 'sorry'], idiot: ['laugh', 'whatever', 'shut'], liar: ['whatever', 'idiot', 'shut', 'sorry'], mad: ['laugh'], dream: ['idiot', 'laugh'], norun: ['whatever', 'mad'], cold: ['drink', 'whatever'], bull: ['scared', 'hell'], tamak: ['dance', 'hurry'], walk: ['where', 'norun'] };
+  const BUMP = ['push', 'hell', 'idiot', 'mad'], NEAR = ['careful', 'hell', 'idiot', 'mad', 'run', 'norun'];
+  const heard = []; // the last lines said: nothing comes round again until a good many others have been heard
+  const has = (r, k) => !!WORDS[k]?.at[voiceOf(r)];
+  function choose(r, pool) { const can = pool.filter(k => has(r, k)), fresh = can.filter(k => !heard.includes(k)); if (fresh.length) return fresh[(Math.random() * fresh.length) | 0]; return can.sort((a, b) => heard.indexOf(a) - heard.indexOf(b))[0] || null; }
+  let answer = null; // {r, k, t}: who answers, with what, how long after the line before it
   const bub = document.createElement('div'); bub.id = 'villSay'; bub.hidden = true; bub.setAttribute('aria-live', 'off');
   { const st = document.createElement('style'); st.textContent = '#villSay{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-100%);max-width:min(64vw,260px);box-sizing:border-box;padding:6px 11px 7px;border-radius:13px;background:rgba(246,238,221,.96);color:#24130c;font:600 14px/1.3 var(--font-ui,sans-serif);box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#villSay[hidden]{display:none}#villSay b{display:block;color:#9a3d1c;font:600 15px/1.35 var(--font-olchiki,sans-serif)}';
     document.head.appendChild(st); document.body.appendChild(bub); }
-  let say = null, sayT = 0; const _v = new THREE.Vector3();
-  const quiet = () => { const S = I.S, h = C.$('hint'), d = C.$('dlg'); return S.mode === 'walk' && !S.dlg && !S.dayCard && !S.teachOn && !S.rest && !S.focus && !game.coach && !game.menuOpen && !(h && h.classList.contains('show')) && (!d || d.hidden) && !I.W.rides.current; };
+  let say = null, sayT = 0, sayRide = false, bumped = -99; const _v = new THREE.Vector3();
+  const quiet = (riding) => { const S = I.S, h = C.$('hint'), d = C.$('dlg'); return S.mode === 'walk' && !S.dlg && !S.dayCard && !S.teachOn && !S.rest && !S.focus && !game.coach && !game.menuOpen && !(h && h.classList.contains('show')) && (!d || d.hidden) && (riding || !I.W.rides.current); };
   // Use the same grid, body avoidance and progress watchdog as a delivery.
   // One companion at a time. Replan only when the player has moved away
   // from the last goal. An unreachable player is never a teleport target.
@@ -537,24 +541,29 @@ export function initRoutines(C) {
     r.sp=clamp(1.4+(distance-1.65)*1.55,1.4,5.55);
     move(r,dt);
   }
-  function greet(r) {
-    if (say || r.visit || T - lastGreet < dbg.cool || T - r.greet < 60 || r.rx > 0 || r.st === 'toLine' || (r.spot && r.spot.kind === 'sit' && r.ph > 0)) return;
-    const p = game.p.pos, d = Math.hypot(p.x - r.x, p.z - r.z); if (d > 2.4 || d < 0.7 || !quiet()) return;
-    const invitation=!wet && !gatherT && I.W.errands?.friends.people.propose(r);
-    const season=seasonAt(), local=season.activity[r.spot?.kind] && part()!=='evening';
-    const pool = wet && r.wetMode && r.st === 'do' ? LINES.wet :
-      local && Math.random()<.5 ? LINES[season.id] : LINES.any.concat(LINES[part()]);
-    const line = invitation || I.W.errands?.friends.people.greet(r) || pool[(Math.random() * pool.length) | 0], tr = C.story().tr;
-    lastGreet = T; r.greet = T; r.gr = invitation ? 6 : 2.3; say = r; sayT = invitation ? 4 : 2.3; 
-    // a plain greeting is spoken in Santali: Johar, or something to do here; the bubble shows the words with their meaning.
-    // An invitation or a neighbour's own words stay as they are, after a Johar.
-    const own = invitation || !LINES.any.concat(LINES[part()], LINES.wet, LINES[season.id] || []).includes(line), key = own || line === 'Johar!' || Math.random() < 0.4 ? 'johar' : pickOf(doing(r)), spoken = aloud(r, key, { cut: true }) /* a word to you comes before two people chatting */, text = spoken && key !== 'johar' ? spoken.en : line;
-    if (spoken) { sayT = Math.max(sayT, spoken.secs + 0.5); r.gr = Math.max(r.gr, sayT); } // the words stay, and they keep looking at you, until the line has been said
-    bub.replaceChildren(); if (spoken) { const o = document.createElement('b'); o.lang = 'sat'; o.textContent = spoken.sat; bub.append(o); } if (text !== 'Johar!' || !spoken) bub.append(tr ? tr(text) : text); bub.classList.toggle('two', !!spoken);
-    bub.hidden = false; dbg.said = text; dbg.sat = spoken ? spoken.sat : ''; dbg.greets = (dbg.greets || 0) + 1;
-    const v = sfx.near(r, 6); if (!spoken && v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6, r);
+  // r says line k: the words over their head, the voice, and (now and then) an answer from whoever stands nearest
+  function utter(r, k, { vol = 1, cut = false, riding = false, back = 0.6, depth = 0 } = {}) {
+    const l = WORDS[k]; if (!l) return false; const V = vo(), spoken = V && V.say(k, { who: voiceOf(r), at: r, rate: 0.95 + (r.i % 5) * 0.025, vol, cut }), tr = C.story().tr, mean = tr(l.en);
+    heard.push(k); if (heard.length > 16) heard.shift();
+    say = r; sayRide = riding; sayT = Math.max(2.3, (spoken ? spoken.secs : Math.min(4, 1 + l.sat.length * 0.06)) + 0.5); // the words stay until the line has been said
+    bub.replaceChildren(); const o = document.createElement('b'); o.lang = 'sat'; o.textContent = l.sat; bub.append(o); if (mean !== l.sat && mean !== 'Johar!') bub.append(mean); bub.classList.add('two'); bub.hidden = false;
+    dbg.said = l.en; dbg.sat = l.sat; dbg.key = k; dbg.lines = (dbg.lines || 0) + 1;
+    if (!spoken) { const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6, r); }
+    answer = null; if (depth < 2 && REPLY[k] && Math.random() < back) { let best = null, bd = 6.5; for (const q of R) { const d = Math.hypot(q.x - r.x, q.z - r.z); if (q !== r && q.seen && q.st !== 'line' && q.rx <= 0 && d < bd && voiceOf(q) !== voiceOf(r)) { bd = d; best = q; } } const b = best && choose(best, REPLY[k]); if (b) answer = { r: best, k: b, t: 0.18, depth: depth + 1, riding }; }
+    return true;
   }
-  function bubble(dt) { if (!say) return; sayT -= dt; const ok = sayT > 0 && say.seen && quiet();
+  function greet(r) {
+    const p = game.p.pos, d = Math.hypot(p.x - r.x, p.z - r.z); if (d > 2.4 || r.rx > 0 || !quiet()) return;
+    // you walk into somebody: they tell you what they think of it
+    const pv = game.p.vel, sp = Math.hypot(pv.x, pv.z); if (d < 0.95 && sp > 1.2 && T - bumped > 9 && ((r.x - p.x) * pv.x + (r.z - p.z) * pv.z) / (sp * (d || 1)) > 0.6) { bumped = lastGreet = T; r.gr = 1.6; const k = choose(r, BUMP); if (k) { utter(r, k, { cut: true, vol: 1.15 }); return; } }
+    if (say || answer || r.visit || r.st === 'toLine' || d < 0.7 || T - lastGreet < dbg.cool || T - r.greet < 60 || (r.spot && r.spot.kind === 'sit' && r.ph > 0)) return;
+    const people = I.W.errands?.friends.people, invitation = !wet && !gatherT && people?.propose(r), season = seasonAt(), kind = r.spot?.kind;
+    const pool = wet && r.wetMode && r.st === 'do' ? TALK.wet : invitation ? ['friend', 'walk', 'friend', 'hurry'] : people?.greet(r) ? TALK.friend : TALK.any.concat(TALK[part()], TALK[season.id] || [], TALK[kind] || [], TALK[kind] || [], houses[0] && Math.hypot(r.x - houses[0].x, r.z - houses[0].z) < 9 ? ['house', 'house', 'house'] : []);
+    const k = choose(r, pool); if (!k) return;
+    lastGreet = T; r.greet = T; dbg.greets = (dbg.greets || 0) + 1; utter(r, k, { cut: true }); /* a word to you comes before two people chatting */ r.gr = Math.max(invitation ? 6 : 2.3, sayT);
+  }
+  function bubble(dt) { if (!say) { if (answer && (answer.t -= dt) <= 0) { const a = answer; answer = null; if (a.r.seen && a.r.rx <= 0 && quiet(a.riding)) { utter(a.r, a.k, { cut: true, depth: a.depth, back: 0.45, riding: a.riding }); if (Math.hypot(game.p.pos.x - a.r.x, game.p.pos.z - a.r.z) < 5) a.r.gr = Math.max(a.r.gr, 1.4); } } return; }
+    sayT -= dt; const ok = sayT > 0 && say.seen && quiet(sayRide); if (sayT > 0 && !ok) answer = null;
     if (ok) { _v.set(say.x, say.y + 1.95, say.z).project(camera); if (_v.z < 1 && Math.abs(_v.x) < 1 && Math.abs(_v.y) < 1) { bub.style.transform = `translate(-50%,-100%) translate(${((_v.x + 1) / 2 * innerWidth).toFixed(0)}px,${((1 - _v.y) / 2 * innerHeight).toFixed(0)}px)`; return; } }
     say = null; bub.hidden = true; }
 
@@ -627,8 +636,8 @@ export function initRoutines(C) {
         if (I?.W.routes?.away) r.follow=null;
       }
     }
-    if (!on) { if (active) { active = false; for (const r of R) toLine(r); say = null; bub.hidden = true; } return; }
-    if (!out) { if (say) { say = null; bub.hidden = true; } return; }                                              // indoors or in another village: everybody waits as they are
+    if (!on) { if (active) { active = false; for (const r of R) toLine(r); say = answer = null; bub.hidden = true; } return; }
+    if (!out) { answer = null; if (say) { say = null; bub.hidden = true; } return; }                                              // indoors or in another village: everybody waits as they are
     if (!active || R.length !== I.dancers.length - KEEP || (R[0] && R[0].c !== I.dancers[KEEP]) || (R[0] && R[0].base !== R[0].c.sBase)) {
       active = true; fenceList = I.fences(); P = I.places(); adopt(I.dancers); builtFor = placesKey(); build(); gatherT = 0;
       for (const r of R) if (r.c.wrap.visible && !C.perf.thin) { r.c.rt = true; settle(r); if (r.c.rt) { r.c.wrap.position.set(r.x, 0, r.z); r.c.wrap.rotation.y = r.yaw; } } }
@@ -636,5 +645,5 @@ export function initRoutines(C) {
     if (dbg.hold) { supplies(true); return; } let left = Math.min(dt, 0.25); while (left > 1e-5) { const h = Math.min(left, 0.05); step(h); left -= h; }
     supplies(true);
   }
-  return { update, debug: { R, dbg, solid, blocked, good, plan, step, next, chooseActivity, settle, toLine, part, PART, LINES, KEEP, get spots() { return spots; }, get P() { return P; }, get T() { return T; }, get wet() { return wet; }, get gather() { return gatherT > 0; }, get plans() { return plans; }, grid: { blk, soft, comp, N, G, HALF }, bub } };
+  return { update, debug: { R, dbg, solid, blocked, good, plan, step, next, chooseActivity, settle, toLine, part, PART, TALK, REPLY, WORDS, utter, choose, KEEP, get spots() { return spots; }, get P() { return P; }, get T() { return T; }, get wet() { return wet; }, get gather() { return gatherT > 0; }, get plans() { return plans; }, grid: { blk, soft, comp, N, G, HALF }, bub } };
 }

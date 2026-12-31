@@ -17,7 +17,7 @@ for w in D['cast']:
     x=clean(f"{work}/takes/{take['file']}"); lines.setdefault(k,dict(sat=l['sat'],en=l['en'],at={}))['at'][w]=[round(t/SR,3),round(len(x)/SR,3)]
     gap=np.zeros(int(.16*SR),'f'); out+= [x,gap]; t+=len(x)+len(gap)
   y=np.concatenate(out); sf.write(f'{work}/v-{w}.wav',y,SR); files[w]=f'v-{w}.mp3'; total+=t/SR
-  subprocess.run(['ffmpeg','-v','error','-y','-i',f'{work}/v-{w}.wav','-ac','1','-ar','24000','-b:a','40k',f'{root}/public/audio/v-{w}.mp3'],check=True)
+  subprocess.run(['ffmpeg','-v','error','-y','-i',f'{work}/v-{w}.wav','-ac','1','-ar','24000','-b:a','32k',f'{root}/public/audio/v-{w}.mp3'],check=True)
 lines={k:lines[k] for k in D['lines'] if k in lines}
 p=root+'/public/voices.js'; s=open(p,encoding='utf8').read(); s=re.sub(r'(?m)^const PACK = .*$',lambda m:'const PACK = '+json.dumps(dict(files=files,lines=lines),ensure_ascii=False,separators=(',',':'))+';',s); open(p,'w',encoding='utf8').write(s)
 print(len(lines),'lines',sum(len(l['at']) for l in lines.values()),'clips',round(total,1),'s',sum(os.path.getsize(f'{root}/public/audio/{f}') for f in files.values())//1024,'KB')

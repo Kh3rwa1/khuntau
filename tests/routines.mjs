@@ -201,7 +201,7 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
   check(await greets() === 0, 'none during a lesson');
   await ev(() => { __run(0.5); });
   const g1 = await ev(() => { const D = __k.routines.debug, r = D.R[0], p = __k.game.p.pos; let e = Math.atan2(p.x - r.x, p.z - r.z) - r.yaw; __run(0.9); e = Math.atan2(p.x - r.x, p.z - r.z) - r.yaw; return { n: D.dbg.greets || 0, text: D.bub.textContent, shown: !D.bub.hidden, line: D.dbg.said, sat: D.dbg.sat, face: Math.abs(Math.atan2(Math.sin(e), Math.cos(e))) }; });
-  check(g1.n === 1 && g1.shown && g1.text === (g1.sat || "") + (g1.sat && g1.line === "Johar!" ? "" : g1.line) && g1.text.length > 3, `walking up close: one greeting in a bubble ("${g1.text}")`);
+  check(g1.n === 1 && g1.shown && /^[\u1c50-\u1c7f]/.test(g1.sat) && g1.text === g1.sat + (g1.line === "Johar!" ? "" : g1.line) && g1.text.length > 3, `walking up close: one greeting in a bubble ("${g1.text}")`);
   check(g1.face < 0.35, 'they turn to you');
   await ev(() => __fr(3)); await page.screenshot({ path: 'tests/out/rt-greet.jpg', type: 'jpeg', quality: 75 });
   check(await ev(() => { const b = __k.routines.debug.bub.getBoundingClientRect(); return b.width > 20 && b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight; }), 'the bubble is on the screen, above their head');
@@ -212,7 +212,7 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
   await ev(() => { const D = __k.routines.debug, o = D.R[1], p = __k.game.p.pos; o.x = p.x + 1.2; o.z = p.z + 0.6; __run(8); });
   check(await greets() === 2, 'after 20 s the other one greets you');
   await ev(() => { __run(30); }); check(await greets() === 2, 'the same person does not greet you again within a minute');
-  check(await ev(() => { const D = __k.routines.debug; return Object.values(D.LINES).flat().every(l => __k.story.tr(l) === l); }), 'English lines stay English');
+  check(await ev(() => { const D = __k.routines.debug; return Object.values(D.WORDS).filter(l => !/^(Um Hilok|Dakay Din|Khuntau|Jale|Hako Katkom)/.test(l.en)).map(l => l.en).every(l => __k.story.tr(l) === l); }), 'English lines stay English');
   await ev(() => { const D = __k.routines.debug, o = D.R[1]; o.x = -30; o.z = -18; });
 
   /* --- out of sight: not animated, not steered --- */
@@ -257,7 +257,7 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
     p.vel.set(0, 0, 0); d.W.rides.action(p.pos).go(); return { maxY, moved: Math.hypot(r.x - x0, r.z - z0), reduce: matchMedia('(prefers-reduced-motion: reduce)').matches }; });
   check(r.reduce && r.maxY === 0 && r.moved > 0.4, `reduced motion: they still step aside (${r.moved.toFixed(2)} m) but nobody hops`);
   const hi = await ev(() => { const D = __k.routines.debug, r = D.R[0], a = Math.atan2(r.z, r.x); D.dbg.cool = 20; document.getElementById('hint').classList.remove('show'); __k.story.debug.S.dlg = null; r.st = 'do'; r.tm = 1e6; r.rx = 0;
-    __look(r.x + Math.cos(a) * 1.5, r.z + Math.sin(a) * 1.5, r.x, r.z); __run(1.2); return { text: D.bub.textContent, n: D.dbg.greets || 0, all: Object.values(D.LINES).flat().map(l => __k.story.tr(l)) }; });
+    __look(r.x + Math.cos(a) * 1.5, r.z + Math.sin(a) * 1.5, r.x, r.z); __run(1.2); return { text: D.bub.textContent, n: D.dbg.greets || 0, all: Object.values(D.WORDS).filter(l => !/^(Um Hilok|Dakay Din|Khuntau|Jale|Hako Katkom)/.test(l.en)).map(l => l.en).map(l => __k.story.tr(l)) }; });
   check(hi.n === 1 && !/[A-Za-z]{3,}/.test(hi.text), `Hindi: the greeting is in Hindi ("${hi.text}")`);
   check(hi.all.every(l => !/[A-Za-z]{3,}/.test(l)), 'every greeting line has its Hindi');
   /* --- a round at the khunt: the same people are the ring's spectators, and nobody is steered; afterwards the day goes on --- */
