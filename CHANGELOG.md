@@ -6,6 +6,11 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Unreleased
 
+- Riders now land beside a bike after a hard crash. The motorcycle lights the road at night and its rear light brightens under braking.
+- Villagers make room for the bullock cart. Pen rails and loads on the ground at Lakeside block wheels. Lift a load to clear the path.
+- The camera checks the whole line of sight past village walls, roofs and cloth racks. Distant parked oxen skip animation work on low graphics.
+- The optional device report adds time to a first story step or pitha and one local feedback question. The numbers page shows the last seven complete days.
+
 - A slow first view of a friend’s house can resume on the same connection. Closing the house or disconnecting still ends the visit.
 - A motorcycle can knock over a parked bicycle. Hard crashes can throw you off, and either bike can be picked up by mounting it again.
 - Cows and bulls now hit the centre post head first in solo and online rounds. The post also blocks a feint or a turn.

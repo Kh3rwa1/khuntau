@@ -2826,14 +2826,26 @@ function shoutTick(dt) { if (!shout.c) return; shout.t -= dt; const w = shout.c.
   if (y - at.y > 44 || (y > innerHeight * 0.5 && x - r < 170) || ['hideBtn', 'rollBtn', 'grabBtn', 'leaveBtn', 'rivalChip'].some(under)) { el.hidden = true; return; } /* and never on the stick or the buttons */
   el.style.transform = `translate(-50%,-100%) translate(${x.toFixed(0)}px,${y.toFixed(0)}px)`; }
 const WOW = ['wow', 'boy', 'nice', 'famous', 'johar', 'mad'], OUCH = ['fell', 'ohno', 'getup', 'laugh'], DODGED = ['mad', 'boy', 'dance', 'wow', 'nice'], START = ['bull', 'pitha', 'first', 'dying', 'scared', 'sohrai', 'hurry'], CHARGE = ['run', 'careful', 'run', 'behind'];
-const calm = { t: 0, at: 0, was: '', n: 0 }; // how long the bull has stood about without anyone provoking him
+// The idle hint follows the audio clock. A slow phone caps simulation
+// steps for dodge fairness, but a player still waits in real seconds.
+const calm = { since: null, retry: 0, hit: 0, go: 0, was: '', n: 0 };
 function ringTalk() { if (game.mode !== 'play' || game.menuOpen) return; const b = game.b, V = audio.voices; if (!V) return;
-  if (b.state === 'windup' || b.state === 'charge' || b.state === 'stunned') calm.at = game.t; if (game.t < calm.at) calm.at = game.t;
+  const clock=audio.ctx?.currentTime || 0;
+  if (game.coach || game.online || document.hidden || b.state==='windup' ||
+      b.state==='charge' || b.state==='stunned') calm.since=null;
+  else if (calm.since===null) calm.since=clock;
   if (b.state === 'charge' && calm.was !== 'charge' && !game.coach && Math.random() < 0.45) { const p = game.p, away = (b.pos.x - p.pos.x) * Math.sin(p.yaw) + (b.pos.z - p.pos.z) * Math.cos(p.yaw) < 0; crowdSay(away ? ['behind', 'careful'] : ['run', 'careful'], { rest: 7, cut: true }); } calm.was = b.state;
   if (b.state === 'stunned' && !calm.hit) { calm.hit = 1; calm.go = game.t + 0.3; } else if (b.state !== 'stunned') calm.hit = calm.go = 0;
   const c = game.coach; if (c && (c.step === 1 || c.step === 4) && c.spoke !== c.step && crowdSay(c.step === 1 ? 'hide' : 'grab', { rest: 3 })) c.spoke = c.step; /* the first lesson: the crowd says it too (when the voices have come) */
   if (calm.go && game.t > calm.go) { calm.go = 0; if (game.pithaReady && !game.coach) crowdSay('grab', { cut: true }); } /* he is dizzy: now! */
-  else if (!game.coach && !game.online && game.t - calm.at > 5) { calm.at = game.t + 6; crowdSay(calm.n++ % 2 ? ['scared', 'hurry', 'dream'] : 'hide', { rest: 16 }); } } /* nobody has woken him for a while: show him the hide; are you scared? */
+  else if (calm.since!==null && clock-calm.since>=5 && clock>=calm.retry) {
+    // Voice chat, a busy speaker or a clip still loading can decline a
+    // line. Only a spoken reminder earns the full cooldown.
+    const keys = calm.n % 2 ? ['scared', 'hurry', 'dream'] : 'hide';
+    if (crowdSay(keys, { rest: 16 })) { calm.n++; calm.retry = clock + 11; }
+    else calm.retry = clock + .5;
+  }
+}
 function runDrums() {
   if (!audio.ctx || audio.muted) return;
   const c = audio.ctx, bpm = lerp(96, 168, audio.intensity), stepDur = 60 / bpm / 2;
@@ -3865,7 +3877,9 @@ renderBestLine();
 const istDay = (off = 0) => new Date(Date.now() + 5.5 * 3600e3 + off * 86400e3).toISOString().slice(0, 10);
 /* ---------- counting (anonymous, no ids, no cookies): each step once per visit, sent in small batches. See /stats.html ---------- */
 const seenEv = new Set(), evQ = []; let evT = 0, trackHook = null; // trackHook: today.js remembers on the phone what has been tried, from these same step names
-function track(k) { if (trackHook) try { trackHook(k); } catch (e) {} if (seenEv.has(k)) return; seenEv.add(k); evQ.push(k); clearTimeout(evT); evT = setTimeout(flushEv, 5000); if (DID.test(k)) didSomething(); }
+function track(k) {
+  if (/^(ch\.[1-5]|fest\.[1-5])$/.test(k)) benchStep(k);
+  if (trackHook) try { trackHook(k); } catch (e) {} if (seenEv.has(k)) return; seenEv.add(k); evQ.push(k); clearTimeout(evT); evT = setTimeout(flushEv, 5000); if (DID.test(k)) didSomething(); }
 /* Counts a person, not a page load (12 Dec; design/numbers.md): each of these is sent once per phone, kept in localStorage.
    u.day: this phone came today. u.d1 / u.d3 / u.d7: it came 1 / 3 / 7 days after its first day (u.d1p: and had done something on that first day).
    did: this visit finished a round, a lesson, a story step, a festival day or a daily thing. did.d0: a new phone did so on its first day.
@@ -3874,6 +3888,11 @@ function track(k) { if (trackHook) try { trackHook(k); } catch (e) {} if (seenEv
    New = the phone had no trace of the game when it first loaded this code (khuntau-new holds that day); a player from before never is. */
 const DID = /^(round_end|coach\.done|ch\.[1-5]|fest\.[1-5]|daily\.)/; let playT = 0, day0 = false;
 function lsOnce(key, val = '1') { try { if (localStorage.getItem(key) === val) return false; localStorage.setItem(key, val); return localStorage.getItem(key) === val; } catch (e) { return false; } }
+function benchStep(k) {
+  if(!qs.has('bench') || !playT || launchTiming.first_step)return;
+  launchTiming.first_step=k;
+  launchTiming.first_step_ms=Math.max(0,Date.now()-playT);
+}
 function playTap() { if (playT) return; playT = Date.now(); if (day0) try { const t = +localStorage.getItem('khuntau-play0'); if (t > 0 && t <= playT) playT = t; else localStorage.setItem('khuntau-play0', playT); } catch (e) {} }
 function didSomething() { track('did'); if (!day0 || !lsOnce('khuntau-did0')) return; track('did.d0');
   if (playT) { const s = (Date.now() - playT) / 1000; track('win.' + (s < 60 ? 'lt60' : s < 120 ? '60_120' : s < 300 ? '120_300' : 'gt300')); } }
@@ -4444,6 +4463,7 @@ function roundNotes(delay) { if (!soloRun()) return; const notes = [...(animal.i
   notes.forEach((n, i) => tipTimers.push(setTimeout(() => { if (game.mode === 'play') hint(L(n), 2500); }, delay + i * 2800))); }
 
 function resetGame() {
+  calm.since = null; calm.retry = calm.hit = calm.go = calm.n = 0; calm.was = '';
   effects.clear();
   if (cineR.shot) ringShotEnd();
   cineR.returning=cineR.kick=0;
@@ -4915,7 +4935,7 @@ function updatePlayer(dt) {
     if (!p.grabbed && p.t > 0.42 && game.online) { p.grabbed = true; netSend({ t: 'grab' }); }
     if (!p.grabbed && p.t > 0.42) {
       p.grabbed = true; game.pithaReady = false; game.pithaTimer = 0; pitha.visible = false;
-      game.combo++; game.pitha++;
+      game.combo++; game.pitha++; benchStep('pitha');
       if (soloRun()) {
         game.runMarks |= 1;
         if (game.combo >= 3) game.runMarks |= 4;
@@ -5890,6 +5910,7 @@ if (/[?&]debug\b/.test(location.search)) window.__k = { crowdSay, shout, shoutTi
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
   if ((game.mode !== 'play' && game.mode !== 'story') || game.menuOpen) return;
+  calm.since=null;
   showCue(); game.menuOpen = true; $('hint').classList.remove('show'); game.pausedFrom = game.mode;
   $('seenList').hidden = true; $('seenBtn').hidden = true; if (game.mode === 'story' && story && story.seenUi) story.seenUi();
   if (!game.online) { game.mode = 'paused'; gallop(false); if (music.cur === 'game') music.game.pause(); }

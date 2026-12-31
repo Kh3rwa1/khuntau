@@ -118,6 +118,10 @@ Open `/?bench&q=low` on the test phone. Play in the village and then the ring. T
 
 On `/stats.html`, the next-day rate uses new storage-enabled browsers counted by `u.new` and their once-only `u.back` on the following India date. Both dates must be complete with daily counts. Empty or inconsistent cohorts are excluded. A missing row cannot substitute for a day of zero returns. Use the 14-day view for a full week with follow-up. The fresh-card ratio compares visits showing a newly earned card with those where native sharing resolved on that card. Taps, cancellations and fallbacks are separate. Multiple actions of the same type in one visit count once. Delivery, people behind devices, offline gaps and cleared storage remain unknown. Collect a fresh week after rollout.
 
+The device report records milliseconds from the first Play tap to a chapter advance, festival day completion or pitha pickup. An unfinished attempt has a null time. This field is separate from the broader historical activity counts. The optional question stores one choice in the open page. **Copy report** puts the JSON on the local clipboard. Reloading clears the page sample. Neither the report nor the answer is submitted. With permission, record each result alongside the phone model, build, graphics tier, network and any timeout. Keep incomplete runs in the sample.
+
+The seven-day section on the numbers page always ends yesterday in India. Daily totals include only days with a recorded device count. Eligible cohorts need both dates inside the week. Missing days display as unknown. Avoid combining these figures with volunteered test reports or treating them as verified individual players.
+
 Observe three first-time players doing Day 1 without coaching. Record elapsed time to their first meaningful action, timeouts, prompts they could not follow and the first place they asked for help. Keep the cultural review separate in `design/culture-review.md`.
 
 ## Ride and ring physics

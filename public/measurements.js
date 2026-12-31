@@ -27,6 +27,21 @@ export function frameReport(values){
     stalls_over_100ms:sorted.filter(t=>t>100).length};
 }
 
+// Seven *complete* days in India. Missing counts stay unknown. Restrict
+// both sides of the D1 ratio to cohorts with a full day of follow-up.
+export function lastWeek(days,now=Date.now()){
+  const date=i=>new Date(now+19800000-86400000*i).toISOString().slice(0,10);
+  const rows=[],window={};
+  for(let i=7;i>0;i--){
+    const day=date(i),n=days[day]?.['u.day'];
+    const phones=Number.isSafeInteger(n)&&n>0?n:null;
+    rows.push({day,phones});
+    if(phones)window[day]=days[day];
+  }
+  const {born,back,cohorts}=fullDays(window,now);
+  return {rows,born,back,cohorts};
+}
+
 // Explicit device checks only. Samples stay in memory. Reload to start over.
 export function measureDevice({game,where,tr,quality,ready}){
   const samples={village:[],ring:[]};
@@ -42,11 +57,43 @@ export function measureDevice({game,where,tr,quality,ready}){
   const close=document.createElement('button'),pre=document.createElement('pre');
   close.className='btn small';close.textContent=tr('Back');close.onclick=()=>dlg.close();
   pre.style.cssText='white-space:pre-wrap;user-select:text;touch-action:pan-y';
-  dlg.append(close,pre);document.body.append(dlg);
+  const copy=document.createElement('button'),label=document.createElement('label');
+  const select=document.createElement('select'),note=document.createElement('small');
+  const choices=[['','Skip this question'],['clear','Everything went smoothly'],['navigation','Finding my way'],
+    ['controls','Moving or riding'],['camera','Seeing past obstacles'],['speed','The game slowed down'],['other','Somewhere else']];
+  copy.className='btn small';copy.style.marginInlineStart='8px';
+  label.style.cssText='display:block;margin-top:14px';label.htmlFor='testFriction';
+  select.id=label.htmlFor;
+  select.style.cssText='display:block;width:100%;min-height:44px;font:inherit;background:#fff5da;color:#2a160e;border-radius:8px;margin:6px 0';
+  dlg.append(close,copy,label,select,note,pre);document.body.append(dlg);
+  let report;
+  function render(){
+    pre.textContent=JSON.stringify({...report,feedback:select.value||null},null,2);
+    copy.textContent=tr('Copy report');
+  }
+  select.onchange=render;
+  copy.onclick=async()=>{
+    const text=pre.textContent;
+    try{
+      await navigator.clipboard.writeText(text);
+      if(pre.textContent===text)copy.textContent=tr('Report copied');
+    }catch{
+      const range=document.createRange();range.selectNodeContents(pre);
+      const sel=getSelection();sel.removeAllRanges();sel.addRange(range);
+      copy.textContent=tr('Select the text to copy it');
+    }
+  };
   button.onclick=()=>{
-    pre.textContent=JSON.stringify({measured:new Date().toISOString(),viewport:[innerWidth,innerHeight],quality:quality(),...ready,
-      village:frameReport(samples.village),ring:frameReport(samples.ring)},null,2);
-    dlg.showModal();last=0;
+    const value=select.value;
+    select.replaceChildren(...choices.map(([id,text])=>new Option(tr(text),id)));
+    select.value=value;
+    label.textContent=tr('Where did you get stuck?');
+    note.textContent=tr('Kept on this screen until you reload.');
+    close.textContent=tr('Back');
+    report={measured:new Date().toISOString(),viewport:[innerWidth,innerHeight],quality:quality(),
+      first_step:null,first_step_ms:null,...ready,
+      village:frameReport(samples.village),ring:frameReport(samples.ring)};
+    render();dlg.showModal();dlg.scrollTop=0;last=0;
   };
   document.addEventListener('visibilitychange',()=>{last=0;});
   function tick(t){

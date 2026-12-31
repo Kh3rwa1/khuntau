@@ -3,6 +3,10 @@
 const lake=[-57,-111], tree=[-39,-113], hut=[-44,-123], cartHome=[-33,-107];
 const plots=[[-36,-99],[-41,-99],[-46,-99]];
 const items=[[-35,-115],[-42,-119],[-33,-117]];
+const penRails=[-92.7,-95.35], radii=[.28,.34,.44];
+// The same capsule describes the painted rail, its end posts and the
+// clearance required to put a load down beside it.
+const railGap=(x,z,rail)=>Math.hypot(x-clamp(x,-47,-39),z-rail);
 const banks=[[-57,-101.4],[-66.6,-111]];
 const dist=(p,[x,z])=>Math.hypot(p.x-x,p.z-z);
 const clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
@@ -26,7 +30,7 @@ export function readClearing(raw,now=Date.now()){
 // The farm lies behind its hedge: you come in by the trail, by the footpath through the gap, and there is a cave in the
 // rocks to the west. Everything between these places and the open land is hedge or rock you can see (build() below), and
 // whoever gets into it is put back on the nearer side, inside or out. LAND: x0 x1 z0 z1.
-const LAND=[-69.8,-30.1,-131.5,-91.5], TRAIL=[-33,-24,-115,-109], PATH=[-31,-24,-98,-94.6], CAVE=[-83,-68,-124.6,-121.4];
+const LAND=[-69.8,-30.1,-131.5,-91.5], TRAIL=[-33,-24,-115,-109], PATH=[-31,-24,-98,-94.6], CAVE=[-83,-68,-124.32,-121.68];
 const SOLID=[[-76.2,-25.9,-136.5,-86.5,2.7],[-85.3,-75,-128.9,-117.1],[-87.9,-85,-127.2,-118.8]];   // the hedge and cliff, the rocks over the cave, their western end
 const within=(q,[l,r,t,b,c=1.6])=>q.x>l && q.x<r && q.z>t && q.z<b && Math.min(q.x-l,r-q.x)+Math.min(q.z-t,b-q.z)>c;   // round corners
 function radial(p,[x,z],radius){
@@ -83,6 +87,15 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
     if(climb)return true;
     if((vehicle || cart || held>=0) && dist(q,lake)<9.4)radial(q,lake,9.4);
     if(dist(q,tree)<.62)radial(q,tree,.62);
+    for(let i=0;i<state.props.length;i++){
+      if(i===held)continue;
+      const point=state.props[i], radius=radii[i]+.32;
+      if(dist(q,point)<radius)radial(q,point,radius);
+    }
+    if(vehicle || cart || !(S.jy>.9)){
+      for(const z of penRails)if(railGap(q.x,q.z,z)<.39)
+        radial(q,[clamp(q.x,-47,-39),z],.39);
+    }
     const dx=q.x-hut[0], dz=q.z-hut[1];
     if(Math.abs(dx)<2.6 && Math.abs(dz)<2.2){
       if(2.6-Math.abs(dx)<2.2-Math.abs(dz))q.x=hut[0]+Math.sign(dx||1)*2.6;
@@ -122,7 +135,7 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
   // wider than a rider. All probes stay in world coordinates across villages.
   const cartProbe=new T.Vector3();
   const footprint=[[-.72,-.72],[.72,-.72],[-.72,0],[.72,0],
-    [-.48,1.05],[.48,1.05],[-.74,2.32],[.74,2.32],[-.65,3.14],[.65,3.14]];
+    [0,-.72],[-.48,1.05],[.48,1.05],[-.74,2.32],[0,2.32],[.74,2.32],[-.65,3.14],[.65,3.14]];
   function resolveCart(dt){
     const q=p.pos,fx=Math.sin(cartYaw),fz=Math.cos(cartYaw);
     // Keep the axle behind the team. Slide along a wall rather than
@@ -145,6 +158,11 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
     // Only rotate the wheels for actual travel along the cart, not for
     // an outward correction or while the stick is pressed into a wall.
     travel+=clamp((q.x-cartAt.x)*fx+(q.z-cartAt.z)*fz,-7*dt,7*dt);
+  }
+  // Expose only the footprint to walkers. Nobody else steers the cart.
+  function cartBodies(visit){
+    const fx=Math.sin(cartYaw),fz=Math.cos(cartYaw);
+    for(const along of [-.25,1.22,2.64])visit(cartAt.x+fx*along,cartAt.z+fz*along,1.12);
   }
   function avoidCart(q){
     if(mode==='cart' || Math.abs(q.x-cartAt.x)>5 || Math.abs(q.z-cartAt.z)>5)return;
@@ -218,7 +236,12 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
     });
     if(held>=0)return prompt('PLACE','Set it down',()=>{
       const at=[q.x+.85*Math.sin(p.yaw),q.z+.85*Math.cos(p.yaw)];
-      if(!validPoint(at) || state.props.some(([x,z],i)=>i!==held&&Math.hypot(x-at[0],z-at[1])<.58))return say('Find clear ground at the farm');
+      cartProbe.set(at[0],0,at[1]);
+      avoidCart(cartProbe);W.rides.avoidBikes(cartProbe);
+      if(!validPoint(at) || dist(cartProbe,at)>.001 ||
+         penRails.some(z=>railGap(...at,z)<radii[held]+.08) ||
+         state.props.some(([x,z],i)=>i!==held&&Math.hypot(x-at[0],z-at[1])<radii[i]+radii[held]))
+        return say('Find clear ground at the farm');
       if(change(0,s=>s.props[held]=at))held=-1;
     });
     if(q.distanceTo(boatAt)<2.4)return prompt('ROW','Take the boat',()=>mount(boatAt,boatYaw,'boat'),boatAt);
@@ -273,12 +296,25 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
     boat.position.copy(boatAt);boat.position.y=.09+bob;boat.rotation.y=boatYaw;
     paddle.rotation.x=mode==='boat' && !C.reduceMotion?Math.sin(clock*4)*.72:0;
     paddle.visible=mode==='boat';
+    const delta=cartYaw-cart.rotation.y;
+    const turnRate=dt>0?Math.atan2(Math.sin(delta),Math.cos(delta))/dt:0;
     cart.position.copy(cartAt);cart.rotation.y=cartYaw;
     for(const w of wheels)w.rotation.x=travel/.57;
-    for(const ox of oxen){
-      const walk=mode==='cart' && p.vel.lengthSq()>.08;
-      ox.play(walk?'Walk':'Idle',{ts:walk?clamp(p.vel.length()/1.6,.6,2):1});
-      ox.mixer.update(dt);
+    // A parked team can be 800 metres from the farm. Keep its bones
+    // asleep when the player is back at the lake or in another village.
+    const distance=cartAt.distanceToSquared(q);
+    cart.visible=distance<60*60;
+    if(cart.visible && (C.QUALITY || distance<28*28)){
+      const walking=mode==='cart' && p.vel.lengthSq()>.08;
+      const clip=walking?'Walk':'Idle', speed=walking?p.vel.length()/1.6:1;
+      for(const ox of oxen){
+        const change=ox.curName!==clip;
+        // The outside ox has a longer path through each turn.
+        const turn=walking?clamp(ox.wrap.position.x*turnRate/1.6,-.5,.5):0;
+        ox.play(clip,{ts:clamp(speed-turn,.6,2.6)});
+        if(change && ox===oxen[1] && ox.current)ox.current.time=.37*ox.current.getClip().duration;
+        ox.mixer.update(dt);
+      }
     }
     const now=Date.now();
     beds.forEach(({marker,dirt,rice},i)=>{
@@ -349,7 +385,7 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
     if(art)art.root.visible=false;
     held=-1;mode='';climb=null;
   }
-  return {action,drive,update,pose,stop,guide,bound,blocked,camera,labels,avoidCart,resolveCart,
+  return {action,drive,update,pose,stop,guide,bound,blocked,camera,labels,avoidCart,resolveCart,cartBodies,
     get active(){return !!mode;},get busy(){return !!mode||held>=0;},get mode(){return mode;}};
 }
 
@@ -419,8 +455,7 @@ function build(C){
     if(Math.abs(z+123)>4)stone(-73,.51,z,2.9,1.88+i%3,2.6,i%2?0x82695a:0x937567);
     for(const end of [-134,-89])stone(-70+i*2.25,.24,end,2.82,.84+i%4*.37,2.21,0x887455);
   }
-  for(let j=0;j<2;j++){
-    const z=-92.7-j*2.65;
+  for(const z of penRails){
     for(let i=0;i<=5;i++)block(-47+1.6*i,.48,z,.11,.96,.12,wood);
     for(const y of [.29,.74])block(-43,y,z,8.24,.1,.1,reed);
   }
@@ -496,7 +531,9 @@ function build(C){
     const wheel=batch(cart);wheel.position.set(s*.86,.57,0);wheels.push(wheel);
     const ox=C.actor(C.loaded.bull||C.loaded.cow,1.4,true);
     C.tint(ox,{Skin:s===1?0xc5966b:0xe0c9a5});ox.wrap.position.set(s*.65,0,2.28);
+    // Match each animal's footprint in the existing instanced shadow batch.
     cart.add(ox.wrap);oxen.push(ox);
+    ox.blob.scale.set(1.12,2.35,1);
   }
   return {root,boat,paddle,cart,wheels,oxen,props,birds,beds};
 }
