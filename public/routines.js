@@ -113,7 +113,10 @@ export function initRoutines(C) {
         const dx = -Math.sin(a)*side, dz = Math.cos(a)*side;
         const s = spot('pump', x+dx*1.75, z+dz*1.75, {fx:x, fz:z, handle:side>0});
         // Walk the last few centimetres from a grid point to the actual grip.
-        const px=x+dx*1.42, pz=z+dz*1.42;
+        // The handle end is nearly a metre from the pivot. Leave the
+        // operator a forearm's length and the bucket side room for a pot.
+        const stand=side>0 ? 1.24:1.42;
+        const px=x+dx*stand, pz=z+dz*stand;
         if (s && legFree(s.x,s.z,px,pz)) s.leg=[px,pz];
       }
     }
@@ -399,7 +402,8 @@ export function initRoutines(C) {
     if (r.k >= r.n) { if (r.st === 'toLine') { if (Math.hypot(r.base.x - r.x, r.base.z - r.z) < 0.2) { r.v = 0; anim(r, 'Idle'); r.yaw = turnTo(r.yaw, r.c.sYaw, 6, dt); if (Math.abs(wrapA(r.c.sYaw - r.yaw)) < 0.12) toLine(r); return; } r.path[0] = r.base.x; r.path[1] = r.base.z; r.n = 1; r.k = 0; }
       else if (!r.whole && r.spot) { const s = r.spot; if (!go(r, s, r.sp)) next(r); return; } else { arrive(r); return; } }
     let tx = r.path[r.k * 2], tz = r.path[r.k * 2 + 1], dx = tx - r.x, dz = tz - r.z, d = Math.hypot(dx, dz);
-    if (d < 0.16) { r.k++; if (r.k >= r.n) { move(r, dt); return; } tx = r.path[r.k * 2]; tz = r.path[r.k * 2 + 1]; dx = tx - r.x; dz = tz - r.z; d = Math.hypot(dx, dz) || 1e-6; }
+    const stopping=r.spot?.handle && r.k===r.n-1 ? .035:.16;
+    if (d < stopping) { r.k++; if (r.k >= r.n) { move(r, dt); return; } tx = r.path[r.k * 2]; tz = r.path[r.k * 2 + 1]; dx = tx - r.x; dz = tz - r.z; d = Math.hypot(dx, dz) || 1e-6; }
     const want = Math.atan2(dx, dz); r.yaw = turnTo(r.yaw, want, 5.5, dt); const err = Math.abs(wrapA(want - r.yaw));
     let sp = r.sp * clamp(Math.cos(err) * 1.6 - 0.6, 0, 1); const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
     if (r.ghost > 0) r.ghost -= dt; let b = sp > 0 ? bodyAhead(r, fx, fz, 0.62, r.ghost > 0 ? nSolid : dn) : -1;
@@ -470,10 +474,12 @@ export function initRoutines(C) {
       else if (k === 'pump') {
         const run = r.waterRun;
         if (run && run.started === null) setPose(c, .18, .65, -.1, -.15, -.06, .02);
-        else if (s.handle && r.tm > 1.4 && Math.hypot(r.x-s.fx,r.z-s.fz)<1.64 &&
+        else if (s.handle && r.tm > 1.4 && Math.hypot(r.x-s.fx,r.z-s.fz)<1.34 &&
                  Math.abs(wrapA(Math.atan2(fx-r.x,fz-r.z)-r.yaw))<.3 && I.pumpStroke) {
           const age=T-(run ? run.started : r.arrived);
-          const stroke = reduceMotion ? 0 : Math.sin(age*Math.PI*.92)**2;
+          // Start with a downstroke. The arm extends fully only after
+          // the last walking stride has blended into a standing pose.
+          const stroke = reduceMotion ? 0 : Math.cos(Math.PI*age*.92)**2;
           r.pumping=I.pumpStroke(stroke);
           setPose(c, 1.32-.52*stroke, .36+.24*stroke, -.6, -.48, .1, .12+.32*stroke);
         } else {
