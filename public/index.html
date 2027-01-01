@@ -1352,7 +1352,7 @@ function shade(m, o) {
 const MAX_PIX = [0.6e6, 2.2e6, 3.2e6][QUALITY], PR_CAP = [1, 2, 2][QUALITY]; // mid phones near native (1.5 MP at 1.5x looked like a soft video on a 1080p screen)
 const stageScale = n => n >= 6 ? 0.55 : n >= 5 ? 0.7 : n >= 1 ? 0.85 : 1;
 const perf = { good: 0, np: 0, upAt: 0, noUp: false, scale: stageScale(START_STAGE), acc: 0, n: 0, t: 0, shadowsCut: false, stage: 0, bad: 0, longs: 0, hold: 2.5, hist: [] };
-const targetPR = () => Math.max(0.5, Math.min(devicePixelRatio, PR_CAP, Math.sqrt(MAX_PIX / (innerWidth * innerHeight))) * perf.scale);
+const targetPR = () => Math.max(0.5, Math.min(devicePixelRatio, PR_CAP, Math.sqrt(MAX_PIX / (innerWidth * innerHeight))) * perf.scale * (perf.night || 1)); // night: the night forest asks for fewer pixels on a phone that cannot keep up there
 // edge smoothing (MSAA) on mid phones too: on their tile-based GPUs it is resolved on chip and nearly free; jagged
 // edges were the first thing that made the game look cheap. Budget phones (QUALITY 0) still go without.
 const renderer = new THREE.WebGLRenderer({ antialias: QUALITY >= 1, powerPreference: 'high-performance', stencil: false });
@@ -6172,6 +6172,7 @@ function lookSync() { if (wardrobe) wardrobe.dressPlayer(); else if (meta.look &
 /* ---------- the night forest (jaher.js): its own scene, story and fighting, fetched when it is opened. Only with ?jaher in the address until Dulor has said yes ---------- */
 let jaher = null, jaherP = null; const moonRim = { col: new THREE.Color(0x9fc4ff).multiplyScalar(0.95), was: new THREE.Color(), on: false, w: null };
 function loadJaher() { return jaherP = jaherP || import('./jaher.js').then(async m => { for (let i = 0; !loaded.man || !loaded.woman || !player || (!faceKit.data && i < 50); i++) await new Promise(r => setTimeout(r, 120)); return jaher = await m.initJaher({ $, THREE, mergeGeometries, renderer, game, meta, saveMeta: () => { saveMeta(); backupProgress(); }, track, audio, sfx, play, tone, setMusic, toast, tr: T2, lang: () => (isHi() ? 'hi' : 'en'), isTouch, Q: QUALITY, calm: reduceMotion, sens: () => SET.look, loaded, actor, tint, giveFace, wearDhoti, reach, lay: layBone, poseFrame, bark: surfaces.barkTex, player: () => player, xp: n => addXp(n),
+  pixels: k => { perf.night = k; resizeCanvas(); },
   skinInk: ramp => shade(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), { rim: true, ao: 0.74, skin: true }),
   rim: on => { if (on === moonRim.on) return; moonRim.on = on; if (on) { moonRim.was.copy(rimU.rimCol.value); rimU.rimCol.value.copy(moonRim.col); } else rimU.rimCol.value.copy(moonRim.was); },
   render: (sc, cam, light) => { rimU.rimDir.value.copy(light).transformDirection(cam.matrixWorldInverse); renderer.info.reset(); renderer.render(sc, cam); },
