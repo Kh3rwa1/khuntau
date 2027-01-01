@@ -73,7 +73,7 @@ const charge = (P) => P.ev(async () => { const g = __k.game; g.p.invuln = 999; g
   const hud = await P.ev(() => { const $ = (id) => document.getElementById(id); $('comboChip').hidden = false; $('combo').textContent = '5';
     const R = (e) => e.getBoundingClientRect(), c = R($('rivalChip')), over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
     const others = [...document.querySelectorAll('#hudScore .chip, #pauseBtn, #muteBtn, #talkHud, #leaveBtn, #hideBtn, #rollBtn, #grabBtn')].filter(e => e.offsetParent !== null || getComputedStyle(e).position === 'fixed').filter(e => R(e).width > 0);
-    const r = { shown: !$('rivalChip').hidden && c.width > 40, text: $('rivalName').textContent + ' ' + $('rivalPts').textContent, lamps: $('lamps').children.length, n: others.length, hit: others.filter(e => over(c, R(e))).map(e => e.id || e.className), inside: c.left >= 0 && c.right <= innerWidth && c.top >= 0 };
+    const r = { shown: !$('rivalChip').hidden && c.width > 40, text: $('rivalName').textContent + ' ' + $('rivalPts').textContent, lamps: $('lamps').querySelectorAll('svg').length, n: others.length, hit: others.filter(e => over(c, R(e))).map(e => e.id || e.className), inside: c.left >= 0 && c.right <= innerWidth && c.top >= 0 };
     $('comboChip').hidden = true; return r; });
   check(hud.shown && hud.lamps === 4 && hud.n >= 6 && hud.hit.length === 0 && hud.inside, `phone: the 'pass' chip (${hud.text}) covers no lamp, score, combo or button, with four lamps and a combo showing` + (hud.hit.length ? ' - on ' + hud.hit.join(', ') : '') + ' ' + JSON.stringify(hud));
   await P.page.screenshot({ path: 'tests/out/rules-leave-portrait.jpg', type: 'jpeg', quality: 72 });
