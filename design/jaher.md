@@ -5,7 +5,8 @@ and steal its trees; we save it and fight them, with blood. They have a base in 
 them. 'Triple A style'.
 
 Open it with `https://khuntau.dulalkisku0.workers.dev/?jaher` and tap PLAY. Nothing in the game leads to it until Dulor has
-played it and said yes.
+played it and said yes. In a browser only: in the Android app the link opens the ordinary game and the files are not packed
+(Play allows no hidden features; see the 1.5.2 row in CLAUDE.md for what must change together to let it in).
 
 ## The story
 

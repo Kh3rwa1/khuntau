@@ -114,6 +114,27 @@ Sohrai: संताल पर्व का खेल
 
 No Santali listing until a Santali speaker writes it.
 
+## What's new (release notes, 500 characters a language)
+
+For 1.5.2. Paste into the release's notes; the Hindi is Claude's, Dulor reads it first.
+
+```
+<en-US>
+• Ride anywhere: the whole valley is open now, hills to hills
+• The villagers speak Santali
+• Today's bull: one bull a day, the same for everyone. Three tries
+• Careful: from stage 2 on he can break his rope
+• A new bull, rounder houses and people, a sharper picture on phones
+</en-US>
+<hi-IN>
+• जहाँ चाहो घूमो: पूरी घाटी अब खुली है, पहाड़ से पहाड़ तक
+• गाँव वाले संताली बोलते हैं
+• आज का बैल: रोज़ एक बैल, सबके लिए वही। तीन मौके
+• संभलकर: दूसरे चरण से वह रस्सी तोड़ सकता है
+• नया बैल, सुंदर घर और लोग, फ़ोन पर साफ़ तस्वीर
+</hi-IN>
+```
+
 ## Graphics
 
 | Slot | File |
@@ -136,7 +157,7 @@ Tablet screenshots and a promo video are optional; skip them for now.
 - **App access:** All functionality is available without special access (no login).
 - **Target audience:** 13 and over. Do not tick the under-13 groups: the game has voice chat between players and shows drinking handi, and the Families rules would apply.
 - **Content rating questionnaire** (category: Game). Answer truthfully; these are the ones that matter:
-  - Violence: yes, mild and cartoon-like (a bull knocks the player over; no blood). The pork stall shows cut meat and a killed pig.
+  - Violence: yes, mild and cartoon-like (a bull knocks the player over; no blood: the night forest, which has some, is a browser-only page and is not in the app). The pork stall shows cut meat and a killed pig.
   - Alcohol: yes, the player drinks handi (rice beer) as part of the festival.
   - Users can interact or exchange content: yes (the village talk: a public text chat between all players; voice chat in rooms; names on the leaderboard; village names). The village talk has automatic filters (links, phone numbers, handles, abuse words), in-app Report on every message (two reports hide it) and Hide this person; voice is not moderated. Google's user-generated-content policy asks for exactly these (report, block, a way to remove content: `MUTED_TAGS` / `CHAT_ON` in `src/worker.js`).
   - The optional nearby weather mode uses an approximate region. Players cannot see each other’s location. Purchases: no. Gambling, sexual content, drugs: no.

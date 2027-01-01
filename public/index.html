@@ -3891,6 +3891,7 @@ function rankOf(pts) { let r = RANKS[0][1]; for (const [at, n] of RANKS) if (pts
 function nextRank(pts) { return RANKS.find(([at]) => at > pts) || null; }
 // challenge links: ?beat=14&from=Gouri
 const qs = new URLSearchParams(location.search);
+const FOREST = qs.has('jaher') && !window.SohraiApp; // the night forest, by its link. Never in the Android app: Play allows no hidden features, and the age rating there was given without it (1 Jan). When it is shown to everybody: this line, the exclude in android/app/build.gradle and Play's rating form go together
 const challenge = (() => { const b = parseInt(qs.get('beat'), 10); if (!(b > 0 && b < 1000)) return null; const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14); return { beat: b, from: f }; })();
 if (challenge) { const c = $('challenge'); c.textContent = `${challenge.from || 'Your friend'} scored ${challenge.beat}. Beat it!`; c.hidden = false; }
 // an invitation (?src=inv&from=Name, sent from the Today list in today.js): one line saying who asks and what the first minute is
@@ -4709,7 +4710,7 @@ let villageAt = -Infinity; // Debounce repeat taps only, even if a fresh game lo
 function enterVillage() { playTap(); if (performance.now() - villageAt < 1500) return;
   if (!story && storyFailed && !game.online) { track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); return; }
   if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = homeT('Opening the village…'); return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
-$('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if (qs.has('jaher')) openJaher('home'); else if (directRing && qs.get('bull') === istDay() && dayOn() && daybull && story && daybull.waiting()) { initAudio(); track('bull.link'); daybull.open('home'); } /* a friend's result for the bull of this very day: meet the same one */
+$('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if (FOREST) openJaher('home'); else if (directRing && qs.get('bull') === istDay() && dayOn() && daybull && story && daybull.waiting()) { initAudio(); track('bull.link'); daybull.open('home'); } /* a friend's result for the bull of this very day: meet the same one */
   else if (directRing) { track('play'); track('play.link'); game.storyRun = game.villageRun = false; startGame(); }
   else if (bullFirst()) { track('play'); track('play.first'); game.storyRun = false; game.villageRun = game.firstRun = true; startGame(); }
   else enterVillage(); });

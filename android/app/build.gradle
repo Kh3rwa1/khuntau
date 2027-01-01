@@ -34,5 +34,7 @@ tasks.register('copyWeb', Copy) {
     // fetches it only for an accented letter, and online it still comes from the site). They stay in files.json with
     // their hashes, so the app's over-the-air update counts them as present and does not download them.
     exclude 'og.jpg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'stats.html', 'sw.js', 'fonts/rubik-dirt-latin-ext.woff2'
+    // The night forest: hidden behind a link on the website and not part of the app (FOREST in index.html), so its code is not packed
+    exclude 'jaher.js', 'jaher-fight.js', 'jaher-world.js'
 }
 preBuild.dependsOn 'copyWeb'
