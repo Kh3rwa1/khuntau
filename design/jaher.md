@@ -45,6 +45,11 @@ since 1998, at first with sticks. Their name and face are **not** in the game; a
 given back. Saved in `khuntau-meta` as `jaher`. Numbers to tune: `KINDS`, `BOSS` and `LIVES` in jaher-fight.js, the waves in
 `CH` in jaher.js. Every fall makes the next try a little slower (`S.ease`).
 
+## The picture on a phone (2 Jan)
+A dotted picture is worse than a slow one: Dulor said so at once. So a phone that cannot keep up loses plants first (`LESS` in jaher.js), then a few dots, and never goes under the
+second number in `NIGHT` (index.html). Anything new drawn in the forest: no hard cut-out edges, no outline made from another shape than the thing itself (`hull` in jaher-fight.js), and
+look at it at the phone's real density (`deviceScaleFactor: 2.8125`), not at 1: at 1 none of these faults showed in any test picture.
+
 `tests/jaher.mjs` has a robot (`tests/jaher-robot.mjs`) that plays every chapter. Measured with it, three runs each: a good
 player is hit 0 or 1 times in chapters 1 and 2; the Contractor beats a weak one in about half of the first tries.
 Chapters 1 and 2 last a little over a minute each for a robot that never looks around, the Contractor 30 to 50 seconds.

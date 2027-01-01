@@ -116,12 +116,24 @@ const bullShape = (page) => page.evaluate(() => { let r = null; __k.bull.root.tr
   await page.goto('http://127.0.0.1:8791/?debug&q=mid&nofx', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__k && __k.renderer, { timeout: 60000 });
   check(await page.evaluate(() => __k.fx === null), '?nofx turns the screen effects off'); await page.close(); }
 
+// ---------- a real budget phone: a screen of 2340 x 1080 and a graphics chip of its own ----------
+// (2 Jan) its village was drawn 707 x 326 with no edge smoothing, 457 x 211 once it had stepped down: a dotted image. The machine that runs the tests has no
+// graphics chip and goes without the smoothing, so this page says it is a Mali-G52.
+{ const page = await browser.newPage(); await page.setViewport({ width: 832, height: 384, deviceScaleFactor: 2.8125, isMobile: true, hasTouch: true, isLandscape: true });
+  await page.evaluateOnNewDocument(() => { const g = WebGLRenderingContext.prototype.getParameter; WebGLRenderingContext.prototype.getParameter = function (k) { return k === 37446 ? 'Mali-G52' : g.call(this, k); }; });
+  await page.goto('http://127.0.0.1:8791/?debug&q=low', { waitUntil: 'domcontentloaded' }); await page.waitForFunction(() => window.__k && __k.renderer, { timeout: 60000 });
+  const r = await page.evaluate(() => { const R = __k.renderer, c = R.domElement, o = { aa: R.getContext().getContextAttributes().antialias, at: c.width }; __k.applyStage(6); o.least = Math.round(innerWidth * R.getPixelRatio()); return o; });
+  check(r.aa && r.at >= 940 && r.least >= 600, `a budget phone gets smoothed edges and a sharper village (${r.at} dots across, ${r.least} when it has stepped all the way down)`); await page.close(); }
+
 // ---------- budget phone ----------
 { const { page, logs } = await open('low');
   const r = await page.evaluate(() => ({ aa: __k.renderer.getContext().getContextAttributes().antialias, shadows: __k.sun.castShadow, lambert: __k.charMat.type }));
-  check(!r.aa && !r.shadows && r.lambert === 'MeshLambertMaterial' && await page.evaluate(() => __k.fx === null), `budget phones keep the cheap path (no MSAA, no shadows, no screen effects, ${r.lambert})`);
+  check(!r.aa && !r.shadows && r.lambert === 'MeshLambertMaterial' && await page.evaluate(() => __k.fx === null), `budget phones keep the cheap path (no shadows, no screen effects; no MSAA on this machine, which has no graphics chip, ${r.lambert})`);
   check(await page.evaluate(() => __k.wallMat.userData.fx.eave && __k.charMat.userData.fx.ao > 0), 'budget phones still get the contact shading (it needs no shadows)');
   check(await page.evaluate(() => { let n = -1; __k.scene.traverse(o => { if (o.isInstancedMesh && o.userData.grass) n = o.count; }); return n > 100 && n <= 560; }), 'budget phones get a thin scatter of grass, not the full field'); // 450 until the land grew to 46 m (25 Nov)
+  // The shadow under everybody: an alpha map is read from its colour, and a fade to transparent white is white all over. Until 2 Jan it was a hard black disc.
+  const fade = await page.evaluate(() => { const c = __k.scene.getObjectByName('contactShadows').material.alphaMap.image, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, at = k => d[((c.height >> 1) * c.width + Math.round(c.width / 2 * (1 + k))) * 4 + 1]; return [at(0), at(0.5), at(0.9)]; });
+  check(fade[0] > 220 && fade[1] < 160 && fade[1] > 60 && fade[2] < 30, `the shadow under people fades out softly (${fade.join(', ')} of 255 from the middle to the edge)`);
   const b = await bullShape(page);
   check(b.zebu && b.hump > b.back + 0.1, `budget phones get the same zebu bull (${b.zebu}, hump ${b.hump.toFixed(2)} vs ${b.back.toFixed(2)})`);
   await page.evaluate(() => document.getElementById('quickBtn').click()); await sleep(3000);

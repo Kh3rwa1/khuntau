@@ -1239,13 +1239,15 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (id) => document.getElementById(id);
 
 // quality tier: 0 low-end phone, 1 normal phone / tablet, 2 laptop. ?q=low|mid|high forces one.
+let gpuKnown; function gpuName() { // the graphics chip's name, asked for once
+  if (gpuKnown === undefined) { gpuKnown = ''; try { const c = document.createElement('canvas').getContext('webgl'), e = c && c.getExtension('WEBGL_debug_renderer_info'); gpuKnown = e ? String(c.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) {} }
+  return gpuKnown; }
 const QUALITY = (() => {
   const f = new URLSearchParams(location.search).get('q'); if (f) return { low: 0, mid: 1, high: 2 }[f] ?? 1;
   if (!isTouch) return 2;
   const mem = navigator.deviceMemory || 4, cores = navigator.hardwareConcurrency || 4;
-  let gpu = ''; try { const c = document.createElement('canvas').getContext('webgl'), e = c && c.getExtension('WEBGL_debug_renderer_info'); gpu = e ? String(c.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) {}
   // budget phone graphics chips (most phones under about Rs 12,000), whatever the core count says
-  const weakGpu = /Mali-(4|T\d|G3[1-9]|G5[0-2])|PowerVR|Adreno \(TM\) ([3-5]\d\d|6[01]\d)|SwiftShader|llvmpipe|Vivante|VideoCore/i.test(gpu);
+  const weakGpu = /Mali-(4|T\d|G3[1-9]|G5[0-2])|PowerVR|Adreno \(TM\) ([3-5]\d\d|6[01]\d)|SwiftShader|llvmpipe|Vivante|VideoCore/i.test(gpuName());
   return mem <= 3 || cores <= 4 || weakGpu ? 0 : 1;
 })();
 setDetail(QUALITY);
@@ -1349,13 +1351,20 @@ function shade(m, o) {
   m.customProgramCacheKey = () => fx.plant ? key+'|'+fx.plant : key; m.needsUpdate = true; return m;
 }
 // cap the number of pixels drawn: tablets have huge screens at 2x, which is what made them slow
-const MAX_PIX = [0.6e6, 2.2e6, 3.2e6][QUALITY], PR_CAP = [1, 2, 2][QUALITY]; // mid phones near native (1.5 MP at 1.5x looked like a soft video on a 1080p screen)
+// Budget phones: 1.35, not 1 (2 Jan). One dot of picture for nine of the screen, and no edge smoothing, made their whole village a dotted image; a phone that
+// cannot hold it still steps down by itself, but no longer to 457 x 211.
+const MAX_PIX = [0.6e6, 2.2e6, 3.2e6][QUALITY], PR_CAP = [1.35, 2, 2][QUALITY]; // mid phones near native (1.5 MP at 1.5x looked like a soft video on a 1080p screen)
 const stageScale = n => n >= 6 ? 0.55 : n >= 5 ? 0.7 : n >= 1 ? 0.85 : 1;
 const perf = { good: 0, np: 0, upAt: 0, noUp: false, scale: stageScale(START_STAGE), acc: 0, n: 0, t: 0, shadowsCut: false, stage: 0, bad: 0, longs: 0, hold: 2.5, hist: [] };
-const targetPR = () => Math.max(0.5, Math.min(devicePixelRatio, PR_CAP, Math.sqrt(MAX_PIX / (innerWidth * innerHeight))) * perf.scale * (perf.night || 1)); // night: the night forest asks for fewer pixels on a phone that cannot keep up there
-// edge smoothing (MSAA) on mid phones too: on their tile-based GPUs it is resolved on chip and nearly free; jagged
-// edges were the first thing that made the game look cheap. Budget phones (QUALITY 0) still go without.
-const renderer = new THREE.WebGLRenderer({ antialias: QUALITY >= 1, powerPreference: 'high-performance', stencil: false });
+// The night forest (perf.night, 0 = not there) has its own sharpness, whatever the village had to give up: [at best, never below]. On 1 Jan it was allowed
+// to fall to 452 x 208 on a 2340 x 1080 screen, and the people in it were dots.
+const NIGHT = [[1.25, 1], [2, 1.5], [2, 1.5]][QUALITY];
+const targetPR = () => perf.night ? Math.min(devicePixelRatio, Math.max(NIGHT[1], Math.min(NIGHT[0], Math.sqrt(MAX_PIX / (innerWidth * innerHeight))) * perf.night)) : Math.max(0.5, Math.min(devicePixelRatio, PR_CAP, Math.sqrt(MAX_PIX / (innerWidth * innerHeight))) * perf.scale);
+// Edge smoothing (MSAA) for everybody: on a phone's tile-based graphics chip it is done on the chip and nearly free, and jagged edges were the first
+// thing that made the game look cheap. Only a machine with no graphics chip at all (software drawing, where it costs a third more) goes without,
+// unless it came for the night forest.
+const SMOOTH = QUALITY >= 1 || new URLSearchParams(location.search).has('jaher') || !/SwiftShader|llvmpipe|Software/i.test(gpuName());
+const renderer = new THREE.WebGLRenderer({ antialias: SMOOTH, powerPreference: 'high-performance', stencil: false });
 // A second allocation here can block Play behind a pending GPU frame.
 const canvasSize = new THREE.Vector2();
 function resizeCanvas() {
@@ -3006,8 +3015,8 @@ function skinAttrs(g) {
 }
 // soft dark disc under a character, used when real-time shadows are off
 const blobs = [];
-const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-{ const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); blobMat.alphaMap = new THREE.CanvasTexture(c); }
+const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.52, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+{ const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 2, 32, 32, 32); for (const [at, v] of [[0, 255], [0.35, 190], [0.7, 62], [1, 0]]) g.addColorStop(at, `rgb(${v},${v},${v})`); /* an alpha map is read from its colour: a fade to transparent white is white all over, and the soft shadow was a hard disc until 2 Jan */ x.fillStyle = g; x.fillRect(0, 0, 64, 64); blobMat.alphaMap = new THREE.CanvasTexture(c); }
 const blobGeo = new THREE.PlaneGeometry(1, 1);
 // every soft shadow disc in one instanced draw (they were one mesh, one draw call each: 14 in a wide village view), and
 // none for characters that are culled off screen (their discs used to be drawn anyway)
