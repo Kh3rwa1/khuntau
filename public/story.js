@@ -6,7 +6,7 @@ function later() { // one request group; if it fails, once more under another ad
   const q = LATER.tries++ ? '?again' : '', get = f => import('./' + f + q);
   const optional = file => get(file).catch(e => { console.error(e); return null; });
   return LATER.p = Promise.all([get('routes.js'), optional('gatherings.js'), get('house.js'),
-    optional('errands.js'), optional('livestock.js'), optional('visits.js'), optional('seasons.js')])
+    optional('errands.js'), optional('livestock.js'), optional('visits.js'), optional('seasons.js'), optional('wild.js')])
     .then(m => { LATER.m = m; for (const f of LATER.on.splice(0)) f(m); return m; }, e => { console.error(e); if (LATER.tries < 2) LATER.p = null; });
 }
 import { creatures } from './creatures.js';
@@ -186,6 +186,16 @@ export function initStory(C) {
   };
   // every other on-screen line, English → Hindi. # stands for a number.
   const HI = {
+    // the hungry animals, the boats, the ox cart (1 Jan)
+    'HIT': 'मारो', 'Hit with the staff': 'लाठी से मारो', 'Hit it with the paddle': 'चप्पू से मारो', 'Lives': 'जान',
+    'The leopard got you!': 'तेंदुए ने पकड़ लिया!', 'The bear got you!': 'भालू ने पकड़ लिया!', 'The wolves got you!': 'भेड़ियों ने पकड़ लिया!', 'The crocodile got you!': 'मगरमच्छ ने पकड़ लिया!',
+    'Villagers found you and carried you home': 'गाँव वालों ने तुम्हें पाया और घर ले आए', 'You drove off the leopard!': 'तेंदुए को भगा दिया!', 'You drove off the bear!': 'भालू को भगा दिया!', 'You drove off the wolves!': 'भेड़ियों को भगा दिया!',
+    'You drove off the crocodile!': 'मगरमच्छ को भगा दिया!', 'Now! HIT it while it turns': 'अभी! मुड़ते ही मारो', 'A wild animal is hunting you! HIT it, or ROLL when it jumps': 'जंगली जानवर पीछे पड़ा है! मारो, या जब वह झपटे तो लुढ़को', 'A leopard is hunting you!': 'तेंदुआ पीछे पड़ा है!',
+    'A hungry bear!': 'भूखा भालू!', 'Wolves!': 'भेड़िए!', 'You got away!': 'बच निकले!', 'HURRY': 'तेज़',
+    'Catch your breath first': 'पहले साँस ले लो', 'The oxen need their breath back': 'बैलों को साँस लेने दो', 'Stick to drive · HURRY makes the oxen run': 'स्टिक से चलाओ · तेज़ दबाओ तो बैल दौड़ेंगे', 'WASD to drive · Space makes the oxen run · E to stop': 'WASD से चलाओ · Space से बैल दौड़ेंगे · E से उतरो',
+    'Stick to row and steer · HURRY for hard strokes': 'स्टिक से नाव चलाओ · तेज़ दबाओ तो ज़ोर के चप्पू', 'WASD to row · Space for hard strokes · E to get out': 'WASD से नाव चलाओ · Space से ज़ोर के चप्पू · E से उतरो', 'Fish in the river': 'नदी में मछली पकड़ो', 'Row a boat, fish, carry goods': 'नाव चलाओ, मछली पकड़ो, सामान पहुँचाओ', 'Near the hills wild animals hunt: HIT them, ROLL when they jump': 'पहाड़ों के पास जंगली जानवर घूमते हैं: मारो, झपटें तो लुढ़को', 'Near the hills wild animals hunt: E hits, Space rolls away': 'पहाड़ों के पास जंगली जानवर घूमते हैं: E से मारो, Space से लुढ़को', 'NET': 'जाल', 'Throw the net': 'जाल फेंको',
+    'A full net!': 'जाल भर गया!', 'A boat! Walk up to it and row': 'नाव! पास जाओ और चलाओ', 'The bridge is too low for the boat': 'पुल नीचा है, नाव नहीं निकलेगी', 'A crocodile! HIT it when it rises, or row away': 'मगरमच्छ! ऊपर उठे तो मारो, या नाव भगाओ',
+    'A crocodile! Keep away from the water': 'मगरमच्छ! पानी से दूर रहो',
     'Winter':'सर्दी','Summer':'गर्मी','Monsoon':'बरसात','Harvest season':'कटाई का मौसम',
     'All crops':'सभी फ़सलें','20% less growing time':'उगने में 20% कम समय',
     'Calendar':'पंचांग','Village calendar':'गाँव का पंचांग','This week':'इस हफ़्ते',
@@ -1252,7 +1262,7 @@ export function initStory(C) {
       if (fx && !fx.outside && !fx.room) C.kit.shade(o.material,{room:true});
     });
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
-    { const put = ([r, f, h, errands, l, visits, seasons]) => {
+    { const put = ([r, f, h, errands, l, visits, seasons, wild]) => {
         if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W, yard:YARD, pond:FSTAND });
         if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
         if(seasons && l && !W.year){
@@ -1261,6 +1271,7 @@ export function initStory(C) {
         }
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         W.outdoors = outdoors(C,S,W,tr,fishStart,ripple,collide);
+        if (wild) W.wild = wild.wildlife(C,S,W,tr,{ fade, snapCam });
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
         if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r,()=>LANG);
         W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
@@ -1842,6 +1853,7 @@ export function initStory(C) {
     if(S.inside && W.team?.guest)return {label:'GO OUT',text:'Go outside',go:leaveHouse};
     if (W.visits?.active) return W.visits.action();
     if (W.games.active) return W.games.action();
+    const fight = W.wild?.action(); if (fight) return fight;
     // Arriving overland must not strand the driver in the destination menu.
     if (W.routes.away) return W.rides.current ? W.rides.action(game.p.pos) :
       W.outdoors?.action() || W.routes.action() || W.visits?.entrance(game.p.pos) || W.rides.action(game.p.pos);
@@ -2349,7 +2361,7 @@ export function initStory(C) {
     lens(camera,baseFov());
     W.team?.stop();
     motion.reset();
-    W.outdoors?.stop();
+    W.outdoors?.stop(); W.wild?.stop();
     W.kickabout?.reset();
     if (S.brace) bracePose(0);
     S.brace = null; S.blocked = false; S.jy = S.jvy = 0;
@@ -2582,6 +2594,7 @@ export function initStory(C) {
     if (W.rip && W.rip.visible) { let any = false;
       W.rip.boundingSphere.center.set(game.p.pos.z < -75 ? -57 : POND.x,0,game.p.pos.z < -75 ? -111 : POND.z);
       W.rip.boundingSphere.radius=game.p.pos.z < -75 ? 11 : 4;
+      if (game.p.pos.z < -250) { W.rip.boundingSphere.center.copy(game.p.pos); W.rip.boundingSphere.radius = 9; }   // the river
       W.ripples.forEach((q, i) => { if (q.t > 1.6) return; q.t += dt; const k = q.t / 1.6; any = true; const s = q.s * (0.15 + k * 0.85);
         W.rip.setMatrixAt(i, pondM.compose(pondP.set(q.x, 0.04, q.z), pondQ.identity(), pondS.set(s, 1, s))); W.rip.setColorAt(i, pondC.setScalar(Math.max(0, 1 - k) * 0.5)); if (q.t > 1.6) W.rip.setMatrixAt(i, pondM.makeScale(0, 0, 0)); });
       W.rip.instanceMatrix.needsUpdate = true; W.rip.instanceColor.needsUpdate = true; W.rip.visible = any; }
@@ -2668,7 +2681,9 @@ export function initStory(C) {
       if (mag < .1 || input.x * steer.x + input.y * steer.y < .93 * Math.hypot(input.x, input.y) * Math.hypot(steer.x, steer.y)) steer.skew = steer.now = 0; else mv.applyAxisAngle(UP, -steer.now); }
     if (!free) mag = 0;
     // a hop, high enough to clear a garden fence (JUMP on a phone, Space on a laptop)
-    { const can = free && !S.inside && !S.rest && !W.outdoors?.busy && !W.team?.passenger; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
+    { const driving = W.outdoors?.mode === 'cart' || W.outdoors?.mode === 'boat', can = free && !S.inside && !S.rest && !W.wild?.dead && (!W.outdoors?.busy || driving) && !W.team?.passenger; if (S.jumpShown !== can) { S.jumpShown = can; const jb = $('jumpBtn'); if (jb) jb.hidden = !can; }
+      if (driving && S.jumpAsk) { S.jumpAsk = false; W.outdoors.hurry(); }
+      if (S.jumpAsk && W.wild?.fighting && !W.rides.current && !driving) { S.jumpAsk = false; W.wild.roll(mv,mag); } // a wild animal is at you: ROLL, not JUMP
       if (S.jumpAsk && !W.rides.current) { S.jumpAsk = false; if (can && !(S.jy > 0)) { S.jy = 0.001; S.jvy = JUMP_V; pl.play('Jump', { once: true, fade: 0.06, ts: 1.3 }); if (C.sfx.hop) C.sfx.hop(); if (C.track) C.track('jump'); } }
       if (S.jy > 0) {
         S.jy += (S.jvy - .5 * JUMP_G * dt) * dt;
@@ -2688,6 +2703,7 @@ export function initStory(C) {
     if (W.team?.passenger) { mag=0; pl.play('Idle'); }
     else if (W.outdoors?.active) W.outdoors.drive(dt,free,mv,mag);
     else if (W.rides.current) W.rides.drive(dt,free);
+    else if (W.wild?.busy) W.wild.drive(dt);
     else if (mag > 0.08) {
       const sp = (S.inside ? 3.4 : 5.4) * mag * (S.boost > 0 ? 1.15 : 1);
       p.vel.copy(mv).setLength(sp); p.yaw = C.turnTo(p.yaw, Math.atan2(mv.x, mv.z), 11, dt);
@@ -2701,12 +2717,12 @@ export function initStory(C) {
     if (!W.rides.current && !W.team?.passenger && (!W.outdoors?.active || W.outdoors.mode === 'cart')) {
       const x = p.pos.x, z = p.pos.z;
       collide(p.pos, p.vel, dt);
-      if (W.outdoors?.mode==='cart') W.outdoors.resolveCart(dt);
+      if (W.outdoors?.mode==='cart') W.outdoors.resolveCart(dt); /* the cart has its own shake */
       // Use only the lost forward speed. Sliding past a person or holding
       // the stick against a wall must not replay the flinch every frame.
       const speed = p.vel.length();
       const lost = dt > 0 && speed > 0 ? ((x-p.pos.x)*p.vel.x + (z-p.pos.z)*p.vel.z) / (dt*speed) : 0;
-      if (!C.reduceMotion && free && !air && !S.blocked && speed > 4 && lost > 3) {
+      if (!C.reduceMotion && free && !air && !S.blocked && speed > 4 && lost > 3 && !W.outdoors?.active) {
         S.brace = { wall: true, t: 0, power: Math.min(1, lost / 5.4) };
         if (C.sfx.gate('wallBump', .55)) C.sfx.thud(.33);
       }
@@ -2719,7 +2735,8 @@ export function initStory(C) {
       m.rotation.y=C.turnTo(m.rotation.y,yaw+Math.PI,3.5,dt);
     }
     pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = S.mode !== 'decorate';
-    W.outdoors?.update(dt,pl);
+    W.outdoors?.update(dt,pl,free);
+    W.wild?.update(dt,free);
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling
       const r = S.rest; r.t += dt; const a = W.inside.restAt;
       pl.wrap.position.set(a.x, a.y + 0.6 + Math.sin(r.t * 1.9) * 0.008, a.z); pl.wrap.quaternion.copy(REST_Q);

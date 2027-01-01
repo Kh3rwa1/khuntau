@@ -104,13 +104,14 @@ try {
       const q=game.p.pos;
       for(const [x,z] of path){
         let frames=0;
-        while(Math.hypot(q.x-x,q.z-z)>1.35){
+        while(Math.hypot(q.x-x,q.z-z)>3){
           if(++frames>540)throw Error('Cart blocked at '+q.toArray()+' on the way to '+[x,z]);
-          S.camYaw=Math.atan2(q.x-x,q.z-z); snapCam();
-          input.y=-1; step();
+          // the stick steers the team now, as on the bicycle (1 Jan): sideways toward where the next point lies
+          const yaw=W.outdoors.cart.yaw, e=Math.atan2(x-q.x,z-q.z)-yaw, turn=Math.atan2(Math.sin(e),Math.cos(e));
+          input.x=Math.max(-1,Math.min(1,-1.8*turn)); input.y=Math.abs(turn)>1.2?-.45:-1; step();
         }
       }
-      input.y=0; step(14);
+      input.x=input.y=0; step(40);
       const area=W.routes.area, pos=game.p.pos.clone();
       tap('STOP'); step(8);
       const off=!W.outdoors.active && game.p.pos.distanceTo(pos)>1;

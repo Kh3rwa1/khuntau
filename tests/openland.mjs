@@ -82,7 +82,7 @@ const real = await page.evaluate(() => { const { story, game, input, player } = 
     input.y = 0; v.speed = 0; if (W.rides.current) W.rides.stop?.(); if (W.rides.current) W.rides.action(p.pos)?.go(); for (let i = 0; i < 40 && (v.fall || W.rides.current); i++) step(); }
   out.ride = { runs, metres: Math.round(metres), bumps, blind };
   // the bullock cart goes out of its gate and down the valley
-  put(-33, -107); step(); step(); if (S.label === 'RIDE') { S.act = true; step(); } out.cart = [W.outdoors.mode]; for (const [x, z] of [[-32, -112], [-22, -112], [-6, -140]]) for (let i = 0; i < 260 && Math.hypot(x - p.pos.x, z - p.pos.z) > 1.5; i++) { S.camYaw = Math.atan2(p.pos.x - x, p.pos.z - z); snapCam(); input.y = -1; step(); } input.y = 0; out.cart.push(+p.pos.x.toFixed(1), +p.pos.z.toFixed(1), W.outdoors.mode); step(); if (S.label === 'STOP') { S.act = true; step(); } out.cart.push(W.outdoors.mode);
+  put(-33, -107); step(); step(); if (S.label === 'RIDE') { S.act = true; step(); } out.cart = [W.outdoors.mode]; for (const [x, z] of [[-32, -112], [-22, -112], [-6, -140]]) for (let i = 0; i < 260 && Math.hypot(x - p.pos.x, z - p.pos.z) > 1.5; i++) { const e = Math.atan2(x - p.pos.x, z - p.pos.z) - W.outdoors.cart.yaw; input.x = Math.max(-1, Math.min(1, -1.8 * Math.atan2(Math.sin(e), Math.cos(e)))); input.y = -1; step(); } input.x = input.y = 0; out.cart.push(+p.pos.x.toFixed(1), +p.pos.z.toFixed(1), W.outdoors.mode); step(); if (S.label === 'STOP') { S.act = true; step(); } out.cart.push(W.outdoors.mode);
   return out; });
 console.log(JSON.stringify(real));
 const ok = (o, area) => o.off < 1.2 && o.back < .03 && (!area || o.area === area);

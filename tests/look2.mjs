@@ -116,8 +116,8 @@ check(await ev(() => window.__sfxLog.includes('step') && !window.__sfxLog.includ
 
 // ---- 7. the River village: its own things, its haze, its water, its lamps
 await go(3); await stand(-4, -6.5, 0.45, 1); await frames(8);
-{ const r = await ev(() => ({ made: __k.story.debug.W.routes.made, air: __k.scene.userData.air && { near: __k.scene.userData.air.near, far: __k.scene.userData.air.far }, far: __k.scene.fog.far, dist: __k.scene.userData.waterDist(__k.game.p.pos.x, __k.game.p.pos.z) })), i = await info();
-  check(r.made.boats === 3 && r.made.palms === 10 && r.made.net === 1, 'River village: three boats, ten palms, a net drying on its frame');
+{ const r = await ev(() => ({ made: __k.story.debug.W.routes.made, boats: __k.story.debug.W.outdoors.boats.boats.filter(b => !b.lake).length, air: __k.scene.userData.air && { near: __k.scene.userData.air.near, far: __k.scene.userData.air.far }, far: __k.scene.fog.far, dist: __k.scene.userData.waterDist(__k.game.p.pos.x, __k.game.p.pos.z) })), i = await info();
+  check(r.boats === 3 && r.made.palms === 10 && r.made.net === 1, 'River village: three boats, ten palms, a net drying on its frame');
   check(r.air && r.far === r.air.far && r.far < day.fog.far, `River village: its own haze (far ${r.far} m, at home ${day.fog.far})`);
   // 30 Dec: the land round the village is real and in the picture now (groves, paddy and stones as far as the haze), where there was
   // blank grass: +19 calls. Timed against the version before it (q=low, software WebGL): 73, 72, 81 ms a frame then, 78, 65, 78 now. Still under the home yard's 44.

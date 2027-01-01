@@ -598,23 +598,8 @@ function* scenery(C,W,id,P,root){
       for(const i of [1,n-2])for(const s of [-1,1])pole(wood,x+dx*i*.5+(dz?s*.8:0),.1,z+dz*i*.5+(dx?s*.8:0),.07,.7);
     };
     jetty(-3.3,-8.7,0,-1,9);jetty(-13.9,6.7,-1,0,10);   // you can walk out on both (JETTIES)
-    // open plank boats: seven ribs with five points each, the ends narrowing and rising; darker inside, two seats, a pole
-    const boat=(x,z,ry,len,y=.04,rz=0)=>{
-      const N=7,M=5,pos=[],out=[],inn=[];
-      for(let i=0;i<N;i++){
-        const t=i/(N-1)*2-1, w=.5*Math.pow(1-t*t,.55)+.03, top=.46+.3*t*t, deep=.42*(1-.5*t*t);
-        for(let j=0;j<M;j++){const a=j/(M-1)*Math.PI;pos.push(t*len/2,top-deep*Math.sin(a),-w*Math.cos(a));}
-      }
-      for(let i=0;i<N-1;i++)for(let j=0;j<M-1;j++){const a=i*M+j,b=a+M;out.push(a,b,a+1,a+1,b,b+1);inn.push(a,a+1,b,a+1,b+1,b);}
-      const place=g=>g.rotateX(rz).rotateY(ry).translate(x,y,z);
-      bucket.vc.push(place(K.vc(shape(pos,out),0x4a3a2a)),place(K.vc(shape(pos,inn),0x7a6248)));
-      for(const t of [-.22,.2])bucket.vc.push(place(K.vc(new T.BoxGeometry(.16,.03,.86),0x8a6f50).translate(t*len,.4,0)));
-      bucket.vc.push(place(K.vc(new T.CylinderGeometry(.022,.028,len*.95,5),bamboo).rotateZ(Math.PI/2).translate(.1,.47,.3)));
-    };
-    P.made={boats:3,palms:10,net:1};
-    boat(-1.55,-11.6,Math.PI/2+.06,4.4);                 // tied up at the jetty behind the stall
-    boat(-13.75,-3.4,1.92,3.9,.2,.16);                   // drawn up on the west bank, leaning on its side
-    boat(-21.5,9.8,1.5,4.2);                             // out on the far side
+    P.made={palms:10,net:1};
+    // the boats themselves can be rowed: boats.js
     pole(wood,-2.35,.55,-12.9,.05,1.5);                  // the mooring post
     // a fishing net drying on a bamboo frame, with cane fish traps and floats at its foot
     for(const x of [-10.05,-7.15])pole(bamboo,x,1.15,-6.2,.05,2.3);
@@ -844,6 +829,23 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
         if(a<b)p.x+=Math.sign(dx||1)*a;else p.z+=Math.sign(dz||1)*b;
       }
     }
+  }
+  // for the wild animals (wild.js) and the boats: how deep in the water is a spot, and back onto the bank
+  const inRiver=(x,z,pad=0)=>Math.abs(z-ROAD_Z)<80 && river(x,z-ROAD_Z)[0]<BEND.half+pad;
+  function ashore(p,pad=0){
+    if(Math.abs(p.z-ROAD_Z)>80)return;
+    const [d,nx,nz]=river(p.x,p.z-ROAD_Z),m=BEND.half+pad-d;
+    if(m>0){p.x+=nx*m;p.z+=nz*m;}
+  }
+  // Carried home: whoever was bitten down wakes in the nearest village.
+  function carry(){
+    const p=game.p,id=[1,3,4].reduce((a,b)=>Math.abs(centre(b)-p.pos.z)<Math.abs(centre(a)-p.pos.z)?b:a);
+    if(id!==area)switchTo(id);
+    if(id===1){p.pos.copy(home);p.yaw=0;S.camYaw=0;}
+    else{p.pos.set(0,0,centre(id)+5);p.yaw=Math.PI;S.camYaw=0;}
+    origin=null;p.vel.set(0,0,0);C.player().wrap.position.copy(p.pos);
+    S.act=false;S.join=0;S.steps=0;S.near=null;S.label=null;
+    return id;
   }
   function onJetty(p,rz,[x0,z0,x1,z1]){
     const x=C.clamp(p.x,x0,x1),z=C.clamp(rz,z0,z1);
@@ -1115,7 +1117,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   // how high the ground is under a friend (the hill's steps)
   const ground=(x,z)=>terrace(x,z-centre(4))*STEP;
   return {passenger(id){if([1,3,4].includes(id)&&area!==id){origin=null;switchTo(id);}},
-    labels,action,target,openGround,openSight,ground,open,travel,gate,counter,counterAction,canTravel,follow,guide,onRoad,surface,
+    water:{at:(x,z)=>river(x,z-ROAD_Z),half:BEND.half,z:ROAD_Z,bridge:BRIDGE,rail:RAIL,jetties:JETTIES},centre,inRiver,ashore,carry,labels,action,target,openGround,openSight,ground,open,travel,gate,counter,counterAction,canTravel,follow,guide,onRoad,surface,
     get houses(){return area===1?C.houses:scenes.get(area).plan.houses;},
     doorGuide,
     support(x,z,base) { return area===4 ? hillSupport(x,z-centre(area),base) : base; },

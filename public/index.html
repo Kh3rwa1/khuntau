@@ -6075,8 +6075,8 @@ $('quitBtn').addEventListener('click', quitToMenu);
 /* ---------- the settings in the pause menu ---------- */
 const T2 = s => (story && story.tr ? story.tr(s) : s); // the menu speaks the player's language (the story's translator; English until it has loaded)
 const HOW = { // what the buttons do, for the place you paused in
-  village: { touch: ['Drag the left side to walk, the right side to look around', 'Pinch with two fingers to zoom', 'JUMP hops over a garden fence', 'The big button does what is near: talk, drink, paint, cut grass and paddy', 'At the drums: hit TAMAK or TUMDAK when a ball reaches the ring'],
-    keys: ['WASD or arrow keys: walk. Drag the mouse: look. Wheel: zoom', 'Space: jump (over a garden fence)', 'E: do what is near (talk, drink, paint, cut grass and paddy)', 'At the drums: F and J, when a ball reaches the ring', 'Esc: this menu'] },
+  village: { touch: ['Drag the left side to walk, the right side to look around', 'Pinch with two fingers to zoom', 'JUMP hops over a garden fence', 'The big button does what is near: talk, drink, paint, cut grass and paddy', 'At the drums: hit TAMAK or TUMDAK when a ball reaches the ring', 'Near the hills wild animals hunt: HIT them, ROLL when they jump'],
+    keys: ['WASD or arrow keys: walk. Drag the mouse: look. Wheel: zoom', 'Space: jump (over a garden fence)', 'E: do what is near (talk, drink, paint, cut grass and paddy)', 'At the drums: F and J, when a ball reaches the ring', 'Near the hills wild animals hunt: E hits, Space rolls away', 'Esc: this menu'] },
   ring: { touch: ['WAVE: shake the hide so he charges', 'ROLL: jump aside when he runs at you', 'GRAB: snatch a pitha at the post while he is dizzy', 'LEAVE: walk out with a bonus, from 3 points', 'Drag the right side to turn the camera'],
     keys: ['WASD or arrow keys: move', 'Q: wave the hide. Space: roll aside', 'E: grab a pitha at the post while he is dizzy', 'L: leave with a bonus, from 3 points'] } };
 function setPaint() { const pc = v => Math.round(v * 100) + '%', snd = audio.muted ? 0 : SET.snd;
@@ -6101,7 +6101,7 @@ function skyText() {
 $('skyMode').onchange = e => { SET.sky = e.target.value; skyText(); saveSet(); track('sky.set'); };
 // The directory's lines: what each place is. The names come from the modules that own the buttons.
 const DIR = { farmGo3: 'Snatch pitha from the bull', farmGo4: 'Beat tamak and tumdak', farmGo5: 'Shoot at the banana trunk', farmGo6: 'Catch fish at the pond', farmGo0: 'Plant, water and harvest', farmGo1: 'Sell your harvest, buy seed', farmGo2: 'Decorate it your way', farmGo7: 'Feed them, collect the eggs',
-  travel1: 'Walk back home', travel3: 'Carry goods there for coins', travel4: 'Carry goods there for coins', trailEnd: 'Stop following the flowers' };
+  travel1: 'Walk back home', travel3: 'Row a boat, fish, carry goods', travel4: 'Carry goods there for coins', trailEnd: 'Stop following the flowers' };
 // A new player sees three things to do; more come with each day played, all of them on the fourth. Nothing is locked: every place works
 // when you walk to it, what you have tried stays on the list, and 'Show everything' opens the rest at once. Off under plain ?debug (&few).
 const FEW = !/[?&]debug\b/.test(location.search) || /[?&]few\b/.test(location.search);

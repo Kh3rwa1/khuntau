@@ -516,7 +516,7 @@ export function villageMotion(C,S,W) {
     const free=S.mode==='walk' && !W.rides.current && !S.rest && !S.join && !dlg;
     if (free && !W.outdoors?.active) footfalls(a); else lastClip=null;
     if (C.reduceMotion) {
-      W.outdoors?.pose(a,bend,reach);
+      W.wild?.pose(a,bend,reach,dt) || W.outdoors?.pose(a,bend,reach);
       if (S.inside && !W.cousins) household(0,mother);
       if (S.mode==='fish') W.rodPitch=fish.st==='wait'||fish.st==='bite' ? .42:1;
       return;
@@ -527,7 +527,7 @@ export function villageMotion(C,S,W) {
     if (line!==dlg || index!==dlg?.i) { line=dlg; index=dlg?.i; speech=0; }
     speech+=dt;
     expressions(a,dlg,dt,dancers);
-    if (W.outdoors?.active && W.outdoors.pose(a,bend,reach)) return;
+    if (W.wild?.pose(a,bend,reach,dt) || (W.outdoors?.active && W.outdoors.pose(a,bend,reach))) return;
     household(dt,mother);
     bystanders(dt,dance,dancers,mother,majhi);
     if (S.rest && S.rest.t>=0) {

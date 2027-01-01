@@ -1,3 +1,5 @@
+import { bullockCart } from './cart.js';
+import { fleet } from './boats.js';
 // West of the first bend on the River village road. All coordinates are in
 // the same world as the road. Only build the clearing when it comes into view.
 const lake=[-57,-111], tree=[-39,-113], hut=[-44,-123], cartHome=[-33,-107];
@@ -55,8 +57,10 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
     button.title=tr('Swim, row and grow rice');
   }
   let state=readClearing(C.meta.clearing),art,mode='',held=-1,climb,clock=0,wake=0;
-  const heading=new T.Vector3(),cartAt=v(cartHome),boatAt=v([-49.6,-111]);
-  let boatYaw=-Math.PI/2,cartYaw=Math.PI,travel=0;
+  const heading=new T.Vector3();
+  // the bullock cart is a file of its own (cart.js): here it is only got on and off
+  const team=bullockCart(C,{home:[cartHome[0],0,cartHome[1]],collide,surface:q=>W.routes.surface?.(q)||'grass'}),cartAt=team.at;
+  const boats=fleet(C,S,W,tr,collide);   // on the river and on the lake (boats.js)
   const say=msg=>C.toast(tr(msg),1900);
   // Commit the inventory and its cost together. No change to scene state
   // or item ownership if the save fails or the balance has changed.
@@ -131,57 +135,20 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
     climb={from:v([at[0],at[1]+(roof?2.48:.95)]),to:v([at[0],at[1]+(roof?1.52:.68)],roof?3:3.55),t:0};
     mount(climb.from,Math.PI,'up');
   }
-  // The wheel rims, shafts, yoke and two oxen have a footprint much
-  // wider than a rider. All probes stay in world coordinates across villages.
   const cartProbe=new T.Vector3();
-  const footprint=[[-.72,-.72],[.72,-.72],[-.72,0],[.72,0],
-    [0,-.72],[-.48,1.05],[.48,1.05],[-.74,2.32],[0,2.32],[.74,2.32],[-.65,3.14],[.65,3.14]];
-  function resolveCart(dt){
-    const q=p.pos,fx=Math.sin(cartYaw),fz=Math.cos(cartYaw);
-    // Keep the axle behind the team. Slide along a wall rather than
-    // driving the other ox through it. Recheck the axle after corrections.
-    for(let pass=0;pass<2;pass++){
-      let changed=false;
-      for(const [right,ahead] of footprint){
-        const x=q.x+ahead*fx+right*fz,z=q.z+ahead*fz-right*fx;
-        cartProbe.set(x,0,z);
-        collide(cartProbe,undefined,0,true);
-        const dx=cartProbe.x-x,dz=cartProbe.z-z,len=dx*dx+dz*dz;
-        if(len<1e-8)continue;
-        q.x+=dx;q.z+=dz;
-        const inward=(p.vel.x*dx+p.vel.z*dz)/len;
-        if(inward<0){p.vel.x-=dx*inward;p.vel.z-=dz*inward;}
-        changed=true;
-      }
-      if(!changed)break;
-    }
-    // Only rotate the wheels for actual travel along the cart, not for
-    // an outward correction or while the stick is pressed into a wall.
-    travel+=clamp((q.x-cartAt.x)*fx+(q.z-cartAt.z)*fz,-7*dt,7*dt);
+  const resolveCart=dt=>{S.camYaw+=team.resolve(dt);};
+  const avoidCart=q=>{if(mode!=='cart')team.avoid(q);};
+  // JUMP is HURRY while you drive: the oxen run for a few seconds, then they need their breath back
+  function rein(on){   // the same button for the oxen and for the oars
+    const b=C.$('jumpBtn'),word=tr(on?'HURRY':'JUMP');b.textContent=word;b.setAttribute('aria-label',word);b.classList.toggle('tired',false);
   }
-  // Expose only the footprint to walkers. Nobody else steers the cart.
-  function cartBodies(visit){
-    const fx=Math.sin(cartYaw),fz=Math.cos(cartYaw);
-    for(const along of [-.25,1.22,2.64])visit(cartAt.x+fx*along,cartAt.z+fz*along,1.12);
-  }
-  function avoidCart(q){
-    if(mode==='cart' || Math.abs(q.x-cartAt.x)>5 || Math.abs(q.z-cartAt.z)>5)return;
-    const fx=Math.sin(cartYaw),fz=Math.cos(cartYaw);
-    const x=q.x-cartAt.x,z=q.z-cartAt.z;
-    const side=x*fz-z*fx,along=x*fx+z*fz;
-    if(Math.abs(side)>=1.3 || along<=-1.32 || along>=3.75)return;
-    const back=along+1.32,front=3.75-along;
-    if(1.3-Math.abs(side)<Math.min(back,front)){
-      const d=Math.sign(side||1)*1.3-side;
-      q.x+=fz*d;q.z-=fx*d;
-    }else{
-      const d=back<front?-back:front;
-      q.x+=fx*d;q.z+=fz*d;
-    }
-  }
+  function hurry(){if(mode==='boat'){if(!boats.hurry() && C.sfx.gate('tired',2.4))say('Catch your breath first');}
+    else if(mode==='cart' && !team.hurry() && team.v.tired>0 && C.sfx.gate('tired',2.4))say('The oxen need their breath back');}
   function drive(dt,free,mv,mag){
-    if(!free)return;
     const q=p.pos;
+    if(mode==='cart'){S.camYaw+=team.drive(dt,free);return;}
+    if(mode==='boat'){S.camYaw+=boats.drive(dt,free);C.$('jumpBtn').classList.toggle('tired',boats.tired>0);return;}
+    if(!free)return;
     if(climb){
       if(mode==='perch')return;
       climb.t=clamp(climb.t+(mode==='up'?1:-1)*dt/1.55,0,1);
@@ -191,48 +158,48 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
       if(t===0){climb=null;start('');p.yaw=0;}
       return;
     }
-    const cart=mode==='cart',boat=mode==='boat',speed=cart?(W.routes.surface?.(q)==='road'?6.4:4.8):boat?3.85:2.15;
+    const speed=2.15;
     const target=Math.atan2(mv.x,mv.z);
-    if(mag>.08)p.yaw=C.turnTo(p.yaw,target,cart?3.6:boat?4.3:8,dt);
-    // Slow the team for tight turns, so the axle cannot skid into the hedge.
-    const pace=cart?Math.max(0,Math.cos(target-p.yaw)):1;
-    heading.set(Math.sin(p.yaw),0,Math.cos(p.yaw)).multiplyScalar(speed*mag*pace);
-    p.vel.lerp(heading,1-Math.exp(-(boat?2.1:cart?3.4:7)*dt));
+    if(mag>.08)p.yaw=C.turnTo(p.yaw,target,8,dt);
+    heading.set(Math.sin(p.yaw),0,Math.cos(p.yaw)).multiplyScalar(speed*mag);
+    p.vel.lerp(heading,1-Math.exp(-7*dt));
     q.addScaledVector(p.vel,dt);
-    if(cart){
-      cartYaw=p.yaw;
-    }else{
+    {
       const d=dist(q,lake);
-      if(boat){
-        if(d>7.65)radial(q,lake,7.65);
-        boatAt.copy(q);boatYaw=p.yaw;
-      }else if(d>8.75){start('');return;}
+      if(d>8.75){start('');return;}
       if(!C.reduceMotion && p.vel.lengthSq()>.1 && (wake-=dt)<=0){
-        wake=.34;ripple(q.x-.5*Math.sin(p.yaw),q.z-.5*Math.cos(p.yaw),boat?1.25:.68);
+        wake=.34;ripple(q.x-.5*Math.sin(p.yaw),q.z-.5*Math.cos(p.yaw),.68);
       }
     }
   }
   const prompt=(label,text,go,pos)=>({label,text,go,pos});
   function action(){
     const q=p.pos;
-    if(!art?.root.visible || S.jy>0)return;
+    if(S.jy>0)return;
+    if(mode==='boat')return boats.action(null,()=>{start('');rein(false);C.player().fitSari?.(false);});
+    if(!mode && held<0){
+      const row=boats.action(()=>{start('boat');S.jumpAsk=false;rein(true);
+        C.hint?.(C.isTouch?'Stick to row and steer · HURRY for hard strokes':'WASD to row · Space for hard strokes · E to get out',4200);});
+      if(row)return row;
+      // from the ends of the planks in the River village, out over the water
+      const rz=W.routes.water.z;
+      for(const [x,z,cx,cz] of [[-3.3,-12.3,-3.3,-17],[-18,6.7,-23,6.7]])
+        if(dist(q,[x,z+rz])<1.35)return prompt('FISH','Fish in the river',()=>fishStart(v([x,z+rz]),v([cx,cz+rz])));
+    }
+    if(!art?.root.visible)return;
     if(W.routes.away && mode!=='cart' && dist(q,[cartAt.x,cartAt.z])>2.25)return;
     if(climb)return mode==='perch'?prompt('DOWN','Climb down',()=>start('down')):null;
     if(mode==='cart')return prompt('STOP','Leave the bullock cart',()=>{
       // Step down on open ground even when parked alongside a fence.
       for(const turn of [Math.PI/2,-Math.PI/2,Math.PI]){
-        const x=q.x+1.48*Math.sin(cartYaw+turn),z=q.z+1.48*Math.cos(cartYaw+turn);
+        const x=q.x+1.52*Math.sin(team.yaw+turn),z=q.z+1.52*Math.cos(team.yaw+turn);
         cartProbe.set(x,0,z);
         collide(cartProbe,undefined,0,true);
         if(Math.hypot(cartProbe.x-x,cartProbe.z-z)<.12){
-          start('');q.copy(cartProbe);return;
+          start('');q.copy(cartProbe);p.yaw=team.yaw+turn;team.stop();rein(false);C.player().fitSari?.(false);return;
         }
       }
       say('Move the cart to open ground');
-    });
-    if(mode==='boat')return prompt('EXIT','Step out of the boat',()=>{
-      if(dist(q,lake)>6.8){radial(q,lake,9.3);start('');}
-      else {q.x+=1.45*Math.cos(boatYaw);q.z-=1.45*Math.sin(boatYaw);start('swim');}
     });
     if(held>=0)return prompt('PLACE','Set it down',()=>{
       const at=[q.x+.85*Math.sin(p.yaw),q.z+.85*Math.cos(p.yaw)];
@@ -244,15 +211,14 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
         return say('Find clear ground at the farm');
       if(change(0,s=>s.props[held]=at))held=-1;
     });
-    if(q.distanceTo(boatAt)<2.4)return prompt('ROW','Take the boat',()=>mount(boatAt,boatYaw,'boat'),boatAt);
-    if(mode==='swim')return;
+    if(mode==='swim'){const row=boats.action(()=>{start('boat');S.jumpAsk=false;rein(true);});return row;}
     // Compare distances rather than letting a parked cart hide a harvest.
     let best=Infinity,result;
     function offer(at,r,label,text,go){
       const d=Math.hypot(q.x-at.x,q.z-at.z);
       if(d<r && d<best){best=d;result=prompt(label,text,go,at);}
     }
-    offer(cartAt,2.25,'RIDE','Drive the bullock cart',()=>mount(cartAt,cartYaw,'cart'));
+    offer(cartAt,2.25,'RIDE','Drive the bullock cart',()=>{mount(cartAt,team.yaw,'cart');S.camYaw=team.yaw+Math.PI;S.jumpAsk=false;rein(true);C.track?.('ride.cart');C.hint?.(C.isTouch?'Stick to drive · HURRY makes the oxen run':'WASD to drive · Space makes the oxen run · E to stop',4200);});
     offer(v(tree),2,'CLIMB','Climb the sal tree',()=>ascend(false));
     offer(v([-44,-120.6]),1.75,'CLIMB','Climb to the roof',()=>ascend(true));
     banks.forEach(at=>offer(v(at),1.7,'FISH','Fish from the bank',()=>fishStart(v(at),v(lake))));
@@ -278,44 +244,21 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
     });
     return result;
   }
-  function update(dt,a){
+  function update(dt,a,free){
+    boats.update(dt,free,a);
     const q=p.pos,near=!S.inside&&(mode==='cart' || dist(q,[cartAt.x,cartAt.z])<60 || q.z<-73&&q.z>-175&&q.x<25);
-    if(mode==='cart')cartAt.copy(q);
-    if(!near){if(art)art.root.visible=false;return;}
+    if(!near){if(art)art.root.visible=false;if(team.art){team.art.root.visible=team.art.reins.visible=false;}return;}
     if(!art)art=build(C);
     if(!W.team?.passenger && !W.rides.current && !mode && S.mode==='walk' && S.jy<=0 && dist(q,lake)<8.55){
       start('swim');C.effects.burst('splash',q);
     }
     art.root.visible=true;
-    const {boat,cart,wheels,oxen,props,birds,beds,paddle}=art;
+    const {props,birds,beds}=art;
     clock+=dt;
     const bob=C.reduceMotion?0:Math.sin(clock*3)*.037;
     if(mode==='swim')a.wrap.position.y-=1.13-bob;
-    if(mode==='boat')a.wrap.position.y+=.24+bob;
-    if(mode==='cart')a.wrap.position.y+=.69;
-    boat.position.copy(boatAt);boat.position.y=.09+bob;boat.rotation.y=boatYaw;
-    paddle.rotation.x=mode==='boat' && !C.reduceMotion?Math.sin(clock*4)*.72:0;
-    paddle.visible=mode==='boat';
-    const delta=cartYaw-cart.rotation.y;
-    const turnRate=dt>0?Math.atan2(Math.sin(delta),Math.cos(delta))/dt:0;
-    cart.position.copy(cartAt);cart.rotation.y=cartYaw;
-    for(const w of wheels)w.rotation.x=travel/.57;
-    // A parked team can be 800 metres from the farm. Keep its bones
-    // asleep when the player is back at the lake or in another village.
-    const distance=cartAt.distanceToSquared(q);
-    cart.visible=distance<60*60;
-    if(cart.visible && (C.QUALITY || distance<28*28)){
-      const walking=mode==='cart' && p.vel.lengthSq()>.08;
-      const clip=walking?'Walk':'Idle', speed=walking?p.vel.length()/1.6:1;
-      for(const ox of oxen){
-        const change=ox.curName!==clip;
-        // The outside ox has a longer path through each turn.
-        const turn=walking?clamp(ox.wrap.position.x*turnRate/1.6,-.5,.5):0;
-        ox.play(clip,{ts:clamp(speed-turn,.6,2.6)});
-        if(change && ox===oxen[1] && ox.current)ox.current.time=.37*ox.current.getClip().duration;
-        ox.mixer.update(dt);
-      }
-    }
+    team.update(dt,mode==='cart');
+    if(mode==='cart')team.place(a);
     const now=Date.now();
     beds.forEach(({marker,dirt,rice},i)=>{
       marker.visible=i===state.size;dirt.visible=i<state.size;
@@ -344,6 +287,9 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
   }
   function pose(a,bend,reach){
     if(!mode && held<0)return false;
+    if(W.wild?.dead)return false;
+    if(mode==='cart'){team.sit(a,bend,reach,clock);return true;}
+    if(mode==='boat')return boats.pose(a,bend,reach);
     const stroke=C.reduceMotion?0:Math.sin(clock*(mode==='swim'?5:4));
     for(const side of ['L','R']){
       const sign=side==='L'?1:-1,beat=sign*stroke;
@@ -355,14 +301,9 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
         const step=Math.sin(climb.t*16)*sign;
         reach(a,side,sign*.24,1.44+.32*step,.38);
         bend(a,'UpperLeg'+side,-.52+.47*step);bend(a,'LowerLeg'+side,.69-.58*step);
-      }else if(mode==='boat' || mode==='cart'){
-        const row=mode==='boat';
-        reach(a,side,row?.46+sign*.22:.23*sign,row?1.15-sign*.23:1.08,.36+(row?.16*stroke:0));
-        bend(a,'UpperLeg'+side,-.26);bend(a,'LowerLeg'+side,.36);
       }
     }
     if(mode==='swim'){bend(a,'Torso',.48,stroke*.29);bend(a,'Neck',-.37);}
-    if(mode==='boat')bend(a,'Torso',.18+.15*stroke,.14*stroke);
     return true;
   }
   function blocked(q){
@@ -383,9 +324,17 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
   }
   function stop(){
     if(art)art.root.visible=false;
-    held=-1;mode='';climb=null;
+    if(mode==='cart'){rein(false);C.player().fitSari?.(false);}
+    if(mode==='boat'){rein(false);C.player().fitSari?.(false);}
+    boats.stop();team.hide();held=-1;mode='';climb=null;
   }
-  return {action,drive,update,pose,stop,guide,bound,blocked,camera,labels,avoidCart,resolveCart,cartBodies,
+  // off whatever you are on, without a word (somebody was bitten down)
+  function leave(){
+    if(mode==='cart'){team.stop();rein(false);C.player().fitSari?.(false);p.pos.x+=1.6*Math.cos(team.yaw);p.pos.z-=1.6*Math.sin(team.yaw);}
+    if(mode==='boat'){boats.leave();rein(false);C.player().fitSari?.(false);}
+    climb=null;held=-1;start('');
+  }
+  return {leave,boats,get speed(){return mode==='cart'?team.v.speed:mode==='boat'?boats.speed:mode?p.vel.length():0;},action,drive,update,pose,stop,guide,bound,blocked,camera,labels,avoidCart,resolveCart,cartBodies:team.bodies,hurry,cart:team,
     get active(){return !!mode;},get busy(){return !!mode||held>=0;},get mode(){return mode;}};
 }
 
@@ -506,34 +455,5 @@ function build(C){
   const bird=batch(),birds=[bird,bird.clone(),bird.clone()];
   root.add(birds[1],birds[2]);
   for(const obj of [...birds,...props])kit.softShadow(obj,.78,.59);
-  const boat=group();
-  block(0,.08,0,.91,.17,2.78,wood);
-  for(const s of [-1,1]){
-    block(s*.485,.18,0,.12,.38,2.8,red,s*-.23);
-    block(0,.19,s*1.36,1.02,.35,.12,wood);
-    block(0,.32,s*.87,.97,.08,.3,reed);
-  }
-  batch(boat);
-  block(0,0,0,.06,2.1,.055,reed);block(0,-.96,0,.095,.46,.24,wood);
-  const paddle=batch(boat);paddle.position.set(.68,.95,.34);paddle.rotation.z=.35;
-  const cart=group(),wheels=[],oxen=[];
-  kit.softShadow(cart,2.27,2.84);
-  for(let i=-4;i<=4;i++)block(i*.16,.64,0,.153,.1,2,reed);
-  for(const s of [-1,1]){
-    block(s*.7,.89,0,.1,.42,2.07,wood);
-    block(s*.38,.75,1.77,.09,.13,2.82,wood);
-    block(s*.38,.9,2.46,.11,.32,.11,wood);
-  }
-  block(0,1.03,2.46,2.24,.13,.18,red);batch(cart);
-  for(const s of [-1,1]){
-    add(new T.TorusGeometry(.545,.065,5,16).rotateY(Math.PI/2),wood,0,0,0);
-    for(let j=0;j<5;j++)add(new T.BoxGeometry(.075,.075,1.04).rotateX(j*Math.PI/5),reed,0,0,0);
-    const wheel=batch(cart);wheel.position.set(s*.86,.57,0);wheels.push(wheel);
-    const ox=C.actor(C.loaded.bull||C.loaded.cow,1.4,true);
-    C.tint(ox,{Skin:s===1?0xc5966b:0xe0c9a5});ox.wrap.position.set(s*.65,0,2.28);
-    // Match each animal's footprint in the existing instanced shadow batch.
-    cart.add(ox.wrap);oxen.push(ox);
-    ox.blob.scale.set(1.12,2.35,1);
-  }
-  return {root,boat,paddle,cart,wheels,oxen,props,birds,beds};
+  return {root,props,birds,beds};
 }

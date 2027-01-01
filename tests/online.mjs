@@ -88,6 +88,12 @@ const setV = (p, name, dist = 'Dumka') => j('/api/village', { pid: p, name, dist
     const d = (await j('/api/stats?days=1')).d.days[today] || {};
     check(P10.every(k => d[k] >= 1) && !('farm.steal' in d) && !('cup.' in d) && !('go.moon' in d), 'farm, house, travel, festival games, rides, yard, cup and sky steps are counted (' + P10.filter(k => !(d[k] >= 1)).join(' ') + ')');
   }
+  { // 1 Jan: the hungry animals, the boats and the crocodiles, the cart
+    const WB = [...['leopard','bear','wolf','bite','dead','dodge','hit','roll','won'].map(k => 'wild.' + k), 'boat.row', 'boat.hurry', 'boat.net', 'croc.bite', 'croc.hit', 'croc.won', 'ride.cart'];
+    await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...WB, 'wild.cat', 'boat.', 'croc.tea'] }) });
+    const d = (await j('/api/stats?days=1')).d.days[today] || {};
+    check(WB.every(k => d[k] >= 1) && !('wild.cat' in d) && !('boat.' in d) && !('croc.tea' in d), 'hunts, boats, crocodiles and the cart are counted (' + WB.filter(k => !(d[k] >= 1)).join(' ') + ')');
+  }
   { // 1 Jan: the night forest
     const JH = ['open','ch1','ch2','ch3','grove','freed','untied','boss','win','lost','share','counter','back'].map(k => 'jaher.' + k);
     await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...JH, 'jaher.ch9', 'jaher.'] }) });
