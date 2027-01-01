@@ -4402,7 +4402,7 @@ function ropePull() { if (!ropeLive() || game.loose > 0) return; game.strands--;
   if (!game.hintsShown.rope) { game.hintsShown.rope = true; hint('His rope is wearing out! Make him hit the post and it is tied again', 3200); } else if (game.strands === 1) hint('One more pull and the rope breaks!', 2000); }
 // he hit the post: they tie a strand back while he is dizzy
 function ropeTie() { if (!ropeLive() || game.strands >= ropeFull()) return; game.strands++; renderRope(true); if (!game.hintsShown.tie) { game.hintsShown.tie = true; hint('He hit the post: the rope is tied tighter', 2000); } }
-function ropeBreak() { game.loose = game.looseAll = looseFor(); game.looseHit = false; setBull('recover', 1.7); /* while the words are up */ game.b.again = true; bigBanner('The rope broke!', 'Keep rolling, or run him into the post'); renderRope(true);
+function ropeBreak() { game.loose = game.looseAll = looseFor(); game.looseHit = false; setBull('recover', 1.7); /* while the words are up */ game.b.again = true; hintOff(); /* no old tip behind the big words */ bigBanner('The rope broke!', 'Keep rolling, or run him into the post'); renderRope(true);
   sfx.snap(); setTimeout(() => { if (game.mode === 'play') sfx.bellow(); }, 250); crowdReact('flinch'); setTimeout(() => { if (game.mode === 'play') crowdSay(['run', 'careful'], { rest: 2, cut: true }); }, 700);
   game.shake = Math.max(game.shake || 0, 0.8); cineR.kick = 1.4; buzz([80, 40, 80, 40, 120]); track('loose.on'); game.looseN = (game.looseN || 0) + 1;
   for (const c of crowd) if (!c.busy && !c.goingHome && !c.reaction && c.wrap.visible && Math.random() < 0.5) c.play('Jump', { once: true, fade: 0.1, ts: 1.4 }); }
