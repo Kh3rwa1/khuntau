@@ -108,7 +108,15 @@ export function initRoutines(C) {
     { const a = gapA(4.0), [lx, lz] = pol(a, 17.4); for (const s4 of [-0.6, 0.6]) { const sx = lx - Math.sin(a) * s4, sz = lz + Math.cos(a) * s4, ax = sx - Math.cos(a) * 1.25, az = sz - Math.sin(a) * 1.25;
         if (Math.hypot(sx - P.talk[0], sz - P.talk[1]) > 3) spot('sit', ax, az, { leg: [sx - Math.cos(a) * 0.52, sz - Math.sin(a) * 0.52], fx: 0, fz: 0 }); } }
     // the hand pump: one at each side of it
-    { const a = gapA(2.5), [x, z] = pol(a, 22.5); for (const sd of [-1, 1]) spot('pump', x - Math.sin(a) * sd * 1.75, z + Math.cos(a) * sd * 1.75, { fx: x, fz: z }); }
+    { const a = gapA(2.5), [x, z] = pol(a, 22.5);
+      for (const side of [-1,1]) {
+        const dx = -Math.sin(a)*side, dz = Math.cos(a)*side;
+        const s = spot('pump', x+dx*1.75, z+dz*1.75, {fx:x, fz:z, handle:side>0});
+        // Walk the last few centimetres from a grid point to the actual grip.
+        const px=x+dx*1.42, pz=z+dz*1.42;
+        if (s && legFree(s.x,s.z,px,pz)) s.leg=[px,pz];
+      }
+    }
     // the produce stall behind house 7: at the two ends of its counter, leaving the front to you
     if (market.produce && market.B) { const [cx, cz] = market.B(4.4, 5.54); for (const dx of [-2.0, 2.2]) { const [x, z] = market.B(4.4 + dx, 4.9); spot('stall', x, z, { fx: cx, fz: cz }); } }
     // a neighbour's door (not yours, and to one side of the doorway)
@@ -160,7 +168,7 @@ export function initRoutines(C) {
   function invite(r) {
     if (T < visitDue || r.rx > 0 || r.gr > 0 || I.S.dlg || gatherT || wet) return false;
     const available = o => o !== r && !o.follow && !o.offer && !o.meet && o.c.rt && o.c.wrap.visible && o.spot &&
-      (o.st === 'go' || o.st === 'do') && !o.visit && !o.load && !o.want && !o.talk &&
+      (o.st === 'go' || o.st === 'do') && !o.visit && !o.waterRun && !o.load && !o.want && !o.talk &&
       o.rx <= 0 && o.gr <= 0 && (['watch','door','stall'].includes(o.spot.kind) ||
         (o.st === 'go' && ['field','pump'].includes(o.spot.kind)) ||
         (o.spot.kind === 'talk' && !o.spot.mate.by));
@@ -204,6 +212,47 @@ export function initRoutines(C) {
       }
     }
   }
+  // A neighbour with time to spare can join a water run. Each has a
+  // separate spot, their own trip home and a way to finish the job alone.
+  let waterDue = 0;
+  function leavePump(r) {
+    const run = r.waterRun;
+    if (!run) return;
+    for (const member of [run.first, run.second]) {
+      member.waterRun = null;
+      member.pumping = false;
+    }
+  }
+  function joinPump(r, was) {
+    if (wet || gatherT || T < waterDue || part() === 'evening' || was === 'pump' ||
+        !r.home || r.meet || r.follow || r.interest || r.load || r.home.by) return false;
+    const other = R.find(o => o !== r && o.c.rt && o.home && !o.waterRun && !o.meet &&
+      !o.visit && !o.load && !o.follow && !o.offer && !o.want && o.spot?.kind === 'pump' &&
+      (o.st === 'go' || (o.st === 'do' && o.tm > 4)) && o.rx <= 0 && o.gr <= 0);
+    if (!other) return false;
+    const station = spots.find(s => s.kind === 'pump' && !s.by && s.no <= T &&
+      Math.hypot(s.x - other.spot.x, s.z - other.spot.z) > 1.2);
+    if (!station || !go(r, station)) return false;
+    other.waterRun = r.waterRun = {first:other, second:r, deadline:T + 55, started:null};
+    waterDue = T + 85;
+    return true;
+  }
+  function waterStep(run) {
+    const {first:a, second:b} = run;
+    if (wet || gatherT || T > run.deadline || a.meet || b.meet || a.follow || b.follow ||
+        a.spot?.kind !== 'pump' || b.spot?.kind !== 'pump') { leavePump(a); return; }
+    if (a.st !== 'do' || b.st !== 'do') {
+      // No endless waiting when a path is blocked. Off-screen steps can take 1.5 seconds.
+      const waiting=a.st==='do' ? a : b.st==='do' ? b : null;
+      if (waiting && T-waiting.arrived<12) waiting.tm=Math.max(waiting.tm,3);
+      return;
+    }
+    if (run.started === null) {
+      run.started = T;
+      run.deadline = T + 12;
+      a.tm = 8; b.tm = 9;
+    }
+  }
   // Carry a full basket to the stall, or take a pot of water back home.
   // These are the villagers' supplies. The player's farm is never touched.
   function finish(r) {
@@ -235,14 +284,16 @@ export function initRoutines(C) {
   const setPose = (c, ur, lr, ul, ll, neck, abd) => { POSE[0][2] = ur; POSE[1][2] = lr; POSE[2][2] = ul; POSE[3][2] = ll; POSE[4][2] = neck; POSE[5][2] = abd; pose(c, POSE); };
   const anim = (r, name, ts = 1, once = false) => { const c = r.c; if (c.curName !== name) c.play(name, { fade: 0.25, ts, once }); else if (!once && c.actions[name]) c.actions[name].timeScale = ts; r.ts = name === 'Walk' ? ts : 0; };
   function adopt(list) {
-    R.length = 0; visitDue = T + 6;
+    R.length = 0; visitDue = T + 6; waterDue = T;
     list.forEach((c, i) => { if (i < KEEP) { c.rt = false; return; }
       const r = c.rtRec || (c.rtRec = { c, path: new Float32Array(WP * 2) });
-      Object.assign(r, { i, meet:null, offer:null, follow:null, pal:I.W.errands?.friends.people.pal(i), interest:null, news:null, visit: null, lastHost: false, want: null, load: null, shift: i % 2 ? T + 45 : T, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
+      Object.assign(r, { i, waterRun:null, pumping:false, speaking:false, listening:false, glance:null, nextLook:0, gaze:0, nod:0, handHeight:0, meet:null, offer:null, follow:null, pal:I.W.errands?.friends.people.pal(i), interest:null, news:null, visit: null, lastHost: false, want: null, load: null, shift: i % 2 ? T + 45 : T, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
         stride: STRIDE * c.root.scale.x, acc: rand(0, 1.5), steps: 0, coarse: 0, v: 0, ts: 0, seen: false, greet: -99, gr: 0, rx: 0, rxT: 0, hop: 0, vx: 0, vz: 0, talk: false, wetMode: false, shown: false, base: c.sBase, goalX: 0, goalZ: 0 });
       c.rt = false; R.push(r); });
   }
   function free(r) {
+    leavePump(r);
+    r.glance=null;
     if (r.meet) r.meet.waiting=false;
     if (r.visit) endVisit(r.visit);
     r.load = null;
@@ -313,6 +364,7 @@ export function initRoutines(C) {
       const place=pickSpot(r,errand);
       if (place && go(r,place)) return;
     }
+    if (joinPump(r, was)) return;
     const favourite=I.W.errands?.friends.people.favourite(r);
     for (let tries = 0; tries < 5; tries++) {
       const kind = chooseActivity(was, Math.random(),favourite);
@@ -402,16 +454,33 @@ export function initRoutines(C) {
     if (k === 'talk') { const m = s.mate.by; r.talk = !!(m && m.st === 'do' && m.spot === s.mate); if (r.talk) { fx = m.x; fz = m.z; if (!m.talk) r.tm = Math.max(r.tm, 9); } else { fx = 0; fz = 0; if (m && m.st === 'go' && m.spot === s.mate) r.tm = Math.max(r.tm, 4); /* the other one is on the way */ } }
     if (k === 'watch') { fx = game.b.pos.x; fz = game.b.pos.z; if (Math.hypot(fx, fz) > 12) { fx = 0; fz = 0; } turn = 1.6; }
     if (k === 'sit') { fx = 0; fz = 0; }
+    if (r.waterRun && r.waterRun.started === null) {
+      const mate = r === r.waterRun.first ? r.waterRun.second : r.waterRun.first;
+      if (Math.hypot(mate.x-r.x, mate.z-r.z) < 6) { fx = mate.x; fz = mate.z; }
+    }
     if (r.rx <= 0 && r.gr <= 0) r.yaw = turnTo(r.yaw, Math.atan2(fx - r.x, fz - r.z), turn, dt);
     const t = T + r.i * 1.7;
     if (k === 'sit') { if (r.ph === 0 && Math.abs(wrapA(Math.atan2(-r.x, -r.z) - r.yaw)) < 0.25) { r.ph = 1; anim(r, 'SitDown', 1, true); }
       if (r.ph === 0) anim(r, 'Idle'); if (r.ph === 1 && r.tm <= 1.1) { r.ph = 2; anim(r, 'StandUp', 1, true); } }
     else { anim(r, 'Idle');
       if (r.gr > 0 || r.rx > 0) { /* posed by the greeting or the look */ }
-      else if (r.talk) { const mine = r.visit ? r.visit.speaker === r : Math.sin(T * 0.45 + (s.first ? 0 : Math.PI)) > 0, g = mine ? 0.5 + 0.5 * Math.sin(t * 5.2) : 0; setPose(c, mine ? 0.55 + 0.2 * g : 0, mine ? 0.9 + 0.5 * g : 0, 0, 0, mine ? 0 : 0.07 + 0.07 * Math.sin(t * 2.6), 0);
+      else if (r.talk) { const mine = hasFloor(r), g = mine ? 0.5 + 0.5 * Math.sin(t * 5.2) : 0; setPose(c, mine ? 0.55 + 0.2 * g : 0, mine ? 0.9 + 0.5 * g : 0, 0, 0, mine ? 0 : 0.07 + 0.07 * Math.sin(t * 2.6), 0);
         if (mine && r.seen && Math.random() < dt * 0.9) { const v = sfx.near(r, 11); if (v > 0 && sfx.gate('chatter', 1.1)) { const V = vo(); if (v > 0.3 && !say && !answer && T - lastGreet > 5 && (!V || V.since() > 6) && Math.random() < 0.6 && quiet()) { const k = choose(r, TALK.any.concat(TALK[part()])); if (k) { lastGreet = Math.max(lastGreet, T - dbg.cool + 5); utter(r, k, { vol: 0.5 + v * 0.5, back: 0.9 }); } } /* close enough to follow what two of them are saying */ else sfx.chatter(v * 0.7, r); if (Math.random() < 0.08) sfx.laugh(v * 0.5); } } }
       else if (k === 'watch' || k === 'eave') setPose(c, 0.5, 1.45, -0.5, -1.45, k === 'eave' ? 0.1 : 0, k === 'eave' ? 0.07 : 0)                 // arms folded
-      else if (k === 'pump') { const g = Math.sin(t * 3.1); setPose(c, 0.75 + 0.12 * g, 0.45, -0.75 + 0.12 * g, -0.45, 0.2, 0.36); }             // bent to the water, washing hands
+      else if (k === 'pump') {
+        const run = r.waterRun;
+        if (run && run.started === null) setPose(c, .18, .65, -.1, -.15, -.06, .02);
+        else if (s.handle && r.tm > 1.4 && Math.hypot(r.x-s.fx,r.z-s.fz)<1.64 &&
+                 Math.abs(wrapA(Math.atan2(fx-r.x,fz-r.z)-r.yaw))<.3 && I.pumpStroke) {
+          const age=T-(run ? run.started : r.arrived);
+          const stroke = reduceMotion ? 0 : Math.sin(age*Math.PI*.92)**2;
+          r.pumping=I.pumpStroke(stroke);
+          setPose(c, 1.32-.52*stroke, .36+.24*stroke, -.6, -.48, .1, .12+.32*stroke);
+        } else {
+          const g = reduceMotion ? 0 : Math.sin(t * 3.1);
+          setPose(c, .75+.12*g, .45, -.75+.12*g, -.45, .2, run ? .54 : .36);
+        }
+      }
       else if (k === 'field' || k === 'stall' || r.load) {
         const bend = reduceMotion ? .35 : .5 - .5 * Math.cos(t * (k === 'field' ? 2.35 : 1.65));
         setPose(c, .65 + .22*bend, .9 - .45*bend, -.65 - .22*bend, -.9 + .45*bend, .12, .1 + .65*bend);
@@ -477,8 +546,9 @@ export function initRoutines(C) {
   }
   function supplies(out) {
     for (const m of loads.values()) { m.count = 0; m.visible = false; }
-    if (!out) return;
     for (const r of R) {
+      r.handHeight=0;
+      if (!out) continue;
       if (!r.shown || !r.c.rt || !r.c.root.visible || Math.hypot(game.p.pos.x-r.x,game.p.pos.z-r.z) > 13) continue;
       const k = r.spot?.kind;
       const unloading = r.load && r.st === 'do';
@@ -490,7 +560,9 @@ export function initRoutines(C) {
       const lift = r.st === 'go' ? 1 : unloading ? clamp(1-(T-r.arrived),0,1) : clamp(1-r.tm,0,1);
       r.loadBeat=T*10;
       const bob = !reduceMotion && r.v > .1 ? .018*Math.sin(r.loadBeat) : 0;
-      anchor.position.set(r.x,ground + (.76-ground)*lift + r.y + bob,r.z);
+      const height=ground + (.76-ground)*lift + bob;
+      if (lift>0) { r.handHeight=height; r.handZ=.58-.2*lift; }
+      anchor.position.set(r.x,height+r.y,r.z);
       anchor.rotation.y = r.yaw;
       anchor.translateZ(.58-.2*lift); anchor.updateMatrix();
       m.setMatrixAt(m.count++,anchor.matrix); m.instanceMatrix.needsUpdate = true; m.visible = true;
@@ -516,7 +588,7 @@ export function initRoutines(C) {
   const bub = document.createElement('div'); bub.id = 'villSay'; bub.hidden = true; bub.setAttribute('aria-live', 'off');
   { const st = document.createElement('style'); st.textContent = '#villSay{position:fixed;left:0;top:0;z-index:6;transform:translate(-50%,-100%);width:max-content;max-width:min(64vw,260px);text-align:center;text-wrap:balance;box-sizing:border-box;padding:6px 11px 7px;border-radius:13px;background:rgba(246,238,221,.96);color:#24130c;font:600 14px/1.3 var(--font-ui,sans-serif);box-shadow:0 3px 10px rgba(0,0,0,.3);pointer-events:none}#villSay[hidden]{display:none}#villSay b{display:block;color:#9a3d1c;font:600 15px/1.35 var(--font-olchiki,sans-serif)}';
     document.head.appendChild(st); document.body.appendChild(bub); }
-  let say = null, sayT = 0, sayRide = false, bumped = -99; const _v = new THREE.Vector3();
+  let say = null, sayT = 0, voiceT = 0, sayRide = false, bumped = -99; const _v = new THREE.Vector3();
   const quiet = (riding) => { const S = I.S, h = C.$('hint'), d = C.$('dlg'); return S.mode === 'walk' && !S.dlg && !S.dayCard && !S.teachOn && !S.rest && !S.focus && !game.coach && !game.menuOpen && !(h && h.classList.contains('show')) && (!d || d.hidden) && (riding || !I.W.rides.current); };
   // Use the same grid, body avoidance and progress watchdog as a delivery.
   // One companion at a time. Replan only when the player has moved away
@@ -547,7 +619,8 @@ export function initRoutines(C) {
   function utter(r, k, { vol = 1, cut = false, riding = false, back = 0.6, depth = 0, rate = 0.95 + (r.i % 5) * 0.025 } = {}) {
     const l = WORDS[k]; if (!l) return false; const V = vo(), spoken = V && V.say(k, { who: voiceOf(r), at: r, rate, vol, cut }), tr = C.story().tr, mean = tr(l.en);
     if (heard.includes(k)) heard.splice(heard.indexOf(k), 1); heard.push(k); if (heard.length > 16) heard.shift();
-    say = r; sayRide = riding; sayT = Math.max(2.3, (spoken ? spoken.secs : Math.min(4, 1 + l.sat.length * 0.06)) + 0.5); // the words stay until the line has been said
+    say = r; sayRide = riding; voiceT = spoken ? spoken.secs : Math.min(4, 1 + l.sat.length * .06);
+    sayT = Math.max(2.3, voiceT + .5); // the words stay until the line has been said
     bub.replaceChildren(); const o = document.createElement('b'); o.lang = 'sat'; o.textContent = l.sat; bub.append(o); if (mean !== l.sat && mean !== 'Johar!') bub.append(mean); bub.classList.add('two'); bub.hidden = false;
     dbg.said = l.en; dbg.sat = l.sat; dbg.key = k; dbg.by = r.i; dbg.lines = (dbg.lines || 0) + 1;
     if (!spoken) { const v = sfx.near(r, 6); if (v > 0 && sfx.gate('chatter', 0.5)) sfx.chatter(0.6, r); }
@@ -565,9 +638,57 @@ export function initRoutines(C) {
     lastGreet = T; r.greet = T; dbg.greets = (dbg.greets || 0) + 1; utter(r, k, { cut: true }); /* a word to you comes before two people chatting */ r.gr = Math.max(invitation ? 6 : 2.3, sayT);
   }
   function bubble(dt) { if (!say) { if (answer && (answer.t -= dt) <= 0) { const a = answer; answer = null; if (a.r.seen && a.r.rx <= 0 && quiet(a.riding)) { utter(a.r, a.k, { cut: true, depth: a.depth, back: 0.45, riding: a.riding, rate: a.rate }); if (Math.hypot(game.p.pos.x - a.r.x, game.p.pos.z - a.r.z) < 5) a.r.gr = Math.max(a.r.gr, 1.4); } } return; }
-    sayT -= dt; const ok = sayT > 0 && say.seen && quiet(sayRide); if (sayT > 0 && !ok) answer = null;
+    voiceT -= dt; sayT -= dt; const ok = sayT > 0 && say.seen && quiet(sayRide); if (sayT > 0 && !ok) answer = null;
     if (ok) { _v.set(say.x, say.y + 1.95, say.z).project(camera); if (_v.z < 1 && Math.abs(_v.x) < 1 && Math.abs(_v.y) < 1) { const half = bub.offsetWidth / 2 + 6; bub.style.transform = `translate(-50%,-100%) translate(${Math.max(half, Math.min(innerWidth - half, (_v.x + 1) / 2 * innerWidth)).toFixed(0)}px,${((1 - _v.y) / 2 * innerHeight).toFixed(0)}px)`; return; } }
     say = null; bub.hidden = true; }
+
+  // The spoken line takes precedence over a pair's silent background gestures.
+  function hasFloor(r) {
+    if (say) return say===r && voiceT>0;
+    if (r.visit) return r.visit.speaker===r;
+    return !!r.spot?.first === (Math.sin(T*.45)>0);
+  }
+  const passing = r => r.c.rt && r.seen && r.st==='go' && r.rx<=0 && r.gr<=0 &&
+    !r.follow && !r.visit && !r.waterRun && !r.wetMode && r.v>.25;
+  let lookDue=0;
+  function neighbours(dt) {
+    // Two walkers exchange a glance and a nod, a beat apart. Never stop
+    // their feet, turn the path follower or ask for another walking route.
+    const available=!reduceMotion && !wet && !gatherT && !I.S.dlg;
+    if (available && T>=lookDue) {
+      lookDue=T+.3;
+      for (let i=0;i<R.length;i++) {
+        const a=R[i];
+        if (!passing(a) || T<a.nextLook) continue;
+        for (let j=i+1;j<R.length;j++) {
+          const b=R[j];
+          if (!passing(b) || T<b.nextLook) continue;
+          const dx=b.x-a.x, dz=b.z-a.z, d2=dx*dx+dz*dz;
+          if (d2<2 || d2>18 || dx*Math.sin(a.yaw)+dz*Math.cos(a.yaw)<.6 ||
+              dx*Math.sin(b.yaw)+dz*Math.cos(b.yaw)>-.6 || !los(a.x,a.z,b.x,b.z)) continue;
+          a.glance={at:b,start:T}; b.glance={at:a,start:T+.24};
+          a.nextLook=b.nextLook=T+10;
+          break;
+        }
+      }
+    }
+    const k=1-Math.exp(-dt*11);
+    for (const r of R) {
+      r.speaking=r.c.rt && !I.S.dlg && (r.talk || say===r) && hasFloor(r);
+      r.listening=!!(r.c.rt && !r.speaking && (r.talk || (say && answer?.r===r)));
+      let gaze=0, nod=0;
+      if (r.glance) {
+        const {at,start}=r.glance, age=T-start;
+        if (!available || age>1.2 || !passing(r) || !at.c.rt) r.glance=null;
+        else if (age>=0) {
+          const dir=wrapA(Math.atan2(at.x-r.x,at.z-r.z)-r.yaw);
+          if (Math.abs(dir)<1.8) gaze=clamp(dir,-.78,.78);
+          nod=.27*Math.sin(Math.PI*clamp((age-.12)/.52,0,1));
+        }
+      }
+      r.gaze+=(gaze-r.gaze)*k; r.nod+=(nod-r.nod)*k;
+    }
+  }
 
   /* ---------- everybody, every frame ---------- */
   function unseen(r, dt) { // out of sight: no animation, no steering; a coarse step every second and a half keeps the day moving
@@ -586,7 +707,12 @@ export function initRoutines(C) {
     // somebody at the drums (or dancing): the dancers go back to their line
     { const ds = W.drumStand, g = S.mode === 'drum' || I.dance.energy > 0.12 || S.join > 0 || S.steps > 0 || Math.hypot(p.x - ds.x, p.z - ds.z) < 9.5 || Math.hypot(p.x - P.akhra[0], p.z - P.akhra[1]) < 9.5; if (g) gatherT = 5; else gatherT = Math.max(0, gatherT - dt); }
     const gather = gatherT > 0;
-    for (const r of R) if (r.visit?.host === r) visitStep(r.visit);
+    I.pumpStroke?.(null);
+    for (const r of R) {
+      r.pumping=false;
+      if (r.visit?.host === r) visitStep(r.visit);
+      if (r.waterRun?.first === r) waterStep(r.waterRun);
+    }
     // bodies to walk round: you, the other people, parked vehicles, the animal
     dn = 0; const body = (x, z, r) => { if (dn < 40) { dynX[dn] = x; dynZ[dn] = z; dynR[dn++] = r; } };
     body(p.x, p.z, ride ? 0.9 : 0.4); for (const v of W.rides.fleet) if (v !== ride) body(v.mesh.position.x, v.mesh.position.z, 0.9);
@@ -620,19 +746,30 @@ export function initRoutines(C) {
       } else if (!r.seen) unseen(r, dt);
       else { r.steps++; if (r.st === 'line') { dynR[mine] = 0.35; continue; }
         if (S.dlg?.speaker === c) r.gr = 0.45; // stay and face the player for the whole conversation
-        if (!vehicle(r, dt, ride, cart)) { if (r.gr > 0) { r.gr -= dt; r.v = 0; r.yaw = turnTo(r.yaw, Math.atan2(p.x - r.x, p.z - r.z), 6, dt); if (!(r.spot && r.spot.kind === 'sit' && r.ph > 0)) { anim(r, 'Idle'); setPose(c, 2.25, 0.55 + 0.3 * Math.sin(T * 11), 0, 0, 0, 0); } }
-          else if (r.st === 'do') act(r, dt); else move(r, dt);
+        if (!vehicle(r, dt, ride, cart)) {
+          if (r.gr > 0) {
+            r.gr -= dt; r.v = 0;
+            r.yaw = turnTo(r.yaw, Math.atan2(p.x - r.x, p.z - r.z), 6, dt);
+            if (!(r.spot?.kind === 'sit' && r.ph > 0)) {
+              anim(r, 'Idle');
+              const age=T-r.greet, wave=r.load || reduceMotion || S.dlg ? 0 : clamp(Math.min(age*5,(1.25-age)*3),0,1);
+              const nod=reduceMotion ? 0 : .15*Math.max(0,1-Math.abs(age-.36)*3);
+              setPose(c,2.25*wave,(.55+.29*Math.sin(age*10))*wave,0,0,nod,0);
+            }
+          } else if (r.st === 'do') act(r, dt); else move(r, dt);
           if (r.st !== 'line') greet(r); } }
       if (r.st === 'line') { dynR[mine] = 0.35; continue; }
       dynX[mine] = r.x; dynZ[mine] = r.z; dynR[mine] = 0.35;
       c.wrap.position.set(r.x, r.y, r.z); c.wrap.rotation.y = r.yaw; c.wrap.rotation.z = 0; }
     bubble(dt);
+    neighbours(dt);
   }
   function placesKey() { return props.length + ':' + fenceList.length + ':' + houses.length; }
   function update(dt, inStory) {
     const st = C.story(); I = st && st.routine;
     const on = !!(inStory && I && I.W.gR && I.S.on && I.dancers.length > KEEP), out = on && !I.S.inside && !(I.W.routes && I.W.routes.away);
     if (!out) {
+      I?.pumpStroke?.(null);
       supplies(false);
       for (const r of R) {
         r.offer=null;

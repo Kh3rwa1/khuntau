@@ -227,6 +227,7 @@ export function villageMotion(C,S,W) {
     const nod=.14*beat-.065*pulse(speech-.34,.2,.62)+.03*Math.sin(clock*4)-.16*feeling*ease(speech/.42);
     bend(a,'Torso',.07*beat, .12*beat);
     bend(a,'Neck',nod,Math.max(-.72,Math.min(.72,look(a,game.p.pos))),.06*beat);
+    if (a.rt && a.rtRec?.handHeight) return;
     if (S.dlg.subject==='homecoming') {
       // Hold the cake in both hands, then offer it on the second line.
       // Use the same prop as eating, without consuming a cake from the plate.
@@ -269,8 +270,24 @@ export function villageMotion(C,S,W) {
     lastClip=a.current; lastPhase=phase;
   }
   let talking, smile=0, mouth=0, expression=0;
+  const grip=v();
+  function working(c,r) {
+    if (r.pumping && C.pump && c.wrap.position.distanceToSquared(game.p.pos)<169) {
+      C.pump.handle.localToWorld(grip.set(-.96,0,0));
+      c.wrap.worldToLocal(grip);
+      reach(c,'R',grip.x,grip.y,grip.z);
+    } else if (r.handHeight) {
+      // Follow the displayed pot or basket, including the lift, set-down
+      // and a conversation or near miss in the middle of a delivery.
+      const low=1-ease((r.handHeight-.18)/.55);
+      bend(c,'Torso',-.09+.53*low);
+      const weight=ease((r.handHeight-.17)/.2);
+      reach(c,'R',-.16,r.handHeight+.02,r.handZ,weight);
+      reach(c,'L',.16,r.handHeight+.02,r.handZ,weight);
+    }
+  }
   function expressions(a,dlg,dt,dancers) {
-    const speaker=dlg?.speaker, t=speech;
+    const speaker=dlg?.speaker || dlg?.body, t=speech;
     if (W.lastMealActor && (W.lastMealActor===speaker || !S.inside || W.visits?.active)) {
       W.lastMealActor.express?.();
       W.lastMealActor=null;
@@ -282,11 +299,12 @@ export function villageMotion(C,S,W) {
     if (speaker) {
       const syllable=.5+.5*Math.sin(25*t+.9*Math.sin(11*t));
       const length=Math.min(4,(dlg.lines?.[dlg.i]?.[1]?.length||24)/15);
-      mouth=damp(mouth,t<length && t%.94<.77 ? syllable : 0,26,dt);
+      const voiced=dlg.voiceUntil ? performance.now()<dlg.voiceUntil : t<length;
+      mouth=damp(mouth,voiced && t%.94<.77 ? syllable : 0,26,dt);
       const accent=pulse(t%.94,.19,.54);
       const mood=dlg.feeling??.38;
       expression=damp(expression,mood,8,dt);
-      const emphasis=t<length?accent:0;
+      const emphasis=voiced?accent:0;
       speaker.express?.(Math.max(-1,Math.min(1,expression+(mood<0?-.12:.22)*emphasis)),mouth,.12*emphasis);
     }
     const pain=S.brace || S.jy>0, sleeping=S.rest && S.rest.t>=0;
@@ -298,18 +316,19 @@ export function villageMotion(C,S,W) {
       Math.max(0,smile)*.16+(C.weather.rain||0)*.15);
     for (const c of dancers) {
       const r=c.rtRec;
-      if (c===speaker || !c.root.visible || !c.wrap.visible) continue;
-      const chat=c.rt && (r?.talk || r?.gr>0);
-      c.express?.(chat || !c.rt && danceActive(c) ? .8:0,chat ? .3+.27*Math.sin(clock*22+r.i):0);
+      if (!c.root.visible || !c.wrap.visible) continue;
+      if (c.rt && r && !S.inside && !W.routes?.away) working(c,r);
+      if (c===speaker) continue;
+      const chat=c.rt && r?.speaking && !dlg;
+      const warm=c.rt && (r?.listening || r?.nod>.05 || r?.gr>0);
+      c.express?.(chat || !c.rt && danceActive(c) ? .8:warm ? .5:0,
+        chat && (clock+r.i)%.91<.78 ? .39+.36*Math.sin(clock*22+r.i):0);
+      if (c.rt && r && !dlg && (r.nod>.001 || Math.abs(r.gaze)>.001))
+        bend(c,'Neck',r.nod,r.gaze);
       if (c.rt && r?.spot?.kind==='sit' && r.ph===1) {
         const relax=ease(c.current.time/.9);
         bend(c,'Torso',.13*relax,0,.048*Math.sin(clock*1.2+r.i)*relax);
         bend(c,'Neck',-.08*relax,.14*Math.sin(clock*.8+r.i)*relax);
-      }
-      if (c.rt && r?.load && r.st==='go' && !r.rx && !r.gr && c.wrap.position.distanceToSquared(game.p.pos)<169) {
-        const y=.78+(r.v>.1 ? .018*Math.sin(r.loadBeat||0):0);
-        bend(c,'Torso',-.09);
-        reach(c,'R',-.16,y,.37); reach(c,'L',.16,y,.37);
       }
     }
   }
@@ -422,7 +441,77 @@ export function villageMotion(C,S,W) {
     bend(a,'Torso',.035*moving,.22*watch+.14*lean);
     bend(a,'Neck',-.075*accel,.82*watch+.21*lean,.08*lean);
   }
-  function frame(dt,fish,dance,dancers,mother) {
+  // A glance leads a turn. Gogo follows the cousins' ball, while the
+  // Majhi watches villagers pass. Someone coming close gets a single nod.
+  const attention=new WeakMap();
+  function notice(c,dt,focus,near) {
+    let state=attention.get(c);
+    if (!state) { state={near:false,t:2,yaw:0}; attention.set(c,state); }
+    const d=c.wrap.position.distanceToSquared(game.p.pos);
+    if (d<near*near && !state.near) { state.t=0; state.near=true; }
+    if (d>(near+1.2)**2) state.near=false;
+    state.t+=dt;
+    const target=state.near ? game.p.pos:focus;
+    // Settle back toward the household or drum stand, without spinning
+    // the whole body on each pass of the ball.
+    const heading=state.near ? game.p.pos:S.inside ? W.room.localToWorld(goal.set(-.4,0,1.76)):W.drumStand;
+    if (heading) c.wrap.rotation.y+=look(c,heading)*(-Math.expm1(-(state.near ? 2.4:1.3)*dt));
+    const turn=target ? look(c,target):0;
+    const nod=pulse(state.t-.13,.25,.68);
+    state.yaw=damp(state.yaw,Math.min(.72,Math.max(-.72,turn)),6,dt);
+    bend(c,'Neck',.21*nod+(target && !state.near && S.inside ? .15:0),state.yaw);
+    bend(c,'Torso',.05*nod,.33*state.yaw);
+    c.express?.(state.near ? .46+.4*nod:.22);
+  }
+  function bystanders(dt,dance,dancers,mother,majhi) {
+    if (S.dlg || S.mode!=='walk' || S.rest || S.join || S.sat>0) return;
+    if (S.inside) {
+      if (!W.visits?.active && mother && W.room?.visible && W.ball?.visible) {
+        const ball=W.ball.getWorldPosition(grip);
+        notice(mother,dt,ball,1.9);
+      }
+      return;
+    }
+    if (W.routes?.away) {
+      const stall=W.routes.stall;
+      if (stall?.reach && game.p.pos.distanceToSquared(W.routes.counter)<169) {
+        // Check the sides of a pot at River, smooth cloth flat at Hill.
+        const river=W.routes.area===3, sweep=Math.sin(stall.work*5);
+        const x=river ? .16:.145+.062*sweep, y=river ? 1.22+.065*sweep:1.17;
+        reach(stall.keeper,'R',-x,y,.70,stall.reach);
+        reach(stall.keeper,'L',x,y,.70,stall.reach);
+      }
+      return;
+    }
+    if (dance.energy>.1) return;
+    if (majhi?.wrap.visible && majhi.curName==='Idle') {
+      let best=49, focus=null;
+      for (const c of dancers) if (c.rt && c.wrap.visible && c.rtRec?.v>.25) {
+        const d=c.wrap.position.distanceToSquared(majhi.wrap.position);
+        if (d<best) { best=d; focus=c.wrap.position; }
+      }
+      notice(majhi,dt,focus || W.drumStand,4);
+    }
+    // The two dancers kept even on a slow phone catch each other's eye
+    // between songs. Ball reactions, drumming and dancing own their poses.
+    for (let i=0;i<2;i++) {
+      const c=dancers[i], mate=dancers[1-i];
+      if (!c?.wrap.visible || !mate?.wrap.visible || c.rt || c.yardYaw!=null || c.curName!=='Idle') continue;
+      const t=clock%10, chat=pulse(t,.8,4.8), speak=pulse(t-i*1.7-.46,.6,1.64);
+      const nod=pulse(t-(1-i)*1.7-1.14,.24,.64);
+      const visitor=c.wrap.position.distanceToSquared(game.p.pos)<9;
+      const yaw=look(c,visitor ? game.p.pos:mate.wrap.position);
+      const glance=visitor ? 1:chat;
+      bend(c,'Neck',visitor ? 0:.23*nod,glance*Math.max(-.8,Math.min(.8,yaw)));
+      bend(c,'Torso',0,.24*glance*Math.sin(yaw));
+      if (!visitor) {
+        bend(c,'UpperArmR',0,0,.38*speak);
+        bend(c,'LowerArmR',0,0,.94*speak);
+        c.express?.(.53*chat);
+      }
+    }
+  }
+  function frame(dt,fish,dance,dancers,mother,majhi) {
     const a=C.player(), p=game.p, dlg=S.dlg;
     const free=S.mode==='walk' && !W.rides.current && !S.rest && !S.join && !dlg;
     if (free && !W.outdoors?.active) footfalls(a); else lastClip=null;
@@ -440,6 +529,7 @@ export function villageMotion(C,S,W) {
     expressions(a,dlg,dt,dancers);
     if (W.outdoors?.active && W.outdoors.pose(a,bend,reach)) return;
     household(dt,mother);
+    bystanders(dt,dance,dancers,mother,majhi);
     if (S.rest && S.rest.t>=0) {
       const breath=Math.sin(S.rest.t*1.9);
       bend(a,'Torso',-.034*breath);

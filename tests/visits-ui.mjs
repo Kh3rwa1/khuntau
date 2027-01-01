@@ -78,10 +78,28 @@ try {
   await wait(()=>!__k.game.menuOpen && document.getElementById('objText').textContent==='Indigo loom');
   let where=await enter(5);
   await shot('loom');
+  await wait(()=>!!v.host);
+  const hostWork=await ev(()=>{
+    const original=p.pos.clone(), a=v.host.wrap, at=a.position.clone();
+    p.pos.set(-2.7,p.pos.y,1.3);
+    let shelf=false, bench=false;
+    for(let i=0;i<210;i++){
+      v.update(.05);
+      shelf ||= Math.cos(a.rotation.y)<-.93;
+      bench ||= Math.sin(a.rotation.y)<-.96;
+    }
+    p.pos.set(.91,p.pos.y,-.1);
+    for(let i=0;i<24;i++)v.update(.05);
+    const ready=Math.cos(a.rotation.y)>.99;
+    p.pos.copy(original);
+    return shelf && bench && ready && at.equals(a.position);
+  });
+  assert(hostWork,'the host checks the shelf and workbench and turns to a visitor without obstructing the door');
   await move(-1.62,-.08);await act('WEAVE');
   await wait(()=>JSON.parse(localStorage.getItem('khuntau-meta')).visits['1-5']===2);
   await move(.9,-.33);await act('TALK');
   await wait(()=>d.S.dlg);
+  assert(await ev(()=>d.S.dlg.body===v.host && v.host.wrap.visible),'the current host speaks after the weave');
   assert.match(await ev(()=>document.getElementById('dlgNote').textContent),/Your stripe/);
   assert.match(await ev(()=>document.getElementById('dlgText').textContent),/I made clothes\./); assert.match(await ev(()=>document.getElementById('dlgSat').textContent),/ᱞᱩᱜᱽᱲᱤ/);   // and says a whole Santali speech
   await ev(()=>{d.S.dlg.t-=1;});await page.keyboard.press('Enter');

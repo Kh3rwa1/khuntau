@@ -78,11 +78,13 @@ After the first drink in the story, open **Pause → Things to do → My house**
 
 The Sunrise quilt is free. Sell crops at the market to earn coins for the other designs (5–24 coins). **Buy and use** saves the change immediately. Switch between owned items and the original look for free with **Use**. Closing with ×, Escape or Android Back discards any unconfirmed preview. Your room is personal to your save.
 
-At home, watch the two cousins pass a ball between their stools. Choose **EAT** by the leaf plate to share pitha with Gogo and the children. You use one cake. **REST** on the khatia to refill the plate.
+At home, watch Gogo follow the ball as the two cousins pass it between their stools. Choose **EAT** by the leaf plate to share pitha with Gogo and the children. You use one cake. **REST** on the khatia to refill the plate.
 
 ## Explore interiors
 
 After your first drink, go outside on foot. Open **Pause → Things to do → Explore interiors** and choose a destination. The arrow leads to a woven mat. Stand on it and tap **ENTER** or press **E**. Look beside the stall for a striped awning to enter a shop. The outdoor counters still work.
+
+The pot seller in River village and the cloth seller in Hill village check their wares between customers. Approach the front of the stall to get their attention. Inside a neighbour’s house, try a craft and watch how your host responds.
 
 Each village keeps its own checklist of visits. There are 10 doors to discover in the home village, 6 in River village and 12 in Hill village. In the hills, take the stone stairs at the north or west edge of the square. A second northern stair leads up to Summit house.
 
@@ -137,6 +139,8 @@ After the first drink, go outdoors on foot and choose **Pause → Things to do �
 These are original games inspired by regional festivals. The routes, challenges, rhythm patterns and rewards are fictional. Cultural references include [Jharkhand Tourism on Baha](https://tourism.jharkhand.gov.in/festivals), [Karam](https://cm.jharkhand.gov.in/karam) and [Tusu Parab](https://cm.jharkhand.gov.in/tusu-parab-or-makar). No dates or ritual instructions are assigned to the games.
 
 ## Getting to know your neighbours
+
+Watch for neighbours nodding to each other as they pass. At the hand pump, one may work the handle while another waits by the spout. They carry their pots back to separate homes. You can still fill your own bucket.
 
 Follow a neighbour from the paddy to the produce stall or from the hand pump to their home. Watch for baskets and water pots. Villagers also meet at each other’s doors. Stand nearby to hear them trade news or walk up and choose **Talk**. These trips happen on their own and use the villagers’ supplies. People shelter during showers and return to the line when the drums call. Live weather uses the selected area’s clock for their routines.
 

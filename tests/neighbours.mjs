@@ -71,6 +71,9 @@ for(let frame=0;frame<30000;frame++){
     const v=r.visit;
     if(!v?.start || v.host!==r)continue;
     assert.equal(v.guest.visit,v);
+    assert(!(v.host.speaking && v.guest.speaking));
+    if(v.host.speaking)assert(v.guest.listening);
+    if(v.guest.speaking)assert(v.host.listening);
     assert.equal(r.spot,r.home);
     assert.equal(v.guest.spot,r.home.mate);
     assert.notEqual(v.guest.home.house,r.home.house);
@@ -163,3 +166,66 @@ p.pos.set(25,0,-.25);p.vel.set(0,0,0);
 for(let i=0;i<20;i++)D.step(.05);
 assert(person.rx<=0 && person.spot===target);
 console.log('ok   a pedestrian yields to the oxen, keeps both feet down and resumes the same task');
+
+// Both villagers choose their own path. Only the one at the lever can move it.
+delete routine.W.outdoors;
+delete routine.W.errands;
+p.pos.set(0,0,0);
+let stroke=null;
+routine.pumpStroke=value=>{stroke=value;return value!=null;};
+function waterRun(){
+  village.update(0,false);
+  village.update(0,true);
+  for(const r of D.R){
+    D.toLine(r);
+    Object.assign(r,{last:'',shift:Infinity,interest:null,st:'do',rx:0,gr:0});
+    r.c.rt=true;
+  }
+  const spots=D.spots.filter(s=>s.kind==='pump');
+  for(const [i,r] of D.R.entries()){
+    Object.assign(r,{x:spots[i].x,z:spots[i].z});
+    if(i===0)r.interest='pump';
+    D.next(r);
+  }
+  assert(person.waterRun && person.waterRun===other.waterRun);
+  assert.notEqual(person.spot,other.spot);
+  until(()=>person.waterRun?.started && stroke!=null);
+  assert.equal(D.R.filter(r=>r.pumping).length,1);
+  assert(D.R.find(r=>r.pumping).spot.handle);
+}
+waterRun();
+const firstStroke=stroke;
+for(let i=0;i<9;i++)D.step(.05);
+assert(Math.abs(firstStroke-stroke)>.5);
+until(()=>D.R.every(r=>r.load==='water' && r.st==='go'));
+assert(D.R.every(r=>!r.waterRun && r.spot===r.home));
+assert.equal(stroke,null);
+waterRun();
+weather.rain=1;
+D.step(.05);
+assert(D.R.every(r=>!r.waterRun && !r.pumping && r.wetMode));
+assert.equal(stroke,null);
+console.log('ok   shared water runs, one moving handle, separate trips home and cancellation in rain');
+
+weather.rain=0;
+for(let i=0;i<60;i++)D.step(.05);
+for(const [i,r] of D.R.entries()){
+  D.toLine(r);
+  r.c.rt=true;
+  const dir=i ? -1:1;
+  Object.assign(r,{x:16,z:-2*dir,yaw:i ? Math.PI:0,n:1,k:0,st:'go',sp:1.08,
+    whole:true,mt:0,wait:0,nextLook:0,ghost:0});
+  r.path.set([16,4*dir]);
+}
+const nods=[];
+for(let t=0;t<20;t++){
+  D.step(.05);
+  for(const [i,r] of D.R.entries())if(r.nod>.08 && nods[i]==null)nods[i]=t;
+}
+assert(nods[0]<nods[1] && D.R.every(r=>r.v>0 && r.st==='go' && r.k===0));
+assert.equal(person.path[1],4);
+assert.equal(other.path[1],-4);
+S.dlg={};
+D.step(.05);
+assert(D.R.every(r=>!r.glance && !r.speaking));
+console.log('ok   two walkers nod a beat apart without stopping or changing course');

@@ -154,6 +154,67 @@ const kinds = (rep, part) => Object.entries(rep.kinds).filter(([k]) => k.startsW
     return { blocked, rerouted: stall.no > D.T && walker.spot !== stall };
   });
   check(jam.blocked && jam.rerouted, 'a crowded route is abandoned within two seconds, including the last stride');
+  const pumpCheck=await ev(()=>{
+    const {story,game,routines,THREE}=__k, {pump}=story.debug;
+    const D=routines.debug, [a,b]=D.R, s=D.spots.find(x=>x.handle);
+    const pot=D.spots.find(x=>x.kind==='pump' && !x.handle);
+    Object.assign(D.dbg,{hold:true,all:true,rain:0,hour:8,cool:1e9});
+    __look(s.fx+1.8,s.fz-3.12,s.fx,s.fz);
+    for(const r of D.R)D.toLine(r);
+    for(const [r,spot] of [[a,s],[b,pot]]){
+      const [x,z]=spot.leg||[spot.x,spot.z];
+      Object.assign(r,{st:'do',spot,x,z,ph:0,tm:9,arrived:D.T,yaw:Math.atan2(spot.fx-x,spot.fz-z)});
+      spot.by=r;
+      r.c.wrap.visible=r.c.root.visible=r.c.rt=true;
+    }
+    a.waterRun=b.waterRun={first:a,second:b,started:null,deadline:D.T+10};
+    const hand=a.c.root.getObjectByName('FistR'), v=new THREE.Vector3(), end=new THREE.Vector3();
+    let maxError=0, high=-1, low=1, flow=0;
+    for(let i=0;i<48;i++){
+      story.restorePose();
+      for(const r of [a,b])r.c.mixer.update(1/30);
+      D.step(1/30);
+      routines.update(0,true);
+      story.finishPose(1/30);
+      pump.handle.localToWorld(end.set(-.96,0,0));
+      high=Math.max(high,pump.handle.rotation.z);
+      low=Math.min(low,pump.handle.rotation.z);
+      maxError=Math.max(maxError,hand.getWorldPosition(v).distanceTo(end));
+      if(pump.stream.visible)flow++;
+    }
+    return {maxError,high,low,flow,paired:!!a.waterRun && a.pumping && !b.pumping};
+  });
+  check(pumpCheck.paired && pumpCheck.maxError<.16 && pumpCheck.high-pumpCheck.low>.5 && pumpCheck.flow>10,
+    'a villager grips the moving lever while a neighbour fills up '+JSON.stringify(pumpCheck));
+  await ev(()=>__fr(3));
+  await page.screenshot({path:'tests/out/rt-water-run.jpg',quality:90});
+  check(await ev(()=>{
+    const k=__k, D=k.routines.debug;
+    D.dbg.rain=1;
+    D.step(.05);
+    return !k.story.debug.pump.stream.visible && D.R.every(r=>!r.pumping && !r.waterRun);
+  }),'rain releases both workers and the pump');
+  const holdCheck=await ev(()=>{
+    const {story,routines,THREE}=__k, D=routines.debug, a=D.R[0], c=a.c;
+    story.restorePose();
+    // A greeting interrupts a delivery mid-stride. Both hands stay on the pot.
+    Object.assign(a,{load:'water',st:'go',gr:1,greet:D.T-.37,wetMode:true});
+    c.wrap.visible=c.root.visible=c.rt=true;
+    c.mixer.update(.04);
+    D.step(.04);
+    routines.update(0,true);
+    story.finishPose(.04);
+    const error=side=>{
+      const fist=c.root.getObjectByName('Fist'+side).getWorldPosition(new THREE.Vector3());
+      c.wrap.worldToLocal(fist);
+      return fist.distanceTo(new THREE.Vector3(side==='R' ? -.16:.16,.78,.38));
+    };
+    const held=a.load==='water' && a.gr>0 && a.handHeight>.72;
+    story.peer('pump',0);
+    return {held,error:Math.max(error('L'),error('R')),yields:!story.routine.pumpStroke(.5)};
+  });
+  check(holdCheck.held && holdCheck.error<.19 && holdCheck.yields,
+    'a greeting keeps both hands on the pot, and a friend can use the pump '+JSON.stringify(holdCheck));
   await page.close(); }
 
 /* ===== 2. a budget phone: two people out; a motorcycle, the greeting, out of sight, the draw cap ===== */

@@ -1663,9 +1663,11 @@ export function initStory(C) {
     const next = (k, tries = 0) => { if (S.dlg !== d || d.i !== page || d.turn !== turn || S.dayCard) return; if (!who) { const s = d.speaker || d.body; who = V.voiceOf(!s || s.kind !== 'man', Math.max(0, dancers.indexOf(s))); }
       while (k < keys.length && !WORDS[keys[k]].at[who]) k++; /* (no clip of it in this voice) */ if (k >= keys.length) return mark(-1);
       const x = V.say(keys[k], { who, cut: true, vol: 1.1 }); if (!x) { if (V.on && tries < 14) setTimeout(next, 180, k, tries + 1); return; } /* the voice is still on its way: give it a moment */
+      d.voiceUntil=performance.now()+x.secs*1000;
       mark(k); setTimeout(next, x.secs * 1000 + 200, k + 1); };
     setTimeout(next, 0, 0); } // who a neighbour is gets known just after their page is up
   function showLine() { const d = S.dlg, l = pageOf(d);
+    d.voiceUntil=0;
     const clips=C.audio.clips; let recorded=false;
     if(clips?.catalog.size){
       clips.stop();
@@ -1756,6 +1758,14 @@ export function initStory(C) {
           vel:V(rand(-1.7,1.7),rand(1.2,3),rand(-1.7,1.7)),color:0x82dcfa });
       }
     }
+  }
+  // Ambient use is visual only. The player's and friends' actions take priority.
+  function pumpStroke(stroke) {
+    if (pumpTime || !C.pump) return false;
+    const active = stroke != null && !C.reduceMotion;
+    C.pump.stream.visible=active && stroke>.12;
+    C.pump.handle.rotation.z=-.35+(active ? .55*stroke : 0);
+    return active;
   }
   function pumpFrame(dt) {
     const pump = C.pump;
@@ -3123,7 +3133,7 @@ export function initStory(C) {
     restorePose: motion.restore,
     ringPose: motion.ring,
     finishPose(dt) {
-      motion.frame(dt,fish,dance,dancers,mother);
+      motion.frame(dt,fish,dance,dancers,mother,majhi);
       W.team?.pose();
       heldTools();
       if (W.arrowIM && !W.routes.away) archDecor(dt);
@@ -3145,7 +3155,7 @@ export function initStory(C) {
       if (k === 'pump') { usePump(n === 1,true); return; }
       if (k === 'drum') { dance.peer = (dance.peer || 0) + 1; dance.peerT = now(); const ctx = C.audio.ctx, v = C.sfx.near(W.drumStand, 30); if (ctx && !C.audio.muted && v > 0) { const t = ctx.currentTime; if (n === 0) C.sfx.dhamsa(t); else C.sfx.madalHi(t); } dance.energy = Math.min(1.5, dance.energy + 0.12); } },
     toMenu: C.toMenu, active: () => S.on, energy: () => dance.energy,
-    routine: { S, W, arch, dance, fences, places: routinePlaces, get dancers() { return dancers; }, get majhi() { return majhi; } }, // routines.js: the village people's everyday routines
+    routine: { S, W, arch, dance, fences, pumpStroke, places: routinePlaces, get dancers() { return dancers; }, get majhi() { return majhi; } }, // routines.js: the village people's everyday routines
     langs: () => LANGS.slice(), lang: () => LANG, tr, langName, cardText: (table, key) => cardWords(table, key, SAT), // the home screen offers the language before PLAY
     setLang: (l) => { if (!LANGS.includes(l) || l === LANG) return; LANG = l; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); },
     wantsControls: () => S.mode === 'walk' && !S.dlg && !pick.on,
@@ -3161,6 +3171,6 @@ export function initStory(C) {
     tomorrow: () => !GATED ? 0 : F.fin ? (Math.floor(Date.now() / 864e5 + 5.5 / 24) + 1) % 5 + 1 : festWaiting() ? Math.min(F.day + 1, 5) : 0, // which day's rule the khunt has tomorrow (0: today's part is still open)
     dayOl: () => GATED && !F.fin && !festWaiting() ? OLD[festDay() - 1] : '', // the festival day's name in Ol Chiki, for the home screen
     label: () => GATED && !F.fin ? (festWaiting() ? `Into the village · Day ${F.day + 1} opens tomorrow` : `Into the village · Sohrai Day ${festDay()} of 5: ${FEST[festDay() - 1][0]}`) : save.done ? `Into the village · ${doneToday()}/4 done today` : save.ch > 0 ? `Into the village · Sohrai Day ${save.ch}/5` : 'Into the village · Sohrai Day',
-    debug: { nextLine, tr, need, oilHorns, fences, collide, SHEAF, enterHouse, leaveHouse, dayCard, SIGHTS, sightAt, seenUi, ringHelp, villageRound, rebuke, scolded, fest: F, festDay, festWaiting, festCheck, FEST, GATED, calib: () => calib, S, save, dance, drum, W, arch, fish, echo, today, strike, setChapter, persist, placeAnimal, snapCam, say, get T() { return T; } },
+    debug: { pump:C.pump, nextLine, tr, need, oilHorns, fences, collide, SHEAF, enterHouse, leaveHouse, dayCard, SIGHTS, sightAt, seenUi, ringHelp, villageRound, rebuke, scolded, fest: F, festDay, festWaiting, festCheck, FEST, GATED, calib: () => calib, S, save, dance, drum, W, arch, fish, echo, today, strike, setChapter, persist, placeAnimal, snapCam, say, get T() { return T; } },
   };
 }

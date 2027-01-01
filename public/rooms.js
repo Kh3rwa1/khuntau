@@ -179,8 +179,11 @@ export function roomArt(C, home, center, villager) {
       for(let i=0;i<3;i++)drum(.37+i*.53,-2.3,.24,i===1?.76:.55,i%2?clay:accent);
     } else for(let i=0;i<3;i++)jar(.26+i*.54,0,-2.4,.19+(seed+i)%3*.039,i%2?accent:cream);
   }
-  let furniture, host, current;
+  let furniture, host, current, elapsed=0, near=false, welcome=0, admire=0;
   function show(place,pattern) {
+    const changed=room.visible && current===place;
+    if(changed)admire=2.4;
+    else { elapsed=welcome=admire=0; near=false; }
     current=place;
     const {seed,type} = place, accent=dyes[seed%dyes.length];
     room.visible=true;
@@ -226,7 +229,7 @@ export function roomArt(C, home, center, villager) {
     if(furniture){furniture.geometry.dispose();furniture.geometry=geo;}
     else furniture=add(geo,trim);
   }
-  function update(dt,p){
+  function update(dt,p,dialogue){
     if(!host){
       const look=current.seed%6;
       host=hosts.get(look)||villager(C,look);
@@ -235,8 +238,32 @@ export function roomArt(C, home, center, villager) {
       host.wrap.visible=true;
       host.wrap.position.set(.91,0,-1.06);
     }
-    host.wrap.rotation.y=C.turnTo(host.wrap.rotation.y,Math.atan2(p.x-.91,p.z+1.06),4,dt);
+    const dx=p.x-.91, dz=p.z+1.06, d2=dx*dx+dz*dz;
+    if(!near && d2<2.2**2){near=true;welcome=1.24;}
+    if(d2>2.65**2)near=false;
+    const talking=dialogue?.body===host;
+    if(talking)welcome=admire=0;
+    welcome=Math.max(0,welcome-dt); admire=Math.max(0,admire-dt);
+    const guest=near || talking || C.reduceMotion;
+    if(!guest && !admire)elapsed+=dt;
+    // Inspect the shelf behind the host, then the workbench at the left.
+    // Turn back to the guest on approach and acknowledge a finished piece.
+    const inspect=!guest && !admire && elapsed%9>4;
+    const aim=guest ? Math.atan2(dx,dz):inspect ? -Math.PI+.24*Math.sin(elapsed*1.3):-1.62;
+    host.wrap.rotation.y=C.turnTo(host.wrap.rotation.y,aim,4,dt);
     host.mixer.update(dt);
+    if(C.reduceMotion)return;
+    const look=inspect ? Math.sin(Math.PI*(elapsed%9-4)/5)**2:0;
+    const nod=Math.sin(Math.PI*welcome/1.24)**2;
+    const show=Math.sin(Math.PI*admire/2.4)**2;
+    const high=current.type==='pots';
+    const gesture=talking ? .44+.18*Math.sin((dialogue.t||0)*4):0;
+    C.pose(host,[['Neck','x',.18*nod+look*(high ? .08:.25)+show*.22],
+      ['Abdomen','x',.09*show+(high ? .12:.34)*look],
+      ['UpperArmR','z',show*1.16+nod*1.91+gesture+look*.6],
+      ['LowerArmR','z',show*.55+nod*.91+gesture*1.4+look*.5],
+      ['UpperArmL','z',-.54*look],['LowerArmL','z',-.58*look]]);
+    if(!talking)host.express?.(.24+.57*show+.34*nod);
   }
   return { show, update, hide(){room.visible=false;}, get host(){return host;} };
 }
