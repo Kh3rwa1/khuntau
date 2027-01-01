@@ -38,7 +38,7 @@ const STR = {
 const CSS = `
 html.jaher-on #stage canvas { visibility: visible !important; } html.jaher-on :is(#openingArt, #openingSay, .hud, #controls, #startScreen, #hint, #toast, #pauseBtn, #fsBtn, #muteBtn, #talkHud, #talkBubble, #friendGuide, #objChip, #prompt, #micBtn, #joyGhost) { display: none !important; }
 #jaher { position: fixed; inset: 0; z-index: 30; touch-action: none; user-select: none; -webkit-user-select: none; font-family: "Baloo 2", system-ui, sans-serif; color: #fff6e0; overflow: hidden; --e: env(safe-area-inset-left, 0px); --w: env(safe-area-inset-right, 0px); }
-#jaher * { box-sizing: border-box; } #jaher[hidden], #jaher [hidden] { display: none !important; }
+#jaher * { box-sizing: border-box; } #jaher.film .jcombo { visibility: hidden; } #jaher[hidden], #jaher [hidden] { display: none !important; }
 #jaher button { font: inherit; color: inherit; }
 #jaher .veil { position: absolute; inset: 0; background: #060a1c; opacity: 0; transition: opacity .45s; pointer-events: none; } #jaher .veil.on { opacity: 1; }
 #jaher .jbar { position: absolute; left: 0; right: 0; height: 11%; background: #04060f; transition: transform .35s cubic-bezier(.2,.8,.2,1); pointer-events: none; } #jaher .jbar.t { top: 0; transform: translateY(-101%); } #jaher .jbar.b { bottom: 0; transform: translateY(101%); } #jaher.film .jbar { transform: none; }
