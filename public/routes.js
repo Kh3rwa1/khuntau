@@ -914,7 +914,55 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
   // somebody behind the counter: one of the game's own villagers, as soon as their models are in
   function staff(id,place){
     const keeper=place.people.length?null:villager(C,id===3?0:1);
-    if(keeper){keeper.wrap.position.set(0,0,-3.5);place.root.add(keeper.wrap);place.people.push(keeper);}
+    if(!keeper)return;
+    keeper.wrap.position.set(0,0,-3.34);
+    place.root.add(keeper.wrap);
+    place.people.push(keeper);
+    place.shift={keeper,target:0,work:0,near:false,welcome:0,exchange:0,reach:0};
+  }
+  // One attendant, three places to work along the inside of the counter.
+  // The walking clip runs only while a foot is travelling, after the turn.
+  function tend(shift,dt){
+    const {keeper:a}=shift, w=a.wrap, p=game.p.pos;
+    const z=p.z-centre(area), front=z>-2.85 && !S.inside;
+    const d2=p.x*p.x+(z+2.46)**2;
+    if(!front || d2>49)shift.near=false;
+    if(!shift.near && front && d2<29){
+      shift.near=true;
+      shift.welcome=1.28;
+      shift.work=0;
+    }
+    const move=!C.reduceMotion, serving=shift.near || shift.exchange>0;
+    shift.welcome=Math.max(0,shift.welcome-dt);
+    shift.exchange=Math.max(0,shift.exchange-dt);
+    const dx=shift.target-w.position.x;
+    const walking=move && !serving && Math.abs(dx)>.002;
+    const aim=walking ? Math.sign(dx)*Math.PI/2 : serving ? Math.atan2(p.x-w.position.x,z-w.position.z):0;
+    w.rotation.y=C.turnTo(w.rotation.y,aim,4,dt);
+    const facing=Math.cos(aim-w.rotation.y)>.985;
+    const step=walking && facing ? Math.sign(dx)*Math.min(Math.abs(dx),.88*dt):0;
+    w.position.x+=step;
+    const clip=step ? 'Walk':'Idle';
+    if(a.curName!==clip)a.play(clip,{fade:.16,ts:step ? .88/(2.18*a.root.scale.x):1});
+    a.mixer.update(dt);
+    if(!move)return;
+    if(!walking && !serving && facing){
+      shift.work+=dt;
+      if(shift.work>4.6){
+        shift.target=shift.target===0 ? (area===3 ? -1.1:1.1):-shift.target;
+        shift.work=0;
+      }
+    }
+    const work=!walking && !serving && facing ? Math.sin(Math.PI*shift.work/4.6)**2:0;
+    const give=Math.sin(Math.PI*shift.exchange/1.3)**2;
+    const greet=shift.exchange ? 0:Math.sin(Math.PI*shift.welcome/1.28)**2;
+    shift.reach=work;
+    if(d2>324)return;
+    const lean=work*(area===3 ? .34:.48);
+    C.pose(a,[['Abdomen','x',lean+.12*give],['Neck','x',work*.2+.2*give+.17*greet],
+      ['UpperArmR','z',2.12*greet+1.1*give],['LowerArmR','z',(.72+.34*Math.sin(shift.welcome*11))*greet+.54*give],
+      ['UpperArmL','z',-.74*give],['LowerArmL','z',-.63*give]]);
+    a.express?.(serving ? .46+.46*give:.14);
   }
   function visit(id){
     if(scenes.has(id)){
@@ -960,7 +1008,11 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     }
   }
   function switchTo(id,walked){
-    if(area!==1 && !walked)scenes.get(area).root.visible=false;
+    if(area!==1){
+      const last=scenes.get(area);
+      if(!walked)last.root.visible=false;
+      if(last.shift)Object.assign(last.shift,{near:false,welcome:0,exchange:0,reach:0});
+    }
     area=id;air(id,!walked);
     // Keep the entire 220 m sky dome, but clip distant home scenery
     // beyond the village fog even on renderers without the CPU cull.
@@ -1015,6 +1067,8 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     if(!W.farm.credit(result.reward)){
       meta.routes=old;C.toast(tr('Could not save. Try again.'),1900);return;
     }
+    const shift=scenes.get(area)?.shift;
+    if(shift && !S.inside){shift.exchange=1.3;shift.welcome=0;}
     S.lock=.45;C.track?.(result.reward?'route.deliver':'route.collect');
     if(result.reward)C.social?.('deliver');   // with a friend beside you (social.js)
     C.toast(result.reward?'+'+result.reward+' '+tr('coins'):tr(goods[area])+' → '+tr(names[7-area]),2000);
@@ -1071,8 +1125,11 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
     get landBuilt(){return !!landscape?.userData.done;},
     get steps(){return area===1?[]:scenes.get(area).ms;},
     get made(){return area===1?{}:scenes.get(area).plan.made||{};},   // what stands here beyond houses and trees (for the tests)
-    // called every frame while away (from the festival games' update): the people here breathe and shift
-    update(dt){if(area!==1)for(const a of scenes.get(area).people)a.mixer.update(dt);},
+    get stall(){return scenes.get(area)?.shift;},
+    update(dt){
+      const shift=scenes.get(area)?.shift;
+      if(shift && !S.inside)tend(shift,dt);
+    },
     // the camera keeps clear of walls from the ground up, and of roofs, canopies and the hill's steps at their height
     villageSight,
     stop(){land.show(0);if(landscape)landscape.visible=false;C.kit.hills.visible=true;C.skyMesh.position.z=0;for(const s of scenes.values())s.root.visible=false;if(area!==1){switchTo(1);game.p.pos.copy(origin?.pos||home);origin=null;}}

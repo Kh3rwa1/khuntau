@@ -6,6 +6,10 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Unreleased
 
+- Neighbours nod to passing walkers, take turns speaking and sometimes fetch water together. Carriers keep their hands on baskets and pots during greetings.
+- Gogo watches the cousins play. The Majhi notices passers-by and dancers acknowledge one another between songs.
+- River and Hill shopkeepers check their wares, greet customers and respond to completed trades. Hosts turn from their displays to visitors and acknowledge finished crafts.
+
 - Riders now land beside a bike after a hard crash. The motorcycle lights the road at night and its rear light brightens under braking.
 - Villagers make room for the bullock cart. Pen rails and loads on the ground at Lakeside block wheels. Lift a load to clear the path.
 - The camera checks the whole line of sight past village walls, roofs and cloth racks. Distant parked oxen skip animation work on low graphics.

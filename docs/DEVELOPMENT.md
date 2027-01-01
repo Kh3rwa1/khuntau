@@ -124,6 +124,13 @@ The seven-day section on the numbers page always ends yesterday in India. Daily 
 
 Observe three first-time players doing Day 1 without coaching. Record elapsed time to their first meaningful action, timeouts, prompts they could not follow and the first place they asked for help. Keep the cultural review separate in `design/culture-review.md`.
 
+## Villager routines and gestures
+
+- `public/routines.js` reserves places and assigns work. Water runs share a start time and release both reservations on interruption. Each worker walks home independently. The visual pump action in `public/story.js` yields to a player or a friend and never changes the bucket state.
+- `public/motion.js` restores the last frame’s joint rotations before the mixer runs. After the mixer, hands target the rendered load or pump lever. Passing nods and glances leave pathfinding and foot speed alone.
+- `public/routes.js` keeps a single attendant behind each outdoor stall. The handover follows a successful save. `public/rooms.js` reuses the host for each visit, and `public/visits.js` identifies the speaker during a conversation.
+- Run `node tests/neighbours.mjs` for scheduling. With the static server running, use `node tests/routines.mjs`, `node tests/motion.mjs`, `node tests/voices.mjs`, `node tests/routes-ui.mjs` and `node tests/visits-ui.mjs` for the rendered characters and interactions.
+
 ## Ride and ring physics
 
 - [ride-physics.js](../public/ride-physics.js) loads [Rapier](https://github.com/dimforge/rapier.js) on first mount. The service worker saves it with the offline copy. The local file `public/vendor/rapier/rapier-0.19.3.js` is the unmodified `package/rapier.mjs` from `npm pack @dimforge/rapier3d-compat@0.19.3` (Dimforge, [Apache 2.0](../public/vendor/rapier/LICENSE.txt)). The file has SHA-256 `bce2c762b440101ebf8cbff038a71fe1884488becd0a53b9a7c0a7e3daf13a2b`. Its embedded WebAssembly works without a CDN or a separate loader.

@@ -225,5 +225,5 @@ export function initVisits(C,S,W,{ tr, say, hint, toast, fade, snapCam, drumSoun
   function guideKitchen() {
     if (W.routes.area === 1) goal = places().find(p => p.type === 'kitchen');
   }
-  return {center,places,entrance,action,collide,labels,target,close,stop,guideKitchen,update:dt=>art.update(dt,game.p.pos),get active(){return active;}};
+  return {center,places,entrance,action,collide,labels,target,close,stop,guideKitchen,update:dt=>art.update(dt,game.p.pos,S.dlg),get host(){return art?.host;},get active(){return active;}};
 }

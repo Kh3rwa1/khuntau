@@ -44,6 +44,33 @@ async function approach(label){
   await ev(()=>{const r=__k.story.debug.W.routes;__k.game.p.pos.copy(r.target().pos);__k.story.debug.snapCam();});
   await wait(label=>__k.story.debug.S.label===label,label);
 }
+async function watchKeeper(){
+  const result=await ev(()=>{
+    const {game,story}=__k, r=story.debug.W.routes, p=game.p.pos, old=p.clone();
+    const shift=r.stall, a=shift.keeper, w=a.wrap;
+    p.copy(r.gate);
+    let min=2,max=-2,work=0,slip=0;
+    for(let i=0;i<400;i++){
+      const x=w.position.x;
+      r.update(.05);
+      min=Math.min(min,w.position.x); max=Math.max(max,w.position.x);
+      work=Math.max(work,shift.reach);
+      if(x!==w.position.x && (a.curName!=='Walk' || Math.abs(x-w.position.x)>.045))slip++;
+    }
+    p.copy(r.counter);
+    r.update(.05);
+    const greeted=shift.near && shift.welcome>0 && a.curName==='Idle';
+    const at=w.position.clone();
+    for(let i=0;i<90;i++)r.update(.05);
+    const ready=shift.near && !shift.welcome && !shift.reach && w.position.equals(at);
+    p.copy(old);
+    r.update(.05);
+    return {min,max,work,slip,greeted,ready,behind:at.z<-3.2,reset:!shift.near};
+  });
+  assert(result.min>=-1.11 && result.max<=1.11 && result.max-result.min>1.8 && result.work>.9 &&
+    !result.slip && result.greeted && result.ready && result.behind && result.reset,JSON.stringify(result));
+  console.log('OK an attendant checks both ends of the counter, greets once and waits to serve');
+}
 const coins=()=>ev(()=>__k.story.debug.W.farm.balance());
 try{
   await page.setViewport({width:780,height:390,isMobile:true,hasTouch:true,isLandscape:true});
@@ -56,7 +83,7 @@ try{
   await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
   await start();
   await wait(()=>__k.crowd.length>0&&__k.murals);   // the villagers' models and the wall paintings are in: the other villages use both
-  await visit(3);await shot('river');
+  await visit(3);await shot('river');await watchKeeper();
   {
     const v=await made();
     assert.equal(v.own,0,'the River village has a material the home village does not use');
@@ -104,7 +131,7 @@ try{
     assert(edge>7.6&&edge<8.45,'stopped at the bank, '+edge.toFixed(2)+' m from the middle of the bend (the water starts at 9)');
   }
   console.log('OK the river bank stops a walking player, straight on and round the bend');
-  await approach('TRAVEL');await tap('#actBtn');await ready(4);await shot('hill');
+  await approach('TRAVEL');await tap('#actBtn');await ready(4);await shot('hill');await watchKeeper();
   {
     const v=await made();
     assert.equal(v.own,1,'the Hill village has one material of its own (the walls of the houses up on the steps)');
@@ -117,9 +144,11 @@ try{
   await ev(()=>{window.saveFn=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw Error('full')};});
   await tap('#actBtn');await wait(()=>!__k.story.debug.S.act);
   assert.equal(await coins(),7);
+  assert.equal(await ev(()=>__k.story.debug.W.routes.stall.exchange),0,'failed sale has no handover');
   await ev(()=>Storage.prototype.setItem=window.saveFn);
   await tap('#actBtn');await wait(()=>__k.story.debug.S.label==='COLLECT');
   assert.equal(await coins(),13);
+  assert(await ev(()=>__k.story.debug.W.routes.stall.exchange>0),'attendant responds to the completed sale');
   await tap('#actBtn');await wait(()=>__k.story.debug.W.routes.target().pos===__k.story.debug.W.routes.gate);
   console.log('OK storage rollback, payment and cloth collection');
   await page.reload({waitUntil:'domcontentloaded'});await start();
