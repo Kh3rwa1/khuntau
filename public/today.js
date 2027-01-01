@@ -114,6 +114,7 @@ export function initToday(C) {
   // rows: { t: text, r: what stands at the right (progress or the honest reward), done, sub, way: a directory button's id }
   function sections(S = state()) {
     const { d, a } = S, out = [], todayRows = [];
+    const bull = C.bull && C.bull(); if (bull) todayRows.push({ t: bull.long, sub: bull.sub, r: bull.r, done: bull.done, way: 'farmGo3', k: 'bull' });
     if (d && d.gated) {
       if (d.fin) todayRows.push({ t: t('festFin'), r: '✓', done: true });
       else { const q = a.days[d.day - 1] || { name: '', task: '' };
@@ -145,7 +146,7 @@ export function initToday(C) {
   }
   // the three lines of the home screen: the day, what waits or the next ring mission, something not tried or still to find
   function lines(S = state()) {
-    const { d, a } = S, L = [];
+    const { d, a } = S, L = [], bull = C.bull && C.bull(); if (bull && !bull.done) L.push({ t: bull.t, r: bull.r }); // today's bull first: the one thing that is different every day
     if (d && d.gated && !d.fin) { const q = a.days[d.day - 1] || { name: '', task: '' }; L.push(d.wait ? { t: d.day < 5 ? t('festWait')(d.day, d.day + 1) : t('festFin'), r: '✓', done: true } : { t: t('festHome')(d.day, q.name, q.task), r: '+20 XP' }); }
     else if (d && d.ch >= 5) { const open = ROUND.filter(([k, ch]) => d.ch >= ch && !d[k]), n = ROUND.length - open.length; L.push(open.length ? { t: t('roundNext')(t(open[0][0])), r: `${n}/4` } : { t: t('roundDone'), r: '✓', done: true }); }
     else if (d) L.push({ t: t('story')(d.ch), r: '' });
