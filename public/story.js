@@ -1015,6 +1015,12 @@ export function initStory(C) {
     'Today he tires sooner': 'आज वह जल्दी थकता है', 'Today the handi comes early and often': 'आज हँड़िया जल्दी और बार-बार आएगी', 'Today he is wild, and you carry one more lamp': 'आज वह बेकाबू है, और तुम्हारे पास एक दीया ज़्यादा है',
     'Today your feet are light: roll again sooner': 'आज पाँव हल्के हैं: जल्दी फिर लुढ़को', 'Today he starts slow': 'आज वह धीरे शुरू करता है',
     'Tomorrow he tires sooner': 'कल वह जल्दी थकेगा', 'Tomorrow the handi comes early and often': 'कल हँड़िया जल्दी और बार-बार आएगी', 'Tomorrow he is wild, but you carry one more lamp': 'कल वह बेकाबू होगा, पर तुम्हारे पास एक दीया ज़्यादा होगा',
+    // the ring answers back (1 Jan): his rope, the side he knows, today's bull
+    'His rope is wearing out! Make him hit the post and it is tied again': 'उसकी रस्सी घिस रही है! उसे खूँटे से टकराओ, रस्सी फिर कस जाएगी', 'One more pull and the rope breaks!': 'एक झटका और, रस्सी टूट जाएगी!', 'He hit the post: the rope is tied tighter': 'वह खूँटे से टकराया: रस्सी फिर कस दी',
+    'The rope broke!': 'रस्सी टूट गई!', 'Keep rolling, or run him into the post': 'लुढ़कते रहो, या उसे खूँटे से टकराओ', 'Tied again!': 'फिर बाँध दिया!', 'They caught him!': 'पकड़ लिया उसे!', 'He is loose!': 'बैल खुला है!', 'With him loose! Brave!': 'खुले बैल के सामने! वाह!',
+    'He knows your side!': 'उसे तुम्हारी दिशा पता है!', 'He knows your side now! Roll away from the red': 'अब वह तुम्हारी दिशा जानता है! लाल से दूसरी ओर लुढ़को', 'He knew! Here he comes again': 'उसे पता था! वह फिर आ रहा है', 'You fooled him!': 'बैल को चकमा दे दिया!',
+    "Today's bull": 'आज का बैल', 'Red bull': 'लाल बैल', 'Grey bull': 'धूसर बैल', "Today's bull is waiting": 'आज का बैल इंतज़ार में है', "Today's bull waits at the khunt": 'आज का बैल खूँटे पर इंतज़ार में है',
+    "Get ready for today's bull: shoot at the target": 'आज के बैल की तैयारी: निशाने पर तीर चलाओ', "Get ready for today's bull: catch a fish": 'आज के बैल की तैयारी: एक मछली पकड़ो', "Get ready for today's bull: beat the tamak": 'आज के बैल की तैयारी: तामाक बजाओ',
     'Tomorrow your feet are light: roll again sooner': 'कल पाँव हल्के होंगे: जल्दी फिर लुढ़को', 'Tomorrow he starts slow': 'कल वह धीरे शुरू करेगा',
     'You fished today: one more lamp': 'आज मछली पकड़ी: एक दीया ज़्यादा', 'You shot today: his first charges are slow': 'आज तीर चलाया: उसके पहले हमले धीमे', 'You drummed today: the handi comes early': 'आज ढोल बजाया: हँड़िया जल्दी आएगी', 'You sang today: roll again sooner': 'आज गाया: जल्दी फिर लुढ़को',
     'White bull. Quick: short warning, fast charge, but he tires': 'सफ़ेद बैल। तेज़: कम चेतावनी, तेज़ हमला, पर जल्दी थकता है', 'Black bull. Heavy: a long warning, then he comes hard and is up again fast': 'काला बैल। भारी: लंबी चेतावनी, फिर ज़ोर से आता है और जल्दी सँभल जाता है',
@@ -1864,7 +1870,7 @@ export function initStory(C) {
         JALE.forEach((j, i) => { if (!today().jv[i]) add(j.stand, 1.5, 'SING', 'Join the Sarpa enej', () => rebuke(4, 'the Sarpa enej', () => echoStart(i))); });
       }
       { const d = Math.hypot(p.x, p.z); if (d < 10.6) list.push(save.ch === 4 ? { d: 0.5, label: 'START', text: 'Start the Khuntau', go: () => rebuke(3, 'the Khuntau', startRing) } // the story's finale: 3 pitha
-        : { d: 0.5, label: 'RING', text: 'Play a round at the khunt', go: villageRound }); } // any other time: a normal scored round
+        : { d: 0.5, label: 'RING', text: C.bullWaits?.() ? "Today's bull is waiting" : 'Play a round at the khunt', go: () => { S.prep = ''; if (!C.bullCard?.()) villageRound(); } }); } // any other time: a normal scored round
     }
     // A parked ride can be recovered even at the ring. Step back to use the landmark.
     if (!S.inside && !S.dayCard && !(S.jy > 0)) {
@@ -2283,7 +2289,13 @@ export function initStory(C) {
   // what today gives you in the ring: the festival day's rule (after the festival, the days keep turning) and one thing
   // for each of today's activities you have done. index.html turns this into the round's rules (buildMod).
   function ringHelp() { const td = today(), d0 = Math.floor(Date.now() / 864e5 + 5.5 / 24); return { day: GATED ? (F.fin ? d0 % 5 + 1 : festDay()) : 0, fish: !!td.fish, arch: !!td.arch, drum: !!td.drum, jale: !!td.jale }; }
-  function villageRound() { const help = ringHelp(); fade(() => { stop(true); C.villageRing(help); }, 250); }
+  function villageRound(day) { const help = ringHelp(); fade(() => { stop(true); if (day === true) C.dayRing(); else C.villageRing(help); }, 250); }
+  // today's bull (daybull.js): the thing that takes away his first trick, and the way back to him
+  const PREP_AT = { arch: () => ARCH, fish: () => FSTAND, drum: () => W.drumStand }, canPrep = k => save.ch >= (k === 'drum' ? 3 : 1);
+  const PREP_SAY = { arch: "Get ready for today's bull: shoot at the target", fish: "Get ready for today's bull: catch a fish", drum: "Get ready for today's bull: beat the tamak" };
+  function bullGoal(asked) { const q = C.bullWaits?.(); if (!q || W.routes.away) { S.prep = ''; return null; } const k = asked || q.k;
+    if (!today()[k] && canPrep(k)) return { at: PREP_AT[k](), text: tr(PREP_SAY[k]) };
+    return { at: t3.set(game.p.pos.x, 0, game.p.pos.z).setLength(10).clone(), text: tr("Today's bull waits at the khunt"), khunt: true }; }
   // after a round started in the village: back on the village ground, next to the khunt
   function back() {
     game.villageRun = game.firstRun = false; $('hudScore').hidden = true; $('overScreen').hidden = true;
@@ -2831,12 +2843,14 @@ export function initStory(C) {
       if (!td.arch) { target = ARCH; text = tr('Today: archery contest'); } else if (!td.fish) { target = FSTAND; text = tr('Today: catch fish at the pond'); }
       else if (!td.jale && jn < 3) { target = JALE[td.jv.indexOf(0)].stand; text = tr('Today: Sarpa enej on the village road (' + jn + '/3)'); }
       else if (!td.drum) { target = W.drumStand; text = tr('Today: beat the tamak'); } else text = tr('All done today. Come back tomorrow'); }
+    // his day: what gets you ready for him, then the khunt. Only where the festival has nothing more for you today, or when you asked for it on his card.
+    const bullAt = !S.inside && (S.prep || festWaiting() || (ch >= 5 && (!GATED || F.fin))) ? bullGoal(S.prep) : null; if (bullAt) { target = bullAt.at; text = bullAt.text; }
     const visitTarget = W.visits?.target();
     const farmTarget = visitTarget || W.team?.target() || W.errands?.rain?.target() || W.outdoors?.guide() || W.routes.guide?.() || (W.routes.away ? W.games.target() || W.routes.target() : W.farm.target());
     if (visitTarget || (farmTarget && !S.inside)) { target = farmTarget.pos; text = farmTarget.text; }
     if (text !== S.objKey) { S.objKey = text; $('objText').textContent = text; }
     const show = !!target && S.mode === 'walk';
-    W.marker.visible = show && !S.dlg && !W.visits?.active && !visitTarget?.atDoor && !farmTarget?.road && !(W.routes.away && p.distanceToSquared(target)<4.5) && !(ch === 4 && Math.hypot(p.x, p.z) < 10.6);
+    W.marker.visible = show && !S.dlg && !W.visits?.active && !visitTarget?.atDoor && !farmTarget?.road && !(W.routes.away && p.distanceToSquared(target)<4.5) && !((ch === 4 || bullAt?.khunt) && Math.hypot(p.x, p.z) < 10.6);
     $('objArrow').style.visibility = target ? 'visible' : 'hidden';
     if (!target) { $('objDist').textContent = ''; return; }
     W.marker.position.set(target.x, target.y, target.z);
@@ -3148,6 +3162,7 @@ export function initStory(C) {
     routine: { S, W, arch, dance, fences, places: routinePlaces, get dancers() { return dancers; }, get majhi() { return majhi; } }, // routines.js: the village people's everyday routines
     langs: () => LANGS.slice(), lang: () => LANG, tr, langName, cardText: (table, key) => cardWords(table, key, SAT), // the home screen offers the language before PLAY
     setLang: (l) => { if (!LANGS.includes(l) || l === LANG) return; LANG = l; try { localStorage.setItem('khuntau-lang', LANG); } catch (e) {} applyLang(); },
+    ringHelp, khuntRound: day => villageRound(day), canPrep, prepare: k => { S.prep = k; }, // daybull.js
     wantsControls: () => S.mode === 'walk' && !S.dlg && !pick.on,
     seenUi, // the journal of things seen, for the pause menu
     photo: (on) => { if (!W.marker) return; if (on) { S.markerWas = W.marker.visible; W.marker.visible = false; } else if (S.markerWas != null) { W.marker.visible = S.markerWas; S.markerWas = null; } }, // no objective beam in a photo

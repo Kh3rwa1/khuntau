@@ -130,6 +130,11 @@ html:has(#startScreen:not([hidden])) .hud-tr { z-index: 11; }
 .lamps { display: flex; gap: 4px; }
 .lamps svg { width: 22px; height: 22px; transition: opacity .3s, filter .3s; }
 .lamps svg.out { opacity: .28; filter: grayscale(1); }
+.lamps { position: relative; } /* his rope lies under the lamps: one piece for each strand that still holds */
+#strands { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 9px; display: flex; gap: 3px; } #strands[hidden] { display: none; } .lamps:has(#strands:not([hidden])) { padding-bottom: 16px; }
+#strands i { flex: 1; border-radius: 4px; background: repeating-linear-gradient(120deg, #a8742f 0 4px, #e3bd7c 4px 7px); box-shadow: 0 0 0 1px rgba(74, 31, 12, .6); } #strands i.off { background: rgba(74, 31, 12, .1); box-shadow: inset 0 0 0 1px rgba(74, 31, 12, .3); }
+#strands.last i:not(.off) { background: repeating-linear-gradient(120deg, #b7250c 0 4px, #ff8a5c 4px 7px); } #strands.snap { animation: bump .38s ease-out; }
+@media (prefers-reduced-motion: reduce) { #strands.snap { animation: none; } }
 .icon-btn { pointer-events: auto; background: var(--glass); border: 1px solid rgba(190, 92, 24, .2); color: var(--text); width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; cursor: pointer; }
 .icon-btn:focus-visible, .btn:focus-visible, .act:focus-visible { outline: 3px solid var(--saffron); outline-offset: 2px; }
 
@@ -901,8 +906,8 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
 #ringCue b::before { content: '◆'; font-size: 11px; padding-right: 7px; }
 #ringCue span { display: block; margin-top: 3px; background: rgba(214, 104, 24, .22); border-radius: 3px; overflow: hidden; }
 #ringCue i { display: block; height: 4px; background: currentColor; transform-origin: left; }
-#ringCue[data-step=roll] { color: white; background: #b7250c; }
-#ringCue[data-step=roll] b::before { content: '↔'; }
+#ringCue[data-step=roll], #ringCue[data-step=loose] { color: white; background: #b7250c; }
+#ringCue[data-step=roll] b::before { content: '↔'; } #ringCue[data-step=loose] b::before { content: '!'; font-size: 14px; }
 #ringCue[data-step=post], #ringCue[data-step=grab] { color: #a63608; background: #ffe7b8; }
 #rollBtn.dodgeNow { outline: 4px solid #ffda85; background: #ca2005; color: white; box-shadow: 0 5px #621e15; }
 
@@ -1103,9 +1108,10 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
 <script>
 // Before the first paint: the home screen's main lines in the phone's language from the start. The game's script and the
 // story's translator come seconds later on a slow phone, and a Hindi player read "Loading…", then "Play", in English until then.
-(function () { var l = null, H = window.HOME_HI = { 'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'Opening the village…': 'गाँव खुल रहा है…', 'More': 'और देखो', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो', 'Quick round': 'झटपट खेल', 'Friends': 'दोस्त', 'Board': 'तालिका', 'Album': 'एल्बम', 'Animal': 'जानवर', 'Today': 'आज', 'Wardrobe': 'पहनावा', 'Village talk': 'गाँव की बातें', 'Invite a friend': 'दोस्त को बुलाओ' };
+(function () { var l = null, H = window.HOME_HI = { 'Loading…': 'खुल रहा है…', 'Play': 'खेलो', 'Continue': 'आगे खेलो', 'Opening the village…': 'गाँव खुल रहा है…', 'More': 'और देखो', 'Snatch the pitha. Dodge the bull.': 'पीठा झपटो। बैल से बचो।', 'Quick round at the khunt': 'खूँटे पर झटपट एक दौर', 'Play with friends': 'दोस्तों के साथ खेलो', 'Quick round': 'झटपट खेल', "Today's bull": 'आज का बैल', 'Friends': 'दोस्त', 'Board': 'तालिका', 'Album': 'एल्बम', 'Animal': 'जानवर', 'Today': 'आज', 'Wardrobe': 'पहनावा', 'Village talk': 'गाँव की बातें', 'Invite a friend': 'दोस्त को बुलाओ' };
   try { l = localStorage.getItem('khuntau-lang') || (/^hi\b/i.test(navigator.language || '') ? 'hi' : ''); } catch (e) {}
   var b = document.querySelectorAll('#langRow button'), i; for (i = 0; i < b.length; i++) b[i].classList.toggle('on', b[i].getAttribute('data-l') === (l || 'en'));
+  try { if ((!/[?&]debug\b/.test(location.search) || /[?&]day\b/.test(location.search)) && (localStorage.getItem('khuntau-coach') === '1' || +localStorage.getItem('khuntau-best') > 0)) document.getElementById('quickBtn').textContent = "Today's bull"; } catch (e) {} // the rule of dayOn() in the game's script, before the first paint
   if (l === 'hi') ['startBtn', 'tagLine', 'moreBtn', 'quickBtn', 'friendsBtn', 'inviteBtn'].forEach(function (id) { var e = document.getElementById(id); if (e && H[e.textContent]) e.textContent = H[e.textContent]; }), document.querySelectorAll('.tile .tl').forEach(function (e) { if (H[e.textContent]) e.textContent = H[e.textContent]; }); })();
 </script>
 <div class="overlay" id="pauseScreen" hidden>
@@ -1191,6 +1197,7 @@ html.hs-invite .home .tag, html.hs-chal .home .tag { display: none; }
       </div>
       <p id="nextMove"></p>
     </section>
+    <section id="dayTries" hidden></section>
     <p class="dayrank" id="dayRank" hidden></p>
     <div class="namerow" id="nameRow" hidden><input id="boardName" maxlength="14" placeholder="Your name" autocomplete="nickname" enterkeyhint="done" aria-label="Name for the board"><button class="btn ghost small" id="boardNameBtn" type="button">Save</button></div>
     <p class="gains" id="gains" hidden></p>
@@ -3237,9 +3244,9 @@ const playLabel = () => homeT(homeCont() && !directRing ? 'Continue' : 'Play');
 function homeSub() { if (bullFirst()) return T2('First the bull, then the village'); const parts = story.label().split(' · '), m = /^Sohrai Day (\d) of 5: (.+)$/.exec(parts[1] || ''); if (m) parts[1] = `Day ${m[1]} of Sohrai: ${m[2]}`; // the day card's own words: they have their Hindi
   if (homeCont() && parts.length > 1) parts.shift(); /* "Continue" needs no "Into the village" */ return parts.map(T2).join(' · '); }
 function homeText() { const b = $('startBtn'); if (!b.disabled && !villageWanted && !b.classList.contains('wrap')) b.textContent = playLabel();
-  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2('Quick round'); $('moreBtn').textContent = T2('More'); $('lookBtn').querySelector('.tl').textContent = T2('Wardrobe'); $('friendsBtn').textContent = T2('Friends'); $('inviteBtn').textContent = isHi() ? HOME_HI['Invite a friend'] || 'Invite a friend' : 'Invite a friend'; }
+  $('tagLine').textContent = T2('Snatch the pitha. Dodge the bull.'); $('quickBtn').textContent = T2(dayOn() ? "Today's bull" : 'Quick round'); $('moreBtn').textContent = T2('More'); $('lookBtn').querySelector('.tl').textContent = T2('Wardrobe'); $('friendsBtn').textContent = T2('Friends'); $('inviteBtn').textContent = isHi() ? HOME_HI['Invite a friend'] || 'Invite a friend' : 'Invite a friend'; }
 // back on the home screen after playing: a phone that has now played is no longer "new" (never while the page loads: nothing may move then)
-function homeBack() { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} if (homeCont() || best > 0 || m.xp > 0) homeHold('new', false); }
+function homeBack() { let m = {}; try { m = JSON.parse(localStorage.getItem('khuntau-meta') || '{}') || {}; } catch (e) {} if (homeCont() || best > 0 || m.xp > 0) homeHold('new', false); homeText(); /* Quick round becomes Today's bull after the first round */ }
 $('moreBtn').addEventListener('click', () => track('home.more')); // the rows themselves are opened by the button's own onclick, which works before this script is in
 function renderStoryBtn() { if (!story) return; if (album) album.refresh(); if (todayList) todayList.home(); inviteLine(); homeText(); $('playSub').textContent = homeSub(); const ol = story.dayOl ? story.dayOl() : ''; $('dayOl').textContent = ol; $('dayOl').hidden = !ol; homeHold('day', !!ol); }
 /* ---------- drum troupe: one dhamsa, two madal ---------- */
@@ -3513,11 +3520,14 @@ async function setAnimal(id, keep = true) {
     try { await animalBusy; } catch (e) { toast('Could not load that animal', 1500); return animal; }
     if (!loaded[next.model]) return animal;
   }
-  const a = makeAnimal(next.model);
-  if (bull !== a) { a.wrap.position.copy(bull.wrap.position); a.wrap.rotation.y = bull.wrap.rotation.y; scene.remove(bull.wrap); scene.add(a.wrap); a.blob.visible = bull.blob.visible; a.play(bull.curName || 'Idle', { fade: 0 }); bull = a; if (perf.cheapen) perf.cheapen(); }
-  tint(bull, next.tint); animal = next; $('animalName').textContent = next.name + ' · ' + next.temper.tag;
+  putAnimal(next);
   if (keep) try { localStorage.setItem('khuntau-animal', next.id); } catch (e) {}
   return animal;
+}
+function putAnimal(next) { // the model is in hand: put him at the post
+  const a = makeAnimal(next.model);
+  if (bull !== a) { a.wrap.position.copy(bull.wrap.position); a.wrap.rotation.y = bull.wrap.rotation.y; scene.remove(bull.wrap); scene.add(a.wrap); a.blob.visible = bull.blob.visible; a.play(bull.curName || 'Idle', { fade: 0 }); bull = a; if (perf.cheapen) perf.cheapen(); }
+  tint(bull, next.tint); animal = next; if (next.id !== 'day') $('animalName').textContent = next.name + ' · ' + next.temper.tag;
 }
 $('animalBtn').addEventListener('click', () => { if (!bull || game.online) return; setAnimal(ANIMALS[(ANIMALS.indexOf(animal) + 1) % ANIMALS.length].id); });
 
@@ -3715,7 +3725,10 @@ function onCrowdLoaded() {
   // Today can load first. Keep its optional economy imports behind village startup.
   let villageReady;
   const afterVillage = new Promise(resolve => { villageReady = resolve; });
-  import('./today.js').then(m => { todayList = m.initToday({ afterVillage, $, track, meta, objectives: () => social?.objectives(), closePause, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
+  import('./daybull.js').then(m => { daybull = m.initDay({ $, meta, save: saveMeta, track, day: istDay, tr: s => T2(s), story: () => story, hi: isHi, xp: n => addXp(n, ''), did: () => story?.ringHelp?.() || {}, canPrep: k => !!story?.canPrep?.(k),
+    pause: (at, on) => { if (at !== 'khunt') return; if (on && game.mode === 'story') { game.mode = 'paused'; game.pausedFrom = 'story'; } else if (!on && game.mode === 'paused') { game.mode = 'story'; clock.getDelta(); } }, // the village stands still behind the card
+    start: at => at === 'khunt' ? story.khuntRound(true) : dayStart(at), own: at => at === 'khunt' ? story.khuntRound(false) : quickRound(), prep: (at, k) => { story.prepare(k); if (at !== 'khunt') enterVillage(); } }); todayList?.home(); }).catch(e => console.error(e)); // today's bull; without it the button is a quick round as before
+  import('./today.js').then(m => { todayList = m.initToday({ bull: () => dayOn() && daybull ? daybull.line() : null, afterVillage, $, track, meta, objectives: () => social?.objectives(), closePause, levelOf, levelName, SHIRTS, tr: s => T2(s), story: () => story, best: () => best, days: () => meta.days | 0, marks: RING_MARKS, onTrack: f => { trackHook = f; },
     missions: () => { rollDay(); return missionsFor(meta.day).map(m => ({ label: m.label, n: m.n, have: meta.cnt[m.k] || 0, done: !!meta.done[m.id] })); },
     ring: () => ANIMALS.map(a => ({ id: a.id, name: a.name, cur: a === animal, ...recordFor(a.id) })) }); renderToday(); inviteLine(); }).catch(e => { console.error(e); todayFailed = true; renderToday(); }); // today's list, the stamp and album cards, the invitation
   loadNbArt(); // painted sky, ground, thatch, fields, hills, paddy and leaves (Nano Banana): swapped in, no draws added
@@ -3732,6 +3745,8 @@ function onCrowdLoaded() {
     story = m.initStory({ positionShadows, giveFace, wearDhoti, DHOTI, reach, lay: layBone, words: loadWords, kit: worldKit, skyMesh, market, meta, saveMeta, backupProgress, closePause, refreshDirectory, weather: weather.state, pump, life: () => life, nbUse, redraw, nbPat, flushEv, hintHold, hintOff, joyGhost, talk: () => talk, album: () => album, talkSpot, murals: () => muralsP, fieldMat: paddyFields.mat, fieldAt: paddyFields.at, paddyTuft: paddyFields.tufts, props: villageProps, fences: villageFences, cut: cutWorld, sens: () => SET.look, leafCoat, pose: poseFrame, mergeGeometries, THREE, scene, camera, game, input, keys, joy, $, isTouch, reduceMotion, QUALITY, Mat, canvasTex, bakeStatic, wallTex, thatchTex, glowTex, houses, post, pitha, handi, garland, rope, crowd, drummers, loaded, actor, tint, stickFor, emit, sparkPool, dustPool, effects, audio, tone, noise, play, sfx, crowdCheer, hint, toast, pop, buzz, rand, lerp, clamp, turnTo, setMusic, dhamsaMesh, madalMesh, crowdBudget, ANIMALS, setAnimal, stampCount, addXp, markPlayedToday, ARENA_R, perf,
       bull: () => bull, player: () => player, animal: () => animal,
       BED, musicLevel: v => { MUSIC_VOL.game = v; refreshMusicVol(); }, // the story plays the Khuntau BGM too
+      bullCard: () => !!(dayOn() && daybull && !net.village && daybull.open('khunt')), bullWaits: () => { if (!dayOn() || !daybull || !daybull.waiting()) return null; const k = daybull.bull().prep; return { k }; },
+      dayRing: () => dayStart('khunt'),
       villageRing: (src) => { if (net.village && net.ws) { /* with friends: the khunt starts the round for the whole room */
           if (net.host === net.id) { leaveSharedVillage(); showLobby(); netSend({ t: 'start' }); } else { leaveSharedVillage(); showLobby(); toast('Waiting for the host to start', 1800); } return; }
         track('play'); track('play.khunt'); game.storyRun = false; game.villageRun = true; game.online = false; game.mod = buildMod(src); startGame(); },
@@ -4080,7 +4095,9 @@ async function finishRun(pts, online) {
   if (meta.vil) setTimeout(loadVillages, 2500); // the village rank after this score
   const g = $('gains'), notes = runGain.notes.filter(Boolean); g.hidden = false; g.innerHTML = '';
   [`+${runGain.xp} XP` + (todayList && meta.days > 1 ? ' · ' + todayList.daysText() : ''), ...notes.slice(-3)].forEach(t => { const d = document.createElement('div'); d.textContent = t; g.appendChild(d); });
-  { const n = !online && story?.tomorrow?.(); if (n) { const d = document.createElement('div'); d.id = 'tomorrowLine'; d.textContent = L(TOMORROW[n - 1]); g.appendChild(d); } } // what is different at the khunt tomorrow: the ring's own reason to come back
+  if (!online && game.day) { for (const line of daybull.result()?.lines || []) { const d = document.createElement('div'); d.className = 'bd-line'; d.textContent = line; g.appendChild(d); } } // who waits tomorrow
+  else if (!online && !game.firstRun && dayOn() && daybull?.waiting()) { const d = document.createElement('div'); d.className = 'bd-line'; d.textContent = daybull.waitsLine(); g.appendChild(d); }
+  else { const n = !online && story?.tomorrow?.(); if (n) { const d = document.createElement('div'); d.id = 'tomorrowLine'; d.textContent = L(TOMORROW[n - 1]); g.appendChild(d); } } // what is different at the khunt tomorrow: the ring's own reason to come back
   runGain.xp = 0; runGain.notes = [];
   let name = ''; try { name = localStorage.getItem('khuntau-name') || ''; } catch (e) {}
   $('nameRow').hidden = !!name; const dr = $('dayRank'); dr.hidden = true;
@@ -4159,8 +4176,8 @@ if (meta.push && pushOK && (appRem ? !window.SohraiApp.remindOn() : Notification
 // Always from tomorrow (who is here today is not called back today), further and further apart, and after the eighth day silence: a nag gets the game removed.
 function remindPlan() {
   const r = story?.remindDay?.(); if (!r) return []; const t0 = Date.parse(istDay() + 'T12:30:00Z');
-  return [1, 2, 3, 5, 8].map((off, i) => { const rule = T2(DAY_RULES[r.fin ? (r.d0 + off) % 5 + 1 : r.n][1]), fest = !r.fin && i % 2 === 0;
-    return { day: istDay(off), at: t0 + off * 864e5, title: fest ? r.title : 'Sohrai', text: fest ? r.task : rule }; }); }
+  return [1, 2, 3, 5, 8].map((off, i) => { const bq = dayOn() && daybull ? daybull.remind(off) : null, rule = T2(DAY_RULES[r.fin ? (r.d0 + off) % 5 + 1 : r.n][1]), fest = !r.fin && i % 2 === 0;
+    return { day: istDay(off), at: t0 + off * 864e5, title: fest ? r.title : bq ? bq.title : 'Sohrai', text: fest ? r.task : bq ? bq.text : rule }; }); }
 function leaveNote() { if (!meta.push || !pushOK) return; const p = remindPlan(); if (!p.length) return;
   try { if (appRem) window.SohraiApp.remindPlan(JSON.stringify(p)); else caches.open('sohrai-note').then(c => c.put('/note', new Response(JSON.stringify(p)))).catch(() => {}); } catch (e) {} }
 addEventListener('visibilitychange', () => { if (document.hidden) leaveNote(); });
@@ -4287,6 +4304,9 @@ function nextMove(r) {
   return next ? L(next[1]) : L('Beat your best of ' + r.best + ' with this animal');
 }
 function finishMarks(pts) {
+  $('dayTries').hidden = true;
+  if (game.day) { $('overScreen').classList.add('solo'); $('ringMarks').hidden = true; const at = RANKS.findIndex(row => row[0] > pts), floor = at > 0 ? RANKS[at - 1][0] : 0; $('rankFill').style.width = (at < 0 ? 100 : 100 * (pts - floor) / (RANKS[at][0] - floor)) + '%';
+    daybull.end(pts); daybull.triesRow($('dayTries')); $('dayTries').hidden = false; return; } // today's bull: the three tries stand where your own animals have their stamps
   const a = game.runAnimal, prev = recordFor(a.id);
   const bits = prev.bits | game.runMarks, record = { bits, best: Math.max(prev.best, pts) };
   if (!meta.ringMarks || typeof meta.ringMarks !== 'object' || Array.isArray(meta.ringMarks)) meta.ringMarks = {};
@@ -4314,7 +4334,7 @@ function finishMarks(pts) {
 // Follow the active attack in simulation time. A feint may wind up again.
 // The arrow is drawn by the existing ground quad. This strip adds no meshes.
 const cue = $('ringCue'), cueLabel = cue.querySelector('b'), cueBar = cue.querySelector('i');
-const cueNames = { wait: 'Wait', roll: isTouch ? 'ROLL' : 'Space now!', post: 'To the post', grab: isTouch ? 'GRAB' : 'Press E' };
+const cueNames = { loose: 'He is loose!', wait: 'Wait', roll: isTouch ? 'ROLL' : 'Space now!', post: 'To the post', grab: isTouch ? 'GRAB' : 'Press E' };
 let lastCue = '', cueTick = -1;
 function showCue(step = '', fraction = 0) {
   if (step !== lastCue) {
@@ -4342,14 +4362,74 @@ function updateCue() {
     const bx = b.pos.x, bz = b.pos.z;
     const near = clamp(-(bx * b.dir.x + bz * b.dir.z), 0, travel);
     if (travel > b.dist || (bx + near * b.dir.x) ** 2 + (bz + near * b.dir.z) ** 2 < 1 ||
-        (bx + travel * b.dir.x) ** 2 + (bz + travel * b.dir.z) ** 2 > ROPE_L ** 2) return showCue();
+        (bx + travel * b.dir.x) ** 2 + (bz + travel * b.dir.z) ** 2 > ropeMax() ** 2) return showCue();
     const seconds = travel / b.speed;
     return seconds > 0.46 ? showCue('wait', 1) : showCue('roll', seconds / 0.46);
   }
+  if (game.loose > 0) return showCue('loose', game.loose / (game.looseAll || WILDS.loose));
   if ((b.state === 'recover' || b.state === 'stunned') && game.pithaReady && b.dur > b.t)
     return showCue(p.pos.lengthSq() < GRAB_R * GRAB_R ? 'grab' : 'post', 1 - b.t / b.dur);
   showCue();
 }
+
+/* ---------- The ring answers back (1 Jan) ----------
+   Three things that make a round a fight with a plan instead of the same dodge again. Solo scored rounds only: never online,
+   never the story's 3-pitha finale, never the taught first round; off under plain ?debug (the older tests), on with &day.
+   1 The rope. From stage 2 every time he runs to its end a strand goes (drawn under the lamps and in the rope's own colour);
+     when he slams the post they tie one back. At none it breaks: for some seconds he is LOOSE in the whole ring, charge after
+     charge. Last it out (+3), or run him into the post and he is tied at once (+5). A pitha taken while he is loose pays 2 more.
+   2 He learns. Roll the same way twice running and he knows your side: the next time the ground on that side is red. Roll there and
+     he turns on you at once; roll the other way and he is fooled: dizzy for longer, +1.
+   3 Today's bull (daybull.js): one bull a day for everybody, with his own tricks, three tries and a number to beat.
+   A bull who breaks his rope is a game rule about a strong animal, not a claim about how Khuntau is kept (Dulor may rule). */
+const WILD = !/[?&]debug\b/.test(location.search) || /[?&]day\b/.test(location.search);
+const WILDS = { strands: 4, from: 2, loose: 10, held: 3, tied: 5, brave: 2, fooled: 1, zone: 2.7 };
+let daybull = null; // daybull.js, after the game boots
+const dayOn = () => { if (!WILD) return false; try { return coachDone || best > 0; } catch (e) { return false; } }; // not before the first round is played
+const wild = () => WILD && soloRun() && !game.coach && roundsPlayed > 0; // and not in the very first round of a phone: one new thing at a time
+const ropeFull = () => Math.min(animal.temper.rope || 9, stage() >= 4 ? WILDS.strands - 1 : WILDS.strands); // and the better you are, the sooner it goes
+const looseFor = () => WILDS.loose + 2 * Math.max(0, stage() - 3); // seconds: 10, 12 in stage 4, 14 in stage 5
+const ropeLive = () => wild() && (stage() >= WILDS.from || animal.temper.rope > 0);
+const ropeMax = () => (game.loose > 0 || game.b.state === 'led' ? ARENA_R - 0.8 : ROPE_L); // how far from the post he can get
+const ropeTint = new THREE.Color();
+function renderRope(snap) { const el = $('strands'), on = ropeLive() && game.mode !== 'menu'; if (!el) return; el.hidden = !on; const full = ropeFull(), n = on ? Math.max(0, game.strands) : full;
+  if (el.childElementCount !== full) el.innerHTML = '<i></i>'.repeat(full); [...el.children].forEach((c, i) => c.classList.toggle('off', i >= n));
+  el.classList.toggle('last', on && n <= 1); if (snap) { el.classList.remove('snap'); void el.offsetWidth; el.classList.add('snap'); }
+  rope.material.color.set(0xffffff); if (on && n < full) rope.material.color.lerp(ropeTint.set(0xd23a14), 1 - n / full); }
+function bigBanner(a, b) { const el = $('stageBanner'); el.dataset.ol = ''; el.firstElementChild.textContent = L(a); el.lastElementChild.textContent = L(b); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
+// he ran to the end of his rope
+function ropePull() { if (!ropeLive() || game.loose > 0) return; game.strands--; renderRope(true); if (game.strands <= 0) return ropeBreak();
+  if (!game.hintsShown.rope) { game.hintsShown.rope = true; hint('His rope is wearing out! Make him hit the post and it is tied again', 3200); } else if (game.strands === 1) hint('One more pull and the rope breaks!', 2000); }
+// he hit the post: they tie a strand back while he is dizzy
+function ropeTie() { if (!ropeLive() || game.strands >= ropeFull()) return; game.strands++; renderRope(true); if (!game.hintsShown.tie) { game.hintsShown.tie = true; hint('He hit the post: the rope is tied tighter', 2000); } }
+function ropeBreak() { game.loose = game.looseAll = looseFor(); game.looseHit = false; setBull('recover', 1.7); /* while the words are up */ game.b.again = true; bigBanner('The rope broke!', 'Keep rolling, or run him into the post'); renderRope(true);
+  sfx.snap(); setTimeout(() => { if (game.mode === 'play') sfx.bellow(); }, 250); crowdReact('flinch'); setTimeout(() => { if (game.mode === 'play') crowdSay(['run', 'careful'], { rest: 2, cut: true }); }, 700);
+  game.shake = Math.max(game.shake || 0, 0.8); cineR.kick = 1.4; buzz([80, 40, 80, 40, 120]); track('loose.on'); game.looseN = (game.looseN || 0) + 1;
+  for (const c of crowd) if (!c.busy && !c.goingHome && !c.reaction && c.wrap.visible && Math.random() < 0.5) c.play('Jump', { once: true, fade: 0.1, ts: 1.4 }); }
+function looseEnd(post) { const b = game.b; game.loose = 0; game.strands = ropeFull(); renderRope(true); track(post ? 'loose.tied' : game.looseHit ? 'loose.hit' : 'loose.held');
+  if (post || !game.looseHit) award(post ? WILDS.tied : WILDS.held, post ? 'Tied again!' : 'They caught him!'); else toast('They caught him!', 1000); crowdCheer(1, 1.05); buzz([30, 30, 60]); if (!post) { if (b.pos.length() > ROPE_L) setBull('led', 6); else setBull('recover', 1.6); } }
+// which way you roll, seen from him: -1 or 1; 0 when it was not to a side
+function rolled(dir) { const b = game.b, p = game.p; if (!wild() || (b.state !== 'windup' && b.state !== 'charge')) return; const x = p.pos.x - b.pos.x, z = p.pos.z - b.pos.z, n = Math.hypot(x, z) || 1, c = (x * dir.z - z * dir.x) / n; if (Math.abs(c) < 0.35) return;
+  const s = Math.sign(c); b.went = s; if (b.told) return; b.told = true; /* one roll a charge tells him something */ game.sideN = s === game.side ? (game.sideN || 0) + 1 : 1; game.side = s; }
+function readStart() { const b = game.b; b.read = b.went = 0; b.told = false; if (!wild() || stage() < 2 || game.loose > 0 || (game.sideN || 0) < 2) return; b.read = game.side; track('read.on');
+  hint(game.hintsShown.read ? 'He knows your side!' : 'He knows your side now! Roll away from the red', game.hintsShown.read ? 1300 : 2600); game.hintsShown.read = true; }
+// after a charge that missed: was it the side he knew? Returns true when he comes again at once.
+function readEnd() { const b = game.b, was = b.read, went = b.went; b.read = 0; if (!was || !went || b.hitDone || game.p.state === 'dead' || game.loose > 0) return false; game.sideN = 0;
+  if (went === was) { b.again = b.feinted = true; setBull('windup', 0.6); sfx.snort(); crowdReact('flinch'); hint('He knew! Here he comes again', 1500); track('read.knew'); return true; }
+  b.dur *= 1.6; award(WILDS.fooled, 'You fooled him!'); sfx.laugh(0.8); track('read.fooled'); return true; } // true: and he does not wheel round
+// the red ground on the side he knows (one flat picture, not drawn the rest of the time)
+const readMark = new THREE.Mesh(new THREE.PlaneGeometry(3, 3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.8, map: canvasTex(128, 128, (c, w) => { c.beginPath(); c.arc(w / 2, w / 2, w * 0.45, 0, 7); c.clip(); c.fillStyle = 'rgba(196,34,10,.5)'; c.fillRect(0, 0, w, w);
+  c.strokeStyle = 'rgba(255,214,150,.85)'; c.lineWidth = 9; for (let i = -w; i < w; i += 30) { c.beginPath(); c.moveTo(i, w); c.lineTo(i + w, 0); c.stroke(); } c.beginPath(); c.arc(w / 2, w / 2, w * 0.43, 0, 7); c.lineWidth = 8; c.strokeStyle = '#a81c06'; c.stroke(); }) }));
+readMark.name = 'hisSide'; readMark.visible = false; scene.add(readMark);
+function readDraw() { const b = game.b, p = game.p, on = !!b.read && game.mode === 'play' && (b.state === 'windup' || b.state === 'charge'); readMark.visible = on; if (!on) return; readMark.material.opacity = reduceMotion ? 0.8 : 0.65 + 0.3 * Math.abs(Math.sin(game.t * 9));
+  if (b.state !== 'windup' || p.state === 'roll') return; const x = p.pos.x - b.pos.x, z = p.pos.z - b.pos.z, n = Math.hypot(x, z) || 1; readMark.position.set(p.pos.x - z / n * b.read * WILDS.zone, 0.04, p.pos.z + x / n * b.read * WILDS.zone); }
+// today's bull goes to the post for the round and your own animal comes back after it
+function dayStart(at) { if (!daybull || !bull) return; track('play'); track(at === 'khunt' ? 'play.khunt' : 'play.quick'); dayOff(); game.storyRun = false; game.villageRun = at === 'khunt'; game.online = false;
+  putAnimal(daybull.animal()); game.day = daybull.begin(); game.mod = buildMod({ ...(story?.ringHelp?.() || {}), day: 0 }); startGame(); }
+const ownAnimal = () => { try { return ANIMALS.find(a => a.id === localStorage.getItem('khuntau-animal')) || ANIMALS[0]; } catch (e) { return ANIMALS[0]; } };
+// leaving the ring: nothing of the fight stays in the village (a torn rope, the red ground, a bull out at the edge)
+function ringQuiet() { game.loose = 0; game.b.read = 0; game.strands = ropeFull(); readMark.visible = false; rope.material.color.set(0xffffff); if (game.b.pos.length() > ROPE_L) game.b.pos.setLength(ROPE_L - 0.5); dayOff(); }
+function dayOff() { if (!game.day) return; game.day = null; daybull?.over(); const a = ownAnimal(); if (loaded[a.model]) putAnimal(a); }
 
 const NEUTRAL = { wind: 1, speed: 1, stun: 1, wait: 1, feint: 0 };
 const temper = () => (soloRun() && animal.temper) || NEUTRAL; // each animal fights differently (ANIMALS)
@@ -4375,7 +4455,7 @@ const leaveShow = () => { $('leaveBtn').hidden = !(soloRun() && game.mode === 'p
 // Walk out with what you have: the round ends, every lamp still lit pays, and you are not horned. Or stay for more.
 function leaveRing() { const b = game.b, p = game.p;
   if (!soloRun() || game.mode !== 'play' || game.score < RULES.leaveMin || p.state === 'dead' || game.left) return;
-  if (b.state === 'windup' || b.state === 'charge') { toast(L('Not now!'), 800); return; }
+  if (b.state === 'windup' || b.state === 'charge' || game.loose > 0) { toast(L('Not now!'), 800); return; }
   const cap = Math.min(300, Math.floor(3 + game.t * 1.2)), bonus = Math.max(0, Math.min(game.lives * RULES.leaveLamp + Math.round(game.score * RULES.leavePct), cap - game.score)); /* the server refuses a score that came too fast */
   game.left = true; game.leftBonus = bonus; game.leftLamps = game.lives; if (bonus > 0) award(bonus, L('Walked out'));
   p.state = 'celebrate'; p.t = 0; p.celebKind = 0; p.vel.set(0, 0, 0); p.invuln = 9; player.play('Victory', { once: true, fade: 0.1 }); crowdCheer(0.9); buzz([30, 30, 60]); track('leave'); gameOver(); }
@@ -4385,7 +4465,7 @@ const stageOf = (score) => { let n = 1; for (let i = 1; i < STAGES.length; i++) 
 const stage = () => (game.online || game.storyRun ? 1 : game.stage || 1);
 function stageShow(n) { const st = STAGES[n - 1], el = $('stageBanner'); if (!st) return; el.dataset.ol = ''; el.firstElementChild.textContent = L(st[1]); el.lastElementChild.textContent = L(st[2]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   sfx.bellow(); crowdCheer(1, 1.05); game.shake = Math.max(game.shake || 0, 0.6); buzz([30, 40, 30, 40, 60]); } /* online: the server runs the bull's new moves, the room sees the banner together */
-function stageUp(n) { game.stage = n; const st = STAGES[n - 1];
+function stageUp(n) { game.stage = n; renderRope(); const st = STAGES[n - 1];
   setTimeout(() => { if (game.mode !== 'play') return; if (game.online) { stageShow(n); return; } const el = $('stageBanner'); el.dataset.ol = ''; el.firstElementChild.textContent = L(st[1]); el.lastElementChild.textContent = L(st[2]); el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
     sfx.bellow(); crowdCheer(1, 1.05); game.shake = Math.max(game.shake || 0, 0.6); cineR.kick = 1; buzz([30, 40, 30, 40, 60]); track('stage.' + n);
     if (!hs.on) hs.next = Math.min(hs.next, 1.2); /* a handi for the brave */ }, 1900); }
@@ -4405,7 +4485,7 @@ function award(pts, label) {
 let tipTimers = [];
 const lampSvg = '<svg viewBox="0 0 24 24"><path d="M12 3c2 3 3 5 0 8-3-3-2-5 0-8z" fill="#ffb347"/><path d="M3 14h18c-1 4-5 6-9 6s-8-2-9-6z" fill="#b5462a"/></svg>';
 let livesShown = -1;
-function renderLives() { $('lamps').classList.toggle('last', game.lives === 1); if (livesShown === game.lives) return; livesShown = game.lives; $('lamps').innerHTML = Array.from({ length: Math.max(3, mod().lamps) }, (_, i) => i).map(i => lampSvg.replace('<svg', `<svg class="${i < game.lives ? '' : 'out'}"`)).join(''); }
+function renderLives() { $('lamps').classList.toggle('last', game.lives === 1); if (livesShown === game.lives) return; livesShown = game.lives; $('lamps').innerHTML = Array.from({ length: Math.max(3, mod().lamps) }, (_, i) => i).map(i => lampSvg.replace('<svg', `<svg class="${i < game.lives ? '' : 'out'}"`)).join('') + '<span id="strands" hidden></span>'; renderRope(); }
 
 let toastTimer;
 function toast(text, ms = 1100) { const t = $('toast'); t.textContent = L(text); t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms); }
@@ -4464,7 +4544,7 @@ function coachTick() { const c = game.coach, p = game.p, b = game.b; if (!c || g
   if (c.dodged && p.state === 'free') { const near = p.pos.length() < GRAB_R; if (c.step === 3 && near && game.pithaReady) coachStep(4); else if (c.step === 4 && !near) coachStep(3); }
   c.was = b.state; }
 // what is different about this round (the animal's temper, the day's rule, help from the village): after the opening lines
-function roundNotes(delay) { if (!soloRun()) return; const notes = [...(animal.id !== 'brown' ? [animal.name + '. ' + animal.temper.line] : []), ...mod().notes];
+function roundNotes(delay) { if (!soloRun()) return; const notes = [...(animal.id === 'day' ? (animal.temper.line ? [animal.temper.line] : []) : animal.id !== 'brown' ? [animal.name + '. ' + animal.temper.line] : []), ...mod().notes];
   notes.forEach((n, i) => tipTimers.push(setTimeout(() => { if (game.mode === 'play') hint(L(n), 2500); }, delay + i * 2800))); }
 
 function resetGame() {
@@ -4477,7 +4557,7 @@ function resetGame() {
   for (const c of crowd) resetReaction(c);
   localToss?.stop();
   coachEnd(false);
-  if (pitha.userData.gold) setGoldQuiet(); game.slow = 0; game.stage = 1; rival.passed = new Set(); rival.bestSaid = false; hs.on = false; hs.next = mod().handi; hs.sentAt = -9; handi.visible = false; game.p.boost = 0; livesShown = -1; boardKey = ''; game.score = 0; game.lives = mod().lamps; game.mercyUsed = false; game.left = false; game.t = 0; game.combo = 0; game.pitha = 0; game.charges = 0; game.beaten = false;
+  if (pitha.userData.gold) setGoldQuiet(); game.slow = 0; game.stage = 1; rival.passed = new Set(); rival.bestSaid = false; hs.on = false; hs.next = mod().handi; hs.sentAt = -9; handi.visible = false; game.p.boost = 0; livesShown = -1; boardKey = ''; game.score = 0; game.lives = mod().lamps; game.mercyUsed = false; game.left = false; game.loose = game.looseN = game.side = game.sideN = 0; game.strands = ropeFull(); Object.assign(game.b, { read: 0, went: 0, told: false }); readMark.visible = false; game.t = 0; game.combo = 0; game.pitha = 0; game.charges = 0; game.beaten = false;
   tipTimers.forEach(clearTimeout); tipTimers = [];
   Object.assign(game.p, { state: 'free', impact: null, t: 0, invuln: 0, rollCd: 0, teaseCd: 0, teaseT: -9 }); game.p.pos.set(0, 0, 7.5); game.p.yaw = Math.PI; game.p.vel.set(0, 0, 0);
   Object.assign(game.b, { state: 'watch', t: 0, dur: 2.2 }); game.b.pos.set(0, 0, -3.5); game.b.yaw = 0;
@@ -4492,8 +4572,8 @@ function startGame() {
   view.yaw = 0; /* each round starts looking at the post; your tilt and zoom are kept */
   game.menuOpen = false; $('pauseScreen').hidden = true;
   ringLabels();
-  if (!game.villageRun || game.storyRun || game.online) game.mod = null; /* day rules and village help belong to rounds started at the khunt */
-  initAudio(); resetGame(); applyShirt(); getTicket(); runGain.xp = 0; runGain.notes = []; game.mode = 'play'; MUSIC_VOL.game = BED.ring; refreshMusicVol(); setMusic('game'); setTimeout(() => sfx.bellow(), 300);
+  if ((!game.villageRun && !game.day) || game.storyRun || game.online) game.mod = null; /* day rules and village help belong to rounds started at the khunt */
+  initAudio(); resetGame(); applyShirt(); getTicket(); runGain.xp = 0; runGain.notes = []; game.mode = 'play'; renderRope(); MUSIC_VOL.game = BED.ring; refreshMusicVol(); setMusic('game'); setTimeout(() => sfx.bellow(), 300);
   setTimeout(() => { if (game.mode === 'play' && !game.coach && !game.online) crowdSay(START, { rest: 40 }); }, 1900);
   $('startScreen').hidden = true; $('overScreen').hidden = true; $('hudScore').hidden = false;
   $('bestChip').hidden = best === 0 || innerWidth < 560; $('best').textContent = best; renderRival();
@@ -4504,6 +4584,7 @@ function startGame() {
   game.coach = COACH && !coachDone && soloRun() ? { step: 0, was: '', hold: false, dodged: false, pitha0: game.pitha } : null;
   if (game.coach) { game.p.pos.set(0, 0, 5.8); game.b.pos.set(-3.1, 0, -2.4); game.b.yaw = Math.atan2(3.1, 8.2); /* a clear run at you: the post must not do the dodging */ coachStep(1); } // taught step by step; the round's notes follow once the first pitha is in hand
   else { if (!played) tips.forEach((t, i) => tipTimers.push(setTimeout(() => { if (game.mode === 'play') hint(t, 3000); }, 300 + i * 3600)));
+    else if (game.day) hint(L(daybull.title()) + ': ' + L(animal.name), 2400);
     else if (soloRun() && meta.ringMarks?.[animal.id]) hint(nextMove(recordFor(animal.id)), 2400);
     else hint(isTouch ? 'WAVE to bait, ROLL to dodge, GRAB at the post' : 'Q bait · Space roll · E grab', 2200);
     roundNotes(played ? 2600 : 11500); } /* the hint bubble wraps; these lines are too long for the big toast */
@@ -4531,6 +4612,7 @@ function gameOver() {
     $('overNext').textContent = nx ? L(nx[0] - pts + ' more to') + ' ' + L(nx[1]) : L('Top rank. Legend of the ring.');
     $('resultList').hidden = true; $('copyBtn').hidden = true; $('shareScoreBtn').hidden = false; $('menuBtn').hidden = false; $('menuBtn').textContent = L(game.firstRun ? 'Go to the village' : game.villageRun ? 'Back to village' : 'Menu'); $('overScreen').classList.toggle('first', !!game.firstRun);
     $('againBtn').disabled = false; $('againBtn').textContent = L('Play again'); $('shareScoreBtn').textContent = L('Share score');
+    if (game.day) { const o = daybull.result(); if (o) { if (o.won) $('overTitle').textContent = o.title; if (o.next) $('overNext').textContent = o.next; $('againBtn').textContent = o.again; if (o.won) { sfx.cheer(); buzz([30, 30, 60, 30, 90]); } } }
     $('copyNote').textContent = '';
     $('overScreen').hidden = false; $('overScreen').scrollTop = 0; $('hudScore').hidden = true;
     $('againBtn').focus({ preventScroll: true }); finishRun(pts, false);
@@ -4544,10 +4626,10 @@ async function shareScore() {
   if (meta.vil) await Promise.race([loadVillages(), new Promise(r => setTimeout(r, 800))]); // fresh standings if they come quickly: this round may have changed them
   const vb = meta.vil && vboard && vboard.today && vboard.today.me, above = vb && vb.above;
   if (meta.vil) track('share.vil');
-  const text = (challenge && pts > challenge.beat ? `I beat ${challenge.from || 'my friend'}'s ${challenge.beat} with ${pts} points` : `I scored ${pts} points`)
+  let text = (challenge && pts > challenge.beat ? `I beat ${challenge.from || 'my friend'}'s ${challenge.beat} with ${pts} points` : `I scored ${pts} points`)
     + (meta.vil ? ` for ${meta.vil.v} (${meta.vil.d}) in Sohrai, at the Khuntau.` + (above ? ` Help us pass ${above.v}!` : vb && vb.rank === 1 ? ' We are #1 today. Keep us there!' : ' Play for our village!') + ` ${link}`
       : ` at the Khuntau (${rank}) in Sohrai. Can you beat me? ${link}`);
-  const note = $('copyNote');
+  const note = $('copyNote'), dayText = game.day ? daybull.shareText(pts, name) : ''; if (dayText) { text = dayText; track('bull.share'); }
   try {
     const blob = await scoreCard(pts, rank);
     const file = new File([blob], 'khuntau-score.png', { type: 'image/png' });
@@ -4603,17 +4685,19 @@ let villageAt = -Infinity; // Debounce repeat taps only, even if a fresh game lo
 function enterVillage() { playTap(); if (performance.now() - villageAt < 1500) return;
   if (!story && storyFailed && !game.online) { track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); return; }
   if (!story || game.online) { track('play.wait'); villageWanted = true; $('startBtn').textContent = homeT('Opening the village…'); return; } villageWanted = false; villageAt = performance.now(); $('startScreen').hidden = true; track('village'); initAudio(); game.storyRun = game.villageRun = false; story.start(); }
-$('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if (directRing) { track('play'); track('play.link'); game.storyRun = game.villageRun = false; startGame(); }
+$('startBtn').addEventListener('click', () => { playTap(); track('tap.play'); if (directRing && qs.get('bull') === istDay() && dayOn() && daybull && story && daybull.waiting()) { initAudio(); track('bull.link'); daybull.open('home'); } /* a friend's result for the bull of this very day: meet the same one */
+  else if (directRing) { track('play'); track('play.link'); game.storyRun = game.villageRun = false; startGame(); }
   else if (bullFirst()) { track('play'); track('play.first'); game.storyRun = false; game.villageRun = game.firstRun = true; startGame(); }
   else enterVillage(); });
-$('quickBtn').addEventListener('click', () => { playTap(); track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); });
+const quickRound = () => { dayOff(); track('play'); track('play.quick'); game.storyRun = game.villageRun = false; startGame(); };
+$('quickBtn').addEventListener('click', () => { playTap(); if (dayOn() && daybull && story) { initAudio(); daybull.open('home'); } else quickRound(); }); // today's bull, once the first round has been played; a round with your own animal is one tap further
 $('friendsBtn').addEventListener('click', () => { const box = $('onlineBox'); box.hidden = !box.hidden; if (!box.hidden && !isTouch) $('nameIn').focus(); }); // on a phone the keyboard would cover the sheet
 for (const id of ['homeMore', 'onlineBox']) $(id).addEventListener('click', e => { if (e.target === e.currentTarget) e.currentTarget.querySelector('.sheet-x').click(); }); // a tap beside the sheet closes it
 $('todayTile').addEventListener('click', e => { if (!$('missions').contains(e.target)) $('missions').click(); });
 $('creditsBtn').addEventListener('click', () => { $('credits').hidden = !$('credits').hidden; });
 try { if (window.SohraiApp && window.SohraiApp.info) $('credits').append(' App ' + window.SohraiApp.info() + '.'); } catch (e) {} // which app build and which game files this phone is running
-$('menuBtn').addEventListener('click', () => { if (game.villageRun && story && !game.online) { story.back(); return; } const go = game.firstRun && !story && !storyFailed; game.firstRun = false; game.mode = 'menu'; resetGame(); $('overScreen').hidden = true; $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); loadBoard(); applyShirt(); setMusic('intro'); if (go) { game.villageRun = false; enterVillage(); } /* the village is still loading: it opens by itself */ });
-$('againBtn').addEventListener('click', () => { if (game.online) netSend({ t: 'start' }); else startGame(); });
+$('menuBtn').addEventListener('click', () => { ringQuiet(); if (game.villageRun && story && !game.online) { story.back(); return; } const go = game.firstRun && !story && !storyFailed; game.firstRun = false; game.mode = 'menu'; resetGame(); $('overScreen').hidden = true; $('startScreen').hidden = false; homeBack(); renderBestLine(); renderToday(); loadBoard(); applyShirt(); setMusic('intro'); if (go) { game.villageRun = false; enterVillage(); } /* the village is still loading: it opens by itself */ });
+$('againBtn').addEventListener('click', () => { if (game.online) netSend({ t: 'start' }); else if (game.day) dayStart(game.villageRun ? 'khunt' : 'home'); else startGame(); });
 $('copyBtn').addEventListener('click', () => {
   if (game.online) { showLobby(); return; }
   return;
@@ -4678,7 +4762,7 @@ function turnTo(cur, target, rate, dt) {
 }
 
 // stage 3: after a charge that missed, he may wheel round and come straight back (once; never after hitting the post or you)
-function againMaybe() { const b = game.b; if (stage() < 3 || b.again || b.hitDone || game.p.state === 'dead' || Math.random() > (stage() >= 5 ? 0.6 : 0.45)) { b.again = false; return; }
+function againMaybe() { const b = game.b; if ((stage() < 3 && !(wild() && animal.temper.twice)) || game.loose > 0 || b.again || b.hitDone || game.p.state === 'dead' || Math.random() > (stage() >= 5 ? 0.6 : 0.45 + (stage() >= 3 && animal.temper.twice ? 0.15 : 0))) { b.again = false; return; }
   b.again = true; b.feinted = true; game.doubles = (game.doubles || 0) + 1; setBull('windup', 0.55); sfx.snort(); crowdReact('flinch');
   if (!game.hintsShown.twice) { game.hintsShown.twice = true; hint('He is coming back!', 1400); } }
 function setBull(state, dur) { const b = game.b; b.state = state; b.t = 0; b.dur = dur; }
@@ -4687,6 +4771,7 @@ function updateBull(dt) {
   if (game.online) { netBull(dt); return; }
   const b = game.b, p = game.p, d = difficulty();
   b.t += dt;
+  if (game.loose > 0 && game.mode === 'play' && p.state !== 'dead' && (game.loose -= dt) <= 0) { if (b.state === 'charge' || b.state === 'windup') game.loose = 0.001; /* they catch him after this one */ else looseEnd(false); }
   const toP = tmpV.subVectors(p.pos, b.pos); toP.y = 0;
   const distP = toP.length();
   const yawToP = Math.atan2(toP.x, toP.z);
@@ -4703,7 +4788,7 @@ function updateBull(dt) {
       if (blocked && playing) { // walk around the post to get a clear line
         bull.play('Walk', { ts: 1.1 });
         const ang = Math.atan2(b.pos.z, b.pos.x) + b.circle * dt * 0.9;
-        const r = clamp(b.pos.length(), 2.2, ROPE_L - 0.4);
+        const r = clamp(b.pos.length(), 2.2, ropeMax() - 0.4);
         const nx = Math.cos(ang) * r, nz = Math.sin(ang) * r;
         b.yaw = turnTo(b.yaw, Math.atan2(nx - b.pos.x, nz - b.pos.z), 6, dt);
         b.pos.set(nx, 0, nz);
@@ -4713,10 +4798,10 @@ function updateBull(dt) {
         b.yaw = turnTo(b.yaw, yawToP, 3.2, dt);
         const urgent = p.state === 'grab' || p.pos.length() < GRAB_R + 0.2;
         const provoked = game.t - (p.teaseT ?? -9) < 1.4;
-        const wait = provoked ? 0.15 : (urgent ? b.dur * 0.35 : b.dur) * temper().wait;
+        const wait = game.loose > 0 ? 0.15 : provoked ? 0.15 : (urgent ? b.dur * 0.35 : b.dur) * temper().wait;
         if (playing && b.t > wait && !(game.coach && ((game.coach.step < 2 && !provoked) || p.state === 'grab' || p.state === 'celebrate'))) { /* being taught: he only comes when the hide is waved, and never while you cannot answer him */
           const gentle = game.charges < mod().calm; // first charges of a round are slow and readable
-          setBull('windup', Math.max(lerp(1.05, 0.45, d) * (provoked ? 0.75 : 1), gentle ? 1.25 : 0) * temper().wind * mod().wind); sfx.snort(); crowdReact('flinch');
+          setBull('windup', Math.max(lerp(1.05, 0.45, d) * (provoked ? 0.75 : 1), gentle ? 1.25 : 0) * temper().wind * mod().wind); if (game.loose > 0) b.dur = [0.7, 0.7, 0.7, 0.66, 0.58, 0.5][stage()]; /* loose: short, but always the same within a stage */ sfx.snort(); crowdReact('flinch'); readStart();
           b.provoked = provoked; b.again = false; /* a fresh attack: he may double again (a bonk on the post used to leave this set) */
         }
       }
@@ -4731,7 +4816,7 @@ function updateBull(dt) {
       }
       b.yaw = turnTo(b.yaw, yawToP, 4.5, dt);
       { const wk = clamp(b.t / (b.dur || 1), 0, 1); arrow.material.opacity = 0.62 + 0.19 * wk + (reduceMotion ? 0 : 0.19 * Math.abs(Math.sin(b.t * (7 + 5 * wk)))); } /* the warning arrow beats faster and brighter as the windup runs out (its length is not changed) */
-      if (b.t > b.dur && !b.feinted && (stage() >= 2 || temper().feint > 0) && game.charges >= 1 && Math.random() < (stage() >= 5 ? 0.5 : stage() >= 2 ? 0.35 : 0) + temper().feint) {
+      if (b.t > b.dur && !b.feinted && !(game.loose > 0) && (stage() >= 2 || temper().feint > 0) && game.charges >= 1 && Math.random() < (stage() >= 5 ? 0.5 : stage() >= 2 ? 0.35 : 0) + temper().feint) {
         // the feint: a half-lunge and a stop, then a short second windup before the real charge
         b.feinted = true; tmpV2.set(Math.sin(b.yaw), 0, Math.cos(b.yaw));
         b.pos.addScaledVector(tmpV2, postTravel(b.pos,tmpV2.x,tmpV2.z,.7)); sfx.snort(); game.shake = Math.max(game.shake || 0, 0.15); crowdReact('flinch');
@@ -4744,8 +4829,8 @@ function updateBull(dt) {
         const lead = tmpV2.copy(p.pos).addScaledVector(p.vel, 0.25 * d); lead.y = 0;
         b.dir.subVectors(lead, b.pos).setY(0).normalize();
         b.yaw = Math.atan2(b.dir.x, b.dir.z);
-        b.speed = lerp(8.5, 13.5, d) * (game.charges < mod().calm ? 0.82 : 1) * temper().speed * (game.coach ? 0.65 : 1); /* being taught: he comes slower, so 'ROLL now!' can be read and obeyed */ b.dist = Math.max(distP + 2.5, 5); b.hitDone = false; b.hoof = 0;
-        b.minD = 99; game.charges++;
+        b.speed = lerp(8.5, 13.5, d) * (game.charges < mod().calm ? 0.82 : 1) * temper().speed * (game.coach ? 0.65 : 1); /* being taught: he comes slower, so 'ROLL now!' can be read and obeyed */ if (game.loose > 0) b.speed = clamp(b.speed * 1.08, 9.5, 14); b.dist = Math.max(distP + 2.5, 5); b.hitDone = false; b.hoof = 0;
+        b.minD = 99; game.charges++; if (game.day) daybull.charged();
         setBull('charge', 3); pushOff(b);
       }
       break;
@@ -4753,8 +4838,9 @@ function updateBull(dt) {
     case 'charge': {
       bull.play('Gallop', { fade: 0.1, ts: b.speed / 9 });
       const step = b.speed * dt;
-      if (stage() >= 4 && !b.hitDone && distP > 1.6) { // the hunter: he bends his line toward you (not at the last moment, so a late roll still beats him)
-        const want = Math.atan2(toP.x, toP.z), cur = Math.atan2(b.dir.x, b.dir.z), ny = turnTo(cur, want, stage() >= 5 ? 1.0 : 0.75, dt); b.dir.set(Math.sin(ny), 0, Math.cos(ny)); b.yaw = ny; }
+      const bend = wild() ? animal.temper.bend || 0 : 0;
+      if ((stage() >= 4 || bend) && !b.hitDone && distP > 1.6) { // the hunter: he bends his line toward you (not at the last moment, so a late roll still beats him)
+        const want = Math.atan2(toP.x, toP.z), cur = Math.atan2(b.dir.x, b.dir.z), ny = turnTo(cur, want, Math.max(bend, stage() >= 5 ? 1.0 : stage() >= 4 ? 0.75 : 0), dt); b.dir.set(Math.sin(ny), 0, Math.cos(ny)); b.yaw = ny; }
       const travel = postTravel(b.pos,b.dir.x,b.dir.z,step), struck = travel < step;
       b.pos.addScaledVector(b.dir,travel); b.dist -= travel;
       b.hoof -= dt; if (b.hoof <= 0) { b.hoof = 0.16; sfx.hoof(); effects.burst('hoof', b.pos, b.dir); if (life) life.fx('hoof', b.pos, b.dir); emit(dustPool, tmpV2.copy(b.pos).setY(0.25).addScaledVector(b.dir, -0.6), { life: 0.8, vel: new THREE.Vector3(rand(-0.6, 0.6), rand(0.6, 1.2), rand(-0.6, 0.6)), size: 0.6, grow: 1.4 }); }
@@ -4764,17 +4850,25 @@ function updateBull(dt) {
       b.minD = Math.min(b.minD ?? 99, hd);
       if (!b.hitDone && hd < 1.05 && p.invuln <= 0 && p.state !== 'roll' && p.state !== 'dead' && p.state !== 'celebrate') { b.hitDone = true; hitPlayer(); }
       const r = b.pos.length();
-      if (struck || r > ROPE_L || b.dist <= 0) closeCall(b, p);
+      if (struck || r > ropeMax() || b.dist <= 0) closeCall(b, p);
       if (struck) { // smacked the post
         setBull('stunned', lerp(1.8, 1.1, d) * temper().stun * mod().stun); bull.play('Idle_HitReact1', { once: true, fade: 0.08 }); sfx.bonk(); hitStop(0.07); game.shake = 0.35; cineR.kick = 1; postWob = { t: 0, x: b.dir.z, z: -b.dir.x }; crowdReact('flinch');
+        b.read = 0; if (game.loose > 0) { b.dur = Math.max(b.dur, 2.4); looseEnd(true); } else ropeTie();
         toast('Bonk!', 700);
-      } else if (r > ROPE_L) { // rope goes taut
-        b.pos.setLength(ROPE_L); setBull('stunned', lerp(1.5, 0.85, d) * temper().stun * mod().stun); againMaybe(); bull.play('Idle_HitReact2', { once: true, fade: 0.08 }); sfx.snap(); game.shake = 0.25;
+      } else if (game.loose > 0 && (r > ropeMax() || b.dist <= 0)) { // no rope to stop him: he digs in, turns and comes again
+        b.pos.clampLength(0, ropeMax()); setBull('recover', stage() >= 4 ? 0.45 : 0.6); if (gate('skid', 0.4)) sfx.skid(0.9); for (let i = 0; i < 5; i++) emit(dustPool, tmpV2.copy(b.pos).setY(0.15), { life: 0.8, vel: new THREE.Vector3(b.dir.x * rand(1, 3) + rand(-1, 1), rand(0.4, 1.1), b.dir.z * rand(1, 3) + rand(-1, 1)), size: 0.6, grow: 1.5 });
+      } else if (r > ROPE_L && !(game.loose > 0)) { // rope goes taut
+        b.pos.setLength(ROPE_L); setBull('stunned', lerp(1.5, 0.85, d) * temper().stun * mod().stun); if (!readEnd()) againMaybe(); bull.play('Idle_HitReact2', { once: true, fade: 0.08 }); sfx.snap(); game.shake = 0.25;
         for (let i = 0; i < 6; i++) emit(dustPool, tmpV2.copy(b.pos).setY(0.2), { life: 0.9, vel: new THREE.Vector3(rand(-1.5, 1.5), rand(0.4, 1.4), rand(-1.5, 1.5)), size: 0.7, grow: 1.6 });
+        ropePull();
       } else if (b.dist <= 0) {
         if (!b.hitDone) { if (gate('skid', 0.4)) sfx.skid(0.8); for (let i = 0; i < 4; i++) emit(dustPool, tmpV2.copy(b.pos).setY(0.15).addScaledVector(b.dir, 0.7), { life: 0.7, vel: new THREE.Vector3(b.dir.x * rand(1.5, 3) + rand(-0.5, 0.5), rand(0.3, 0.8), b.dir.z * rand(1.5, 3) + rand(-0.5, 0.5)), size: 0.5, grow: 1.5 }); } /* he missed: front hooves dig in */
-        setBull('recover', lerp(1.7, 0.85, d) * temper().stun * mod().stun); againMaybe();
+        setBull('recover', lerp(1.7, 0.85, d) * temper().stun * mod().stun); if (!readEnd()) againMaybe();
       }
+      break;
+    }
+    case 'led': { // caught: they walk him back inside the length of his rope
+      b.yaw = turnTo(b.yaw, Math.atan2(-b.pos.x, -b.pos.z), 4, dt); bull.play('Walk', { ts: 1.3 }); b.pos.setLength(Math.max(0.1, b.pos.length() - 3.4 * dt)); if (b.pos.length() < ROPE_L - 0.5) setBull('watch', 1.2);
       break;
     }
     case 'stunned':
@@ -4789,7 +4883,8 @@ function updateBull(dt) {
   // keep the bull off the post and on its rope
   const r = b.pos.length();
   clearPost(b.pos,b.yaw);
-  if (r > ROPE_L) b.pos.setLength(ROPE_L);
+  if (r > ropeMax()) b.pos.setLength(ropeMax());
+  readDraw();
 
   bull.wrap.position.copy(b.pos);
   bull.wrap.rotation.y = b.yaw;
@@ -4805,7 +4900,7 @@ function closeCall(b, p) {
     // from your side of his charge line, so you are in front and he thunders past behind you
     const mid = p.pos.clone().lerp(b.pos, 0.4), side = new THREE.Vector3(b.dir.z, 0, -b.dir.x), sg = Math.sign(side.dot(tmpV.copy(p.pos).sub(b.pos))) || 1;
     if (ringShot({ dur: 1.0, at(t, P, L) { P.copy(p.pos).addScaledVector(side, sg * 5.2).addScaledVector(b.dir, -1.2).setY(1.6 + t * 0.3); L.copy(mid).setY(0.9); return { zoom: 0.9, snap: 0.0004 }; } })) game.slow = 0.6; }
-  else if (game.coach) pop('Hoy!', 'Close call!'); else award(1, 'Close call!');
+  else if (game.coach || game.loose > 0) pop('Hoy!', 'Close call!'); /* loose: lasting it out pays, not each dodge */ else award(1, 'Close call!');
   crowdCheer(0.45, 1.15, 0, 'clap'); buzz(20);
   if (!game.coach) dodgeReact(b, p); /* the taught round stays as it was */
 }
@@ -4862,6 +4957,7 @@ function hitPlayer() {
     game.mercyUsed = true; sfx.hit(); game.shake = 0.5; cineR.kick = 1; buzz([40, 30, 40]); p.state = 'hit'; p.invuln = 2.4;
     player.play('RecieveHit', { once: true, fade: 0.06 }); toast(L('A warning!'), 1200); hint(L('He lets you off this once. No lamp lost'), 2000); track('mercy');
     setTimeout(() => { if (game.mode === 'play') hint(L(isTouch ? 'Next time, tap ROLL when he runs at you' : 'Next time, press Space when he runs at you'), 2800); }, 2300); return; }
+  if (game.loose > 0) { game.loose = Math.min(game.loose, 2.5); game.looseHit = true; } /* somebody is down: they all run in, and he is caught sooner */
   game.lives--; renderLives(); sfx.hit(); game.shake = 0.6; cineR.kick = 1.4; buzz([60, 40, 90]);
   if (!game.online && game.combo >= 2) setTimeout(() => pop('Combo lost', ''), 250);
   game.combo = 0; renderCombo();
@@ -4900,6 +4996,7 @@ function updatePlayer(dt) {
           const sx = -lz / n, sz = lx / n, rA = Math.hypot(p.pos.x + sx * 3.2, p.pos.z + sz * 3.2), rB = Math.hypot(p.pos.x - sx * 3.2, p.pos.z - sz * 3.2), s = Math.abs(rA - 5) <= Math.abs(rB - 5) ? 1 : -1; // the side that lands you nearer mid-ring: not into the post, not out at the edge
           p.rollDir.set(sx * s, 0, sz * s); }
         else fwdOf(p.yaw, p.rollDir); }
+      rolled(p.rollDir);
       p.yaw = Math.atan2(p.rollDir.x, p.rollDir.z);
       player.play('Roll', { once: true, fade: 0.06, ts: 1.5 }); sfx.whoosh();
     } else if (input.tease && p.teaseCd <= 0) {
@@ -4946,11 +5043,11 @@ function updatePlayer(dt) {
         if (game.combo >= 3) game.runMarks |= 4;
       }
       renderCombo(); sfx.grab(); if (game.combo > 1) sfx.chime(Math.min(game.combo, 6)); hitStop(0.05); if (life) life.fx('petals', game.p.pos); buzz(40); progress('pitha'); progress('combo', Math.min(game.combo, 5), true);
-      const gold = pitha.userData.gold, pts = Math.min(game.combo, 5) + (gold ? 3 : 0);
+      const gold = pitha.userData.gold, brave = game.loose > 0 ? WILDS.brave : 0, pts = Math.min(game.combo, 5) + (gold ? 3 : 0) + brave;
       if (gold) { setGold(false); crowdCheer(0.9); buzz([30, 30, 60]); game.slow = 0.25; }
       { const pp = game.p.pos.clone(), fw = new THREE.Vector3(Math.sin(game.p.yaw), 0, Math.cos(game.p.yaw)), rt = new THREE.Vector3(fw.z, 0, -fw.x), sg = Math.sign(rt.dot(tmpV.copy(camera.position).sub(pp))) || 1;
         if (ringShot({ dur: gold ? 1.5 : 1.05, at(t, P, L) { P.copy(pp).addScaledVector(fw, 2.1).addScaledVector(rt, sg * 2.6).setY(1.85 + t * 0.2); L.copy(pp).setY(1.35).lerp(tmpV.set(0, 2.1, 0), 0.4); /* three-quarter front, wide and a little high: you, the post and the pitha */ return { zoom: gold ? 0.78 : 0.88, snap: 0.0004 }; } })) game.slow = Math.max(game.slow, gold ? 0.9 : 0.55); }
-      award(pts, gold ? `Golden pitha! +${pts}` : game.combo >= 2 ? `×${pts} combo · ${['Hoy!', 'Johar!', 'Got it!', 'Snatched!'][game.pitha % 4]}` : ['Snatched!', 'Hoy!', 'Got it!', 'Johar!'][game.pitha % 4]);
+      award(pts, brave ? 'With him loose! Brave!' : gold ? `Golden pitha! +${pts}` : game.combo >= 2 ? `×${pts} combo · ${['Hoy!', 'Johar!', 'Got it!', 'Snatched!'][game.pitha % 4]}` : ['Snatched!', 'Hoy!', 'Got it!', 'Johar!'][game.pitha % 4]);
       const wp = pitha.getWorldPosition(new THREE.Vector3());
       for (let i = 0; i < 14; i++) emit(sparkPool, wp, { life: 0.9, vel: new THREE.Vector3(rand(-2, 2), rand(1, 3.5), rand(-2, 2)), size: 0.35, grow: -0.2, grav: 4, color: i % 2 ? 0xffc66b : 0xfff1c9 });
       crowd.forEach((c, i) => setTimeout(() => { if (!c.busy && !c.goingHome) c.play('Victory', { once: true, fade: 0.2 }); }, i * 60));
@@ -5303,6 +5400,8 @@ function updateDecor(dt) {
   // rope from post to bull's neck
   if (bull.neck) {
     const n = bull.neck.getWorldPosition(tmpV);
+    if (game.loose > 0) { // torn off: it drags behind him in the dust
+      const q = tmpV2.set(game.b.pos.x - Math.sin(game.b.yaw) * 3.3, 0.05, game.b.pos.z - Math.cos(game.b.yaw) * 3.3), l2 = n.distanceTo(q); rope.position.copy(q); rope.lookAt(n); rope.scale.set(1, 1, l2); bendRope(l2, q.y, n.y, dt); wearGarland(); return; }
     const len = n.distanceTo(ropeAnchor);
     rope.position.copy(ropeAnchor); rope.lookAt(n); rope.scale.set(1, 1, len); bendRope(len, ropeAnchor.y, n.y, dt);
     wearGarland(); // also while it is off: the camera of its scene looks for it the moment it is put on
@@ -5910,7 +6009,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { crowdSay, shout, shoutTick, WOW, hitPlayer, garland, get land() { return worldKit.land; }, get wood() { return worldKit.wood; }, warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { WILDS, get daybull() { return daybull; }, dayStart, dayOff, ropePull, ropeBreak, looseEnd, rolled, readStart, readEnd, readMark, ropeMax, get animal() { return animal; }, setBull, crowdSay, shout, shoutTick, WOW, hitPlayer, garland, get land() { return worldKit.land; }, get wood() { return worldKit.wood; }, warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {
@@ -5936,7 +6035,7 @@ function closePause() {
 function quitToMenu() {
   game.menuOpen = false; $('pauseScreen').hidden = true; if (photo && photo.isOpen()) photo.close(); clearTimeout(musPeek);
   if (game.online) { leaveOnline(false); return; }
-  coachEnd(false); tipTimers.forEach(clearTimeout); tipTimers = []; $('hint').classList.remove('show');
+  coachEnd(false); tipTimers.forEach(clearTimeout); tipTimers = []; $('hint').classList.remove('show'); if (game.day) daybull.end(game.score); ringQuiet();
   if (game.villageRun && story && game.mode !== 'story') { gallop(false); story.back(); return; }
   game.storyRun = game.villageRun = game.firstRun = false; if (story && story.active()) { story.stop(); story.toMenu(); return; }
   // Do not carry the last charge's particle batches into a fresh game.
@@ -6058,7 +6157,7 @@ function lookSync() { if (wardrobe) wardrobe.dressPlayer(); else if (meta.look &
 function openWardrobe(from) { if (!player || game.online) return; loadWardrobe().then(w => { if (from === 'pause') { if (game.mode !== 'paused' || !game.menuOpen) return; $('pauseScreen').hidden = true; } else { if (game.mode !== 'menu' || $('startScreen').hidden) return; $('startScreen').hidden = true; } w.open(from); }).catch(e => { console.error(e); toast(T2('Could not open. Try again.'), 1600); }); }
 $('wardBtn').addEventListener('click', () => openWardrobe('pause')); $('lookBtn').addEventListener('click', () => openWardrobe('home'));
 // the Android app's back button: pause or resume; false tells the app there was nothing to close, so it may leave
-window.__appBack = () => { if (!$('startScreen').hidden && !document.querySelector('#talk:not([hidden]), #album:not([hidden]), #tdSheet:not([hidden]), dialog[open]')) for (const id of ['onlineBox', 'homeMore']) if ($(id).checkVisibility ? $(id).checkVisibility() : $(id).offsetParent) { $(id).querySelector('.sheet-x').click(); return true; } if($('fpsReport')?.open){$('fpsReport').close();return true;} if(savedMenu?.close())return true; if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (wardrobe && wardrobe.isOpen()) { wardrobe.close(); return true; } if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (todayList && todayList.isOpen()) { todayList.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; }
+window.__appBack = () => { if (!$('startScreen').hidden && !document.querySelector('#talk:not([hidden]), #album:not([hidden]), #tdSheet:not([hidden]), dialog[open]')) for (const id of ['onlineBox', 'homeMore']) if ($(id).checkVisibility ? $(id).checkVisibility() : $(id).offsetParent) { $(id).querySelector('.sheet-x').click(); return true; } if($('fpsReport')?.open){$('fpsReport').close();return true;} if(savedMenu?.close())return true; if (daybull?.close()) return true; if (story?.panelBack()) return true; if (photo && photo.isOpen()) return photo.back(); if (wardrobe && wardrobe.isOpen()) { wardrobe.close(); return true; } if (album && album.isOpen()) { album.close(); return true; } if (talk && talk.isOpen()) { talk.close(); return true; } if (todayList && todayList.isOpen()) { todayList.close(); return true; } if (game.menuOpen) { if (!$('dirBox').hidden) dirShow(false); else closePause(); return true; } if (game.mode === 'play' || game.mode === 'story') { openPause(); return true; }
   // the home screen's own cards and the results (QA 19 Dec: back on any of them put the app in the background with the card still open)
   for (const [card, btn] of [['boardScreen', 'boardClose'], ['keepScreen', 'keepClose'], ['villageScreen', 'vilClose']]) if (!$(card).hidden) { $(btn).click(); return true; }
   if (!$('overScreen').hidden) { const b = !$('menuBtn').hidden ? $('menuBtn') : !$('copyBtn').hidden ? $('copyBtn') : null; if (b) { b.click(); return true; } }

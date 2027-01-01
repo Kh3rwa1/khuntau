@@ -88,6 +88,12 @@ const setV = (p, name, dist = 'Dumka') => j('/api/village', { pid: p, name, dist
     const d = (await j('/api/stats?days=1')).d.days[today] || {};
     check(P10.every(k => d[k] >= 1) && !('farm.steal' in d) && !('cup.' in d) && !('go.moon' in d), 'farm, house, travel, festival games, rides, yard, cup and sky steps are counted (' + P10.filter(k => !(d[k] >= 1)).join(' ') + ')');
   }
+  { // 1 Jan: today's bull, the rope that breaks and the side he knows are counted
+    const RB = ['bull.card','bull.go','bull.practise','bull.own','bull.prep','bull.ready','bull.win','bull.lose','bull.share','bull.link','loose.on','loose.tied','loose.held','loose.hit','read.on','read.fooled','read.knew'];
+    await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...RB, 'bull.free', 'loose.', 'read.mind'] }) });
+    const d = (await j('/api/stats?days=1')).d.days[today] || {};
+    check(RB.every(k => d[k] >= 1) && !('bull.free' in d) && !('loose.' in d) && !('read.mind' in d), "today's bull, the broken rope and the learned side are counted (" + RB.filter(k => !(d[k] >= 1)).join(' ') + ')');
+  }
   { // the hens, the orders and the long buys are counted
     const ST = ['open','hello','collect','feed','water','build','hen','sell','order','tool','cart'].map(k => 'stock.' + k);
     await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...ST, 'stock.steal', 'stock.'] }) });
