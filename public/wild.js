@@ -194,13 +194,14 @@ html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(56px + env(
 
   /* ---------- who hunts when ---------- */
   function label(on) { if (on === fighting) return; fighting = on; const b = $('jumpBtn'), word = tr(on ? 'ROLL' : 'JUMP'); if (b && !riding()) { b.textContent = word; b.setAttribute('aria-label', word); } if (!on) { arm(false); S.label = null; } }
+  const stalked = () => W.outdoors?.boats?.hunted() && (W.outdoors.mode === 'boat' || !sheltered(me.pos.x, me.pos.z));   // a crocodile; on foot in a village you are out of its reach
   const engaged = () => pack.some(b => b.on && ['come', 'tell', 'leap', 'rest', 'hurt'].includes(b.state) && Math.hypot(b.at.x - me.pos.x, b.at.z - me.pos.z) < 13);
   function update(dt, free) {
     clock += dt; cool -= dt; calm += dt; hunt.token -= dt; if (dead && (dead.t += dt) > 1.9 && !dead.woke) { dead.woke = true; const d = dead; fade(() => { if (dead === d) wake(d.boat); }, 620); }
     const away = !S.on || S.inside || C.meta && !ready && !(ready = !!W.routes.open) || W.games?.active || W.visits?.active, p = me.pos;
     if (away) { if (root) { root.visible = false; line.visible = false; } label(false); warn.hidden = true; if (lamps < 3 && calm > 5) lamps = 3; show(); return; }
     const safe = sheltered(p.x, p.z); safeFor = safe ? safeFor + dt : 0;
-    if (lamps < 3 && !dead && calm > TUNE.heal) { lamps++; calm = TUNE.heal * .25; C.sfx.chime?.(1); } if (safe && safeFor > 1.5 && lamps < 3 && !dead && !W.outdoors?.boats?.hunted()) { lamps = 3; calm = 99; }
+    if (lamps < 3 && !dead && calm > TUNE.heal) { lamps++; calm = TUNE.heal * .25; C.sfx.chime?.(1); } if (safe && safeFor > 1.5 && lamps < 3 && !dead && !stalked()) { lamps = 3; calm = 99; }
     if (!ON) { show(); return; }
     const croc = foe();
     if ((scan -= dt) < 0) { scan = .35; if (safe) slope = 99; else look(); if (slope < 99) { if (!root) build(); load(); } }
@@ -220,7 +221,7 @@ html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(56px + env(
     finish(mark, free, croc);
   }
   function finish(mark, free, croc) { // lamps, buttons, the warning arrow
-    const hot = !!croc || engaged(); if (hot || W.outdoors?.boats?.hunted()) calm = Math.min(calm, TUNE.heal * .4); label(hot && free && !riding() || (fighting && !!act)); if (fighting && !riding()) arm(true);
+    const hot = !!croc || engaged(); if (hot || stalked()) calm = Math.min(calm, TUNE.heal * .4); label(hot && free && !riding() || (fighting && !!act)); if (fighting && !riding()) arm(true);
     $('actBtn').classList.toggle('fight', S.label === 'HIT');
     pointer(mark || croc || (hot && pack.filter(b => b.on).sort((a, b) => a.at.distanceToSquared(me.pos) - b.at.distanceToSquared(me.pos))[0]) || (W.outdoors?.mode === 'boat' && W.outdoors.boats.crocs.find(c => c.on && ['stalk', 'tell', 'lunge'].includes(c.state)))); show();
   }

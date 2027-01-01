@@ -124,7 +124,7 @@ export function fleet(C, S, W, tr, collide) {
   const risky = () => crocs.find(c => c.on && ['tell', 'lunge', 'rest'].includes(c.state) && c.d < 4.6);
 
   function update(dt, free, a) {
-    clock += dt; const on = near() && !S.inside && S.on; if (!on) { if (root) root.visible = false; return; } if (!root) build(); root.visible = true; load();
+    clock += dt; alarm -= dt; const on = near() && !S.inside && S.on; if (!on) { if (root) root.visible = false; return; } if (!root) build(); root.visible = true; load();
     let n = 0; for (const b of boats) { b.rockV += (-b.rock * 15 - b.rockV * 2.6) * dt; b.rock = clamp(b.rock + b.rockV * dt, -.3, .3); if (Math.hypot(b.at.x - me.pos.x, b.at.z - me.pos.z) > 130) { if (!ride) { [b.at.x, , b.at.z] = [b.home[0], 0, b.home[1]]; b.yaw = b.home[2]; } continue; } const t = C.reduceMotion ? 0 : clock + b.bob, lift = .035 * Math.sin(t * 1.6) + (b === ride ? .015 * Math.min(4, Math.abs(b.v)) : 0); b.y = .02 + lift; b.pitch = .018 * Math.sin(t * 1.1) - (b === ride ? .012 * Math.max(0, b.v) : 0); O.position.set(b.at.x, b.y, b.at.z); O.rotation.set(b.pitch, b.yaw, b.rock + .025 * Math.sin(t * 1.35) - (b === ride ? (b.turn || 0) * .05 : 0), 'YXZ'); b.roll = O.rotation.z; O.scale.set(1, 1, 1); O.updateMatrix(); hulls.setMatrixAt(n++, O.matrix); }
     hulls.count = n; hulls.visible = n > 0; hulls.instanceMatrix.needsUpdate = true; if (n) hulls.computeBoundingSphere();
     const list = rings.userData.list; let live = 0; const tint = new T.Color(); list.forEach((r, i) => { if (r.t < 1.7) { r.t += dt; live++; const s = r.s * (.35 + 1.15 * r.t); O.position.set(r.x, .062, r.z); O.rotation.set(0, 0, 0); O.scale.set(s, 1, s); O.updateMatrix(); rings.setMatrixAt(i, O.matrix); rings.setColorAt(i, tint.setScalar(.2 * Math.max(0, 1 - r.t / 1.7))); } else { O.scale.set(0, 0, 0); O.updateMatrix(); rings.setMatrixAt(i, O.matrix); } }); rings.visible = live > 0; if (live) rings.instanceMatrix.needsUpdate = rings.instanceColor.needsUpdate = true;
@@ -134,7 +134,7 @@ export function fleet(C, S, W, tr, collide) {
     if (ride && a) { const b = ride, fx = Math.sin(b.yaw), fz = Math.cos(b.yaw); const down = W.wild?.dead, k = down ? .2 : 1.3; a.wrap.position.set(b.at.x - fx * k, b.y - (down ? -.13 : .44), b.at.z - fz * k); a.wrap.rotation.set(b.pitch, b.yaw, b.roll || 0); }
     else if (!told && !ride && boats.some(b => Math.hypot(b.at.x - me.pos.x, b.at.z - me.pos.z) < 9) && free && C.sfx.gate('boatHint', 240)) C.hint(tr('A boat! Walk up to it and row'), 3000);
     if (!W.wild?.on) return; if (river && !crocs.length) { const q = C.QUALITY === 0 ? 2 : CROC.n; for (let i = 0; i < q; i++) crocs.push({ wait: i }); }
-    alarm -= dt; if (hunting) alarm = 10;
+    if (hunting) alarm = 10;
     hunting = crocs.filter(c => c.on && ['stalk', 'tell', 'lunge', 'rest'].includes(c.state)).length;
     for (const c of crocs) { if (!c.on) { if (river && (c.wait -= dt * 3) < 0) { const [x, z, yaw] = STAY[crocs.indexOf(c)]; Object.assign(c, { on: true, body: beast(C, 'croc'), at: V(x, 0, z + R.z), yaw, y: 0, v: 0, hp: CROC.hp, cool: 1, state: crocs.indexOf(c) ? 'cruise' : 'bask', t: 0 }); root.add(c.body.root); } continue; }
       if (!river) { c.body.root.visible = false; continue; } if (Math.hypot(c.at.x - me.pos.x, c.at.z - me.pos.z) > 72 && c.state !== 'gone') { if (ride || Math.abs(R.at(me.pos.x, me.pos.z)[0]) < 14) { set(c, 'cruise'); place(c); } else c.body.root.visible = false; } crocThink(c, dt, free); }
