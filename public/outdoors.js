@@ -141,6 +141,7 @@ export function outdoors(C,S,W,tr,fishStart,ripple,collide){
   // JUMP is HURRY while you drive: the oxen run for a few seconds, then they need their breath back
   function rein(on){   // the same button for the oxen and for the oars
     const b=C.$('jumpBtn'),word=tr(on?'HURRY':'JUMP');b.textContent=word;b.setAttribute('aria-label',word);b.classList.toggle('tired',false);
+    document.documentElement.classList.toggle('reins',on);   // tips move up, off the boat and the oxen
   }
   function hurry(){if(mode==='boat'){if(!boats.hurry() && C.sfx.gate('tired',2.4))say('Catch your breath first');}
     else if(mode==='cart' && !team.hurry() && team.v.tired>0 && C.sfx.gate('tired',2.4))say('The oxen need their breath back');}

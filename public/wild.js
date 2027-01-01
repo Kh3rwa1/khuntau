@@ -41,6 +41,8 @@ export function wildlife(C, S, W, tr, { fade, snapCam }) {
 #wildWarn { position: fixed; z-index: 5; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; } #wildWarn[hidden] { display: none; }
 #wildBite { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 26px rgba(214,52,20,.8); transition: opacity .5s; } #wildBite.on { opacity: 1; transition: none; }
 #actBtn.fight { background: #c8401d; color: #fff; }
+html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(56px + env(safe-area-inset-top, 0px)); bottom: auto; border-radius: 14px; max-width: min(460px, calc(100vw - 270px)); } body:has(#wildHud:not([hidden])):has(#toast.show) #hint { opacity: 0; }
+@media (orientation: portrait) { html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(150px + env(safe-area-inset-top, 0px)); max-width: min(88vw, 460px); } }
 @media (max-width: 760px) and (orientation: portrait) { #wildHud { top: calc(106px + env(safe-area-inset-top, 0px)); } }
 @media (prefers-reduced-motion: reduce) { #wildHud, #wildHud svg, #wildBite { animation: none !important; transition: none !important; } }` }));
   const el = (id, html = '') => { const d = document.createElement('div'); d.id = id; d.hidden = true; d.innerHTML = html; document.body.append(d); return d; };
@@ -198,7 +200,7 @@ export function wildlife(C, S, W, tr, { fade, snapCam }) {
     const away = !S.on || S.inside || C.meta && !ready && !(ready = !!W.routes.open) || W.games?.active || W.visits?.active, p = me.pos;
     if (away) { if (root) { root.visible = false; line.visible = false; } label(false); warn.hidden = true; if (lamps < 3 && calm > 5) lamps = 3; show(); return; }
     const safe = sheltered(p.x, p.z); safeFor = safe ? safeFor + dt : 0;
-    if (lamps < 3 && !dead && calm > TUNE.heal) { lamps++; calm = TUNE.heal * .25; C.sfx.chime?.(1); } if (safe && safeFor > 1.5 && lamps < 3 && !dead) { lamps = 3; calm = 99; }
+    if (lamps < 3 && !dead && calm > TUNE.heal) { lamps++; calm = TUNE.heal * .25; C.sfx.chime?.(1); } if (safe && safeFor > 1.5 && lamps < 3 && !dead && !W.outdoors?.boats?.hunted()) { lamps = 3; calm = 99; }
     if (!ON) { show(); return; }
     const croc = foe();
     if ((scan -= dt) < 0) { scan = .35; if (safe) slope = 99; else look(); if (slope < 99) { if (!root) build(); load(); } }
