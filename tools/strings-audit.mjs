@@ -51,6 +51,7 @@ export function collect() { const out = []; // { screen, where, en, hi, src }
   pairs('public/talk.js', 'const STR = {', 'Village talk'); pairs('public/talk.js', 'const QUICK = {', 'Village talk: quick phrases');
   pairs('public/today.js', 'const STR = {', 'Today panel, days played, ring and album cards');
   pairs('public/daybull.js', 'const STR = {', "Today's bull");
+  pairs('public/jaher.js', 'const STR = {', 'Axes in the dark (the night forest)');
   { const L = obj(read('public/social.js'), 'const HI = {'); for (const en in L) out.push({ screen: 'Friends: invite, rejoin, host (social.js)', where: 'ui', en, hi: L[en], src: 'social.js HI' }); }
   pairs('public/wardrobe.js', 'const STR = {', 'Wardrobe'); pairs('public/wardrobe.js', 'const CN = {', 'Wardrobe: colour names');
   // lines written as  hi ? 'हिन्दी' : 'English'  where they are used (share cards, photo frame, a few hints)

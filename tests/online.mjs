@@ -88,6 +88,12 @@ const setV = (p, name, dist = 'Dumka') => j('/api/village', { pid: p, name, dist
     const d = (await j('/api/stats?days=1')).d.days[today] || {};
     check(P10.every(k => d[k] >= 1) && !('farm.steal' in d) && !('cup.' in d) && !('go.moon' in d), 'farm, house, travel, festival games, rides, yard, cup and sky steps are counted (' + P10.filter(k => !(d[k] >= 1)).join(' ') + ')');
   }
+  { // 1 Jan: the night forest
+    const JH = ['open','ch1','ch2','ch3','grove','freed','untied','boss','win','lost','share','counter','back'].map(k => 'jaher.' + k);
+    await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...JH, 'jaher.ch9', 'jaher.'] }) });
+    const d = (await j('/api/stats?days=1')).d.days[today] || {};
+    check(JH.every(k => d[k] >= 1) && !('jaher.ch9' in d) && !('jaher.' in d), 'the steps of the night forest are counted (' + JH.filter(k => !(d[k] >= 1)).join(' ') + ')');
+  }
   { // 1 Jan: today's bull, the rope that breaks and the side he knows are counted
     const RB = ['bull.card','bull.go','bull.practise','bull.own','bull.prep','bull.ready','bull.win','bull.lose','bull.share','bull.link','loose.on','loose.tied','loose.held','loose.hit','read.on','read.fooled','read.knew'];
     await fetch(BASE + '/api/ev', { method: 'POST', body: JSON.stringify({ k: [...RB, 'bull.free', 'loose.', 'read.mind'] }) });
