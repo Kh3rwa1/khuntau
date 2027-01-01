@@ -3069,12 +3069,27 @@ function pose(a, list, w = 1) { const bones = a.bones || (a.bones = {});
     _pax.set(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0); b.quaternion.multiply(_pq.setFromAxisAngle(_pax, ang * w)); } }
 // apply a pose once per frame from each bone's own base: a clip that has no track for a bone (or a frame where the
 // mixer did not run) leaves our last pose in place, and multiplying again would stack it up frame after frame
-function poseFrame(a, list) { const bones = a.bones || (a.bones = {});
-  for (const [bn] of list) { const b = bones[bn] !== undefined ? bones[bn] : (bones[bn] = a.root.getObjectByName(bn) || null); if (!b) continue; const u = b.userData;
-    if (!u.baseQ) { u.baseQ = b.quaternion.clone(); u.poseQ = new THREE.Quaternion(); }
-    else if (!b.quaternion.equals(u.poseQ)) u.baseQ.copy(b.quaternion); /* the mixer wrote a fresh pose: that is the new base */
-    b.quaternion.copy(u.baseQ); }
-  pose(a, list); for (const [bn] of list) { const b = bones[bn]; if (b) b.userData.poseQ.copy(b.quaternion); } }
+// Three copies userData through JSON when a late villager is cloned. Keep
+// live quaternions on the original bone's entry, outside that copy.
+const poseBones = new WeakMap();
+function poseFrame(a, list) {
+  const bones = a.bones || (a.bones = {});
+  for (const [bn] of list) {
+    const b = bones[bn] !== undefined ? bones[bn] : (bones[bn] = a.root.getObjectByName(bn) || null);
+    if (!b) continue;
+    let u = poseBones.get(b);
+    if (!u) {
+      u = { baseQ:b.quaternion.clone(), poseQ:new THREE.Quaternion() };
+      poseBones.set(b,u);
+    } else if (!b.quaternion.equals(u.poseQ)) u.baseQ.copy(b.quaternion);
+    b.quaternion.copy(u.baseQ);
+  }
+  pose(a, list);
+  for (const [bn] of list) {
+    const b = bones[bn];
+    if (b) poseBones.get(b).poseQ.copy(b.quaternion);
+  }
+}
 // Sixteen other faces for the villagers (tools/people/faces.py): how far each vertex of the head moves from the body's own face, and how
 // much of the hair's colour it takes (a moustache). Everyone with the same face shares its buffers; nothing is added to a draw.
 // The player and friends keep the plain face: the wardrobe rebuilds their bodies. Fetched beside the villagers' models; without it all look as before.
@@ -5167,7 +5182,7 @@ function butcherHands(a, down) {
   r.set(fz, 0, -fx); u.crossVectors(d, r).normalize(); r.crossVectors(u, d); c.quaternion.setFromRotationMatrix(m.makeBasis(r, u, d)); c.position.copy(t).addScaledVector(u, -0.035).addScaledVector(d, 0.012);
   t.set(mx + fz * 0.13 - fx * 0.17, 0.76, mz - fx * 0.13 - fz * 0.17); reach(UL, LL, FL, t, p.set(fz * 0.8 - fx * 0.5, -0.3, -fx * 0.8 - fz * 0.5)); // the left holds the meat still
   pointHand(LL, FL, p.set(mx + fz * 0.09, 0.71, mz - fx * 0.09));
-  for (const B of [UR, LR, UL, LL]) B.userData.poseQ.copy(B.quaternion); // still "our" pose for poseFrame, not a new base
+  for (const B of [UR, LR, UL, LL]) poseBones.get(B).poseQ.copy(B.quaternion); // still "our" pose for poseFrame, not a new base
 }
 function marketPeople(dt, v) {
   const T = market.table, buying = market.people.some(a => a.st === 'toTable' || a.st === 'take' || a.st === 'back'), ss2 = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -5910,7 +5925,7 @@ async function onRtc(from, d) {
 if (voiceOk) { $('voiceBtn').hidden = false; $('micBtn').addEventListener('click', toggleVoice); $('voiceBtn').addEventListener('click', toggleVoice); }
 renderVoice();
 if (/[?&]debug\b/.test(location.search)) { window.__sfxLog = []; for (const k of Object.keys(sfx)) { if (k === 'near' || k === 'gate') continue; const f = sfx[k]; sfx[k] = (...a) => { window.__sfxLog.push(k); return f(...a); }; } }
-if (/[?&]debug\b/.test(location.search)) window.__k = { crowdSay, shout, shoutTick, WOW, hitPlayer, garland, get land() { return worldKit.land; }, get wood() { return worldKit.wood; }, warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
+if (/[?&]debug\b/.test(location.search)) window.__k = { crowdSay, shout, shoutTick, WOW, hitPlayer, garland, get land() { return worldKit.land; }, get wood() { return worldKit.wood; }, warm, surfaces, mkActor: actor, tintActor: tint, giveFace, faceKit, weaveOn, wearDhoti, DHOTI, get drawn() { return !firstDraw; }, get social() { return social; }, loadSocial, get wardrobe() { return wardrobe; }, get today() { return todayList; }, loadWardrobe, swapPlayer, awayCull, Mat, mergeGeometries, surfaces, weather: weather.state, get story() { return story; }, get bull() { return bull; }, get player() { return player; }, setAnimal, ANIMALS, houses, input, startGame, applyStage, setGold, pitha, closeCall, get boardData() { return boardData; }, set boardData(v) { boardData = v; }, renderer, scene, camera, THREE, perf, QUALITY, crowd, drummers, voice, levels, audio, music, sfx: synthSfx, snd: sfx, net, netSend, game, hs, handi, meta, progress, gameOver, award, getTicket, loadVillages, crowdReact, get cine() { return cineR; }, pose, poseFrame, villageProps, villageFences, cutWorld, farCull, SET, market, paddyFields, rope, bendRope, flames, dustPool, sparkPool, effects, get life() { return life; }, get routines() { return routines; }, sun, loaded, sky: skyMesh, get charMat() { return charMat; }, fx, wallMat, thatchMat, get murals() { return murals; }, nbArt, NB_TEX, nbTex: { dirt: dirtTex, wall: wallTex, houseWall: houseWallTex }, skinU, MURAL, scoreCard, get talk() { return talk; }, get album() { return album; }, get photo() { return photo; }, openPhoto, talkSpot, toScreen, COACH, coachStep, coachEnd, get coachDone() { return coachDone; }, draw, view, stepUp, stepDown, RULES, DAY_RULES, HELP, buildMod, leaveRing, hitPlayer, temper, mod, soloRun, REAL, REAL_FILES, coupleTalk, BED, bedCycle, CHEER, MUSIC_VOL, STAGES, stageOf, enterSharedVillage, leaveSharedVillage, tumdakHands, tamakHands };
 
 /* ---------- pause, quit, full screen ---------- */
 function openPause() {

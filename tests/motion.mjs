@@ -32,6 +32,22 @@ try {
   await page.waitForFunction(()=>document.getElementById('startBtn').dataset.village==='ready' && (!window.__k || __k.drawn),{timeout:120000});
   await page.evaluate(()=>document.getElementById('startBtn').click());
   await page.waitForFunction(()=>__k.game.mode==='story' && __k.story.debug.W.water,{timeout:90000});
+  // A late shopkeeper can be cloned from a model that is already posed
+  // during a passenger's first ride to another village.
+  assert(await page.evaluate(()=>{
+    const {THREE,poseFrame}=__k, source={root:new THREE.Bone()};
+    source.root.name='Neck';
+    poseFrame(source,[['Neck','x',.23]]);
+    const original=source.root.quaternion.clone(), copy={root:source.root.clone()};
+    copy.root.quaternion.identity();
+    const gesture=[['Neck','y',.42]];
+    poseFrame(copy,gesture);
+    const turned=copy.root.quaternion.clone();
+    for(let i=0;i<10;i++)poseFrame(copy,gesture);
+    if(!turned.equals(copy.root.quaternion) || !original.equals(source.root.quaternion))return false;
+    poseFrame(copy,[['Neck','y',0]]);
+    return Math.abs(turned.y)>.1 && copy.root.quaternion.equals(new THREE.Quaternion());
+  }),'a copied character keeps independent, non-accumulating joint rotations');
   const result=await page.evaluate(()=>{
     const {story,game,player,THREE}=__k, {S,W,fish,strike,today}=story.debug;
     const joint=n=>player.root.getObjectByName(n), vec=()=>new THREE.Vector3();
