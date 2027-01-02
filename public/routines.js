@@ -88,7 +88,7 @@ export function initRoutines(C) {
     if (!found) return false;
     let n = 0; for (let i = t; i >= 0 && n < trail.length; i = from[i]) trail[n++] = i;                                                        // goal back to start
     let k = n - 1, w = 0; const P2 = r.path; let px = cc(trail[k] % N), pz = cc((trail[k] / N) | 0);
-    if (Math.hypot(px - r.x, pz - r.z) > 0.3) { P2[0] = px; P2[1] = pz; w = 1; }                                                               // first out to a free cell (we stood under an eave)
+    if (Math.hypot(px - r.x, pz - r.z) > 0.3 || blocked(r.x, r.z)) { P2[0] = px; P2[1] = pz; w = 1; }                                                               // first out to a free cell (we stood under an eave, or close to a wall: the way straight from there can clip a corner)
     while (k > 0 && w < WP - 2) { let j = Math.max(0, k - 60); for (; j < k - 1; j++) if (los(px, pz, cc(trail[j] % N), cc((trail[j] / N) | 0))) break;
       k = j; px = cc(trail[k] % N); pz = cc((trail[k] / N) | 0); P2[w * 2] = px; P2[w * 2 + 1] = pz; w++; }
     if (k === 0 && cell(tx, tz) === t && w) { P2[(w - 1) * 2] = tx; P2[(w - 1) * 2 + 1] = tz; }                                                // the last point is the place itself
@@ -408,10 +408,17 @@ export function initRoutines(C) {
     let sp = r.sp * clamp(Math.cos(err) * 1.6 - 0.6, 0, 1); const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw);
     if (r.ghost > 0) r.ghost -= dt; let b = sp > 0 ? bodyAhead(r, fx, fz, 0.62, r.ghost > 0 ? nSolid : dn) : -1;
     if (b >= 0) { const bx = dynX[b] - r.x, bz = dynZ[b] - r.z, on = bx * fx + bz * fz, go = Math.min(on, d, 0.62); if (Math.hypot(bx - fx * go, bz - fz * go) > dynR[b] + 0.35) b = -1; } // near, but this step does not come close to it
-    if (b >= 0) { sp = 0; r.wait += dt; if (r.wait > 0.45) { r.wait = 0; sidestep(r, b, dx / d, dz / d); } } else r.wait = Math.max(0, r.wait - dt * 0.5);
+    if (b >= 0) { sp = 0; r.wait += dt; if (r.wait > 0.45) { r.wait = 0;
+        // the second time within moments (both stepped to the same side): shoulder past. No room beside them at all: turn round, soon (below)
+        r.tight = !sidestep(r, b, dx / d, dz / d); if (!r.tight) { if (b >= nSolid && T - (r.danced ?? -9) < 2) r.ghost = 2.5; r.danced = T; } } } else r.wait = Math.max(0, r.wait - dt * 0.5);
     let st = Math.min(d, sp * dt); const nx = r.x + fx * st, nz = r.z + fz * st;
+    const meant = st;
     if (st > 0 && solid(nx, nz) && !solid(r.x, r.z)) st = 0;                                                       // never into a wall, a fence or a prop
     if (st > 0 && deeper(r.x, r.z, nx, nz)) st = 0;                                                               // turning late at a corner: never deeper into the ring or a kept-clear place
+    if (meant > 0 && !st) { // the way from here clips a corner or a doorway: one step clear of it, or a new way to the same place; at once, not after a second and a half against the wall
+      if ((r.cut = (r.cut || 0) + dt) > 0.2) { r.cut = -0.2; r.cuts = (r.cuts || 0) + 1;
+        if (!aside(r, tx, tz, true) && !r.follow) { if (r.cuts > 1 && r.st === 'go') aside(r, tx, tz, false); else if (r.st === 'toLine') plan(r, r.base.x, r.base.z); else if (r.spot) go(r, r.spot, r.sp); } } }
+    else if (st > 0) r.cut = r.cuts = 0;
     r.x += fx * st; r.z += fz * st; r.v = st / dt;
     if (r.follow && r.v>2.35) anim(r,'Run',r.v/(7.3*r.c.root.scale.x));
     else if (r.v > 0.12) anim(r, 'Walk', r.v / r.stride); else anim(r, 'Idle');
@@ -420,7 +427,7 @@ export function initRoutines(C) {
     // the last stride before a blockage as progress for another whole window.
     // Changing plans for rain or a drum call does not move the walker either.
     if ((r.x - r.mx) ** 2 + (r.z - r.mz) ** 2 > 0.2 ** 2) markProgress(r);
-    else if ((r.mt += dt) >= (b >= 0 && b < nSolid ? 1 : 1.5)) { // sooner when it is you, a vehicle or the animal: that will not walk on, and in a dead end the first new way can lead through you again
+    else if ((r.mt += dt) >= (b >= 0 && (b < nSolid || r.tight) ? 1 : 1.5)) { // sooner when there is no room, or when it is you, a vehicle or the animal: that will not walk on, and in a dead end the first new way can lead through you again
       markProgress(r);
       r.ghost = 4; // squeeze past other people, never the player, a vehicle or the animal
       if (r.follow) { r.follow.replan=0; r.k=r.n; }
@@ -428,15 +435,23 @@ export function initRoutines(C) {
         if (!plan(r, r.base.x, r.base.z)) { r.x = r.base.x; r.z = r.base.z; toLine(r); }
       } else {
         // a place whose way does not begin with what stands here (you, a vehicle, the animal)
-        for (let t = 0; t < 8; t++) {
+        let way = false; for (let t = 0; t < 8 && !way; t++) {
           if (r.spot) r.spot.no = T + (t ? 3 : 40);
           next(r);
           const ax = r.path[r.k * 2] - r.x, az = r.path[r.k * 2 + 1] - r.z, a = Math.hypot(ax, az);
-          if (r.st !== 'go' || a < 0.01 || bodyAhead(r, ax / a, az / a, 0.62, nSolid) < 0) break;
+          way = r.st !== 'go' || a < 0.01 || bodyAhead(r, ax / a, az / a, 0.62, nSolid) < 0;
         }
+        if (!way) aside(r, tx, tz, false); // a dead end, and you in its mouth: a step back, and round you from there
       }
     }
   }
+  // one step to where nothing holds you: from there the way goes on (on), or is looked for anew
+  function aside(r, tx, tz, on) { for (const d of [0.45, 0.8]) for (let k = 0; k < 16; k++) { const a = r.yaw + (k % 2 ? 1 : -1) * ((k + 1) >> 1) * Math.PI / 8, px = r.x + Math.sin(a) * d, pz = r.z + Math.cos(a) * d; if (blocked(px, pz)) continue;
+      let ok = true; for (let q = 0; q < nSolid && ok; q++) ok = Math.hypot(dynX[q] - px, dynZ[q] - pz) > dynR[q] + 0.5;
+      for (let q = 1; q <= 4 && ok; q++) { const x = r.x + (px - r.x) * q / 4, z = r.z + (pz - r.z) * q / 4; ok = !solid(x, z) && !deeper(r.x, r.z, x, z); } if (!ok) continue;
+      if (on) { let free = los(px, pz, tx, tz); for (let q = 1, m = Math.ceil(Math.hypot(tx - px, tz - pz) / 0.3); q < m && free; q++) free = !deeper(px, pz, px + (tx - px) * q / m, pz + (tz - pz) * q / m); if (!free || r.n >= WP) continue;
+        for (let k = r.n; k > r.k; k--) { r.path[k * 2] = r.path[k * 2 - 2]; r.path[k * 2 + 1] = r.path[k * 2 - 1]; } r.n++; r.path[r.k * 2] = px; r.path[r.k * 2 + 1] = pz; }
+      else { r.path[0] = px; r.path[1] = pz; r.n = 1; r.k = 0; r.whole = false; } return true; } return false; }
   // Round a body in the way, on the side it is not. The point beside it must lie well off the line to it: at 66 degrees (until
   // 30 Dec) the body still counted as straight ahead, so nobody took the first step, and somebody you stood in front of could wait 12 s.
   const ROUND = [[1.15, 0.25], [0.85, 0], [1.15, -0.4], [0.7, -0.6]];
@@ -446,7 +461,7 @@ export function initRoutines(C) {
     for (const on of [true, false]) for (const [wide, ahead] of ROUND) for (const s of [side, -side]) { const px = r.x + uz * s * wide + ux * ahead, pz = r.z - ux * s * wide + uz * ahead;
       if (blocked(px, pz) || !wayOut(r.x, r.z, px, pz) || (on && !los(px, pz, tx, tz))) continue;                  // first a point the way goes on from
       let hit = false; for (let k = 0; k < dn; k++) if (Math.hypot(dynX[k] - px, dynZ[k] - pz) < dynR[k] + 0.45) hit = true; if (hit) continue;
-      if (r.n < WP) { for (let k = r.n; k > r.k; k--) { r.path[k * 2] = r.path[k * 2 - 2]; r.path[k * 2 + 1] = r.path[k * 2 - 1]; } r.n++; r.path[r.k * 2] = px; r.path[r.k * 2 + 1] = pz; } return; } }
+      if (r.n < WP) { for (let k = r.n; k > r.k; k--) { r.path[k * 2] = r.path[k * 2 - 2]; r.path[k * 2 + 1] = r.path[k * 2 - 1]; } r.n++; r.path[r.k * 2] = px; r.path[r.k * 2 + 1] = pz; } return true; } return false; }
   function act(r, dt) {
     const s = r.spot, c = r.c, k = s ? s.kind : ''; r.v = 0; r.tm -= dt;
     if (r.want && !wet) { const w = r.want; r.want = null; if (!w.by && w.mate.by && go(r, w)) return; }                // called over for a talk
