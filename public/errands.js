@@ -2,6 +2,7 @@
 // from the player's basket and hen shelter, and can always be picked up again.
 import { afterRain } from './after-rain.js';
 import { villageEvents } from './events.js';
+import { villageSuppers } from './supper.js';
 import { villageFriends } from './friendships.js';
 import { daily, ghostGuard } from './farm.js';
 import { wantedCrop } from './economy.js';
@@ -28,7 +29,7 @@ export function reward(meta, farm, job, now = Date.now()) {
   return -1;
 }
 
-export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world, yard, pond }) {
+export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world, yard, pond, unlocked, eat }) {
   const { game, market, meta, THREE } = C;
   const carrier = market.carrier.a;
   const stall = market.scale.position.clone().setY(0);
@@ -58,11 +59,16 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world,
   const growth = villageGrowth(C, S, farm, tr);
   const events = villageEvents(C, S, farm, { tr, say, hint, pop, guide, walker: i => friends.people.name({i}) });
   const rain=world && yard && afterRain(C,S,world,{tr,say,hint,yard,pond});
-  const friends = villageFriends(C, S, { tr, say, hint, pop, guide, growth, dancers, events, rain, room: world?.room });
+  const suppers = world && unlocked && villageSuppers(C,S,world,farm,{
+    tr,say,hint,unlocked,eat,name:i=>friends.people.name({i})
+  });
+  const friends = villageFriends(C, S, { suppers, tr, say, hint, pop, guide, growth, dancers, events, rain, room: world?.room });
   // Reuse the directory beam, including after a reload when supplies have
   // to be picked up again. Only search the fields when asked for directions.
   let personalRoute, destination;
   function guide(action, b) {
+    if (action === 'supper') return suppers.invite(b);
+    if (action === 'supperHome') return suppers.home();
     if (action === 'rain') return rain.toggle();
     if (action === 'gogo') return S.inside ? hint('Talk to Gogo', 2500) : farm.way(2);
     if (action === 'farm') return farm.way(0);
@@ -174,10 +180,11 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world,
       game.p.yaw=Math.atan2(q.x-p.x,q.z-p.z);
       const reply=(label,answer)=>({label:tr(label),choose(){
         if (!friends.people.respond(r,encounter.offer,answer)) return;
+        if (answer==='join' && encounter.offer.kind==='supper')return;
         if (answer==='join') guide('walker',r);
         else hint(answer==='walk'?'I’m right here.':'Another day, then.',2200);
       }});
-      const options=[reply('Let’s go','join'),reply('Another day','later')];
+      const options=[reply(encounter.offer.kind==='supper'?'Invite for supper':'Let’s go','join'),reply('Another day','later')];
       if (encounter.canWalk) options.unshift(reply('Walk with me','walk'));
       say([[tr(encounter.who),tr(encounter.line)]],encounter.finish,null,{options});
       S.dlg.speaker=person;
@@ -256,10 +263,10 @@ export function villageErrands(C, S, farm, { tr, say, hint, pop, dancers, world,
     }
     if (neighbour) return { label: 'TALK', text: friends.people.name(neighbour.rtRec), go: () => chat(neighbour) };
   }
-  return { action, giveFirst, weigh, meeting, close, friends, growth, events, rain,
+  return { action, giveFirst, weigh, meeting, close, friends, growth, events, rain, suppers,
     get carrying() { return water?'water':grain?'grain':null; },
     stop() {
-    rain?.stop();events.stop();
+    suppers?.stop();rain?.stop();events.stop();
     friends.people.stop();
     growth.stop();
     close(); water = grain = false; bird = null;

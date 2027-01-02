@@ -353,7 +353,7 @@ export function villageMotion(C,S,W) {
         return child;
       });
       W.ball=new T.Mesh(new T.DodecahedronGeometry(.083),C.Mat({color:0xe79625}));
-      W.portions=new T.InstancedMesh(W.bite.geometry,W.bite.material,3);
+      W.portions=new T.InstancedMesh(W.bite.geometry,W.bite.material,4);
       W.portions.frustumCulled=false;
       W.room.add(W.ball,W.portions);
     }
@@ -368,10 +368,11 @@ export function villageMotion(C,S,W) {
     W.portions.visible=meal; W.portions.count=0;
     W.ball.visible=!meal;
     const turn=homeTime/1.35, u=turn%1;
-    for(let i=0;i<3;i++) {
-      const adult=i===2, c=adult?mother:W.cousins[i];
-      if (adult && (!meal || S.dlg?.speaker===mother)) continue;
-      if (adult) {
+    const guest=W.errands?.suppers?.guest;
+    for(let i=0;i<(guest?4:3);i++) {
+      const adult=i>=2, c=i===3?guest:i===2?mother:W.cousins[i];
+      if (adult && (!meal || S.dlg?.speaker===c)) continue;
+      if (i===2) {
         W.lastMealActor=c;
         const yaw=look(c,W.room.localToWorld(goal.set(-.4,0,1.76)));
         c.wrap.rotation.y+=yaw*(-Math.expm1(-3*dt));

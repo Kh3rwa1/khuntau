@@ -378,6 +378,39 @@ export function initStory(C) {
     "You went back to make peace. That took courage.":"तुम सुलह करने वापस गए। बड़ी हिम्मत की।",
     "Your grandmother’s song still goes round my head.":"तुम्हारी नानी का गीत अभी तक मन में गूँजता है।",
     "Same place as always? I know the way by heart.":"वही पुरानी जगह? रास्ता तो मुझे याद हो गया।",
+    "Meet me by the plate at home.": "घर में थाली के पास मिलना।",
+    "Invite someone else tomorrow.": "कल किसी और को बुलाना।",
+    "Supper guest": "खाने पर मेहमान",
+    "Go home": "घर जाओ",
+    "Cancel invitation": "न्योता रद्द करो",
+    "Invite for supper": "खाने पर बुलाओ",
+    "Share pitha": "पीठा बाँटो",
+    "Cook": "पकाओ",
+    "My favourite": "मेरी पसंद",
+    "Sell": "बेचो",
+    "We earned a break. Supper at yours?": "अब थोड़ा आराम करें। तुम्हारे घर खाना खाएँ?",
+    "I heard about your cooking. Can I come tonight?": "तुम्हारे खाने की तारीफ़ सुनी है। आज शाम आऊँ?",
+    "We played a one-two.": "हमने एक दूसरे को गेंद पास की थी।",
+    "One-two! Invite me for supper.": "बढ़िया पास! मुझे खाने पर बुलाओ।",
+    "You remembered my favourite!": "तुम्हें मेरी पसंद याद रही!",
+    "I still remember that pitha.": "मुझे वह पीठा अभी तक याद है।",
+    "Thanks for sharing!": "साथ खिलाने के लिए शुक्रिया!",
+    "Supper stall": "खाने की दुकान",
+    "SUPPER": "भोजन",
+    "Share supper": "साथ खाना खाओ",
+    "Where did you play?": "किस पर खेला?",
+    "Galaxy A34": "गैलेक्सी ए३४",
+    "Other Android phone": "दूसरा एंड्रॉइड फ़ोन",
+    "iPhone or iPad": "आईफ़ोन या आईपैड",
+    "Computer": "कंप्यूटर",
+    "Did someone remember you?": "क्या किसी को तुम्हारी याद थी?",
+    "I noticed a memory": "हाँ, किसी को पिछली बात याद थी",
+    "I could not tell": "पता नहीं चला",
+    "I did not meet anyone": "किसी से मुलाक़ात नहीं हुई",
+    "What needs a second look?": "किस चीज़ पर फिर से गौर करें?",
+    "Village details": "गाँव की बारीकियाँ",
+    "Both": "दोनों",
+    "Nothing I noticed": "मुझे कुछ नहीं दिखा",
     "I’m right here.":"मैं यहीं हूँ।",
     "Walk with me":"मेरे साथ चलो",
     "End walk":"सैर खत्म करो",
@@ -1263,7 +1296,8 @@ export function initStory(C) {
     });
     W.house = { stub: 1, close: () => false, stop() {}, update() { later(); }, camera() {} };
     { const put = ([r, f, h, errands, l, visits, seasons, wild]) => {
-        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W, yard:YARD, pond:FSTAND });
+        if (errands && !W.errands) W.errands = errands.villageErrands(C, S, W.farm, { tr, say, hint, pop, dancers: () => dancers, world: W, yard:YARD, pond:FSTAND,
+          unlocked:()=>save.ch>=1, eat(){ S.lock=.9; motion.begin('eat',S.lock,W.inside.pitha); C.sfx.munch(); } });
         if (l && W.stock.stub) W.stock = l.villageStock(C, S, W, tr, { words: t => Object.assign(HI, t), toast });
         if(seasons && l && !W.year){
           Object.assign(HI,seasons.HI);
@@ -1645,7 +1679,7 @@ export function initStory(C) {
   $('dlgText').insertAdjacentHTML('beforebegin', '<div id="dlgAward" hidden><canvas width="128" height="128" aria-hidden="true"></canvas><b></b><span></span></div>');
   $('dlgText').insertAdjacentHTML('beforebegin', '<div id="dlgSat" lang="sat" hidden></div>');
   $('dlgText').insertAdjacentHTML('afterend', '<p id="dlgNote" hidden></p><div id="dlgChoices"></div>');
-  function say(lines, then, subject, { options = [], keepsake } = {}) {
+  function say(lines, then, subject, { options = [], keepsake, direct = false } = {}) {
     const award = $('dlgAward');
     award.hidden = !keepsake;
     if (keepsake) {
@@ -1653,7 +1687,7 @@ export function initStory(C) {
       award.querySelector('span').textContent = keepsake.name;
       keepsake.draw(award.querySelector('canvas').getContext('2d'));
     }
-    S.dlg = { lines, i: opens(lines[0]) ? -1 : 0, then, subject, options, t: now(), keys: {} }; $('dlg').hidden = false; showLine();
+    S.dlg = { lines, i: !direct && opens(lines[0]) ? -1 : 0, then, subject, options, t: now(), keys: {} }; $('dlg').hidden = false; showLine();
   }
   // a painted portrait over the dialogue box for the three who speak: Gogo, the Majhi and the Elder (art/face-*.webp,
   // made from Dulor's photos of a Santal wall); anyone else speaks without one
@@ -1867,7 +1901,12 @@ export function initStory(C) {
     if (S.inside) {
       const I = W.inside;
       add(I.handi, 1.25, 'DRINK', 'Drink the handi', drinkHandi);
-      if (save.ch >= 1) { add(I.pitha, 1.1, 'EAT', 'Eat a pitha', eatPitha); add(I.bed, 1.5, 'REST', 'Rest on the khatia', rest); } /* first the handi: a new player's first orange button was REST (the bed is where they wake) */
+      if (save.ch >= 1) {
+        const supper=W.errands?.suppers;
+        if(supper?.ready())add(I.pitha,1.1,'SUPPER','Share supper',supper.serve);
+        else add(I.pitha, 1.1, 'EAT', 'Eat a pitha', eatPitha);
+        add(I.bed, 1.5, 'REST', 'Rest on the khatia', rest);
+      } /* first the handi: a new player's first orange button was REST (the bed is where they wake) */
       add(mother.wrap.position, 1.3, 'TALK', 'Talk to Gogo', () => {
         if (save.ch === 0) say(T.wake.slice(1));
         else if (W.errands) W.errands.friends.visit('gogo', mother);
@@ -2447,6 +2486,8 @@ export function initStory(C) {
       const q = t4.set(x, 0, z);
       for (const [cx, cz, r] of I.circles) pushOut(q, cx, cz, r + .3, v, step);
       if (W.furnishings) for (const [cx, cz, r] of W.furnishings) pushOut(q, cx, cz, r + .3, v, step);
+      const guest=W.errands?.suppers?.guest?.wrap.position;
+      if(guest)pushOut(q,guest.x,guest.z,.6,v,step);
       pushOut(q,mother.wrap.position.x-IN.x,mother.wrap.position.z-IN.z,.35+.3,v,step);
       p.set(IN.x + q.x, IN.y, IN.z + q.z); return;
     }
@@ -2735,6 +2776,7 @@ export function initStory(C) {
       m.rotation.y=C.turnTo(m.rotation.y,yaw+Math.PI,3.5,dt);
     }
     pl.wrap.position.copy(p.pos); if (air) pl.wrap.position.y += S.jy; pl.wrap.rotation.y = p.yaw; pl.wrap.visible = S.mode !== 'decorate';
+    W.errands?.suppers?.update(dt);
     W.outdoors?.update(dt,pl,free);
     W.wild?.update(dt,free);
     if (S.rest && S.rest.t >= 0) { // lying on the khatia, chest rising and falling

@@ -150,6 +150,39 @@ export function courtyard(C, angle, { hint, toast, pop }) {
     } };
     return null;
   }
+  // In solo play a stray football can knock a pot over too. Convert the
+  // contact normal to the lane's local frame for the same falling animation.
+  function football(b,v,x,z){
+    if(state.ball || b.y>.7 || Math.abs(b.x-group.position.x)>4 || Math.abs(b.z-group.position.z)>4)return 0;
+    for(let i=0;i<3;i++){
+      if(state.down & (1<<i))continue;
+      const p=state.pots[i];
+      const force=rebound(b,v,x,z,p.x,p.z,.235,.49,.4);
+      if(force<.01)continue;
+      group.worldToLocal(local.copy(p));
+      group.worldToLocal(direction.copy(b)).sub(local);
+      const length=Math.hypot(direction.x,direction.z) || 1;
+      const dx=-direction.x/length,dz=-direction.z/length;
+      if(force>=3){
+        state.down|=1<<i;
+        tips[i]={x:dx,z:dz,speed:.64+.36*Math.min(1,force/5)};
+        rock[i].a=0;reaction=1.15;strike=true;
+        if(nearby && state.down===7){C.crowdCheer(.6);pop('3/3','All three down!');}
+      }else if(!reduceMotion){
+        Object.assign(rock[i],{t:0,a:force*.11,x:-dx,z:dz});
+      }
+      return force;
+    }
+    return 0;
+  }
+  function settle(dt){
+    let moving=false;
+    for(let i=0;i<3;i++)if((state.down & (1<<i)) && falls[i]<1){
+      falls[i]=reduceMotion?1:Math.min(1,falls[i]+dt*2.65*tips[i].speed);
+      moving=true;
+    }
+    if(moving)arrange();
+  }
   function update(dt, outside, free) {
     guide.visible = false;
     const p = game.p.pos;
@@ -176,7 +209,7 @@ export function courtyard(C, angle, { hint, toast, pop }) {
       if (rocking) arrange();
     }
     const b = state.ball;
-    if (!b) return;
+    if (!b) return settle(dt);
     const before = b.hit, oldX = b.x, oldZ = b.z;
     rollStep(b,dt,state.down);
     if (before < 0 && b.hit >= 0) {
@@ -194,11 +227,7 @@ export function courtyard(C, angle, { hint, toast, pop }) {
         }
       }
     }
-    let moving = false;
-    for (let i = 0; i < 3; i++) if ((state.down & (1 << i)) && falls[i] < 1) {
-      falls[i] = reduceMotion ? 1 : Math.min(1,falls[i] + dt * 2.65 * tips[i].speed); moving = true;
-    }
-    if (moving) arrange();
+    settle(dt);
     ball.position.set(b.x,radius,b.z);
     if (!reduceMotion) {
       // Roll around the horizontal axis perpendicular to actual travel,
@@ -232,10 +261,10 @@ export function courtyard(C, angle, { hint, toast, pop }) {
     if (key === 'bowls') throwBall(n,true);
     if (key === 'potup' && Number.isInteger(n) && n >= 0 && n < 3 && !state.ball) stand(n);
   }
-  return { action, update, reset, react, peer, state };
+  return { action, update, reset, react, peer, football, state };
 }
 
-// A local kickabout. No match clock, balance changes or saved objects.
+// A local kickabout. Only a completed one-two can create a neighbour memory.
 // Sweep the plane of the player's goal so a fast kick cannot skip the line.
 export function goalCrossing(g, x, z, ball) {
   const a = (x-g.x)*g.nx + (z-g.z)*g.nz;
@@ -245,13 +274,48 @@ export function goalCrossing(g, x, z, ball) {
   return Math.abs((x-g.x+(ball.x-x)*t)*g.nz - (z-g.z+(ball.z-z)*t)*g.nx) < 1.45;
 }
 
+// Sweep the centre of the ball against a round obstacle expanded by its
+// radius. Keep the entry normal even on a grazing shot, or when a long
+// frame would carry the centre right through a thin post.
+const BALL_RADIUS=.19;
+export function rebound(b,v,x,z,cx,cz,r,height,bounce=.62){
+  if(b.y>height+BALL_RADIUS)return 0;
+  const radius=r+BALL_RADIUS, dx=b.x-x,dz=b.z-z, ox=x-cx,oz=z-cz;
+  if(Math.abs(ox)>radius+Math.abs(dx) || Math.abs(oz)>radius+Math.abs(dz))return 0;
+  const start=ox*ox+oz*oz-radius*radius;
+  let nx=ox,nz=oz;
+  if(start>0){
+    const a=dx*dx+dz*dz, approach=ox*dx+oz*dz, disc=approach*approach-a*start;
+    if(approach>=0 || disc<0 || !a)return 0;
+    const t=(-approach-Math.sqrt(disc))/a;
+    if(t>1)return 0;
+    nx+=dx*t;nz+=dz*t;
+  }else if((b.x-cx)**2+(b.z-cz)**2>radius*radius && ox*dx+oz*dz>=0)return 0;
+  let length=Math.hypot(nx,nz);
+  if(!length){nx=-v.x;nz=-v.z;length=Math.hypot(nx,nz);}
+  if(!length){nx=1;length=1;}
+  nx/=length;nz/=length;
+  b.x=cx+nx*(radius+.0001); b.z=cz+nz*(radius+.0001);
+  const impact=Math.max(0,-v.x*nx-v.z*nz);
+  v.x+=(1+bounce)*impact*nx;
+  v.z+=(1+bounce)*impact*nz;
+  return impact;
+}
+
+export function busyWithWork(r){
+  return !!(r && (r.load || r.pumping || r.visit || r.wetMode || r.talk || r.rx ||
+    r.meet?.waiting || r.speaking || r.listening || r.st==='toLine' ||
+    (r.st==='do' && ['field','pump','sit'].includes(r.spot?.kind))));
+}
+
 export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
   const { THREE:T, game, scene, sfx, $ } = C;
   const kick = $('kickBtn'), flags = $('flagsBtn'), p = game.p;
   const b = new T.Vector3(), v = new T.Vector3(), q = new T.Vector3();
   const axis = new T.Vector3(), roll = new T.Quaternion();
   const state = { b, v, area:0, goal:null, goals:0, passes:0 };
-  const R = .19;
+  const R = BALL_RADIUS;
+  let sender=null, flight=0, recoil=0;
   let ball, shade, line, aim, press, lastLabel, armed, cooldown, swing, bank, intro = false;
   let receiver = null, returnTime = 0;
   const kickText = kick.querySelector('span'), flagsText = flags.querySelector('span');
@@ -320,7 +384,7 @@ export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
     document.documentElement.classList.remove('kicking');
     state.area = state.goals = state.passes = 0; state.goal = null;
     kick.hidden = flags.hidden = true;
-    swing = returnTime = 0; receiver = null;
+    swing = returnTime = recoil = 0; receiver = sender = null;
     const life = C.life(); if (life) life.looseBall = null;
   }
   function clear(x,z) {
@@ -334,7 +398,9 @@ export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
     const nx = Math.sin(p.yaw), nz = Math.cos(p.yaw);
     b.set(p.pos.x+.65*nx-.41*nz,R,p.pos.z+.65*nz+.41*nx);
     constrain(b,0);
+    sender=receiver=null;recoil=returnTime=0;
     v.set(0,0,0); cooldown = swing = state.passes = 0; bank = armed = false;
+    obstacles(b.x,b.z);
     if (!intro) {
       intro = true;
       hint(C.isTouch ? 'Walk to dribble. Tap to kick, hold to lob. Tap the flags to set a goal.'
@@ -360,6 +426,7 @@ export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
     }
     if (!state.area || !inReach()) { startBall(); return; }
     if (swing > .17) return;
+    receive();
     // A grounded pass can be returned. A lifted shot can clear a low fence.
     const speed = (held ? 13 : 9) + Math.min(3,p.vel.length()*.5);
     v.set(nx*speed,held ? 5.7 : 1.25,nz*speed);
@@ -395,27 +462,80 @@ export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
   addEventListener('blur',cancel);
   document.addEventListener('visibilitychange',cancel);
 
-  function passBack() {
-    if (state.area!==1 || cooldown>0 || b.y>1 || Math.hypot(v.x,v.z)<1.1) return;
+  // A pass only becomes a memory on reaching the player's feet. Losing
+  // possession, resetting the ball or banking off an obstacle breaks the link.
+  function receive(){
+    if(sender!==null && inReach()){
+      W.errands?.suppers?.played(sender);
+      sender=null;
+    }
+  }
+  function passBack(x,z) {
+    if (state.area!==1 || b.y>1) return;
     for (const a of people()) {
-      if (!a.wrap.visible || a.rtRec?.budgetHidden || (a.rt && a.rtRec?.spot?.kind==='sit')) continue;
-      const pos = a.wrap.position, dx = pos.x-b.x, dz = pos.z-b.z;
-      if (dx*dx+dz*dz>.92 || dx*v.x+dz*v.z<=0) continue;
-      const tx = p.pos.x-b.x, tz = p.pos.z-b.z, d = Math.hypot(tx,tz);
-      if (d<1.6 || d>17) continue;
-      // Lead a moving player a little, leaving them room to intercept.
-      const lead = Math.min(.55,d/14);
-      v.set(tx+p.vel.x*lead,0,tz+p.vel.z*lead).setLength(5+d*.65);
-      v.y = 1.7; cooldown = .38; state.passes++;
-      receiver = a; returnTime = .36;
-      if (a.rt && a.rtRec) a.rtRec.gr = .38; // use the normal pause-and-turn gesture
+      if (!a.wrap.visible || a.rtRec?.budgetHidden)continue;
+      const pos=a.wrap.position, dx=pos.x-b.x,dz=pos.z-b.z;
+      if(dx*dx+dz*dz>.92)continue;
+      const r=a.rt && a.rtRec;
+      if(busyWithWork(r)){
+        if(rebound(b,v,x,z,pos.x,pos.z,.25,1,.32))sender=null;
+        continue;
+      }
+      if(cooldown>0 || dx*v.x+dz*v.z<=0 || v.x*v.x+v.z*v.z<1.21)continue;
+      const tx=p.pos.x-b.x, tz=p.pos.z-b.z, d=Math.hypot(tx,tz);
+      if (d<1.6 || d>17)continue;
+      const peopleBook=W.errands?.friends.people;
+      const style=r && peopleBook?.favourite(r);
+      // Ring regulars drive a fast ball, water carriers keep it low and
+      // market regulars leave a gentle, lofted first touch.
+      const pace=style==='watch'?1.13:style==='stall' ? .91 : 1;
+      const lead=Math.min(.55,d/14)/pace;
+      v.set(tx+p.vel.x*lead,0,tz+p.vel.z*lead).setLength((5+d*.65)*pace);
+      v.y=style==='pump' ? .88 : style==='stall'?2.14:1.7;
+      cooldown=.38;state.passes++;
+      receiver=a;returnTime=.36;
+      sender=r ? r.i : null; flight=2.5;
+      if(r)r.gr=.38;
       sfx.thud(.42);
-      hint('Return pass · '+state.passes,1050);
+      hint(tr('Return pass · '+state.passes)+(r && peopleBook?' · '+tr(peopleBook.name(r)):''),1050);
       break;
     }
   }
+  let fromX,fromZ,impact;
+  function solid(x,z,r,h=1.5){
+    impact=Math.max(impact,rebound(b,v,fromX,fromZ,x,z,r,h));
+  }
+  function obstacles(x,z){
+    fromX=x;fromZ=z;impact=0;
+    const g=state.goal;
+    if(g){
+      solid(g.x+1.6*g.nz,g.z-1.6*g.nx,.04,1.38);
+      solid(g.x-1.6*g.nz,g.z+1.6*g.nx,.04,1.38);
+      if(impact>1)recoil=.32;
+    }
+    for(const bike of W.rides.fleet){
+      const {position:p,rotation:r}=bike.mesh;
+      if(Math.abs(b.x-p.x)>2 || Math.abs(b.z-p.z)>2)continue;
+      // Closest point on the long axis of the frame. A tipped bike
+      // spreads sideways and can be cleared with a much lower lob.
+      const fx=Math.sin(r.y),fz=Math.cos(r.y);
+      const along=Math.max(-.78,Math.min(.78,(b.x-p.x)*fx+(b.z-p.z)*fz));
+      const reach=bike.down?-.45*Math.sin(r.z):0;
+      solid(p.x+fx*along+fz*reach,p.z+fz*along-fx*reach,
+        .19+Math.abs(reach),bike.down ? .35 : .94);
+    }
+    W.outdoors?.cartBodies(solid);
+    if(state.area===1)impact=Math.max(impact,W.court.football(b,v,x,z));
+    if(impact){
+      sender=null;
+      if(impact>2){bank=true;if(sfx.gate('bank',.13))sfx.thud(.4);}
+    }
+    return impact;
+  }
   function advance(dt) {
     cooldown -= dt;
+    if((flight-=dt)<=0)sender=null;
+    receive();
     const dx = b.x-p.pos.x, dz = b.z-p.pos.z, speed = p.vel.length();
     if (cooldown<=0 && speed>.6 && b.y<.55 && dx*dx+dz*dz<.82 &&
         dx*p.vel.x+dz*p.vel.z>=-.15) {
@@ -439,16 +559,19 @@ export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
       if (len>.00001) {
         const dot=(v.x*cx+v.z*cz)/len;
         if (dot<0) {
+          sender=null;
           v.x-=1.68*dot*cx/len; v.z-=1.68*dot*cz/len;
           if (dot < -2) { bank=true; if (sfx.gate('bank',.13)) sfx.thud(.4); }
         }
         b.x=q.x; b.z=q.z;
       }
-      passBack();
+      const struck=obstacles(x,z);
+      passBack(x,z);
+      receive();
       const g = state.goal;
       if (g) {
         if (Math.abs((x-g.x)*g.nx+(z-g.z)*g.nz)>2) armed = true;
-        if (armed && goalCrossing(g,x,z,b)) {
+        if (!struck && armed && goalCrossing(g,x,z,b)) {
           armed = false; state.goals++;
           hint((bank ? 'Bank shot · ' : 'Goal · ')+state.goals,1600);
           sfx.clapHand(.7); C.buzz(35);
@@ -483,6 +606,8 @@ export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
     const life=C.life();
     if (life) life.looseBall = free && state.area===1 && b.y<1 && v.lengthSq()>4 ? b : null;
     ball.visible=shade.visible=true; line.visible=!!state.goal;
+    recoil=Math.max(0,recoil-dt);
+    line.rotation.x=C.reduceMotion?0:.055*recoil/.32*Math.sin(44*(.32-recoil));
     ball.position.copy(b); shade.position.set(b.x,.044,b.z);
     shade.scale.setScalar(1/(1+.45*(b.y-R)));
     if (!C.reduceMotion && (x!==b.x || z!==b.z)) {
@@ -496,7 +621,7 @@ export function kickabout(C, S, W, { tr, toast, hint, people, constrain }) {
   function pose() {
     if (receiver && !C.reduceMotion) {
       const k = Math.sin(Math.PI*returnTime/.36);
-      C.pose(receiver,[['UpperLegR','x',-.94*k],['LowerLegR','x',.31*k]]);
+      C.pose(receiver,[['UpperLegR','x',-.94*k],['LowerLegR','x',.31*k],['Abdomen','y',-.27*k],['UpperArmL','z',-.54*k],['Neck','x',.18*k]]);
     }
     if (swing>0 && !C.reduceMotion && !S.jy && !S.brace) {
       const k=Math.sin(Math.PI*swing/.32);

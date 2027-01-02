@@ -93,7 +93,7 @@ function showHearts(heading,n) {
   heading.append(svg);
 }
 
-export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, events, rain, room, dancers = () => [] }) {
+export function villageFriends(C, S, { suppers, tr, say, hint, pop, guide, growth, events, rain, room, dancers = () => [] }) {
   const family = familyStories(C, S, { tr, say, hint, pop, guide, room });
   const read = id => bond(C.meta.bonds?.[id]);
   function write(id, next) {
@@ -176,7 +176,7 @@ export function villageFriends(C, S, { tr, say, hint, pop, guide, growth, events
     sit: 'I saved you a seat by the ring.',
     watch: 'Have you tried that trick with the bull’s feet yet?'
   };
-  const people = villagePeople(C, { dancers, write, tr, hint, pop, rank, meter, recollections });
+  const people = villagePeople(C, { suppers, dancers, write, tr, hint, pop, rank, meter, recollections });
 
   let ui;
   function close() {
