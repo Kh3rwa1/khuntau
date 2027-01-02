@@ -30,3 +30,22 @@ assert.deepEqual([week.rows[0].day,week.rows[6].day],['2026-04-24','2026-04-30']
 assert.deepEqual([week.born,week.back,week.cohorts],[16,3,2]);
 assert.equal(lastWeek({},now).rows.every(r=>r.phones===null),true);
 console.log('ok   seven complete days, gaps, cohort denominators and Indian midnight');
+
+// A copy of the same file is one observation. A missing answer stays unknown.
+{
+  const {summarize}=await import('../tools/playtest-summary.mjs');
+  const run={measured:'2026-01-05T12:00:00Z',viewport:[780,390],device:'a34',
+    first_step:'step',first_step_ms:60000,neighbours:'yes',review:'setting',
+    ring:{frames:2,seconds:.2,fps:10,p95_ms:145,worst_ms:145,stalls_over_100ms:1}};
+  const previous={measured:'2026-01-03T11:00:00Z',viewport:[390,780],first_step_ms:null};
+  const result=summarize([run,run,previous]);
+  assert.equal(result.duplicates,1);
+  assert.equal(result.reports,2);
+  assert.equal(result.firstStep.within60s,1);
+  assert.equal(result.firstStep.unknown,1);
+  assert.equal(result.counts.review.unknown,1);
+  assert.equal(result.counts.neighbours.yes,1);
+  assert.equal(result.a34[0].village,null);
+  assert.equal(result.a34[0].ring.worst_ms,145);
+  assert.throws(()=>summarize([{}]));
+}

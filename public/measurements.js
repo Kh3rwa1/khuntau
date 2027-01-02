@@ -66,9 +66,24 @@ export function measureDevice({game,where,tr,quality,ready}){
   select.id=label.htmlFor;
   select.style.cssText='display:block;width:100%;min-height:44px;font:inherit;background:#fff5da;color:#2a160e;border-radius:8px;margin:6px 0';
   dlg.append(close,copy,label,select,note,pre);document.body.append(dlg);
+  // Optional, self-reported categories only. No free text, device identifiers,
+  // event logging or persisted answers. A review flag is a request for follow-up.
+  const questions=[
+    ['device','Where did you play?',[['a34','Galaxy A34'],['android','Other Android phone'],['ios','iPhone or iPad'],['desktop','Computer']]],
+    ['neighbours','Did someone remember you?',[['yes','I noticed a memory'],['unclear','I could not tell'],['none','I did not meet anyone']]],
+    ['review','What needs a second look?',[['wording','Language'],['setting','Village details'],['both','Both'],['none','Nothing I noticed']]]
+  ].map(([id,title,values])=>{
+    const field=document.createElement('label'), menu=document.createElement('select');
+    menu.id=field.htmlFor='test-'+id;
+    field.style.cssText=label.style.cssText;
+    menu.style.cssText=select.style.cssText;menu.onchange=render;
+    dlg.insertBefore(field,note);dlg.insertBefore(menu,note);
+    return {id,title,field,menu,values:[choices[0],...values]};
+  });
   let report;
   function render(){
-    pre.textContent=JSON.stringify({...report,feedback:select.value||null},null,2);
+    const answers=Object.fromEntries(questions.map(q=>[q.id,q.menu.value||null]));
+    pre.textContent=JSON.stringify({...report,feedback:select.value||null,...answers},null,2);
     copy.textContent=tr('Copy report');
   }
   select.onchange=render;
@@ -84,6 +99,12 @@ export function measureDevice({game,where,tr,quality,ready}){
     }
   };
   button.onclick=()=>{
+    for(const {field,title,menu,values} of questions){
+      const previous=menu.value;
+      field.textContent=tr(title);
+      menu.replaceChildren(...values.map(([id,text])=>new Option(tr(text),id)));
+      menu.value=previous;
+    }
     const value=select.value;
     select.replaceChildren(...choices.map(([id,text])=>new Option(tr(text),id)));
     select.value=value;

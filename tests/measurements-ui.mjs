@@ -55,6 +55,12 @@ try{
     document.getElementById('deviceReport').click();
     const pre=document.querySelector('#fpsReport pre'),select=document.querySelector('#testFriction');
     if(JSON.parse(pre.textContent).feedback!==null)throw Error('An unanswered question must stay blank');
+    for(const [key,value] of Object.entries({device:'desktop',neighbours:'unclear',review:'wording'})){
+      if(JSON.parse(pre.textContent)[key]!==null)throw Error('Unexpected default answer');
+      const menu=document.getElementById('test-'+key);
+      menu.value=value;menu.dispatchEvent(new Event('change'));
+      if(JSON.parse(pre.textContent)[key]!==value)throw Error('Missing '+key);
+    }
     select.value='camera';select.dispatchEvent(new Event('change'));
     const text=pre.textContent;
     if(JSON.parse(text).feedback!=='camera')throw Error('Missing local feedback');
