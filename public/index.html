@@ -23,7 +23,14 @@
 <link rel="modulepreload" href="/vendor/three/examples/jsm/utils/BufferGeometryUtils.js">
 <script>
   // The first two models download while the page, styles and Three.js parse.
-  window.sohraiCore={};
+  // Keep the image itself so the renderer can reuse it even in a
+  // WebView with the HTTP cache disabled.
+  window.sohraiCore={portrait:new Promise(resolve=>{
+    const img=new Image();
+    img.onload=()=>resolve(img);
+    img.onerror=()=>resolve(null);
+    img.src='art/people.webp';
+  })};
   for(const path of ['models/bull.json','models/man.json']){
     const p=fetch(path).then(r=>{if(!r.ok)throw Error('model unavailable');return r.arrayBuffer();});
     p.catch(()=>{});
@@ -767,6 +774,9 @@ html.arted .pic i { background-image: url(/art/murals.webp); opacity: 1; }
 .tile .tl { padding: 4px 9px 0; font: 800 15px/19px var(--font-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
 .tile > span, .tile .missions { display: block; margin: 0; padding: 0 9px 6px; height: 16px; font: 600 12px/16px var(--font-ui); color: #7a3a16; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; list-style: none; box-sizing: content-box; }
 .tile > span b { font-weight: inherit; }
+@media (orientation:portrait) and (max-width:420px) {
+  #animalBtn > span { padding-inline: 2px; font-size: 11px; letter-spacing: -.15px; }
+}
 #todayTile { position: relative; } .tile .missions { position: absolute; inset: 0; height: auto; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 14px; } /* the whole tile is the button */ #todayTile::after { content: ''; display: block; height: 22px; flex: none; }
 .tile .missions li { display: block; flex: none; overflow: hidden; text-overflow: ellipsis; } .tile .missions li:nth-child(n+2), .tile .missions li span:last-child { display: none; }
 html.hs-new #today { display: none; } /* a phone that has never played: the title, PLAY and the village behind them */
@@ -1523,12 +1533,17 @@ function warmStep(ms) { // ms: how much of this frame it may take
   if (!W.list) { W.t0 = W.t0 || now; warmList(); }
   // the graphics chip works behind the page's back: not another slice before it says the last one is finished, or the whole queue is still there when PLAY is tapped
   const gl = renderer.getContext(); if (W.fence) { if (gl.getSyncParameter(W.fence, gl.SYNC_STATUS) !== gl.SIGNALED && now - W.fenceT < 1500) return; gl.deleteSync(W.fence); W.fence = null; if (W.last) { W.last = false; W.done = W.shown = true; W.ms = Math.round(now - W.t0); return; } if (W.lastSeen) W.shown = true; }
-  // the kinds that have finished compiling (or have had three seconds): one small picture each, the slow part is in there
-  for (let i = 0; i < W.wait.length && left();) { const w = W.wait[i]; if (!w.ready && now - w.t < 3000) { i++; continue; } W.wait.splice(i, 1); if (w.o.material && inScene(w.o)) warmDraw([w.o]); }
-  const batch = []; if (!W.fx) { W.fx = true; if (fx && fx.on) fx.render(true); }
-  while (W.i < W.list.length && left()) { const o = W.list[W.i];
+  // One scene traversal per batch. Compiled materials can share the small draw.
+  const batch = [];
+  for (let i = 0; i < W.wait.length && left();) { const w = W.wait[i]; if (!w.ready && now - w.t < 3000) { i++; continue; } W.wait.splice(i, 1); if (w.o.material && inScene(w.o)) batch.push(w.o); }
+  if (!W.fx) { W.fx = true; if (fx && fx.on) fx.render(true); }
+  // When Play is waiting, don't queue the hidden house, spare effects or
+  // other hidden actors behind the final visible material. The menu still
+  // preloads everything if the player stays there.
+  const end = W.rush && firstDraw && W.i <= W.first ? W.first : W.list.length;
+  while (W.i < end && left()) { const o = W.list[W.i];
     if (!o.material || !inScene(o)) { W.i++; continue; } // gone since the list was made
-    const key = warmKey(o); if (W.seen.has(key)) { W.i++; batch.push(o); if (batch.length === 16) warmDraw(batch.splice(0)); continue; }
+    const key = warmKey(o); if (W.seen.has(key)) { W.i++; batch.push(o); if (batch.length >= 16) warmDraw(batch.splice(0)); continue; }
     if (W.wait.length >= 8) break;
     W.seen.add(key); W.i++; const had = renderer.info.programs.length, w = { o, t: now, ready: false }, kids = o.children; W.wait.push(w); o.children = []; // this thing alone
     try { renderer.compileAsync(o, camera, scene).then(() => { w.ready = true; }, () => { w.ready = true; }); } catch (e) { w.ready = true; } finally { o.children = kids; }
@@ -2013,8 +2028,9 @@ const villageProps = [], villageFences = [], market = { people: [] }; // market:
 const paddyFields = { plots: [] }, cutWorld = { plants: [], cells: new Map(), sheaves: null, nSheaf: 0 }; // cutWorld: every clump of grass and tuft of paddy a sickle can reach
 // Keep the houses, their shared props and the field stacks in a single batch.
 // Play can respond before we build them. Village setup still waits for them.
-function buildSettlement() {
+async function buildSettlement() {
 for (let i = 0; i < 9; i++) {
+  if (isTouch && i && i%3===0 && game.mode==='menu') await yieldToInput();
   const a = i / 9 * Math.PI * 2 + 0.35, r = rand(23, 28);
   house(Math.cos(a) * r, Math.sin(a) * r, -a - Math.PI / 2 + rand(-0.2, 0.2), rand(4.5, 6.5), rand(3.6, 4.6), i % 3 === 2); // every third house has a clay-tile roof
 }
@@ -2329,7 +2345,7 @@ function leafCoat(balls) { if (!balls.length) return null; const per = [16, 20, 
         q.setFromUnitVectors(Z, dir); q2.setFromAxisAngle(Z, rand(0, 6.28)); q.multiply(q2); q2.setFromAxisAngle(tmpV.set(1, 0, 0), rand(-0.5, 0.5)); q.multiply(q2);
         const s2 = r * rand(0.8, 1.2) * big; sc.set(s2, s2, s2); im.setMatrixAt(n, m4.compose(ps, q, sc)); const b = (0.62 + 0.52 * (dir.y * 0.5 + 0.5)) * rand(0.88, 1.16); QUALITY ? col.setRGB(b, b * rand(0.95, 1.08), b * 0.9) : col.setRGB(b * 0.92, b * rand(1.22, 1.45), b * 0.75); /* the plain light leaves the painted leaves olive */ im.setColorAt(n, col); n++; } }
     im.count = n; im.frustumCulled = false; im.userData.leaves = true; im.userData.balls = balls; scene.add(im); return im; }
-function buildGroves() {
+async function buildGroves() {
   // trunks and leaves in three greens share one vertex-coloured mesh: one draw for every tree (it was four)
   // soft-shaded canopies (flat shading made every leaf ball a faceted gem): lumpy, lighter on top, dark underneath
   // where the leaves shade themselves. Duplicated corners get the same bump from a hash of their position, so no cracks.
@@ -2372,6 +2388,9 @@ function buildGroves() {
   }
   worldKit.tree = { mat: treeM, leafG, trunkG };
   for (let i = 0; i < 24; i++) {
+    // Yield between complete trees on slow phones. The grove is baked
+    // only once all the trees have arrived.
+    if (isTouch && i && i%6===0 && game.mode==='menu') await yieldToInput();
     const a = rand(0, Math.PI * 2), r = rand(31, 55), g = new THREE.Group();
     if (nearFarm(Math.cos(a)*r, Math.sin(a)*r) || (Math.sin(a)<0 && Math.abs(Math.cos(a)-.2*Math.sin(a))*r<4)) continue;
     const kind = i % 3, h = kind === 0 ? rand(3, 4) : kind === 1 ? rand(3.6, 5) : rand(3, 5); // broad like a mahua, tall and narrow like a sal, round
@@ -3853,7 +3872,12 @@ async function loadModel(url) {
 // bull and player first, alone, so they get all the bandwidth; then the villagers
 let coreDone = false, crowdDone = false;
 // the people's skin, eyes, brows and cloth: one picture, wanted with the first body (without it the eyes are blank)
-const peopleArt = new THREE.TextureLoader().loadAsync('art/people.webp').then(t => { t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4; skinU.peopleTex.value = t; }).catch(() => {});
+const peopleArt = early.portrait.then(img => img ? new THREE.Texture(img) :
+  new THREE.TextureLoader().loadAsync('art/people.webp')).then(t => {
+    t.colorSpace = THREE.NoColorSpace; t.flipY = false; t.anisotropy = 4;
+    t.needsUpdate = true;
+    skinU.peopleTex.value = t;
+  }).catch(() => {});
 function loadSet(keys) {
   return Promise.all([peopleArt, ...keys.map(k => loadModel(files[k]).then(g => {
     mergeChar(g, k); if (!g.userData.fit) fitModel(g); loaded[k] = g; loadedCount++; $('loadBar').firstElementChild.style.width = (Math.min(loadedCount, 2) / 2 * 100) + '%';
@@ -3861,6 +3885,10 @@ function loadSet(keys) {
 }
 function appReady() { try { window.SohraiApp && window.SohraiApp.ready(); } catch (e) {} } // the Android app holds its splash art until this
 const launchTiming={};
+const qs = new URLSearchParams(location.search);
+// Accept an optional build label on a voluntary test phone. Keep it out
+// of the production save, telemetry and shared URLs.
+if(qs.has('bench') && /^[a-f0-9]{7,40}$/i.test(qs.get('build')||'')) launchTiming.build=qs.get('build');
 const loadFail = (err) => { console.error(err); appReady(); $('startBtn').classList.add('wrap'); $('startBtn').textContent = 'Could not load. Refresh to retry'; $('loadErr').textContent = String(err && err.message || err).slice(0, 140); };
 // story.js is asked for as soon as PLAY is ready, beside the two villager models, not after them and four other files (12 Dec): a tap on PLAY
 // opens the village when the last of them is in. A failed fetch is tried once more under another address (a failed import() is remembered).
@@ -3874,8 +3902,14 @@ const importStory = () => import('./story.js').catch(() => new Promise(r => setT
 // Build the scenery in separate tasks alongside the later model downloads.
 const yieldToInput=()=>new Promise(done=>setTimeout(done,0));
 async function landscapeReady(){
-  await yieldToInput();buildSettlement();
-  await yieldToInput();buildGroves();
+  // Let the enabled button paint and give an immediate tap priority over
+  // constructing the village. A hidden page cannot rely on animation frames.
+  if(isTouch && CHEAP && !document.hidden)await new Promise(resolve=>{
+    const timer=setTimeout(resolve,80);
+    requestAnimationFrame(()=>{clearTimeout(timer);resolve();});
+  });
+  await yieldToInput();await buildSettlement();
+  await yieldToInput();await buildGroves();
   await yieldToInput();finishLandscape();
 }
 loadSet(['bull', 'man']).then(() => {
@@ -3901,7 +3935,6 @@ const RANKS = [[0, 'Calf'], [5, 'Herder'], [12, 'Drum Beater'], [20, 'Bull Tamer
 function rankOf(pts) { let r = RANKS[0][1]; for (const [at, n] of RANKS) if (pts >= at) r = n; return r; }
 function nextRank(pts) { return RANKS.find(([at]) => at > pts) || null; }
 // challenge links: ?beat=14&from=Gouri
-const qs = new URLSearchParams(location.search);
 const FOREST = qs.has('jaher') && !window.SohraiApp; // the night forest, by its link. Never in the Android app: Play allows no hidden features, and the age rating there was given without it (1 Jan). When it is shown to everybody: this line, the exclude in android/app/build.gradle and Play's rating form go together
 const challenge = (() => { const b = parseInt(qs.get('beat'), 10); if (!(b > 0 && b < 1000)) return null; const f = (qs.get('from') || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14); return { beat: b, from: f }; })();
 if (challenge) { const c = $('challenge'); c.textContent = `${challenge.from || 'Your friend'} scored ${challenge.beat}. Beat it!`; c.hidden = false; }
@@ -3947,9 +3980,9 @@ function lsOnce(key, val = '1') { try { if (localStorage.getItem(key) === val) r
 function benchStep(k) {
   if(!qs.has('bench') || !playT || launchTiming.first_step)return;
   launchTiming.first_step=k;
-  launchTiming.first_step_ms=Math.max(0,Date.now()-playT);
+  launchTiming.first_step_ms=Math.max(0,Math.round(performance.now())-launchTiming.tap_ms);
 }
-function playTap() { if (playT) return; playT = Date.now(); if (day0) try { const t = +localStorage.getItem('khuntau-play0'); if (t > 0 && t <= playT) playT = t; else localStorage.setItem('khuntau-play0', playT); } catch (e) {} }
+function playTap() { if (playT) return; if (qs.has('bench')) launchTiming.tap_ms=Math.round(performance.now()); playT = Date.now(); if (day0) try { const t = +localStorage.getItem('khuntau-play0'); if (t > 0 && t <= playT) playT = t; else localStorage.setItem('khuntau-play0', playT); } catch (e) {} }
 function didSomething() { track('did'); if (!day0 || !lsOnce('khuntau-did0')) return; track('did.d0');
   if (playT) { const s = (Date.now() - playT) / 1000; track('win.' + (s < 60 ? 'lt60' : s < 120 ? '60_120' : s < 300 ? '120_300' : 'gt300')); } }
 const NO_COUNT = /[?&](test|bench)\b/.test(location.search) ||
@@ -6410,6 +6443,10 @@ function frame() {
   // Better phones and laptops show the live village behind the menu as soon as it can be drawn without a freeze.
   if (!stillHome && !(menu && warmHold(true))) {
     draw();
+    if (launchTiming.tap_ms!=null && launchTiming.frame_ms==null && (game.mode==='story'||game.mode==='play')) {
+      launchTiming.frame_ms=Math.round(performance.now());
+      launchTiming.tap_to_frame_ms=launchTiming.frame_ms-launchTiming.tap_ms;
+    }
     adaptQuality(clock.elapsedTime);
   }
   voiceMix(dt);

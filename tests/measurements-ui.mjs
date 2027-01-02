@@ -16,7 +16,7 @@ try{
     return r.continue();
   });
   const wait=fn=>page.waitForFunction(fn,{timeout:120000,polling:120});
-  await page.goto('http://127.0.0.1:8791/?debug&q=low&bench',{waitUntil:'domcontentloaded'});
+  await page.goto('http://127.0.0.1:8791/?debug&q=low&bench&build=abc1234',{waitUntil:'domcontentloaded'});
   await wait(()=>document.getElementById('deviceReport'));
   await page.evaluate(()=>document.getElementById('quickBtn').click());
   await wait(()=>document.getElementById('deviceReport').textContent.includes('/3600'));
@@ -55,7 +55,7 @@ try{
     document.getElementById('deviceReport').click();
     const pre=document.querySelector('#fpsReport pre'),select=document.querySelector('#testFriction');
     if(JSON.parse(pre.textContent).feedback!==null)throw Error('An unanswered question must stay blank');
-    for(const [key,value] of Object.entries({device:'desktop',neighbours:'unclear',review:'wording'})){
+    for(const [key,value] of Object.entries({device:'desktop',neighbours:'unclear',review:'wording',help:'solo',again:'maybe'})){
       if(JSON.parse(pre.textContent)[key]!==null)throw Error('Unexpected default answer');
       const menu=document.getElementById('test-'+key);
       menu.value=value;menu.dispatchEvent(new Event('change'));
@@ -69,6 +69,9 @@ try{
   });
   assert(report.ring.frames>=1&&report.ring.worst_ms>=report.ring.p95_ms&&report.village===null);
   assert(report.play_ms>0&&report.village_ms>=report.play_ms);
+  assert.equal(report.build,'abc1234');
+  assert(report.frame_ms>=report.tap_ms && report.tap_ms>=report.play_ms);
+  assert.equal(report.tap_to_frame_ms,report.frame_ms-report.tap_ms);
   assert(await page.evaluate(()=>['first','new','uday','cohort-v1','did0'].every(key=>localStorage.getItem('khuntau-'+key)===null)));
   await page.goto('http://127.0.0.1:8791/stats.html',{waitUntil:'domcontentloaded'});
   await wait(()=>document.getElementById('funnel').textContent.includes('2 / 8'));

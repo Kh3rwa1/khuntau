@@ -51,15 +51,17 @@ async function load(q) {
   if (ENTER) {
     await page.waitForFunction(() => window.__at.play, {timeout:180000,polling:50});
     await page.evaluate(() => {
-      const hud=document.getElementById('hudScore');
-      const watch=new MutationObserver(()=>{
-        if(hud.hidden)return;
-        watch.disconnect();
-        requestAnimationFrame(()=>requestAnimationFrame(()=>{
-          window.__at.ring=performance.timeOrigin+performance.now();
-        }));
-      });
-      watch.observe(hud,{attributes:true,attributeFilter:['hidden']});
+      // The HUD becomes unhidden while the loading art can still cover it.
+      // Wait until draw() has submitted the scene and the HUD is visible.
+      const hud=document.getElementById('hudScore'), stage=document.getElementById('stage');
+      document.getElementById('startBtn').addEventListener('click',()=>{
+        window.__at.tap=performance.timeOrigin+performance.now();
+        requestAnimationFrame(function rendered(){
+          if(hud.hidden || stage.classList.contains('starting') ||
+              getComputedStyle(hud).visibility!=='visible')return requestAnimationFrame(rendered);
+          requestAnimationFrame(()=>{window.__at.ring=performance.timeOrigin+performance.now();});
+        });
+      },{once:true});
     });
     await page.tap('#startBtn');
     await page.waitForFunction(() => window.__at.ring, {timeout:180000,polling:100});
@@ -71,7 +73,7 @@ async function load(q) {
   const tasks = await page.evaluate(() => window.__long.map(l => [Math.round(l[0]), Math.round(l[1])])); // every long task: start, length (ms on the page's clock)
   const all = [...req.values()].filter(r => !/^\/api\//.test(r.p)), upTo = t => ({ n: all.filter(r => r.t <= t).length, kb: all.filter(r => r.done >= 0 && r.done <= t).reduce((s, r) => s + r.bytes, 0) / 1024 });
   const js = t => all.filter(r => r.t <= t && /\.(js|html)$|^\/$/.test(r.p)).map(r => r.p);
-  await ctx.close(); return { tPlay, tVil, tFrame, play: upTo(tPlay), vil: upTo(tVil), long, tasks, code: js(tVil), files: all.filter(r => r.t <= tVil).map(r => [r.p, Math.round(r.t), Math.round(r.done), +(r.bytes / 1024).toFixed(1)]) }; // files: path, asked at (ms), arrived at (ms), KB
+  await ctx.close(); return { tPlay, tVil, tFrame, tapToFrame:ENTER ? Math.round(at.ring-at.tap) : undefined, play: upTo(tPlay), vil: upTo(tVil), long, tasks, code: js(tVil), files: all.filter(r => r.t <= tVil).map(r => [r.p, Math.round(r.t), Math.round(r.done), +(r.bytes / 1024).toFixed(1)]) }; // files: path, asked at (ms), arrived at (ms), KB
 }
 
 async function scene(q) {
@@ -118,7 +120,7 @@ for (const q of QS) { const o = out.q[q]; L.push(`### q=${q}`, '', '| What | Val
   if (o.load) { const l = o.load; L.push(
     `| Requests asked for before PLAY is enabled | ${f(l.map(r => r.play.n))} |`, `| KB arrived before PLAY is enabled (gzip) | ${f(l.map(r => r.play.kb))} |`, `| Time to PLAY enabled, Fast 4G + CPU 4x (s) | ${f(l.map(r => r.tPlay), 2, 0.001)} |`,
     `| Requests asked for before the village is ready | ${f(l.map(r => r.vil.n))} |`, `| KB arrived before the village is ready (gzip) | ${f(l.map(r => r.vil.kb))} |`, `| Time to village ready, Fast 4G + CPU 4x (s) | ${f(l.map(r => r.tVil), 2, 0.001)} |`,
-    ...(ENTER ? [`| First ring frame after tapping Play, from navigation (s) | ${f(l.map(r => r.tFrame), 2, 0.001)} |`] : []),
+    ...(ENTER ? [`| First ring frame after tapping Play, from navigation (s) | ${f(l.map(r => r.tFrame), 2, 0.001)} |`, `| Tap to first visible ring frame (s) | ${f(l.map(r=>r.tapToFrame),2,.001)} |`] : []),
     `| Long tasks until the village is ready, CPU 4x (s) | ${f(l.map(r => r.long), 2, 0.001)} |`, `| Code files asked for before the village is ready | ${l[0].code.length}: ${l[0].code.map(p => p.replace(/^\/(vendor\/three\/)?/, '')).join(' ')} |`); }
   if (o.scene) { const S = o.scene, all = k => S.map(s => s[k]).filter(Boolean), v = n => { const a = all(n); return a.length ? `${f(a.map(x => x.calls))} calls, ${f(a.map(x => x.tris))} triangles, script ${f(a.flatMap(x => x.ms), 2)} ms a frame` : 'n/a'; }, T = S.map(s => s.trips), e = S.flatMap(s => s.errors); L.push(
     `| JS heap on the home screen, after GC (MB) | ${f(S.map(s => s.heapHome), 1)} |`, `| JS heap in the village after a visit to each place, after GC (MB) | ${f(S.map(s => s.heapVillage), 1)} |`, `| Standing in the village | ${v('village')} |`, `| At the farm | ${v('farm')} |`, `| Indoors (where a new player wakes) | ${v('indoors')} |`, `| River village | ${v('river')} |`, `| Hill village | ${v('hill')} |`,

@@ -41,6 +41,8 @@ const playReady = () => !document.getElementById('startBtn').disabled, villageRe
   // (on this machine the village is ready a moment after PLAY, so the clock cannot tell them apart: the order of the requests can.
   // The villager models and story.js are asked for when PLAY is ready; the music must come after them)
   const idx = re => P.req.findIndex(r => re.test(r.p)), firstMp3 = idx(/\.mp3$/);
+  check(P.req.filter(r=>r.p==='/art/people.webp').length===1,
+    'the renderer reuses the portrait requested by the page');
   check(firstMp3 < 0 || (firstMp3 > idx(/elder\.json$/) && firstMp3 > idx(/^\/story\.js$/) && idx(/elder\.json$/) > 0), 'no music or sound is asked for until PLAY is ready and the village files are on their way');
   check(await P.until(villageReady), 'the village becomes ready'); const tVil = P.at(); await sleep(400);
   const story = P.asked(/^\/story\.js$/)[0], late = P.asked(/^\/(talk|album|life)\.js$/)[0];

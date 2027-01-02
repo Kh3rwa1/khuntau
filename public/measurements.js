@@ -71,6 +71,8 @@ export function measureDevice({game,where,tr,quality,ready}){
   const questions=[
     ['device','Where did you play?',[['a34','Galaxy A34'],['android','Other Android phone'],['ios','iPhone or iPad'],['desktop','Computer']]],
     ['neighbours','Did someone remember you?',[['yes','I noticed a memory'],['unclear','I could not tell'],['none','I did not meet anyone']]],
+    ['help','Did you need help to play?',[['solo','I played without help'],['help','Someone helped me'],['stopped','I got stuck and stopped']]],
+    ['again','Would you come back tomorrow?',[['yes','Yes'],['maybe','Maybe'],['no','No']]],
     ['review','What needs a second look?',[['wording','Language'],['setting','Village details'],['both','Both'],['none','Nothing I noticed']]]
   ].map(([id,title,values])=>{
     const field=document.createElement('label'), menu=document.createElement('select');
@@ -111,14 +113,14 @@ export function measureDevice({game,where,tr,quality,ready}){
     label.textContent=tr('Where did you get stuck?');
     note.textContent=tr('Kept on this screen until you reload.');
     close.textContent=tr('Back');
-    report={measured:new Date().toISOString(),viewport:[innerWidth,innerHeight],quality:quality(),
+    report={measured:new Date().toISOString(),build:ready.build || null,viewport:[innerWidth,innerHeight],quality:quality(),
       first_step:null,first_step_ms:null,...ready,
       village:frameReport(samples.village),ring:frameReport(samples.ring)};
     render();dlg.showModal();dlg.scrollTop=0;last=0;
   };
   document.addEventListener('visibilitychange',()=>{last=0;});
   function tick(t){
-    const active=document.hidden||dlg.open||game.menuOpen?null:where();
+    const active=document.hidden||dlg.open||game.menuOpen||ready.frame_ms==null?null:where();
     if(active && active===scene && last>0 && t>last){
       const v=samples[active];
       if(v.length<3600)v.push(t-last);

@@ -49,3 +49,18 @@ console.log('ok   seven complete days, gaps, cohort denominators and Indian midn
   assert.equal(result.a34[0].ring.worst_ms,145);
   assert.throws(()=>summarize([{}]));
 }
+
+{
+  const {summarize}=await import('../tools/playtest-summary.mjs');
+  const a={measured:'2027-01-02',build:'ab12345',viewport:[780,390],first_step_ms:null,frame_ms:4100,tap_to_frame_ms:320,again:'yes',help:'solo'};
+  const b={...a,frame_ms:5300,tap_to_frame_ms:800,help:'stopped',again:''};
+  const c={measured:'2027-01-03',viewport:[780,390],first_step_ms:null};
+  const report=summarize([a,b,c]);
+  assert.equal(report.navigationToFrame.median_ms,4700);
+  assert.equal(report.tapToFrame.median_ms,560);
+  assert.equal(report.tapToFrame.missing,1);
+  assert.equal(report.counts.again.unknown,2);
+  assert.equal(report.counts.help.stopped,1);
+  assert.throws(()=>summarize([a,{...b,build:'abc1234'}]),/different builds/);
+  console.log('ok   device reports keep missing timings, self-reports and different builds separate');
+}
