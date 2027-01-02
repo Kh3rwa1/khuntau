@@ -77,6 +77,32 @@ try {
   await until(() => __k.crowd.some(c => c.curName === 'Defeat'));
   assert.equal(await ev(() => yard.down),5);
   console.log('OK: reset one pot and miss a fallen one');
+  await until(()=>!yard.ball);
+  const broken=await ev(()=>{
+    const court=__k.story.debug.W.court;
+    court.reset();
+    const a=yard.pots[1],dir=a.clone().sub(yard.origin).normalize();
+    positionAt(a.clone().addScaledVector(dir,-.94));
+    const shot=(power,offset)=>{
+      const b=a.clone().addScaledVector(dir,offset),v=dir.clone().multiplyScalar(power);
+      b.y=.19;
+      const hit=court.football(b,v,b.x-.38*dir.x,b.z-.38*dir.z);
+      court.update(1,true,true);
+      return hit>0 && v.dot(dir)<0;
+    };
+    if(!shot(5,-.26) || yard.down!==2 || yard.broken)return 'tip';
+    if(!shot(6,.21) || yard.broken)return 'fallen';
+    court.action(a).go();
+    if(!shot(11,-.26))return 'strike';
+    const chips=__k.scene.getObjectByName('Practice pot pieces');
+    return [yard.broken,chips?.count,chips?.visible,Array.from(chips.instanceMatrix.array).every(Number.isFinite)];
+  });
+  assert.deepEqual(broken,[2,8,true,true]);
+  await until(()=>__k.story.debug.S.near?.label==='FIX');
+  await page.screenshot({path:'tests/out/yard-repair.jpg'});
+  await act('FIX',true);
+  await until(()=>!yard.broken && !yard.down && !__k.scene.getObjectByName('Practice pot pieces').visible);
+  console.log('OK: low pass hits a fallen pot, hard kick breaks it and a fresh action repairs it');
   await ev(() => {
     const c = __k.crowd.find(c => c.sBase && c.wrap.visible);
     positionAt(c.sBase.clone().multiplyScalar(16.38 / 15.4));

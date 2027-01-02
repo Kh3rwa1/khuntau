@@ -44,7 +44,7 @@ export function courtyard(C, angle, { hint, toast, pop }) {
   C.scene.add(group);
   const global = (x,z) => group.localToWorld(new T.Vector3(x,0,z));
   const origin = global(start,0), local = new T.Vector3(), direction = new T.Vector3();
-  const state = { origin, pots: lanes.map(z => global(target,z)), marks: lanes.map(z => global(-3.05,z)), down: 0, ball: null };
+  const state = { origin, broken:0, pots: lanes.map(z => global(target,z)), marks: lanes.map(z => global(-3.05,z)), down: 0, ball: null };
   const clay = C.Mat({ vertexColors: true });
   function paint(g, color) {
     g.deleteAttribute('uv');
@@ -86,6 +86,39 @@ export function courtyard(C, angle, { hint, toast, pop }) {
   const axis = new T.Vector3(), roll = new T.Quaternion();
   // A wheel going by fast rocks a standing pot on its foot. It never falls for that: only the ball knocks pots down.
   const rock = [0,0,0].map(() => ({ a: 0, t: 0, x: 0, z: 1 }));
+  // A hard *football* strike breaks the practice pot. The scored bowling
+  // game and its room packets always keep their original tipping rules.
+  // Allocate once on the first break. Eight curved pieces share one draw.
+  let chips;
+  const shard=new T.Object3D();
+  function fragments(i,f,tip){
+    if(!chips){
+      const piece=new T.LatheGeometry([new T.Vector2(.145,-.105),
+        new T.Vector2(.23,0),new T.Vector2(.21,.105)],3,-.36,.72);
+      piece.translate(0,0,-.19);
+      const g=paint(piece,0xca562b);
+      const colours=g.attributes.color;
+      for(let j=2;j<colours.count;j+=3)colours.setXYZ(j,.9,.59,.22);
+      const mat=clay.clone();mat.side=T.DoubleSide;
+      chips=new T.InstancedMesh(g,mat,24);
+      chips.count=0;
+      chips.name='Practice pot pieces'; chips.frustumCulled=false;
+      group.add(chips);
+    }
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4+i*.17, dx=Math.sin(a), dz=Math.cos(a);
+      // Closed-form flight from the rim, followed by one shorter bounce.
+      // Scale the outward impulse with normal speed, never with frame count.
+      const t=Math.min(1,f*(1+.09*(j%3))), u=Math.min(1,t/.72), h=Math.max(0,(t-.72)/.28);
+      const spread=.16+(.11+.035*(j%3))*u, drift=tip.power*(.41*u+.058*h);
+      shard.position.set(target+dx*spread+tip.x*drift,
+        .058+(.11+.045*(j%3))*(1-u)+(.19+.04*(j%4))*4*u*(1-u)+.16*h*(1-h),
+        lanes[i]+dz*spread+tip.z*drift);
+      shard.rotation.set((j%2?1:-1)*Math.PI*.5*u,a+.28*j*u,.13*h,'YXZ');
+      shard.updateMatrix();
+      chips.setMatrixAt(chips.count++,shard.matrix);
+    }
+  }
   let nearby = false, reaction = 0, strike = false, introduced = false;
   function park() {
     state.ball = null;
@@ -93,8 +126,11 @@ export function courtyard(C, angle, { hint, toast, pop }) {
     ball.rotation.set(0,0,0);
   }
   function arrange() {
+    if(chips)chips.count=0;
     pots.forEach((m,i) => {
       const f = falls[i], tip = tips[i], r = rock[i];
+      m.visible=!(state.broken & (1<<i));
+      if(!m.visible){fragments(i,f,tip);return;}
       if (!f) {
         const sway = r.a * Math.sin(r.t * 15) * Math.exp(-3.2 * r.t);
         m.rotation.set(sway*r.z,0,sway*r.x);
@@ -107,8 +143,13 @@ export function courtyard(C, angle, { hint, toast, pop }) {
       m.quaternion.setFromAxisAngle(axis.set(tip.z,0,-tip.x),angle);
       m.position.set(target + tip.x*u*.25,.24*Math.sin(angle),lanes[i] + tip.z*u*.25);
     });
+    if(chips){
+      chips.visible=chips.count>0;
+      if(chips.visible)chips.instanceMatrix.needsUpdate=true;
+    }
   }
   function reset() {
+    state.broken=0;
     group.visible = guide.visible = false;
     state.down = reaction = 0;
     for (const r of rock) r.a = 0;
@@ -116,12 +157,13 @@ export function courtyard(C, angle, { hint, toast, pop }) {
   }
   reset();
   function stand(i) {
+    state.broken &= ~(1 << i);
     state.down &= ~(1 << i); falls[i] = 0;
     arrange();
   }
   function throwBall(lane, remote) {
     if (state.ball || lane < 0 || lane > 8 || !Number.isInteger(lane)) return;
-    if (state.down === 7) { state.down = 0; falls.fill(0); arrange(); }
+    if (state.down === 7) { state.broken = state.down = 0; falls.fill(0); arrange(); }
     state.ball = { ...rollingBall(lane), remote };
     guide.visible = false;
     if (!remote) {
@@ -145,9 +187,16 @@ export function courtyard(C, angle, { hint, toast, pop }) {
       const d = p.distanceTo(pos);
       if (d < distance) { closest = i; distance = d; }
     }
-    if (closest >= 0) return { label: 'LIFT', text: 'Stand the pot up', go() {
-      stand(closest); C.netVev('potup',closest); sfx.thud(.35); toast('Ready for another roll',950);
-    } };
+    if (closest >= 0) {
+      const bit=1<<closest, broken=!!(state.broken & bit);
+      return { label: broken?'FIX':'LIFT', text: broken?'Mend the pot':'Stand the pot up', go() {
+        if(state.ball || !(state.down & bit))return;
+        stand(closest);
+        if(!broken)C.netVev('potup',closest);
+        else if(!reduceMotion)C.player().play('PickUp',{once:true,fade:.09,ts:1.5});
+        sfx.thud(.35); toast('Ready for another roll',950);
+      } };
+    }
     return null;
   }
   // In solo play a stray football can knock a pot over too. Convert the
@@ -155,7 +204,16 @@ export function courtyard(C, angle, { hint, toast, pop }) {
   function football(b,v,x,z){
     if(state.ball || b.y>.7 || Math.abs(b.x-group.position.x)>4 || Math.abs(b.z-group.position.z)>4)return 0;
     for(let i=0;i<3;i++){
-      if(state.down & (1<<i))continue;
+      if(state.broken & (1<<i))continue;
+      if(state.down & (1<<i)){
+        // A downed pot lies beyond its chalk mark. Test its belly, not
+        // its former upright centre, so a low pass can hit it again.
+        const m=pots[i];
+        local.set(0,.22,0).applyQuaternion(m.quaternion).add(m.position).applyMatrix4(group.matrixWorld);
+        const hit=rebound(b,v,x,z,local.x,local.z,.235,.47,.51);
+        if(hit)return hit;
+        continue;
+      }
       const p=state.pots[i];
       const force=rebound(b,v,x,z,p.x,p.z,.235,.49,.4);
       if(force<.01)continue;
@@ -165,7 +223,11 @@ export function courtyard(C, angle, { hint, toast, pop }) {
       const dx=-direction.x/length,dz=-direction.z/length;
       if(force>=3){
         state.down|=1<<i;
-        tips[i]={x:dx,z:dz,speed:.64+.36*Math.min(1,force/5)};
+        tips[i]={x:dx,z:dz,speed:.64+.36*Math.min(1,force/5),power:Math.min(1,force/13)};
+        if(force>=8 && !C.shared?.()){
+          state.broken|=1<<i;
+          if(nearby)hint('Mend the pot',2400);
+        }
         rock[i].a=0;reaction=1.15;strike=true;
         if(nearby && state.down===7){C.crowdCheer(.6);pop('3/3','All three down!');}
       }else if(!reduceMotion){
@@ -178,7 +240,7 @@ export function courtyard(C, angle, { hint, toast, pop }) {
   function settle(dt){
     let moving=false;
     for(let i=0;i<3;i++)if((state.down & (1<<i)) && falls[i]<1){
-      falls[i]=reduceMotion?1:Math.min(1,falls[i]+dt*2.65*tips[i].speed);
+      falls[i]=reduceMotion?1:Math.min(1,falls[i]+dt*((state.broken & (1<<i))?1.72:2.65*tips[i].speed));
       moving=true;
     }
     if(moving)arrange();

@@ -142,6 +142,32 @@ try {
   assert.equal(next.farm.stock[0],0);
   assert.deepEqual(errors,[]);
   console.log('ok   sold a single supper order at the market');
+
+  // Reopen the guest's book on the next farm day. Only this page's
+  // clock changes. The meal and football history came from real actions.
+  const plan=await ev(()=>{
+    const guest=__k.crowd.find(c=>c.rtRec?.i===2);
+    const r=guest.rtRec, friends=d.W.errands.friends;
+    friends.people.conversation(r).finish();
+    const realNow=Date.now, now=Date.now();
+    try {
+      Date.now=()=>now+86400000;
+      if(document.getElementById('farmPanel').open)window.__appBack();
+      const active=guest.rt, shown=guest.wrap.visible, st=r.st;
+      guest.rt=guest.wrap.visible=true;
+      r.st='do';
+      document.getElementById('showPeople').click();
+      guest.rt=active;guest.wrap.visible=shown;r.st=st;
+      const row=document.querySelector('[data-walker="2"]');
+      row.scrollIntoView({block:'center'});
+      return row.innerText;
+    } finally { Date.now=realNow; }
+  });
+  assert.match(plan,/show you a trick by the ring/);
+  assert.match(plan,/Meet by the ring/);
+  await shot('return-trip');
+  assert.deepEqual(errors,[]);
+  console.log('ok   next-day invitation in the guest’s book');
 } catch(e){
   console.log(errors,await page.evaluate(()=>window.d && ({inside:d.S.inside,label:d.S.near?.label,guest:!!d.W.errands.suppers.guest})));
   await page.screenshot({path:'tests/out/supper-failure.jpg'});

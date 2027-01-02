@@ -209,6 +209,12 @@ Follow the marker home. Go to the plate near Gogo and choose **Share supper**. S
 
 Your first guest opens a **Supper stall** at **Produce market → Orders today**. It buys one of your last guest’s favourite crops each day. A shared pitha earns one point. Cooking their favourite earns two. Look for another lunch tin under the awning at 1, 3 and 6 points. Each tin adds two coins to the crop’s base price for this order.
 
+### When a guest invites you out
+
+After sharing supper with a neighbour you’ve talked to, check **Neighbours → Around the village** on a later day. They may set out for the ring, market or pump on their own. Look for their invitation, choose **Find** to follow them, and talk when they arrive. They finish deliveries and wait out rain along the way. If you miss each other, try the meeting button on their card when they’re free.
+
+A friend you played football with may show you a trick by the ring. Your guest remembers places you’ve already visited and tries somewhere new. The book keeps a line about each place you shared. Choose **Another day** when you need to postpone an invitation.
+
 ## Watching the village grow
 
 Open **Pause → Things to do → Neighbours → Our village**. Tap an unfinished task for directions or **Visit** to see what changed. Each task improves a place once. Work in any order and take as many days as you like.
@@ -248,7 +254,7 @@ While walking outdoors solo in Home, River or Hill village, tap **BALL** or pres
 
 - Walk into the ball to dribble. Face your target and follow the dotted line. Tap **KICK** or press **B** for a low pass. Hold and release for a lob over a garden fence.
 - Try a pass to a villager in the home square. Move while the ball travels and they’ll aim ahead of you. Try a bank shot off a wall, or see what happens near the chickens.
-- Free neighbours can return your passes. Watch for a fast pass from a ring regular or a low ball from a water carrier. A busy worker keeps going. Try bouncing the ball off a post, a parked bike or the cart. A hard shot can topple a courtyard pot. Walk over to stand it up again.
+- Free neighbours can return your passes. Watch for a fast pass from a ring regular or a low ball from a water carrier. A busy worker keeps going. Try bouncing the ball off a post, a parked bike or the cart. A low shot can tip a courtyard pot or bounce off one on its side. Walk up and choose **LIFT** to stand it up. A hard, direct football strike can break a pot. Choose **FIX** beside the pieces to mend it for free. The bowling game still uses **LIFT**.
 - Tap **GOAL** or press **G** in an open space. The flags mark a goal across your feet. Walk a few metres away and tap **RESET** or press **B** to bring the ball to you. Score from either side below flag height. You can move the goal at any time.
 - Hold **GOAL** or **G** and release to pack up. Riding, entering a house, leaving the village or joining friends also ends the kickabout. Scores last for this kickabout only. For a match with friends, play football in the Village Cup.
 

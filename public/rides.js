@@ -21,6 +21,24 @@ export function wheelContact(speed, yaw, nx, nz) {
 const limit = (x,lo,hi) => Math.max(lo,Math.min(hi,x));
 const follow = (from,to,rate,dt) => from+(to-from)*(-Math.expm1(-rate*dt));
 
+// A clear landing alone is not enough. Test the space from saddle to
+// ground in short steps. If the near side is fenced, try the other side
+// or step diagonally back. Never accept a position pushed across a wall.
+export function landingPath(p,side,clear){
+  const sign=side<0?-1:1;
+  for(const turn of [sign*.5,-sign*.5,sign*.7,-sign*.7,sign*.3,-sign*.3,1,0]){
+    const a=p.yaw+Math.PI*turn;
+    const dx=Math.sin(a),dz=Math.cos(a);
+    const distance=turn===1 || !turn ? 1.44:1.12;
+    let open=true;
+    for(let j=1;j<=6;j++){
+      const d=j*distance/6;
+      if(!clear(p.pos.x+dx*d,p.pos.z+dz*d)){open=false;break;}
+    }
+    if(open)return {x:p.pos.x+dx*distance,z:p.pos.z+dz*distance};
+  }
+}
+
 export function resetHandling(v) {
   Object.assign(v,{steering:0,slip:0,drifting:false,pull:0,accel:0,load:0,
     front:0,rear:0,frontRate:0,rearRate:0,frontGround:0,rearGround:0,
@@ -398,18 +416,19 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
   }
   function stepOff(side){
     const p=game.p;
-    for(const turn of [side*Math.PI/2,-side*Math.PI/2,Math.PI,0]){
-      const a=p.yaw+turn;
-      probe.copy(p.pos); probe.x+=Math.sin(a)*1.12; probe.z+=Math.cos(a)*1.12;
+    const dest=landingPath(p,side,(x,z)=>{
+      probe.set(x,p.pos.y,z);
       collide(probe,zero,0,true);
-      if(ride)avoidBikes(probe);
-      const d=probe.distanceTo(p.pos);
-      if(d>.8 && d<1.25)return probe.clone();
-    }
+      avoidBikes(probe);
+      return Math.hypot(probe.x-x,probe.z-z)<.012;
+    });
+    if(dest)return probe.clone().set(dest.x,p.pos.y,dest.z);
   }
   function park(exit=true,side=1,landing){
     if(!ride)return;
     const p=game.p,v=ride;
+    // Check before clearing ride so the saddle itself is not a wall.
+    const dest=exit && (landing || stepOff(side));
     snd?.park();
     lights(false);
     if($('hint').textContent===rideHint)C.hintOff?.();
@@ -420,7 +439,6 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     const pl=C.player(); pl.wrap.rotation.z=pl.wrap.rotation.x=0; pl.wrap.rotation.order="XYZ";
     brakeLabel(false); S.jumpAsk=false;
     if(exit){
-      const dest=landing||stepOff(side);
       if(dest)p.pos.copy(dest);
       S.lock=.25;
     }
@@ -577,13 +595,17 @@ export function rides(C, S, {collide, homeW, hint, tr, road}) {
     let up=0, scramble=0, landed=0, brace=0;
     if(v.fall && !C.reduceMotion){
       const {t,k:force,side}=v.fall;
-      const u=Math.min(1,t/.54), v2=Math.max(0,(t-.54)/.21);
+      const u=Math.min(1,t/.54), v2=limit((t-.54)/.21,0,1);
       const bounce=4*v2*(1-v2), arc=4*u*(1-u);
       up=arc-.28*bounce;
       scramble=.48*arc*Math.sin(4*Math.PI*u);
       pl.wrap.position.y+=arc*(.32+.34*force)+.085*bounce*force;
-      pl.wrap.position.x+=arc*(Math.cos(yaw)*.31*side-Math.sin(yaw)*.32);
-      pl.wrap.position.z-=arc*(Math.sin(yaw)*.31*side+Math.cos(yaw)*.32);
+      // During a dismount keep the arc over the collision-tested route.
+      // A sideways kick here used to send the shoulder through a fence.
+      if(!v.fall.landing){
+        pl.wrap.position.x+=arc*(Math.cos(yaw)*.31*side-Math.sin(yaw)*.32);
+        pl.wrap.position.z-=arc*(Math.sin(yaw)*.31*side+Math.cos(yaw)*.32);
+      }
       pl.wrap.rotation.z-=.58*side*arc;
       pl.wrap.rotation.x=-.62*up;
       if(v.fall.landing){

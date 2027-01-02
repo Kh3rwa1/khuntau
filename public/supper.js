@@ -18,7 +18,8 @@ export function readSuppers(raw) {
     const m=raw?.guests?.[i];
     if(!m) continue;
     const visits=count(m.visits,99), played=m.played===true;
-    if(visits || played) guests[i]={played,visits,favourite:!!visits && m.favourite===true};
+    if(visits || played) guests[i]={played,visits,favourite:!!visits && m.favourite===true,
+      mealDay:stamp(m.mealDay) ?? (raw.last===i?stamp(raw.served):undefined)};
   }
   const last=known(raw?.last) && guests[raw.last]?.visits ? raw.last : null;
   return {guest:known(raw?.guest)?raw.guest:null, guests, last,
@@ -56,6 +57,13 @@ export function villageSuppers(C,S,W,farm,{tr,say,hint,name,unlocked,eat}){
       (C.meta.bonds?.['walker'+i]?.hearts>0 || data.guests[i]?.played);
   }
   // A friend of a previous guest can also ask after a doorstep visit.
+  // An old save only knows when the most recent guest ate. Never
+  // invent a date for the others or offer an outing in a shared room.
+  function previousMeal(i,now){
+    const m=data.guests[i];
+    if(solo() && data.guest!==i && m?.visits && m.mealDay!=null && !today(m.mealDay,now).n)
+      return {day:m.mealDay, favourite:m.favourite, played:m.played};
+  }
   function request(i,pal){
     if(!canInvite(i) || data.guests[i]?.visits)return;
     if(data.guests[i]?.played)return 'We earned a break. Supper at yours?';
@@ -152,8 +160,9 @@ export function villageSuppers(C,S,W,farm,{tr,say,hint,name,unlocked,eat}){
       if(!ready() || data.guest!==i)return;
       const m=data.guests[i], visits=Math.min(99,(m?.visits||0)+1);
       const points=Math.min(6,data.points+(favourite?2:1));
-      const next={...data,points,last:i,guest:null,served:today(data.served).d,
-        guests:{...data.guests,[i]:{...m,visits,favourite}}};
+      const served=today(data.served).d;
+      const next={...data,points,last:i,guest:null,served,
+        guests:{...data.guests,[i]:{...m,visits,favourite,mealDay:served}}};
       if(!commit(next,favourite?k:-1))return;
       staying=!!actor?.wrap.visible && slot===i;
       eat();
@@ -189,6 +198,6 @@ export function villageSuppers(C,S,W,farm,{tr,say,hint,name,unlocked,eat}){
       },'supperSell',!!sold || !farm.state().stock[k]);
     }
   });
-  return {request,invite,home,played,journal,memory,card,ready,serve,update,stop,
+  return {request,previousMeal,invite,home,played,journal,memory,card,ready,serve,update,stop,
     get guest(){return actor?.wrap.visible ? actor : null;}};
 }

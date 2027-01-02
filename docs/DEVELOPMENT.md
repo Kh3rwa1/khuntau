@@ -126,6 +126,13 @@ Run `node tools/playtest-summary.mjs reports/*.json` on consented copies from on
 
 Use `node tests/supper.mjs` for contact maths, interrupted storage, daily limits and invitation handoffs. With the static server running, use `node tests/supper-ui.mjs` for football, the book, a home visit and a market sale in landscape. The new local data lives under `khuntau-meta.suppers`. The farm commits stock, sale income and guest memories together. The guest shares the village costume factory and leaves when the household closes.
 
+### Return visits and startup measurements
+
+- `tests/neighbours.mjs` follows an unprompted trip through the real scheduler, including a rain delay. `tests/supper.mjs` covers previous saves, the local day boundary, storage failures and repeated choices. The guest’s last meal day lives in `suppers.guests`. The walker’s entry in `bonds` records the last meal they returned, their last trip and a three-bit set of shared destinations. The save contains no actors.
+- `tests/courtyard.mjs` checks the pot tipping, the second contact, the pieces and the repair action. `tests/physics.mjs` tests the complete dismount path and blocked exits. Both use the existing test commands.
+- Run `node tools/measure.mjs --q low --only load --enter --runs 3` on both checkouts. The ring benchmark waits for the loading painting to go and the HUD to become visible, then samples the next animation frame. Times taken by the older HUD-only observer can be early. Compare fresh runs on the same host. Software rendering gives no phone FPS result.
+- For a voluntary phone playtest, add `&build=abcdef1` to the bench URL with the actual Git commit prefix. The local report includes time from navigation and from the first tap to frame submission. The browser benchmark waits for a paint opportunity. Neither measures physical display latency. The summary rejects conflicting build labels and counts missing timings separately. Keep unlabelled copies apart. Help and intent to replay are self-reported. Use the complete-day cohorts for observed returns.
+
 ### Weekly reports
 
 The seven-day section on the numbers page always ends yesterday in India. Daily totals include only days with a recorded device count. Eligible cohorts need both dates inside the week. Missing days display as unknown. Avoid combining these figures with volunteered test reports or treating them as verified individual players.

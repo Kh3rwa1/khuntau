@@ -106,3 +106,50 @@ rows.art(true,()=>tins++);
 assert.equal(tins,6);
 assert.deepEqual(f,{stock:[0,0,0],coins:5});
 console.log('ok   old saves, network boundary, lost storage, one meal and sale per day, word of mouth and stall progress');
+
+// A completed supper belongs to that guest even after somebody else eats.
+// Keep only a local farm day and a bit for each place, never live actors.
+{
+  const now=Date.now(), day=86400000, yesterday=dayNo(now-day);
+  const meta={bonds:{walker2:{hearts:2,met:'stall'}},suppers:{
+    last:2,served:yesterday,guests:{2:{visits:1,played:true},3:{visits:1}}}};
+  const ctx={meta,shared:()=>room}, r={c:{rt:true},st:'go',i:2,gr:0,rx:0};
+  let room=false,fail=false;
+  function load(){
+    const suppers=villageSuppers(ctx,{on:true},{},farm,{unlocked:()=>true});
+    assert.equal(suppers.previousMeal(3,now),undefined,'do not date another guest’s meal');
+    return villagePeople(ctx,{suppers,recollections:{},dancers:()=>[],
+      pop(){},hint(){},tr:x=>x,rank:String,meter:String,
+      write:(id,b)=>{if(fail)return false;meta.bonds[id]=b;return true;}});
+  }
+  let friends=load();
+  assert(!friends.freeTrip(r,now-2*day) && !friends.freeTrip(r,now-day));
+  for(const flag of ['wetMode','load','talk','visit','waterRun','want','meet','follow']){
+    r[flag]=true;assert(!friends.freeTrip(r,now));delete r[flag];
+  }
+  room=true;assert(!friends.freeTrip(r,now));room=false;
+  assert.match(friends.propose(r,now),/ring/);
+  assert(friends.respond(r,r.offer,'later',now));
+  friends=load();
+  assert(!friends.freeTrip(r,now));
+  assert(friends.propose(r,now+day));
+  assert(friends.respond(r,r.offer,'join',now+day));
+  assert.equal(r.meet.kind,'watch');
+  r.meet.waiting=true;
+  const story=friends.conversation(r,now+day);
+  assert.match(story.line,/dust/);
+  fail=true;assert.equal(story.finish(),false);assert(r.meet);
+  assert(!meta.bonds.walker2.trip);
+  fail=false;story.finish();
+  const after=JSON.stringify(meta);story.finish();
+  assert.equal(JSON.stringify(meta),after);
+  assert.equal(meta.bonds.walker2.places,5);
+  assert.equal(meta.bonds.walker2.returned,yesterday);
+  friends=load();
+  assert(!friends.freeTrip(r,now+2*day));
+  // The next supper leads to the last unvisited place.
+  meta.suppers.guests[2].mealDay=dayNo(now+day);
+  friends=load();
+  assert.equal(friends.freeTrip(r,now+2*day).kind,'pump');
+  console.log('ok   return invitations respect work, old saves, postponement, missed writes, shared rooms and remembered places');
+}

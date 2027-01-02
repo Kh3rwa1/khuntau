@@ -260,6 +260,7 @@ export function initRoutines(C) {
   // These are the villagers' supplies. The player's farm is never touched.
   function finish(r) {
     const k = r.spot?.kind;
+    if (r.meet?.waiting && r.meet.mealDay!=null) r.meet=null;
     if (!wet && !gatherT && (k === 'field' || k === 'pump')) {
       const dest = k === 'field' ? pickSpot(r, 'stall') : r.home;
       if (dest && !dest.by && dest.no <= T && go(r, dest)) {
@@ -290,7 +291,7 @@ export function initRoutines(C) {
     R.length = 0; visitDue = T + 6; waterDue = T;
     list.forEach((c, i) => { if (i < KEEP) { c.rt = false; return; }
       const r = c.rtRec || (c.rtRec = { c, path: new Float32Array(WP * 2) });
-      Object.assign(r, { i, waterRun:null, pumping:false, speaking:false, listening:false, glance:null, nextLook:0, gaze:0, nod:0, handHeight:0, meet:null, offer:null, follow:null, pal:I.W.errands?.friends.people.pal(i), interest:null, news:null, visit: null, lastHost: false, want: null, load: null, shift: i % 2 ? T + 45 : T, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
+      Object.assign(r, { i, tripDue:0, waterRun:null, pumping:false, speaking:false, listening:false, glance:null, nextLook:0, gaze:0, nod:0, handHeight:0, meet:null, offer:null, follow:null, pal:I.W.errands?.friends.people.pal(i), interest:null, news:null, visit: null, lastHost: false, want: null, load: null, shift: i % 2 ? T + 45 : T, x: c.wrap.position.x, z: c.wrap.position.z, y: 0, yaw: c.wrap.rotation.y, st: 'line', n: 0, k: 0, whole: true, sp: WALK, spot: null, last: '', tm: rand(1, 4), ph: 0, wait: 0, mx: 0, mz: 0, mt: 0,
         stride: STRIDE * c.root.scale.x, acc: rand(0, 1.5), steps: 0, coarse: 0, v: 0, ts: 0, seen: false, greet: -99, gr: 0, rx: 0, rxT: 0, hop: 0, vx: 0, vz: 0, talk: false, wetMode: false, shown: false, base: c.sBase, goalX: 0, goalZ: 0 });
       c.rt = false; R.push(r); });
   }
@@ -358,6 +359,20 @@ export function initRoutines(C) {
       if (kind!==was && PART[part()][kind]>0) {
         const place=pickSpot(r,kind);
         if (place && go(r,place)) return;
+      }
+    }
+    // After a supper a guest may set out first. Claim no destination
+    // until the normal route planner has found a path. A missed meeting
+    // frees the spot and never spends the memory.
+    if (!wet && !gatherT && !r.meet && r.st==='do' && was && T >= (r.tripDue || 0)) {
+      const trip=I.W.errands?.friends.people.freeTrip?.(r);
+      if(trip && trip.kind!==was){
+        const place=pickSpot(r,trip.kind);
+        if(place && go(r,place)){
+          r.meet={...trip,waiting:false,patience:55};
+          r.tripDue=T+240;
+          return;
+        }
       }
     }
     // Only redirect spare time. Paid deliveries, safe shelter, personal

@@ -6,6 +6,10 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Unreleased
 
+- Former supper guests choose return outings, remember places they have shared and beckon to the player. A delivery or sudden rain can delay their arrival.
+- Fallen practice pots now deflect the football. A hard kick can break a pot into pieces that the player can mend. Bike dismounts check the path past fences before landing.
+- Phone startup reuses the first character texture and batches shader preparation. The optional device report separates time to the first game frame from time to the first win and records whether the tester needed help.
+
 - Named neighbours can remember a return pass, ask to come for supper and tell a friend. Share a meal at home to start a daily produce order and grow a stall at the market.
 - Football rebounds from bamboo posts, bikes and the cart. A strong shot knocks courtyard pots over. Neighbours return the ball differently and keep working when their hands are full.
 - Optional phone playtests can record feedback on controls, neighbours and village details. A local summary keeps frame spikes and incomplete sessions visible.

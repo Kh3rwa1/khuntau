@@ -7,10 +7,12 @@ const categories={
   device:['a34','android','ios','desktop'],
   neighbours:['yes','unclear','none'],
   feedback:['clear','navigation','controls','camera','speed','other'],
+  help:['solo','help','stopped'],
+  again:['yes','maybe','no'],
   review:['wording','setting','both','none']
 };
 export function summarize(reports){
-  const counts={}, dates=[], seen=new Set();
+  const counts={}, dates=[], seen=new Set(), builds=new Set(), frames=[], taps=[];
   for(const [k,choices] of Object.entries(categories))
     counts[k]=Object.fromEntries([...choices,'unknown'].map(k=>[k,0]));
   const output={reports:0,duplicates:0,from:null,to:null,counts,
@@ -22,6 +24,9 @@ export function summarize(reports){
     if(seen.has(key)){output.duplicates++;continue;}
     seen.add(key);output.reports++;
     dates.push(new Date(r.measured).toISOString());
+    if(typeof r.build==='string' && /^[a-f0-9]{7,40}$/i.test(r.build))builds.add(r.build.toLowerCase());
+    if(finite(r.frame_ms))frames.push(r.frame_ms);
+    if(finite(r.tap_to_frame_ms))taps.push(r.tap_to_frame_ms);
     for(const [k,choices] of Object.entries(categories))
       counts[k][choices.includes(r[k])?r[k]:'unknown']++;
     output.firstStep[!r.first_step || !finite(r.first_step_ms)?'unknown':r.first_step_ms<=60000?'within60s':'later']++;
@@ -35,6 +40,16 @@ export function summarize(reports){
     }
     output.a34.push(entry);
   }
+  if(builds.size>1)throw Error('Separate reports from different builds');
+  output.build=[...builds][0] || null;
+  function timing(values){
+    values.sort((a,b)=>a-b);
+    const n=values.length;
+    return {samples:n,missing:output.reports-n,
+      median_ms:n?(values[(n-1)>>1]+values[n>>1])/2:null,worst_ms:values.at(-1)??null};
+  }
+  output.navigationToFrame=timing(frames);
+  output.tapToFrame=timing(taps);
   dates.sort();output.from=dates.at(0)??null;output.to=dates.at(-1)??null;
   return output;
 }

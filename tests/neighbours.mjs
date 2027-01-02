@@ -229,3 +229,33 @@ S.dlg={};
 D.step(.05);
 assert(D.R.every(r=>!r.glance && !r.speaking));
 console.log('ok   two walkers nod a beat apart without stopping or changing course');
+
+// A former supper guest plans a trip without a menu tap. Let the real
+// scheduler finish its other jobs, then follow the route through rain.
+{
+  S.dlg=null; weather.rain=0; weather.hour=12;
+  village.update(.05,false);
+  const meta={bonds:{walker2:{hearts:2,met:'stall'}}};
+  const guest=villageFriends({meta,game:{p},saveMeta:()=>true,backupProgress(){}},S,{
+    dancers:()=>dancers,tr:s=>s,hint(){},pop(){},
+    suppers:{previousMeal:i=>i===2?{day:1,played:true}:undefined}
+  });
+  routine.W.errands={friends:guest};
+  village.update(.05,true);
+  until(()=>person.meet?.mealDay===1);
+  assert.equal(person.meet.kind,'watch');
+  assert(!person.load && !person.visit && !person.meet.waiting);
+  weather.rain=1;
+  until(()=>person.wetMode && person.st==='do');
+  assert.equal(person.spot.kind,'eave');
+  assert(!person.meet.waiting && !meta.bonds.walker2.returned);
+  weather.rain=0;
+  until(()=>person.meet?.waiting);
+  assert.equal(person.spot.kind,'watch');
+  const trip=guest.people.conversation(person);
+  assert.match(trip.line,/dust/);
+  trip.finish();
+  assert.equal(meta.bonds.walker2.returned,1);
+  assert(!person.meet);
+  console.log('ok   a past guest makes a plan, shelters, resumes and remembers the meeting');
+}
