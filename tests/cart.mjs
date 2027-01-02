@@ -31,8 +31,28 @@ const open = await page.evaluate(() => { const { step, put, tap, wrap, S, W, p, 
   out.left = turn(-1); out.right = turn(1);
   // pulling back stops it, then backs it up; held sideways at a stand, the oxen step round
   at(28, -215, Math.PI); input.y = -1; step(60); input.y = 1; let n = 0; while (c.v.speed > 0 && n < 60) { step(); n++; } out.brake = n * .05; step(60); out.backward = c.v.speed; input.y = 0; step(40); const y1 = c.yaw; input.x = 1; step(40); out.round = wrap(c.yaw - y1); input.x = 0;
-  // hurry: faster for a while, then tired
-  at(28, -215, Math.PI); input.y = -1; step(60); const was = c.v.speed; S.jumpAsk = true; step(50); out.hurry = [was, c.v.speed]; S.jumpAsk = true; step(70); out.tired = [c.v.speed, c.v.hurry]; input.y = 0; step(40);
+  // The terrain seed can put a mound at (29.04, -246.61), right in
+  // the oxen's path. Check the full acceleration and cooldown strip
+  // before driving, including cart width and the route collision pad.
+  const { trees, rocks, stacks, mounds } = W.routes.open;
+  const props = [...trees, ...rocks, ...stacks, ...mounds];
+  const clear = (x, from, to, skip) => !props.some(o => o !== skip &&
+    o.z + o.r >= to && o.z - o.r <= from && Math.abs(o.x - x) < 1.5 + o.r);
+  const lane = Array.from({ length: 38 }, (_, i) => 28 + i).find(x => clear(x, -212, -282));
+  if (lane === undefined) throw Error('Missing a clear grass strip for the cart');
+  out.lane = lane;
+  at(lane, -215, Math.PI); input.y = -1; step(60); const was = c.v.speed; S.jumpAsk = true; step(50); out.hurry = [was, c.v.speed]; S.jumpAsk = true; step(70); out.tired = [c.v.speed, c.v.hurry]; input.y = 0; step(40);
+  // Repeat against a real obstacle. Aim the leading ox straight at it.
+  const obstacle = props.find(o => Math.abs(o.x) > 29 && Math.abs(o.x) < 68 &&
+    o.z < -184 && o.z > -308 && clear(o.x - .66, o.z + 27, o.z - 2, o));
+  if (!obstacle) throw Error('Missing a clear approach to a cart obstacle');
+  at(obstacle.x - .66, obstacle.z + 24, Math.PI);
+  input.y = -1; step(60); S.jumpAsk = true; step();
+  const started = c.v.hurry > 0;
+  let peak = 0;
+  for (let i = 0; i < 50 && c.v.hurry > 0; i++) { peak = Math.max(peak, c.v.speed); step(); }
+  out.impact = { started, peak, stopped: c.v.hurry === 0, speed: c.v.speed };
+  input.y = 0; step(40);
   return out; });
 console.log(JSON.stringify(open));
 check(open.jump[0] === 'HURRY' && !open.jump[1], 'while you drive, JUMP is HURRY');
@@ -45,6 +65,9 @@ check(open.left.cam < .12 && open.right.cam < .12, 'the camera stays behind the 
 check(open.brake < 1.6 && open.backward < -.9, `pulled in, it stands after ${open.brake.toFixed(1)} s and then backs up`);
 check(Math.abs(open.round) > .8 && Math.abs(open.round) < 2, 'at a stand the oxen step round');
 check(open.hurry[1] > open.hurry[0] + 2 && open.tired[0] < open.hurry[1] - 1.5 && open.tired[1] <= 0, 'HURRY makes them run, and then they need their breath back');
+
+check(open.impact.started && open.impact.peak > 6 && open.impact.stopped && open.impact.speed < open.impact.peak - 2,
+  'a head-on impact interrupts HURRY and slows the team');
 
 // what is seen: hands on the reins, the driver on the board, hooves that keep step with the ground, wheels that roll
 const seen = await page.evaluate(() => { const { step, W, S, p, input, T, story } = T_, c = W.outdoors.cart, a = __k.player, v = new T.Vector3(), out = {}; p.pos.set(28, 0, -215); c.at.copy(p.pos); c.yaw = p.yaw = Math.PI; c.stop(); input.y = -1; step(70); story.debug.snapCam(); step();
