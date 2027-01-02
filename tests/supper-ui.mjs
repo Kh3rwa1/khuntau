@@ -108,6 +108,11 @@ try {
   await press('SUPPER');
   await wait(()=>!!d.S.dlg);
   assert.equal(await ev(()=>document.querySelectorAll('#dlgChoices button').length),2);
+  await ev(()=>{
+    const choice=document.querySelector('#dlgChoices button:last-child');
+    choice.dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}));
+  });
+  assert.equal((await saved()).suppers.guest,2,'the tap opening a choice must not also spend produce');
   await shot('choice');
   assert(await ev(()=>d.S.dlg.speaker===d.W.errands.suppers.guest));
   await page.tap('#dlgChoices button:last-child');

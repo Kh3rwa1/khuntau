@@ -1746,8 +1746,14 @@ export function initStory(C) {
     d.options.forEach(({ label, choose }, index) => {
       const button = document.createElement('button');
       button.textContent = (C.isTouch ? '' : (index + 1) + ' · ') + label;
-      button.onclick = () => {
-        if (S.dlg !== d) return;
+      // An action starts on pointerdown. On slow phones the resulting
+      // click can land on a newly opened answer under that same finger.
+      // Keyboard and assistive clicks have no pointer press (detail 0).
+      let pressed=false;
+      button.onpointerdown=()=>{pressed=true;};
+      button.onpointercancel=()=>{pressed=false;};
+      button.onclick = e => {
+        if (S.dlg !== d || (e.detail && !pressed)) return;
         endTalk();
         if (d.then?.() !== false) choose();
       };
