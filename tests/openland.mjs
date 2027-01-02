@@ -34,7 +34,7 @@ const map = await page.evaluate(() => {
   scene.traverse(o => { if (!o.isMesh || !o.geometry?.attributes.position || o.material?.type === 'ShaderMaterial' || o.userData.grass || o.userData.leaves || o.name === 'open grass') return;
     if (o.isSkinnedMesh) { o.skeleton.bones.forEach(b => { a.setFromMatrixPosition(b.matrixWorld); if (a.y > 0 && a.y < 2) mark(a.x, a.z, 1); }); return; }
     if (o.isInstancedMesh && (o.count > 700 || o.geometry.attributes.position.count > 6000)) return;
-    const water = o.material === scene.userData.waterMat || o.material === W.water.material || o.parent?.name === 'Lakeside farm' && o.material === scene.userData.waterMat, g = o.geometry, p = g.attributes.position, ix = o.name === 'villageGrove' ? null : g.index?.array /* on budget phones its list holds only the trees in view */, n = ix ? ix.length : p.count;
+    const water = o.name === 'river' || o.material === scene.userData.waterMat || o.material === W.water.material || o.parent?.name === 'Lakeside farm' && o.material === scene.userData.waterMat, g = o.geometry, p = g.attributes.position, ix = o.name === 'villageGrove' ? null : g.index?.array /* on budget phones its list holds only the trees in view */, n = ix ? ix.length : p.count;
     for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) { m.copy(o.matrixWorld); if (o.isInstancedMesh) { o.getMatrixAt(k, im); m.multiply(im); } if (m.elements[13] < -15) return;
       for (let i = 0; i < n; i += 3) { a.fromBufferAttribute(p, ix ? ix[i] : i).applyMatrix4(m); c.fromBufferAttribute(p, ix ? ix[i + 1] : i + 1).applyMatrix4(m); d.fromBufferAttribute(p, ix ? ix[i + 2] : i + 2).applyMatrix4(m); tri(a, c, d, water ? 2 : 1); } } });
   // people and animals that walk about: where they stand now
@@ -73,7 +73,7 @@ const real = await page.evaluate(() => { const { story, game, input, player } = 
   // the hills: you are told once, and you slide along them
   document.getElementById('hint').textContent = ''; put(70, -200); walk(150, -200, 500); out.hill = { x: +p.pos.x.toFixed(1), h: +__k.land.height(p.pos.x + .6, p.pos.z).toFixed(2), said: document.getElementById('hint').textContent };
   // the river from the bank
-  put(40, -412); walk(40, -470, 260); out.bank = +p.pos.z.toFixed(1);
+  put(40, -412); walk(40, -470, 260); out.bank = +(W.routes.water.at(p.pos.x, p.pos.z)[0] - W.routes.water.half).toFixed(2); // from the water's edge: the stream winds
   // the motorcycle over the grass in 16 directions from four places: every time it is thrown back something is there
   const v = W.rides.fleet.find(v => v.motor); let runs = 0, metres = 0, bumps = 0, blind = [];
   for (const [x, z] of [[40, -110], [-40, -230], [20, -560], [-30, -700]]) for (let k = 0; k < 16; k++) { put(x, z); p.yaw = k * Math.PI / 8; v.mesh.position.copy(p.pos); v.mesh.rotation.y = p.yaw; v.speed = 0; W.rides.action(p.pos)?.go(); if (W.rides.current !== v) { blind.push(['no ride', x, z]); continue; } runs++;
@@ -91,7 +91,7 @@ check(ok(real.riverEast, 3) && ok(real.leaveEast, 1) && ok(real.hillEast, 4) && 
 check(real.jetty.off < 1.2 && real.jettyEnd > -433.3, 'the planks over the river can be walked to their end, and no farther');
 check(real.up === 1.1 && real.along[1] === 1.1 && real.off[1] === 0 && real.off[0] > -859 && real.off[2] > .8 && real.off[3] === 0, 'over the edge of a stone step you hop down');
 check(real.hill.x > 90 && real.hill.h > .2 && /too steep/.test(real.hill.said), 'the hills stop you at the foot of the slope, and you are told why');
-check(real.bank < -422 && real.bank > -431, 'the river stops you at its bank');
+check(real.bank > .2 && real.bank < 1.2, `the river stops you at its bank (${real.bank} m from the water)`);
 check(real.ride.runs === 64 && real.ride.metres > 3000 && !real.ride.blind.length, `a motorcycle across the grass: ${real.ride.runs} runs, ${real.ride.metres} m, ${real.ride.bumps} bumps, each into something you can see`);
 check(real.cart[0] === 'cart' && real.cart[3] === 'cart' && real.cart[2] < -135 && real.cart[4] === '', 'the bullock cart drives out of its gate and over the land');
 // ---- the camera out there (31 Dec: it knew nothing of the hills, the hedges and the villages you walk past; it stood inside them, or swung round and round)

@@ -11,7 +11,7 @@ export const TUNE = {
   heal: 9,             // seconds without danger for a lamp to come back
   roll: { t: .46, v: 7.4 }, hit: { t: .44, reach: 2.5, step: 2.3 },
   kinds: {
-    leopard: { hp: 2, n: 1, walk: 1.5, run: 7.3, hold: 6.4, tell: .7, leap: .44, reach: 7.4, wide: .9, rest: 1.05, bite: 1, xp: 8 },
+    leopard: { hp: 2, n: 1, walk: 1.5, run: 7.3, hold: 5.6, tell: .7, leap: .44, reach: 7.4, wide: .9, rest: 1.05, bite: 1, xp: 8 },
     bear:    { hp: 3, n: 1, walk: 1.2, run: 4.9, hold: 2.9, tell: .86, leap: .34, reach: 3.7, wide: 1.35, rest: 1.1, bite: 1, xp: 10 },
     wolf:    { hp: 1, n: 3, walk: 1.5, run: 6.3, hold: 4.6, tell: .6, leap: .38, reach: 5.6, wide: .8, rest: .85, bite: 1, xp: 8 },
   } };
@@ -27,7 +27,7 @@ export function soundbox(C, names) {
     for (const n of names) if (!C.audio.buf[n]) fetch('/audio/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => C.audio.ctx.decodeAudioData(b)).then(d => { C.audio.buf[n] = d; }, () => {}); };
 }
 
-export function wildlife(C, S, W, tr, { fade, snapCam }) {
+export function wildlife(C, S, W, tr, { fade, snapCam, shot = () => false }) {
   const { THREE: T, game, $ } = C, me = game.p, land = C.kit.land, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
   const load = soundbox(C, ['w-roar', 'w-snarlcat', 'w-growl', 'w-bear', 'w-snarl', 'w-howl', 'w-yelp']);
   const call = (name, at, vol = 1, far = 60, rate = 1) => { const d = Math.hypot(at.x - me.pos.x, at.z - me.pos.z), v = vol * Math.max(0, 1 - d / far); if (v > .02) C.play(name, { vol: v, rate: rate * rnd(.94, 1.06) }); };
@@ -39,6 +39,7 @@ export function wildlife(C, S, W, tr, { fade, snapCam }) {
 #wildHud.bit { animation: wildbit .4s ease-out; } #wildHud.last svg:not(.out) { animation: wildlast .9s ease-in-out infinite; }
 @keyframes wildbit { 0% { transform: translateX(-50%) scale(1.45); } 100% { transform: translateX(-50%); } } @keyframes wildlast { 50% { transform: scale(1.22); } }
 #wildWarn { position: fixed; z-index: 5; left: 0; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; pointer-events: none; } #wildWarn[hidden] { display: none; }
+html.glare #hint { opacity: 0 !important; }
 #wildBite { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; box-shadow: inset 0 0 90px 26px rgba(214,52,20,.8); transition: opacity .5s; } #wildBite.on { opacity: 1; transition: none; }
 #actBtn.fight { background: #c8401d; color: #fff; }
 html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(56px + env(safe-area-inset-top, 0px)); bottom: auto; border-radius: 14px; max-width: min(460px, calc(100vw - 270px)); } body:has(#wildHud:not([hidden])):has(#toast.show) #hint { opacity: 0; }
@@ -138,27 +139,40 @@ html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(56px + env(
   const kindsMade = new Map();
   function cast(kind) { // the animals of one kind: built on first need, one body a step
     let L = kindsMade.get(kind); if (!L) kindsMade.set(kind, L = []); const n = kind === 'wolf' && C.QUALITY === 0 ? 2 : TUNE.kinds[kind].n;
-    if (L.length < n) { const body = beast(C, kind), b = { kind, body, at: V(), yaw: 0, v: 0, on: false, state: 'off', t: 0, hp: 1, i: L.length, push: null, K: TUNE.kinds[kind], a: 0 }; C.kit.softShadow(body.root, kind === 'bear' ? 1.1 : .75, kind === 'bear' ? 1.9 : 1.7); body.root.visible = false; root.add(body.root); L.push(b); return null; }
-    return L;
+    if (L.length < n) { const body = beast(C, kind), b = { kind, body, at: V(), yaw: 0, v: 0, on: false, state: 'off', t: 0, hp: 1, i: L.length, push: null, K: TUNE.kinds[kind], a: 0 }; const big = body.K.big || 1; C.kit.softShadow(body.root, (kind === 'bear' ? 1.1 : .75) * big, (kind === 'bear' ? 1.9 : 1.7) * big); body.root.visible = false; root.add(body.root); if (!L.length) { L.by = clock + 2; C.kit.prepare?.(body.root).then(() => { L.by = 0; }); } L.push(b); return null; }
+    return clock < L.by ? null : L; // not before its skin is ready to draw, or the phone stops for a moment as it steps out
   }
   // the more of them you have driven off today, the hungrier the next ones are
   const today = () => new Date().toDateString(), fierce = () => Math.min(1, (C.meta.wild?.d === today() ? C.meta.wild.n || 0 : 0) / 6);
-  function put(b, on, x, z) { b.on = on; b.body.root.visible = on; if (on) { b.at.set(x, Math.max(0, land.height(x, z)), z); b.v = 0; b.push = null; b.hard = fierce(); b.hp = b.K.hp + (b.hard >= .5 && b.kind !== 'wolf' ? 1 : 0); b.yaw = rnd(-3, 3); b.home = { x, z }; go(b, 'prowl'); } else b.state = 'off'; }
-  function go(b, state) { b.state = state; b.t = 0; b.hit = false; if (state === 'prowl') b.goal = null; if (state === 'flee') { b.goal = null; if (b.kind !== 'bear') call('w-yelp', b.at, b.kind === 'wolf' ? .8 : 0); } }
+  function put(b, on, x, z) { b.on = on; b.body.root.visible = on; if (on) { b.at.set(x, Math.max(0, land.height(x, z)), z); b.v = 0; b.push = null; b.held = null; b.hard = fierce(); b.hp = b.K.hp + (b.hard >= .5 && b.kind !== 'wolf' ? 1 : 0); b.yaw = rnd(-3, 3); b.home = { x, z }; go(b, 'prowl'); } else b.state = 'off'; }
+  function go(b, state) { b.state = state; b.t = 0; b.hit = false; b.was = b.by = null; if (state === 'prowl') b.goal = null; if (state === 'flee') { b.goal = null; if (b.kind !== 'bear') call('w-yelp', b.at, b.kind === 'wolf' ? .8 : 0); } }
   const homeR = 57; // nobody hunts in the home village, its fields' edge, the lakeside farm or the other villages
   const sheltered = (x, z, m = 0) => Math.hypot(x, z) < homeR + m || (x > -72 - m && x < -26 + m && z > -134 - m && z < -88 + m) || [[3, 19, 17], [4, 21, 21]].some(([id, a, r]) => Math.abs(x) < a + m && Math.abs(z - W.routes.centre(id) + 1) < r + m);
   function look() { // how far is the nearest slope, and which way
     slope = 99; const p = me.pos; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, x = Math.sin(a), z = Math.cos(a); for (let r = 4; r < TUNE.seen; r += r < 28 ? 5 : 10) if (r < slope && land.height(p.x + x * r, p.z + z * r) > .25) { slope = r; toSlope = { x, z }; break; } } }
+  // a way to you from there: no river in between, no spur of the hill
+  const open = (x, z) => { const p = me.pos, d = Math.hypot(x - p.x, z - p.z), n = Math.ceil(d / 1.5); for (let i = 1; i < n; i++) { const k = i / n, u = p.x + (x - p.x) * k, v = p.z + (z - p.z) * k; if (W.routes.inRiver(u, v, .5) || land.height(u, v) > 8.5) return false; } return true; };
   // a place for them to come out: on the lower slope, out of reach, among the trees
-  function lair(near, far) { const p = me.pos, a0 = Math.atan2(toSlope.x, toSlope.z); for (let n = 0; n < 40; n++) { const a = a0 + rnd(-1.15, 1.15), r = rnd(near, far), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, h = land.height(x, z); if (h > .1 && h < 5.5 && !sheltered(x, z, 4)) return { x, z }; }
-    for (let n = 0; n < 20; n++) { const a = a0 + rnd(-1.6, 1.6), r = rnd(near, far), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, h = land.height(x, z); if (h < 7 && !sheltered(x, z, 6) && !W.routes.inRiver(x, z, 3)) return { x, z }; } return null; }
+  function lair(near, far) { const p = me.pos, a0 = Math.atan2(toSlope.x, toSlope.z); for (let n = 0; n < 40; n++) { const a = a0 + rnd(-1.15, 1.15), r = rnd(near, far), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, h = land.height(x, z); if (h > .1 && h < 5.5 && !sheltered(x, z, 4) && open(x, z)) return { x, z }; }
+    for (let n = 0; n < 20; n++) { const a = a0 + rnd(-1.6, 1.6), r = rnd(near, far), x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r, h = land.height(x, z); if (h < 7 && !sheltered(x, z, 6) && !W.routes.inRiver(x, z, 3) && open(x, z)) return { x, z }; } return null; }
   function gather(kind, near, far) { const L = cast(kind); if (!L) return false; const at = lair(near, far); if (!at) return false; for (const b of pack) put(b, false); pack.length = 0; pack.push(...L); L.forEach((b, i) => put(b, true, at.x + (i ? rnd(-3, 3) : 0), at.z + (i ? rnd(-3, 3) : 0))); party = kind; return true; }
   const pickKind = () => { const o = ['leopard', 'wolf', 'bear'].filter(k => k !== hunt.last); return o[Math.random() * o.length | 0]; };
 
   const q = V(), push = (b, x, z, r) => { const dx = b.at.x - x, dz = b.at.z - z, d = Math.hypot(dx, dz); if (d < r) { b.at.x = x + (d ? dx / d : 1) * r; b.at.z = z + (d ? dz / d : 0) * r; } };
+  // out of a village, the home fields and the farm by the shortest way: they go round these places, never through
+  const SAFE = [[-49, -111, 23, 23], ...[[3, 19, 17], [4, 21, 21]].map(([id, a, r]) => [0, W.routes.centre(id) - 1, a, r])];
+  function keepOut(at) { const d = Math.hypot(at.x, at.z); if (d < homeR) { at.x *= homeR / (d || 1); at.z *= homeR / (d || 1); return; }
+    for (const [x, z, a, r] of SAFE) { const dx = at.x - x, dz = at.z - z, ex = a - Math.abs(dx), ez = r - Math.abs(dz); if (ex > 0 && ez > 0) { if (ex < ez) at.x = x + Math.sign(dx || 1) * a; else at.z = z + Math.sign(dz || 1) * r; } } }
+  // Is it getting anywhere? A trunk or two rocks side by side can hold it for ever, and you are hunted by nobody (2 Jan: 2 hunts in 100).
+  // Then it goes off to one side for a moment, to the other the next time, wider and longer as long as it is the same place that holds it.
+  function round(b, dt, speed) { // the angle to add to its way
+    if (b.by) { if ((b.by.t -= dt) > 0) return b.by.a; b.by = null; b.was = null; }
+    const w = b.was ||= { x: b.at.x, z: b.at.z, t: 0 }; if ((w.t += dt) < .8) return 0;
+    const went = Math.hypot(b.at.x - w.x, b.at.z - w.z); b.was = null; if (went > speed * .8 * .22) return 0;
+    const h = b.held = b.held && Math.hypot(b.held.x - b.at.x, b.held.z - b.at.z) < 7 ? b.held : { x: b.at.x, z: b.at.z, n: 0, s: Math.random() < .5 ? 1 : -1 }; h.n++; h.at = clock; h.s = -h.s; b.by = { a: h.s * Math.min(2.5, .6 + .35 * h.n), t: Math.min(2.6, .45 + .3 * h.n) }; return b.by.a; }
   function settle(b) { // trunks, rocks, water, villages and one another are in the way for them too
-    W.routes.open.around(b.at.x, b.at.z, o => push(b, o.x, o.z, o.r + .36)); W.routes.ashore(b.at, 1); for (const o of pack) if (o !== b && o.on) push(b, o.at.x, o.at.z, 1.05);
-    if (b.state !== 'leap') push(b, me.pos.x, me.pos.z, 1.0); const h = land.height(b.at.x, b.at.z); if (h > 11) { const e = .6, gx = land.height(b.at.x + e, b.at.z) - h, gz = land.height(b.at.x, b.at.z + e) - h, l = Math.hypot(gx, gz) || 1; b.at.x -= gx / l * .3; b.at.z -= gz / l * .3; } b.at.y = Math.max(0, h) * .985; }
+    W.routes.open.around(b.at.x, b.at.z, o => push(b, o.x, o.z, o.r + .36)); W.routes.ashore(b.at, 1); if (b.state !== 'leap') keepOut(b.at); for (const o of pack) if (o !== b && o.on) push(b, o.at.x, o.at.z, 1.05);
+    if (b.state !== 'leap') push(b, me.pos.x, me.pos.z, b.kind === 'leopard' ? 1.45 : b.kind === 'bear' ? 1.15 : 1.0); const h = land.height(b.at.x, b.at.z); if (h > 11) { const e = .6, gx = land.height(b.at.x + e, b.at.z) - h, gz = land.height(b.at.x, b.at.z + e) - h, l = Math.hypot(gx, gz) || 1; b.at.x -= gx / l * .3; b.at.z -= gz / l * .3; } b.at.y = Math.max(0, h) * .985; }
   const steer = (b, x, z, speed, dt, rate = 5) => { const a = Math.atan2(x - b.at.x, z - b.at.z), d = wrap(a - b.yaw); b.turn = clamp(d * rate, -rate, rate); b.yaw += clamp(d, -rate * dt, rate * dt); const v = speed * clamp(1.15 - Math.abs(d) * .75, .12, 1); b.v += (v - b.v) * Math.min(1, dt * 6); b.at.x += Math.sin(b.yaw) * b.v * dt; b.at.z += Math.cos(b.yaw) * b.v * dt; };
 
   function think(b, dt, free) {
@@ -171,8 +185,9 @@ html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(56px + env(
         if (b.goal && !b.goal.rest && Math.hypot(b.goal.x - b.at.x, b.goal.z - b.at.z) > .6) steer(b, b.goal.x, b.goal.z, K.walk, dt, 2.2); else { b.v *= Math.exp(-5 * dt); want.sniff = b.kind === 'leopard' ? 0 : .5 + .5 * Math.sin(b.t); }
         want.look *= d < 40 ? 1 : 0; if (hunt.on) go(b, 'come'); break; }
       case 'come': { // it has seen you: fast while far, low and slow when near, then round you until it is its turn
+        if (b.glare > 0) { b.glare -= dt; b.v = 0; want.v = 0; want.crouch = .7; want.jaw = b.glare < 1.05 && b.glare > .2 ? 1 : .1; break; }
         const lead = b.i * 2.1 + (b.side ||= Math.random() < .5 ? 1 : -1) * (b.t * .32), hold = K.hold + (b.kind === 'wolf' ? .6 : 0), a = Math.atan2(-dx, -dz) + (d < hold + 5 ? lead * .5 : 0), gx = p.x + Math.sin(a) * hold, gz = p.z + Math.cos(a) * hold;
-        const far = d > hold + 6, speed = ride && fast > 2 ? K.run * 1.06 : far ? K.run : fast > 3 ? Math.min(K.run, fast + 1.4) : K.walk * 1.35; if (Math.hypot(gx - b.at.x, gz - b.at.z) > .5) steer(b, gx, gz, speed, dt, far ? 4 : 6); else b.v *= Math.exp(-6 * dt);
+        const far = d > hold + 6, speed = ride && fast > 2 ? K.run * 1.06 : far ? K.run : fast > 3 ? Math.min(K.run, fast + 1.4) : K.walk * 1.35; const gd = Math.hypot(gx - b.at.x, gz - b.at.z); if (gd > .5) { const by = round(b, dt, speed), ga = Math.atan2(gx - b.at.x, gz - b.at.z) + by, gr = by ? 4 : gd; steer(b, b.at.x + Math.sin(ga) * gr, b.at.z + Math.cos(ga) * gr, speed, dt, far ? 4 : 6); } else { b.v *= Math.exp(-6 * dt); b.was = b.by = null; }
         want.crouch = !far && b.kind === 'leopard' && b.v < 3 ? .75 : 0; if (d < 15 && C.sfx.gate('wildLow', 2.6)) call(LOW[b.kind], b.at, .55);
         if (!hunt.on) { if (dead) { b.v *= .8; want.crouch = 0; want.sniff = .6; } else go(b, 'flee'); break; }
         if (free && d < hold + 1.8 && d < K.reach && b.t > (d < hold - 1.7 ? 2 : .7) && hunt.token <= 0 && !dead && act?.k !== 'down') { hunt.token = K.tell + K.leap + (b.kind === 'wolf' ? .1 : .5); go(b, 'tell'); call(b.kind === 'bear' ? 'w-bear' : SNAP[b.kind], b.at, 1); C.sfx.duck?.(); } break; }
@@ -204,32 +219,45 @@ html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(56px + env(
     if (lamps < 3 && !dead && calm > TUNE.heal) { lamps++; calm = TUNE.heal * .25; C.sfx.chime?.(1); } if (safe && safeFor > 1.5 && lamps < 3 && !dead && !stalked()) { lamps = 3; calm = 99; }
     if (!ON) { show(); return; }
     const croc = foe();
-    if ((scan -= dt) < 0) { scan = .35; if (safe) slope = 99; else look(); if (slope < 99) { if (!root) build(); load(); } }
-    if (!root) { finish(null, free, croc); return; }
+    if ((scan -= dt) < 0) { scan = .35; if (safe) slope = 99; else look(); if (slope < 99) { if (!root) build(); load(); const k = Object.keys(TUNE.kinds).find(k => !kindsMade.get(k)?.length); if (k) cast(k); /* all three in good time, one a step */ } }
+    if (!root) { finish(null, free, croc, dt); return; }
     root.visible = true;
     // they can be seen from far; near the slope they come. One party at a time, another kind each time.
     const live = pack.some(b => b.on), motor = W.rides?.current?.motor && Math.abs(W.rides.current.speed) > 3;
     if (!live && slope < TUNE.seen && !dead && !hunt.on) { const k = hunt.kind || (hunt.kind = pickKind()); if (hunt.next < 4 || hunt.next > 400) gather(k, slope < 22 ? 24 : slope + 2, slope < 22 ? 40 : slope + 12); }
-    if (slope < TUNE.edge && free && !dead) { hunt.next -= dt; if (hunt.next <= 0 && live && !hunt.on && !pack.some(b => b.state === 'flee') && !motor) { hunt.on = true; hunt.t = 0; hunt.last = hunt.kind; C.track?.('wild.' + hunt.kind); call(CALL[hunt.kind], pack[0].at, 1, 110); for (const b of pack) b.side = 0;
-      if (!told) { told = true; C.hint(tr('A wild animal is hunting you! HIT it, or ROLL when it jumps'), 4200); } else C.toast(tr({ leopard: 'A leopard is hunting you!', bear: 'A hungry bear!', wolf: 'Wolves!' }[hunt.kind]), 1700); } }
+    if (slope < TUNE.edge && free && !dead) { hunt.next -= dt; if (hunt.next <= 0 && live && !hunt.on && !pack.some(b => b.state === 'flee') && !motor) { hunt.on = true; hunt.t = 0; hunt.last = hunt.kind; C.track?.('wild.' + hunt.kind); call(CALL[hunt.kind], pack[0].at, 1, 110); for (const b of pack) b.side = 0; glare(pack[0]);
+      if (!told) { told = true; tip = (pack[0].glare || 0) + .01; } else C.toast(tr({ leopard: 'A leopard is hunting you!', bear: 'A hungry bear!', wolf: 'Wolves!' }[hunt.kind]), 1700); } }
     if (hunt.on) { hunt.t += dt; const d = Math.min(...pack.filter(b => b.on).map(b => Math.hypot(b.at.x - p.x, b.at.z - p.z)), 999);
-      if (safe || d > 62 || hunt.t > 75 || (motor && d < 9)) { hunt.on = false; hunt.next = rnd(...TUNE.gap); hunt.kind = ''; for (const b of pack) if (b.on) go(b, 'flee'); if (!safe && !motor && d < 999 && hunt.t > 6) C.toast(tr('You got away!'), 1500); } }
+      const cut = d > 9 && pack.every(b => !b.on || b.held && b.held.n > 5 && clock - b.held.at < 4); // the river between you, say: then it gives up
+      if (safe || cut || d > 62 || hunt.t > 75 || (motor && d < 9)) { hunt.on = false; hunt.next = rnd(...TUNE.gap); hunt.kind = ''; for (const b of pack) if (b.on) go(b, 'flee'); if (!safe && !motor && d < 999 && hunt.t > 6) C.toast(tr('You got away!'), 1500); } }
     else if (live && !pack.some(b => b.state === 'flee')) { const d = Math.hypot(pack[0].at.x - p.x, pack[0].at.z - p.z); if (d > 95 || safe) for (const b of pack) put(b, false); }
     if (!hunt.on && !live && hunt.kind && hunt.kind === hunt.last) hunt.kind = '';
+    if (tip > 0 && (tip -= dt) <= 0) C.hint(tr('A wild animal is hunting you! HIT it, or ROLL when it jumps'), 4200); // never over its face
     let mark = null; for (const b of pack) if (b.on) { think(b, dt, free); if (b.on && b.state === 'tell') mark = b; }
     line.visible = !!mark; if (mark) { const w = mark.K.wide * 2 + .25; line.position.set(mark.at.x, mark.at.y + .07, mark.at.z); const up = Math.atan2(Math.max(0, me.pos.y) + .02 - mark.at.y, Math.max(1, Math.hypot(p.x - mark.at.x, p.z - mark.at.z))); line.rotation.set(-up, mark.yaw, 0, 'YXZ'); line.scale.set(w, 1, mark.len); line.material.uniforms.k.value = mark.mark; }
-    finish(mark, free, croc);
+    finish(mark, free, croc, dt);
   }
-  function finish(mark, free, croc) { // lamps, buttons, the warning arrow
+  // A second of its face, the first time each kind comes for you. It is still far off and stands while you see it; your stick goes on working.
+  const met = new Set(); let tip = 0;
+  function glare(b) { const d = Math.hypot(b.at.x - me.pos.x, b.at.z - me.pos.z); if (met.has(b.kind) || C.reduceMotion || riding() || d < 15) return; met.add(b.kind); b.yaw = Math.atan2(me.pos.x - b.at.x, me.pos.z - b.at.z); const k = b.body.K.big || 1, low = q => land.height(b.at.x + Math.sin(b.yaw + q * .5) * 2.6 * k, b.at.z + Math.cos(b.yaw + q * .5) * 2.6 * k), s = low(1) < low(-1) ? 1 : -1, head = V(); // from the lower side of the slope, its real head in the middle, whatever it stands on
+    if (shot({ dur: 1.4, keep: true, end: snapCam, at(t, P, L) { b.body.bone[4].getWorldPosition(head); const yw = b.yaw + s * (.5 - .14 * t), r = (2.05 - .3 * t) * k; P.set(head.x + Math.sin(yw) * r, 0, head.z + Math.cos(yw) * r); P.y = Math.max(head.y - .1, land.height(P.x, P.z) + .3); L.set(head.x - Math.sin(b.yaw) * .12 * k, head.y + .1 * k, head.z - Math.cos(b.yaw) * .12 * k); return { snap: 1e-12, zoom: .8 }; } })) b.glare = 1.3; }
+  function finish(mark, free, croc, dt) { // lamps, buttons, the warning arrow
+    if (free && !act && !riding() && me.vel.lengthSq() < .3) { const b = watched(); if (b && Math.hypot(b.at.x - me.pos.x, b.at.z - me.pos.z) < 11) me.yaw += wrap(Math.atan2(b.at.x - me.pos.x, b.at.z - me.pos.z) - me.yaw) * (1 - Math.exp(-7 * dt)); } // standing still you turn to face it
+    document.documentElement.classList.toggle('glare', pack.some(b => b.on && b.glare > 0));
     const hot = !!croc || engaged(); if (hot || stalked()) calm = Math.min(calm, TUNE.heal * .4); label(hot && free && !riding() || (fighting && !!act)); if (fighting && !riding()) arm(true);
     $('actBtn').classList.toggle('fight', S.label === 'HIT');
     pointer(mark || croc || (hot && pack.filter(b => b.on).sort((a, b) => a.at.distanceToSquared(me.pos) - b.at.distanceToSquared(me.pos))[0]) || (W.outdoors?.mode === 'boat' && W.outdoors.boats.crocs.find(c => c.on && ['stalk', 'tell', 'lunge'].includes(c.state)))); show();
   }
+  // the one the camera should keep in the picture with you (story.js): the one about to jump, or the nearest that is after you
+  let eyed = null; function watched() {
+    if (!hunt.on || dead || riding() || S.inside) return eyed = null; let best = null, d0 = 15;
+    for (const b of pack) if (b.on && b.state !== 'flee' && b.state !== 'prowl') { const d = Math.hypot(b.at.x - me.pos.x, b.at.z - me.pos.z) - (b.state === 'tell' || b.state === 'leap' ? 20 : b === eyed ? 1.5 : 0); if (d < d0) { d0 = d; best = b; } }
+    return eyed = best; }
   // an arrow at the edge of the screen for the one you cannot see
   function pointer(b) { if (!b || dead) { warn.hidden = true; return; } q.copy(b.at); q.y += .6; q.project(C.camera); const out = q.z > 1 || Math.abs(q.x) > .96 || Math.abs(q.y) > .96; warn.hidden = !out; if (!out) return; let x = q.x, y = q.y; if (q.z > 1) { x = -x; y = -Math.abs(y) - .2; } const k = 1 / Math.max(Math.abs(x) / .86, Math.abs(y) / .74, .01), a = Math.atan2(x * innerWidth, y * innerHeight); warn.style.left = (x * k + 1) / 2 * innerWidth + 'px'; warn.style.top = (1 - y * k) / 2 * innerHeight + 'px'; warn.firstChild.style.transform = `rotate(${a}rad)`; }
   function action() { return fighting && !riding() && !dead ? { label: 'HIT', text: 'Hit with the staff', go: strike } : null; }
   return { update, action, pose, drive, roll, bite, strike, call, on: ON, arm, sheltered,
-    get busy() { return !!dead || !!act; }, get dead() { return !!dead; }, get fighting() { return fighting; }, get lamps() { return lamps; }, get rolling() { return act?.k === 'roll'; }, calmDown() { calm = 0; },
+    get busy() { return !!dead || !!act; }, get dead() { return !!dead; }, get fighting() { return fighting; }, get lamps() { return lamps; }, get rolling() { return act?.k === 'roll'; }, get watched() { return watched(); }, calmDown() { calm = 0; },
     stop() { for (const b of pack) put(b, false); if (root) root.visible = false; if (line) line.visible = false; hunt.on = false; hunt.kind = ''; dead = null; act = null; lamps = 3; calm = 99; label(false); warn.hidden = hud.hidden = true; },
-    debug: { pack, hunt, TUNE, get slope() { return slope; }, set lamps(n) { lamps = n; }, gather, go, look, die, get act() { return act; } } };
+    debug: { pack, hunt, TUNE, get slope() { return slope; }, set lamps(n) { lamps = n; }, gather, go, look, die, forget: () => met.clear(), get act() { return act; } } };
 }

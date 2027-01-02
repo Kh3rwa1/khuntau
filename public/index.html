@@ -1491,6 +1491,7 @@ function draw() {
   }
   blobDraw();
   updateGrove?.(camera,sun.castShadow); worldKit.wood?.view(camera);
+  if (prepared.length) { const o = prepared.shift(); if (inScene(o)) warmDraw([o]); }
   renderer.info.reset(); farCullTick(); const H = awayHide(); if (fx && fx.on) fx.render(); else renderer.render(scene, camera); for (let i = 0; i < H.length; i++) H[i].visible = true; }
 
 // Getting the world ready behind the menu (25 Dec). The first drawn frame used to build every shader, picture and buffer at
@@ -1510,6 +1511,11 @@ function warmDraw(objs) { // one small picture with only these things (and the l
   try { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = sun.castShadow && objs.some(o => o.castShadow); lastShadow = -Infinity; /* the shadow map is drawn whole again with the next real picture */ renderer.setViewport(0, 0, 16, 16); renderer.render(scene, cam); }
   finally { for (let i = undo.length; i--;) { const [o, k, v] = undo[i]; if (k === 'mask') o.layers.mask = v; else o[k] = v; }
     renderer.setViewport(vp); renderer.shadowMap.autoUpdate = shadow; renderer.shadowMap.needsUpdate = need || sun.castShadow; renderer.autoClear = clear; if (firstDraw) renderer.info.reset(); } }
+// For what joins the world later (the river, the animals of the hills, a crocodile) with a shader of its own: it is compiled
+// behind the page's back and drawn once, small, under the next picture, before anybody can see it; or else the phone stops for
+// a moment the first time it comes into view (2 Jan). Call it while the thing is still hidden or far away.
+const prepared = [];
+function prepare(root) { const L = []; root.traverse(o => { if (o.isMesh && o.material) L.push(o); }); const go = () => { prepared.push(...L); }; try { return renderer.compileAsync(root, camera, scene).then(go, go); } catch (e) { go(); return Promise.resolve(); } }
 function warmList() { const W = warm, a = [], b = []; W.i = 0; W.seen = W.seen || new Set(); const away = awayHide().slice(); /* indoors only the room is needed */ scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material && o.geometry) (shownNow(o) ? a : b).push(o); }); for (const o of away) o.visible = true; W.list = a.concat(b); W.first = a.length; }
 function warmStep(ms) { // ms: how much of this frame it may take
   const now = performance.now(), W = warm, left = () => performance.now() - now < ms;
@@ -1991,7 +1997,7 @@ function house(x, z, rot, w = 5, d = 4, tiles = false) {
 }
 // The other villages (routes.js) are built from this village's own parts. worldKit.house builds one house with the builder
 // above and hands its meshes back instead of leaving them here; road, tree and hills are filled in where those are made.
-const worldKit = { stretches: [], ground, lumpy, soft: g => soft(THREE, g), flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
+const worldKit = { stretches: [], prepare, ground, lumpy, soft: g => soft(THREE, g), flow: surfaces.flow, wind: surfaces.wind, landStep: surfaces.landStep, softShadow, wallMat, thatchMat, tileMat, houseVC, vc, shade, get MURAL() { return MURAL; }, grass: ground.material,
   house(x, z, rot, w, d, tiles) { const L = [houseWalls, housePlinth, houseWood, houseTiles, houseRoofs], n = L.map(l => l.length); house(x, z, rot, w, d, tiles); houses.pop();
     const [walls, plinth, wood, tile, thatch] = L.map((l, i) => l.splice(n[i])), g = walls[0].parent; g.updateMatrixWorld(true); g.removeFromParent(); return { walls, vc: plinth.concat(wood), tiles: tile, thatch }; } };
 // village props, all in the houses' shared vertex-coloured mesh (no extra draw calls): worn paths to every door, a hand

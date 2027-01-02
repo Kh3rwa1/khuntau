@@ -126,11 +126,12 @@ No Santali listing until a Santali speaker writes it.
 
 ## What's new (release notes, 500 characters a language)
 
-For 1.5.3 (it also names what came in 1.5.2, in case that one was never released). Paste into the release's notes; the Hindi is Claude's, Dulor reads it first.
+For 1.5.4 (it also names what came in 1.5.2 and 1.5.3, in case those were never released). Paste into the release's notes; the Hindi is Claude's, Dulor reads it first.
 
 ```
 <en-US>
 • River village: row a boat, cast your net, fish from the jetty. Watch for crocodiles!
+• A winding river, and a bigger leopard that looks you in the eye
 • The hills are wild now: leopard, bear and wolves. Roll, then hit back
 • The bullock cart drives like a real cart
 • The whole valley is open, hills to hills
@@ -140,6 +141,7 @@ For 1.5.3 (it also names what came in 1.5.2, in case that one was never released
 </en-US>
 <hi-IN>
 • नदी वाला गाँव: नाव चलाओ, जाल डालो, मछली पकड़ो। मगरमच्छ से बचो!
+• घुमावदार नदी, और बड़ा तेंदुआ जो आँख में आँख डालकर देखता है
 • पहाड़ों पर तेंदुआ, भालू और भेड़िये: लुढ़को, फिर वार करो
 • बैलगाड़ी अब असली गाड़ी जैसी चलती है
 • पूरी घाटी खुली है, पहाड़ से पहाड़ तक

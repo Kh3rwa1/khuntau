@@ -29,7 +29,7 @@ const made=()=>ev(()=>{
     (inside?here:home).add(o.material);
     if(inside){meshes++;if(o.isSkinnedMesh)people++;else tris+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);}
   });
-  return {meshes,people,tris:Math.round(tris),own:[...here].filter(m=>!home.has(m)).length,steps:__k.story.debug.W.routes.steps};
+  return {meshes,people,tris:Math.round(tris),own:[...here].filter(m=>!home.has(m)).length,river:[...here].includes(root.getObjectByName('river')?.material),steps:__k.story.debug.W.routes.steps};
 });
 const frames=n=>ev(async n=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame);},n);
 async function start(){
@@ -80,13 +80,17 @@ try{
     localStorage.setItem('khuntau-story',JSON.stringify({ch:3,painted:[1,1,1],chosen:1,oiled:1,garland:1}));
     if(!localStorage.getItem('khuntau-meta'))localStorage.setItem('khuntau-meta',JSON.stringify({farm:{coins:7,stock:[2]}}));
   },!!process.env.HI);
+  // 2 Jan: the river and the leopard have shaders of their own. They must be built ahead (prepare() in index.html), never in the picture that first shows them: that stops a phone for a moment
+await page.evaluateOnNewDocument(() => { window.__late = []; window.__early = []; Error.stackTraceLimit = 60; const P = WebGL2RenderingContext.prototype, link = P.linkProgram, src = P.shaderSource; P.shaderSource = function (s, t) { s.t_ = t; return src.call(this, s, t); };
+    P.linkProgram = function (q) { const a = (this.getAttachedShaders(q) || []).map(s => s.t_ || '').join(''), n = a.includes('vWay') ? 'river' : a.includes('vFleck') ? 'leopard' : ''; if (n) (/compileAsync|warmDraw/.test(new Error().stack) ? window.__early : window.__late).push(n); return link.call(this, q); }; });
   await page.goto('http://127.0.0.1:8791/?debug&q=low',{waitUntil:'domcontentloaded'});
   await start();
   await wait(()=>__k.crowd.length>0&&__k.murals);   // the villagers' models and the wall paintings are in: the other villages use both
   await visit(3);await shot('river');await watchKeeper();
   {
     const v=await made();
-    assert.equal(v.own,0,'the River village has a material the home village does not use');
+    assert(v.own===1&&v.river,'only the river has a material the home village does not use ('+v.own+')');
+    assert.deepEqual(await ev(()=>[window.__early,window.__late]),[['river'],[]],'and its shader was built before it was seen');
     assert.equal(v.people,1,'one villager at the stall, a real character model');
     assert(v.meshes>=10&&v.meshes<=16,'merged by material: '+v.meshes+' meshes');
     assert(v.tris>15000&&v.tris<70000,v.tris+' triangles');

@@ -1305,7 +1305,7 @@ export function initStory(C) {
         }
         W.routes = r.villages(C,S,W,save,tr,YARD,snapCam,pick);
         W.outdoors = outdoors(C,S,W,tr,fishStart,ripple,collide);
-        if (wild) W.wild = wild.wildlife(C,S,W,tr,{ fade, snapCam });
+        if (wild) W.wild = wild.wildlife(C,S,W,tr,{ fade, snapCam, shot: cinema });
         // Use the module that loaded successfully, even after retrying routes.js under a new URL.
         if (f) W.games = f.festivalGames(C,S,W,tr,snapCam,drumSound,r,()=>LANG);
         W.house = h.decorate(C,S,g,kx,kz,W.farm,tr,snapCam);
@@ -2941,6 +2941,7 @@ export function initStory(C) {
   }
 
   /* ---------- camera: behind the player outside, a cut-away view indoors ---------- */
+  const foeAt = V(); let duel = 0; // the animal you are fighting, and how far the view has gone over to that
   const camLook = V(), camPos = V(), firstClear = V(), nextHead = V(), nextEye = V();
   function camTarget(portrait) {
     if (S.mode === 'decorate') return W.house.camera(camPos,t3,portrait);
@@ -2960,8 +2961,8 @@ export function initStory(C) {
     const drumming = S.mode === 'drum';
     // a third-person camera you can swing (yaw), tilt (pitch) and zoom: lower and closer by default than the old high
     // view, so the village is seen from about head height with the horizon in frame
-    const dist = (portrait ? 6.8 : 5.9) * (drumming ? 1 : S.camZoom || 1);
-    let el = clamp(drumming ? 0.42 : (S.camPitch ?? camPitchDef(portrait)), 0.08, 1.05);
+    const dist = (portrait ? 6.8 : 5.9) * (drumming ? 1 : S.camZoom || 1) * (1 - .2 * duel);
+    let el = clamp(drumming ? 0.42 : (S.camPitch ?? camPitchDef(portrait) * (1 - .42 * duel)), 0.08, 1.05);
     // Look over the player's head while lining up. A manual camera drag takes priority.
     const court = W.court?.state;
     if (!C.reduceMotion && court && (S.label === 'BOWL' || (court.ball && !court.ball.remote)) &&
@@ -2993,6 +2994,7 @@ export function initStory(C) {
       } else stand(p, S.camYaw, .3);
     }
     t3.set(p.x - Math.sin(S.camYaw) * (drumming ? 3 : 1.2), p.y + 1.25, p.z - Math.cos(S.camYaw) * (drumming ? 3 : 1.2));
+    if (duel && !drumming) { const dx = foeAt.x - p.x, dz = foeAt.z - p.z, l = Math.max(1, Math.hypot(dx, dz)), k = duel * Math.min(.42, 2.3 / l) * clamp(.3 - (dx * Math.sin(S.camYaw) + dz * Math.cos(S.camYaw)) / l, 0, 1); t3.x += dx * k; t3.z += dz * k; t3.y -= .2 * duel; }
   }
   let reachB = 5, reachU = 3;
   function stand(p, yw, k, low) { camPos.set(p.x + Math.sin(yw) * reachB * k, low ? p.y + 1.45 + 0.2 * k : p.y + reachU * (0.55 + 0.45 * k) + (k < 0.99 ? 0.6 : 0), p.z + Math.cos(yw) * reachB * k); }
@@ -3117,7 +3119,24 @@ export function initStory(C) {
     camera.updateMatrixWorld(); C.positionShadows(true); }
   function cam(dt, portrait) {
     const p = game.p, moving = p.vel.lengthSq() > 1;
-    if (!S.inside && !S.focus && S.mode === 'walk' && moving && now() - S.lookT > 1.4) { // drift back behind the player
+    // A wild animal is at you: nearer, lower, a longer lens, and the view swings to where you see it past your shoulder,
+    // never behind your back. Your own drag comes first, as always.
+    const foe = !S.inside && !S.focus && S.mode === 'walk' && W.wild?.watched || null;
+    if (foe) foeAt.copy(foe.at);
+    duel += ((foe ? 1 : 0) - duel) * (1 - Math.exp(-dt * (foe ? 3.4 : 1.8))); if (duel < .004) duel = 0;
+    let face = 0, held = false; // how far to swing, and is a thumb on the stick
+    if (foe && now() - S.lookT > 1.4) {
+      const from = Math.atan2(p.pos.x - foeAt.x, p.pos.z - foeAt.z), off = Math.atan2(Math.sin(S.camYaw - from), Math.cos(S.camYaw - from)), a = Math.abs(off);
+      held = Math.hypot(C.input.x, C.input.y) > .1;
+      if (a < .46 || a > .86) face = (off < 0 ? -1 : 1) * .64 - off;
+      if (held && Math.abs(face) > 1.25) face = NaN; // running from it: the view stays behind you and the arrow at the edge shows where it is
+    }
+    if (foe && now() - S.lookT > 1.4 && face === face) {
+      if (face && clearView(p.pos, S.camYaw + clamp(face, -.5, .5))) {
+        const turn = clamp(face, -1.3, 1.3) * Math.min(.05, dt) * 3; S.camYaw += turn;
+        if (held) { steer.skew += turn; steer.x = C.input.x; steer.y = C.input.y; } // you go on the way you were going (see steer)
+      }
+    } else if (!S.inside && !S.focus && S.mode === 'walk' && moving && now() - S.lookT > 1.4) { // drift back behind the player
       const want = p.yaw + Math.PI; let d = want - S.camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       const turn = clamp(d, -1.2, 1.2) * dt * (Math.abs(d) > 2.4 ? 0.9 : 1.5);
       // A narrow trunk may lie between the present view and a clear
@@ -3128,7 +3147,7 @@ export function initStory(C) {
         if (steer.skew*turn<0) steer.skew+=Math.sign(turn)*Math.min(Math.abs(turn),Math.abs(steer.skew));
       }
     }
-    if (moving && cine.shot && !S.focus && S.mode==='walk' && S.lock<=0) cinemaEnd();
+    if (moving && cine.shot && !cine.shot.keep && !S.focus && S.mode==='walk' && S.lock<=0) cinemaEnd();
     if (cineCam(portrait) || dialogueCam(dt,portrait)) return;
     camTarget(portrait);
     // Let a quiet line settle. Steering or aiming takes priority immediately.
@@ -3154,7 +3173,7 @@ export function initStory(C) {
       steer.now=steer.skew+Math.atan2(Math.sin(offset),Math.cos(offset));
       if (!steer.skew && Math.abs(steer.now)<.01) steer.now=0;
     }
-    lens(camera,baseFov(),k);
+    lens(camera,baseFov()*(1-.13*duel),k);
     if (S.tipsy > 0 && !C.reduceMotion) camera.rotateZ(Math.sin(now() * 2.1) * 0.035 * Math.min(1, S.tipsy / 2));
     if (W.rides && W.rides.kick && !C.reduceMotion) camera.rotateX(W.rides.kick * 0.022); /* a ride bumped into something: the view nods once */
   }

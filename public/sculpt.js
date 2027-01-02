@@ -5,7 +5,7 @@ export function sculptor(T, mergeGeometries) {
   const cr = (a, b, c, d, t) => .5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
   // sub: rings added between two given ones. up: which way 'half up' points (for a leg that runs down: [0,0,1], forward).
   // chain: [[bone, ring], ...] the bones that carry it, each from that ring on, softly blended. shape(angle, u): the outline.
-  function loft(rings, { seg = 10, sub = 2, color = 0xffffff, up = [0, 1, 0], chain = null, blend = .8, shape = null, tone = null } = {}) {
+  function loft(rings, { seg = 10, sub = 2, color = 0xffffff, up = [0, 1, 0], chain = null, blend = .8, shape = null, tone = null, even = 0 } = {}) {
     const P = [], n0 = rings.length, rgb = rings.map(r => { col.set(r[5] ?? color); return [col.r, col.g, col.b]; });
     for (let i = 0; i < n0; i++) for (let k = 0; k <= (i < n0 - 1 ? sub : 0); k++) {
       const t = k / (sub + 1), q = j => rings[Math.max(0, Math.min(n0 - 1, j))], o = [];
@@ -13,6 +13,8 @@ export function sculptor(T, mergeGeometries) {
       const a = rgb[i], b = rgb[Math.min(n0 - 1, i + 1)]; o.push(a.map((v, j) => v + (b[j] - v) * t), i + t); P.push(o);
     }
     const n = P.length, pos = [], cols = [], uv = [], idx = [], si = [], sw = [], tan = V(), side = V(), nu = V(), U = V(...up); let run = 0;
+    // even: a whole number of tiles this size goes round, the same number everywhere; or else hair winds into a spiral where the shape narrows
+    const round = even && Math.max(1, Math.round(Math.PI * P.reduce((s, p) => s + p[3] + p[4], 0) / n / even)) * even / (Math.PI * 2);
     for (let i = 0; i < n; i++) {
       const a = P[Math.max(0, i - 1)], b = P[Math.min(n - 1, i + 1)], p = P[i]; tan.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
       side.crossVectors(U, tan); if (side.lengthSq() < 1e-6) side.set(1, 0, 0); side.normalize(); nu.crossVectors(tan, side);
@@ -24,7 +26,7 @@ export function sculptor(T, mergeGeometries) {
         const t = k / seg * Math.PI * 2, f = shape ? shape(t, i / (n - 1)) : 1, c = Math.cos(t) * p[3] * f, s = Math.sin(t) * p[4] * f;
         pos.push(p[0] + side.x * c + nu.x * s, p[1] + side.y * c + nu.y * s, p[2] + side.z * c + nu.z * s);
         const g = tone ? tone(t, i / (n - 1)) : 1; if (typeof g === 'number') cols.push(p[5][0] * g, p[5][1] * g, p[5][2] * g); else { col.set(g[0]); cols.push(p[5][0] + (col.r - p[5][0]) * g[1], p[5][1] + (col.g - p[5][1]) * g[1], p[5][2] + (col.b - p[5][2]) * g[1]); }
-        uv.push(t * (p[3] + p[4]) * .5, run); if (w) { si.push(w[0], w[1], 0, 0); sw.push(w[2], 1 - w[2], 0, 0); }
+        uv.push(t * (round || (p[3] + p[4]) * .5), run); if (w) { si.push(w[0], w[1], 0, 0); sw.push(w[2], 1 - w[2], 0, 0); }
       }
     }
     const m = seg + 1; for (let i = 0; i < n - 1; i++) for (let k = 0; k < seg; k++) { const a = i * m + k, b = a + 1; idx.push(a, b, a + m, b, b + m, a + m); }
