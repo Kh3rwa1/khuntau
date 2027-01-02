@@ -139,8 +139,8 @@ html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(56px + env(
   const kindsMade = new Map();
   function cast(kind) { // the animals of one kind: built on first need, one body a step
     let L = kindsMade.get(kind); if (!L) kindsMade.set(kind, L = []); const n = kind === 'wolf' && C.QUALITY === 0 ? 2 : TUNE.kinds[kind].n;
-    if (L.length < n) { const body = beast(C, kind), b = { kind, body, at: V(), yaw: 0, v: 0, on: false, state: 'off', t: 0, hp: 1, i: L.length, push: null, K: TUNE.kinds[kind], a: 0 }; const big = body.K.big || 1; C.kit.softShadow(body.root, (kind === 'bear' ? 1.1 : .75) * big, (kind === 'bear' ? 1.9 : 1.7) * big); body.root.visible = false; root.add(body.root); L.push(b); return null; }
-    return L;
+    if (L.length < n) { const body = beast(C, kind), b = { kind, body, at: V(), yaw: 0, v: 0, on: false, state: 'off', t: 0, hp: 1, i: L.length, push: null, K: TUNE.kinds[kind], a: 0 }; const big = body.K.big || 1; C.kit.softShadow(body.root, (kind === 'bear' ? 1.1 : .75) * big, (kind === 'bear' ? 1.9 : 1.7) * big); body.root.visible = false; root.add(body.root); if (!L.length) { L.by = clock + 2; C.kit.prepare?.(body.root).then(() => { L.by = 0; }); } L.push(b); return null; }
+    return clock < L.by ? null : L; // not before its skin is ready to draw, or the phone stops for a moment as it steps out
   }
   // the more of them you have driven off today, the hungrier the next ones are
   const today = () => new Date().toDateString(), fierce = () => Math.min(1, (C.meta.wild?.d === today() ? C.meta.wild.n || 0 : 0) / 6);
@@ -206,7 +206,7 @@ html.reins #hint, body:has(#wildHud:not([hidden])) #hint { top: calc(56px + env(
     if (lamps < 3 && !dead && calm > TUNE.heal) { lamps++; calm = TUNE.heal * .25; C.sfx.chime?.(1); } if (safe && safeFor > 1.5 && lamps < 3 && !dead && !stalked()) { lamps = 3; calm = 99; }
     if (!ON) { show(); return; }
     const croc = foe();
-    if ((scan -= dt) < 0) { scan = .35; if (safe) slope = 99; else look(); if (slope < 99) { if (!root) build(); load(); } }
+    if ((scan -= dt) < 0) { scan = .35; if (safe) slope = 99; else look(); if (slope < 99) { if (!root) build(); load(); const k = Object.keys(TUNE.kinds).find(k => !kindsMade.get(k)?.length); if (k) cast(k); /* all three in good time, one a step */ } }
     if (!root) { finish(null, free, croc, dt); return; }
     root.visible = true;
     // they can be seen from far; near the slope they come. One party at a time, another kind each time.

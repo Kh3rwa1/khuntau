@@ -530,7 +530,7 @@ function* scenery(C,W,id,P,root){
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
     g.setAttribute('way',new T.Float32BufferAttribute(way,4));g.setIndex(idx);
     const m=new T.Mesh(g,K.shade(C.Mat({color:0xffffff,roughness:1,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),{water:'river'}));
-    m.name='river';m.renderOrder=1;m.receiveShadow=true;root.add(m);
+    m.name='river';m.renderOrder=1;m.receiveShadow=true;root.add(m);K.prepare?.(m);
   }
   yield;
   // --- houses: the home village's builder, merged by material

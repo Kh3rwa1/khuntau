@@ -29,7 +29,7 @@ export function fleet(C, S, W, tr, collide) {
   const { THREE: T, game, input } = C, me = game.p, R = W.routes.water, V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), up = V(0, 1, 0), load = soundbox(C, ['w-paddle', 'w-bigsplash', 'w-hiss', 'w-snarl']);
   const sound = (n, at, vol, far = 34) => { const v = vol * Math.max(0, 1 - Math.hypot(at.x - me.pos.x, at.z - me.pos.z) / far); if (v > .02) C.play(n, { vol: v, rate: rnd(.93, 1.07) }); };
   const boats = HOMES.map(([x, z, yaw, lake]) => ({ at: V(x, 0, lake ? z : z + R.z), yaw, lake: !!lake, v: 0, bob: Math.random() * 9, rock: 0, rockV: 0, home: [x, lake ? z : z + R.z, yaw] }));
-  let ride = null, hurry = 0, tired = 0, stroke = 0, side = -1, swat = null, root, hulls, paddle, rings, fish, net, clock = 0, told = false, wake = 0, cast = null, shake = 0;
+  let ride = null, hurry = 0, tired = 0, stroke = 0, side = -1, swat = null, root, hulls, paddle, rings, fish, net, spare = null, clock = 0, told = false, wake = 0, cast = null, shake = 0;
   const near = () => { const p = me.pos; return Math.hypot(p.x - LAKE[0], p.z - LAKE[1]) < 75 || Math.abs(p.z - R.z) < 130; };
   const O = new T.Object3D();
   function build() {
@@ -39,7 +39,7 @@ export function fleet(C, S, W, tr, collide) {
     rings = new T.InstancedMesh(new T.RingGeometry(.925, 1, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -5 }), 20); rings.frustumCulled = false; rings.name = 'wakes'; rings.userData.list = Array.from({ length: 20 }, () => ({ t: 9, x: 0, z: 0, s: 1 })); rings.visible = false; for (let i = 0; i < 20; i++) rings.setColorAt(i, new T.Color(0)); rings.renderOrder = 2;
     fish = new T.InstancedMesh(C.mergeGeometries([S2.loft([[0, 0, .17, .004, .006], [0, 0, .12, .022, .036], [0, 0, .02, .03, .052], [0, 0, -.09, .016, .028], [0, 0, -.14, .006, .012]], { seg: 7, sub: 1, color: 0xb9c6c4, tone: t => Math.sin(t) > .3 ? [0x5f7f86, .7] : 1 }), C.kit.vc(new T.ConeGeometry(.055, .09, 4).scale(.25, 1, 1).rotateX(Math.PI / 2).translate(0, 0, -.17), 0x8ba0a0)].map(g => { for (const n of Object.keys(g.attributes)) if (!['position', 'normal', 'color', 'uv'].includes(n)) g.deleteAttribute(n); return g; })), lit, 9); fish.frustumCulled = false; fish.name = 'shoal';
     const ng = new T.ConeGeometry(1.25, .5, 18, 4, true), n = C.canvasTex(64, 64, (c, w) => { c.clearRect(0, 0, w, w); c.strokeStyle = 'rgba(240,230,205,.95)'; c.lineWidth = 3; for (let i = 0; i <= 64; i += 16) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, 64); c.moveTo(0, i); c.lineTo(64, i); c.stroke(); } }); n.wrapS = n.wrapT = T.RepeatWrapping; n.repeat.set(9, 3); net = new T.Mesh(ng, new T.MeshBasicMaterial({ map: n, transparent: true, side: T.DoubleSide, depthWrite: false })); net.visible = false; net.name = 'net';
-    root.add(hulls, paddle, rings, fish, net); load();
+    root.add(hulls, paddle, rings, fish, net); load(); spare = beast(C, 'croc'); spare.root.visible = false; root.add(spare.root); C.kit.prepare?.(root); // ready to draw before they are seen
   }
   const ring = (x, z, s = 1) => { const r = rings?.userData.list.find(r => r.t > 1.7); if (r) Object.assign(r, { t: 0, x, z, s }); };
   const splash = (at, power = 1) => { C.effects.burst('splash', V(at.x, .08, at.z), null, power); ring(at.x, at.z, 1.5 * power); };
@@ -136,7 +136,7 @@ export function fleet(C, S, W, tr, collide) {
     if (!W.wild?.on) return; if (river && !crocs.length) { const q = C.QUALITY === 0 ? 2 : CROC.n; for (let i = 0; i < q; i++) crocs.push({ wait: i }); }
     if (hunting) alarm = 10;
     hunting = crocs.filter(c => c.on && ['stalk', 'tell', 'lunge', 'rest'].includes(c.state)).length;
-    for (const c of crocs) { if (!c.on) { if (river && (c.wait -= dt * 3) < 0) { const [x, z, yaw] = STAY[crocs.indexOf(c)]; Object.assign(c, { on: true, body: beast(C, 'croc'), at: V(x, 0, z + R.z), yaw, y: 0, v: 0, hp: CROC.hp, cool: 1, state: crocs.indexOf(c) ? 'cruise' : 'bask', t: 0 }); root.add(c.body.root); } continue; }
+    for (const c of crocs) { if (!c.on) { if (river && (c.wait -= dt * 3) < 0) { const [x, z, yaw] = STAY[crocs.indexOf(c)]; Object.assign(c, { on: true, body: spare || beast(C, 'croc'), at: V(x, 0, z + R.z), yaw, y: 0, v: 0, hp: CROC.hp, cool: 1, state: crocs.indexOf(c) ? 'cruise' : 'bask', t: 0 }); spare = null; root.add(c.body.root); } continue; }
       if (!river) { c.body.root.visible = false; continue; } if (Math.hypot(c.at.x - me.pos.x, c.at.z - me.pos.z) > 72 && c.state !== 'gone') { if (ride || Math.abs(R.at(me.pos.x, me.pos.z)[0]) < 14) { set(c, 'cruise'); place(c); } else c.body.root.visible = false; } crocThink(c, dt, free); }
   }
   function pose(a, bend, reach) { // sitting on the stern board; the paddle goes in on the side you turn away from
