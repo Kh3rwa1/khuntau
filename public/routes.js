@@ -665,7 +665,7 @@ function* scenery(C,W,id,P,root){
     const mid=course(), off=(i,s)=>{const [x,z,nx,nz]=mid[i];return [x+nx*s,z+nz*s];};
     for(let i=2;i<mid.length;i++){
       if(Math.abs(mid[i][0]-BRIDGE)<7)continue;
-      if(R()<[.3,.45,.5][Q] && Math.hypot(mid[i][0],mid[i][1])<[56,80,150][Q]){   // as far as a stone that small can be made out
+      if(R()<[.14,.45,.5][Q] && Math.hypot(mid[i][0],mid[i][1])<[46,80,150][Q]){   // as far as a stone that small can be made out
         const side=R()<.5?-1:1, n=1+(R()*3|0);
         for(let k=0;k<n;k++){const [x,z]=off(i,side*(BEND.half+rnd(.1,1.2))), r=rnd(.1,.34);if(JETTIES.every(j=>x<j[0]-.5||x>j[2]+.5||z<j[1]-.5||z>j[3]+.5))stone(x+rnd(-.9,.9),r*.22,z+rnd(-.3,.3),r,r*rnd(.45,.7),r*rnd(.7,1),GREY[i%5]);}
       }
@@ -775,7 +775,7 @@ function* scenery(C,W,id,P,root){
   // --- what grows along the river: sedge at the water, kans grass with white plumes behind it. Two instanced draws. You
   // brush through them like the grass. Kept off the planks, the bridge and the places where the boats lie.
   if(river){
-    const mid=course(.8), per=[1.5,2.9,4.6][Q], m4=new T.Matrix4(), q=new T.Quaternion(), s=new T.Vector3(), at=new T.Vector3(), up=new T.Vector3(0,1,0), col=new T.Color(), beds=[[],[]];
+    const mid=course(.8), per=[.95,2.9,4.6][Q], m4=new T.Matrix4(), q=new T.Quaternion(), s=new T.Vector3(), at=new T.Vector3(), up=new T.Vector3(0,1,0), col=new T.Color(), beds=[[],[]];
     const bare=[[.7,-10.9,3.4],[-16.1,10.5,3.2],[BRIDGE-7.4,-11.2,3.4],[-3.3,-8.6,2.1],[-13.6,6.7,2.1]];
     for(const [x,z,nx,nz] of mid){
       if(Math.abs(x-BRIDGE)<5.4)continue;
@@ -786,18 +786,19 @@ function* scenery(C,W,id,P,root){
           if(R()>n)continue;
           const tall=!near && R()<.34+.3*thick?1:0, o=side*(BEND.half+(tall?rnd(1.15,3.3):rnd(.1,1.7))), u=x+nx*o+rnd(-.4,.4), v=z+nz*o+rnd(-.4,.4);
           if(bare.some(([a,b,r])=>Math.hypot(u-a,v-b)<r) || riverD(u,v)<BEND.half-.1)continue;
-          beds[tall].push([u,v]);
+          if(Q)beds[tall].push([u,v]);else beds[1].push([u,v,tall?1:.5]);   // a budget phone: one kind of plant, one draw; low at the water
         }
       }
-      if(beds[0].length%40===39)yield;
+      if((beds[0].length+beds[1].length)%40===39)yield;
     }
     // Only what stands near you is in the lists that are drawn; the ones at the rim are small, so nothing jumps up.
     const FAR=[44,78,110][Q], made=beds.map((list,tall)=>{
-      const im=new T.InstancedMesh(reeds(T,tall,Q),C.cut.grass.material,Math.max(1,list.length));
+      if(!list.length)return null;
+      const im=new T.InstancedMesh(reeds(T,tall,Q),C.cut.grass.material,list.length);
       im.setColorAt(0,col.set(0xffffff));
       im.name=tall?'kans':'sedge';im.userData.leaves=1;im.receiveShadow=true;im.frustumCulled=false;im.count=0;root.add(im);
-      return {im,list:list.map(([x,z])=>{const k=rnd(.75,1.25),dry=R();return {x,z,yaw:rnd(0,6.28),k,h:k*rnd(.85,1.2),c:[dry<.3?1.2:rnd(.85,1.1),dry<.3?1.05:rnd(.9,1.15),dry<.3?.75:rnd(.8,1.05)]};})};
-    });
+      return {im,list:list.map(([x,z,low=1])=>{const k=rnd(.75,1.25),dry=R();return {x,z,yaw:rnd(0,6.28),k,h:k*low*rnd(.85,1.2),c:[dry<.3?1.2:rnd(.85,1.1),dry<.3?1.05:rnd(.9,1.15),dry<.3?.75:rnd(.8,1.05)]};})};
+    }).filter(Boolean);
     let lx=1e9,lz=1e9;
     root.userData.follow=(x,z)=>{
       z-=centre(id);if(Math.hypot(x-lx,z-lz)<5)return;
