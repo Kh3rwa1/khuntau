@@ -65,7 +65,8 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
   const P = await open({ store }), { ev, page } = P;
   check(await P.until(() => /crop/.test(document.getElementById('missions').textContent), 15000), 'the farm\'s own rules are read once its module is in');
   const L = await P.lines();
-  check(/^Day 2: Dakay Din · Draw the alpana/.test(L[0][0]) && L[0][1] === '+20 XP', 'a day later: the first line is the day that opened today (' + L[0][0] + ')');
+  check(/^Day 2: Dakay Din$/.test(L[0][0]) && L[0][1] === '+20 XP', 'a day later: the first line is the day that opened today (' + L[0][0] + ')');
+  check(await ev(() => { const s = document.querySelector('#missions li span'); return s.scrollWidth <= s.clientWidth && /Draw the alpana/.test(s.parentNode.title); }), 'and it fits the tile; what to do is in the whole line behind it'); // 2 Jan: 'The story of the da…'
   check(/1 crop is ready to harvest/.test(L[1][0]), 'the second line is what waits: the crop that ripened while away (' + L[1][0] + ')');
   check(/^Not tried yet: archery/.test(L[2][0]), 'the third line is something not tried yet (' + L[2][0] + ')');
   check(await ev(() => document.getElementById('streakLine').textContent === '6 days played' && __k.meta.days === 6 && __k.meta.streak === 4), 'nine days away: "6 days played" (the longest streak the old save had), nothing set back to zero');
@@ -148,7 +149,7 @@ const BACK = { 'khuntau-name': 'Asha', 'khuntau-best': '9', 'khuntau-first': ist
     'khuntau-meta': { pid: 'returntester0002', xp: 2400, streak: 1, bestStreak: 9, lastDay: ist(-1), day: '', cnt: {}, done: {}, shirt: 0, ringMarks: marks } };
   const P = await open({ w: 780, h: 390, lang: 'hi', store }), { ev, page } = P;
   const L = await P.lines();
-  check(/गाँव का फेरा: चारों पूरे/.test(L[0][0]) && L[0][1] === '✓', 'festival kept, village round done: the first line says so with a tick (' + L[0][0] + ')');
+  check(/^आज का सब पूरा$/.test(L[0][0]) && L[0][1] === '✓', 'festival kept, village round done: the first line says so with a tick (' + L[0][0] + ')');
   check(L.every(l => !/[A-Za-z]{3,}/.test(l[0])) && await ev(() => /^\d+ दिन खेले$/.test(document.getElementById('streakLine').textContent)), 'Hindi: no English word in the three lines or the days played (' + L.map(l => l[0]).join(' | ') + ')');
   await P.tap('#todayTile'); const txt = await ev(() => [...document.querySelectorAll('#tdSheet .td-col')].map((e, i) => { const h = e.hidden; e.hidden = false; const t = document.querySelectorAll('#tdSheet .ptabs button')[i].textContent + '\n' + e.innerText; e.hidden = h; return t; }).join('\n'));
   check(/सोहराय पूरा/.test(txt) && /तुमने यहाँ सब आज़मा लिया/.test(txt) && /15 में से 15/.test(txt), 'the list: Sohrai complete, all fifteen stamps, everything tried');

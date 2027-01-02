@@ -34,6 +34,9 @@ check(ride.left[0] > .3 && ride.right[0] < -.3 && Math.abs(ride.left[0] - ride.l
 check(ride.hurry[1] > ride.hurry[0] + 1.5 && ride.hurry[2] > 0, `HURRY: ${ride.hurry[0].toFixed(1)} -> ${ride.hurry[1].toFixed(1)} m/s, then you need your breath back`);
 check(ride.seat[0] < 1.6 && !ride.seat[1], 'you sit in the boat, the button is there');
 
+// it winds like a river (2 Jan; it was a straight canal): walk down its middle and see how far that is from a straight line
+const winds = await page.evaluate(() => { const R = T_.W.routes.water, mid = x => { let best = 9, at = 0; for (let z = -24; z < 0; z += .1) { const d = R.at(x, z - 420)[0]; if (d < best) { best = d; at = z; } } return at; }, a = []; for (let x = 12; x <= 64; x += 4) a.push(mid(x)); return { lo: Math.min(...a), hi: Math.max(...a) }; });
+check(winds.hi - winds.lo > 3, `the river winds: its middle wanders ${(winds.hi - winds.lo).toFixed(1)} m in 52 m`);
 // the whole river, from the bridge to the western hills and back, past the planks, the stones and the sandbar
 const way = await page.evaluate(() => { const { row, B, input } = T_, b = B.ride, out = []; b.at.set(62, 0, -434.9); b.yaw = -Math.PI / 2; b.v = 0; B.debug.vel.set(0, 0, 0);
   for (const [x, z] of [[38, -14.9], [16, -12.4], [7, -12.2], [-3, -15.4], [-12, -13.2], [-20.5, -5], [-21.5, 5], [-20.1, 20], [-20.1, 38], [-28, 52], [-45, 54.5], [-80, 54.5], [-45, 54.5], [-28, 52.5], [-20.1, 38], [-21.5, 5], [-20.5, -6], [-11, -13.2], [-3, -15.4], [7, -12.2], [30, -14.9]]) out.push([x, z, row(x, z), +b.at.x.toFixed(1), +(b.at.z + 420).toFixed(1)]); return out; });

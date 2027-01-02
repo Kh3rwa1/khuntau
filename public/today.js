@@ -13,7 +13,7 @@ export function initToday(C) {
   const STR = {
     en: { today: 'Today', welcome: 'Welcome back!', close: 'Close', days: n => n === 1 ? '1 day played' : `${n} days played`, days0: 'Johar!',
       fest: (n, name) => `Day ${n} of Sohrai: ${name}`, festKept: (n, name) => `Day ${n} kept: ${name}`, festNext: (n, name) => `Day ${n} (${name}) opens tomorrow`, festFin: 'Sohrai complete: all five days kept',
-      festHome: (n, name, task) => `Day ${n}: ${name} · ${task}`, festWait: (n, m) => `Day ${n} kept · Day ${m} opens tomorrow`, story: (n) => `The story of the day: ${n} of 5`,
+      festHome: (n, name, task) => `Day ${n}: ${name} · ${task}`, festWait: (n, m) => `Day ${n} kept · Day ${m} opens tomorrow`, story: (n) => `The story of the day: ${n} of 5`, hDay: (n, name) => `Day ${n}: ${name}`, hNext: m => `Day ${m}: tomorrow`, hFin: 'All five days kept', hStory: n => `Story: ${n} of 5`, hRound: n => `To do today: ${n}`, hDone: 'All done today',
       round: 'The village round', roundNext: what => `Village round: ${what}`, roundDone: 'Village round: all four done', each: '+15 XP',
       arch: 'Archery at the banana trunk', fish: 'Catch fish at the pond', jale: 'Sarpa enej on the village road', drum: 'Beat the tamak at the akhra',
       ring: 'At the khunt', missDone: 'Ring missions: all three done', all3: 'All three: +30 XP more',
@@ -36,7 +36,7 @@ export function initToday(C) {
         photo: 'photo mode (pause menu)', look: 'the wardrobe', house: 'decorating your house', ride: 'a ride on the bicycle', river: 'the walk to the River village', hill: 'the walk to the Hill village', talk: 'the village talk', friends: 'a round with friends' } },
     hi: { today: 'आज', welcome: 'फिर से स्वागत है!', close: 'बंद करो', days: n => `${n} दिन खेले`, days0: 'जोहार!',
       fest: (n, name) => `सोहराय का दिन ${n}: ${name}`, festKept: (n, name) => `दिन ${n} मनाया: ${name}`, festNext: (n, name) => `दिन ${n} (${name}) कल खुलेगा`, festFin: 'सोहराय पूरा: पाँचों दिन मनाए',
-      festHome: (n, name, task) => `दिन ${n}: ${name} · ${task}`, festWait: (n, m) => `दिन ${n} मनाया · दिन ${m} कल खुलेगा`, story: (n) => `आज की कहानी: 5 में से ${n}`,
+      festHome: (n, name, task) => `दिन ${n}: ${name} · ${task}`, festWait: (n, m) => `दिन ${n} मनाया · दिन ${m} कल खुलेगा`, story: (n) => `आज की कहानी: 5 में से ${n}`, hDay: (n, name) => `दिन ${n}: ${name}`, hNext: m => `दिन ${m}: कल`, hFin: 'पाँचों दिन मनाए', hStory: n => `कहानी: ${n}/5`, hRound: n => `आज बाकी: ${n}`, hDone: 'आज का सब पूरा',
       round: 'गाँव का फेरा', roundNext: what => `गाँव का फेरा: ${what}`, roundDone: 'गाँव का फेरा: चारों पूरे', each: '+15 XP',
       arch: 'केले के तने पर तीरंदाज़ी', fish: 'तालाब में मछली पकड़ो', jale: 'गाँव की सड़क पर सरपा एनेज', drum: 'अखड़ा में तामाक बजाओ',
       ring: 'खूँटे पर', missDone: 'खूँटे के काम: तीनों पूरे', all3: 'तीनों पूरे: +30 XP और',
@@ -144,12 +144,13 @@ export function initToday(C) {
       : next(S, true)?.t || (S.clue && t('clue')(S.clue)) || t('roundDone');
     return t('welcome') + ' ' + task;
   }
+  // h: the short way to say it, for the home tile (room for about 18 letters); the whole line is in the list it opens
   // the three lines of the home screen: the day, what waits or the next ring mission, something not tried or still to find
   function lines(S = state()) {
     const { d, a } = S, L = [], bull = C.bull && C.bull(); if (bull && !bull.done) L.push({ t: bull.t, r: bull.r }); // today's bull first: the one thing that is different every day
-    if (d && d.gated && !d.fin) { const q = a.days[d.day - 1] || { name: '', task: '' }; L.push(d.wait ? { t: d.day < 5 ? t('festWait')(d.day, d.day + 1) : t('festFin'), r: '✓', done: true } : { t: t('festHome')(d.day, q.name, q.task), r: '+20 XP' }); }
-    else if (d && d.ch >= 5) { const open = ROUND.filter(([k, ch]) => d.ch >= ch && !d[k]), n = ROUND.length - open.length; L.push(open.length ? { t: t('roundNext')(t(open[0][0])), r: `${n}/4` } : { t: t('roundDone'), r: '✓', done: true }); }
-    else if (d) L.push({ t: t('story')(d.ch), r: '' });
+    if (d && d.gated && !d.fin) { const q = a.days[d.day - 1] || { name: '', task: '' }; L.push(d.wait ? { t: d.day < 5 ? t('festWait')(d.day, d.day + 1) : t('festFin'), h: d.day < 5 ? t('hNext')(d.day + 1) : t('hFin'), r: '✓', done: true } : { t: t('festHome')(d.day, q.name, q.task), h: t('hDay')(d.day, q.name), r: '+20 XP' }); }
+    else if (d && d.ch >= 5) { const open = ROUND.filter(([k, ch]) => d.ch >= ch && !d[k]), n = ROUND.length - open.length; L.push(open.length ? { t: t('roundNext')(t(open[0][0])), h: t('hRound')(open.length), r: `${n}/4` } : { t: t('roundDone'), h: t('hDone'), r: '✓', done: true }); }
+    else if (d) L.push({ t: t('story')(d.ch), h: t('hStory')(d.ch), r: '' });
     if (S.w.crops) L.push({ t: t('crops')(S.w.crops), r: '' }); else if (S.w.eggs) L.push({ t: t('eggs')(S.w.eggs), r: '' });
     else if (S.w.orders >= 0 && S.w.orders < 3 && S.miss.every(m => m.done)) L.push({ t: t('orders'), r: `${S.w.orders}/3` });
     else { const m = S.miss.find(q => !q.done); L.push(m ? { t: tr(m.label), r: `${Math.min(m.have, m.n)}/${m.n}` } : { t: t('missDone'), r: '✓', done: true }); }
@@ -167,7 +168,7 @@ export function initToday(C) {
   /* ---------- the home screen: three lines in the missions' rows, and the days played ---------- */
   function home() { const ul = $('missions'); if (!ul || !C.story()) return false; let L; try { L = lines(); } catch (e) { console.error(e); return false; }
     ul.textContent = ''; ul.classList.add('td-home'); ul.setAttribute('role', 'button'); ul.tabIndex = 0; ul.setAttribute('aria-label', t('todayBtn'));
-    for (const q of L) { const li = el('li', q.done ? 'done' : ''); li.append(el('span', '', q.t), el('span', '', q.r)); ul.appendChild(li); }
+    for (const q of L) { const li = el('li', q.done ? 'done' : ''); li.append(el('span', '', q.h || q.t), el('span', '', q.r)); if (q.h) li.title = q.t; ul.appendChild(li); }
     const sl = $('streakLine'); if (sl) sl.textContent = C.days() > 0 ? t('days')(C.days()) : t('days0');
     return true; }
 

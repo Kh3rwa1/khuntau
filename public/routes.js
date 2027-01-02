@@ -38,7 +38,7 @@ export function openLand(land){
   const spot=(x,z,road,pad)=>{
     if(z>-58 || (x<-22 && z>-140 && z<-83) || nearest({x,z}).d<road || inPlots(x,z,pad))return false;   // the lakeside farm keeps its own ground
     for(const id of [3,4])if(Math.abs(x)<46 && Math.abs(z-centre(id))<40)return false;                  // so do the villages
-    if(riverD(x,z-ROAD_Z)<9.5 || terrace(x,z-centre(4))>0 || z<centre(4)+34)return false;
+    if(river(x,z-ROAD_Z,true)[0]<9.5 || terrace(x,z-centre(4))>0 || z<centre(4)+34)return false;
     if(z>-104 && Math.hypot(x,z)<102 && x>0)return false;                                              // the home village's far plots
     return [[0,0],[2.5,0],[-2.5,0],[0,2.5],[0,-2.5]].every(([a,b])=>land.height(x+a,z+b)<-.1);
   };
@@ -61,6 +61,10 @@ export function openLand(land){
   for(let i=0;i<34;i++){const x=(rand()*2-1)*96,z=-60-rand()*750,r=.38+rand()*.3;if(spot(x,z,5,1) && free(x,z,r+.4))mounds.push(add({x,z,r,top:r*3,s:r,y:rand()*6.28}));}
   for(const [x,z,rot,n] of PLOTS)for(const sd of [-1,1]){const u=x+Math.cos(rot)*(n*W_PLOT/2+2)*sd,v=z-Math.sin(rot)*(n*W_PLOT/2+2)*sd;if(spot(u,v,5,.4) && free(u,v,1.4))stacks.push(add({x:u,z:v,r:.95,top:2.8}));}
   for(let i=0;i<210;i++){const x=(rand()*2-1)*100,z=-60-rand()*750;if(spot(x,z,4.2,.6))bushes.push({x,z,s:.45+rand()*.55,y:rand()*6.28,k:i});}   // you wade through these
+  // the places were given out as if the river ran straight, so that everything keeps the place it had; what its swings run into is gone
+  const dry=o=>riverD(o.x,o.z-ROAD_Z)>8.6+(o.s>.9 && o.r>.9?o.r:0);
+  for(const list of [trees,rocks,stacks,mounds,bushes])list.splice(0,list.length,...list.filter(dry));
+  for(const [k,c] of grid)grid.set(k,c.filter(dry));
   return {land,trees,rocks,stacks,mounds,bushes,add,
     around(x,z,fn){for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const c=grid.get(cellOf(x+a*CELL,z+b*CELL));if(c)for(const o of c)fn(o);}}};
 }
@@ -314,21 +318,42 @@ const line=(x0,z0,x1,z1,step=3)=>{
   const n=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/step));
   return Array.from({length:n+1},(_,i)=>[x0+(x1-x0)*i/n,z0+(z1-z0)*i/n]);
 };
-const bend=(rad)=>{
-  const pts=line(140,BEND.z-rad,BEND.x,BEND.z-rad,8), out=TURN.r-rad;
-  for(let i=1;i<=10;i++){const a=-Math.PI/2-i*Math.PI/20;pts.push([BEND.x+Math.cos(a)*rad,BEND.z+Math.sin(a)*rad]);}
-  pts.push(...line(BEND.x-rad,BEND.z,BEND.x-rad,TURN.z,8).slice(1));
-  for(let i=1;i<=10;i++){const a=i*Math.PI/20;pts.push([TURN.x+Math.cos(a)*out,TURN.z+Math.sin(a)*out]);}
-  return pts.concat(line(TURN.x,TURN.z+out,-140,TURN.z+out,8).slice(1));
-};
+// Its two long legs swing from side to side like a river, not like a canal (2 Jan): from x, to x, how many metres. Not
+// behind the houses of the village (x < 16) and not at the bridge.
+const SWINGS=[[16,60,4.2],[84,140,-4.2],[-96,-38,4.2]];
+function swing(x){   // how far to the south the middle lies there, and how steeply it goes
+  for(const [a,b,k] of SWINGS)if(x>a && x<b){
+    const w=Math.PI/(b-a),t=(x-a)*w,s=Math.sin(t),c=Math.cos(t),s2=Math.sin(2*t),c2=Math.cos(2*t);
+    return [k*s2*s,k*w*(2*c2*s+s2*c)];
+  }
+  return [0,0];
+}
+// The middle of the water from east to west: x, z, and the way toward the village's side.
+function course(step=2.4){
+  const R=BEND.r+BEND.half, out=TURN.r-R, pts=[];
+  const leg=(x0,x1,z0)=>{for(const [x] of line(x0,0,x1,0,step)){const [f,g]=swing(x),l=Math.hypot(g,1);pts.push([x,z0+f,-g/l,1/l]);}};
+  leg(140,BRIDGE+3.4,BEND.z-R);leg(BRIDGE+3.4,BRIDGE-3.4,BEND.z-R);leg(BRIDGE-3.4,BEND.x,BEND.z-R);
+  for(let i=1;i<=12;i++){const a=-Math.PI/2-i*Math.PI/24,c=Math.cos(a),s=Math.sin(a);pts.push([BEND.x+c*R,BEND.z+s*R,-c,-s]);}
+  for(const [,z] of line(0,BEND.z,0,TURN.z,step).slice(1))pts.push([BEND.x-R,z,1,0]);
+  for(let i=1;i<=12;i++){const a=i*Math.PI/24,c=Math.cos(a),s=Math.sin(a);pts.push([TURN.x+c*out,TURN.z+s*out,c,s]);}
+  leg(TURN.x,-140,TURN.z+out);
+  return pts.filter(([x,z],i)=>!i || Math.hypot(x-pts[i-1][0],z-pts[i-1][1])>.01);
+}
 // metres from the middle of the river (village coordinates), and the way out of it
-function river(x,z){
+function onLeg(x,z,z0,still){
+  if(still)return [z-z0,0,1];   // as if it ran straight
+  let u=x;
+  if(Math.abs(z-z0)<24)for(let i=0;i<3;i++){const [f,g]=swing(u);u-=(u-x+(z0+f-z)*g)/(1+g*g);}
+  const [f,g]=swing(u),l=Math.hypot(g,1);
+  return [((u-x)*g+z-z0-f)/l,-g/l,1/l];
+}
+function river(x,z,still){
   const R=BEND.r+BEND.half, out=TURN.r-R; let d,nx,nz;
-  if(x>=BEND.x){d=z-(BEND.z-R);nx=0;nz=1;}
+  if(x>=BEND.x)[d,nx,nz]=onLeg(x,z,BEND.z-R,still);
   else if(z<BEND.z){const dx=x-BEND.x,dz=z-BEND.z,l=Math.hypot(dx,dz)||1e-6;d=R-l;nx=-dx/l;nz=-dz/l;}
   else if(z<TURN.z || x>TURN.x+out*3){d=x-(BEND.x-R);nx=1;nz=0;}
   else if(x>TURN.x){const dx=x-TURN.x,dz=z-TURN.z,l=Math.hypot(dx,dz)||1e-6;d=l-out;nx=dx/l;nz=dz/l;}
-  else {d=z-(TURN.z+out);nx=0;nz=1;}
+  else [d,nx,nz]=onLeg(x,z,TURN.z+out,still);
   return d<0?[-d,-nx,-nz]:[d,nx,nz];
 }
 const JETTIES=[[-4,-12.8,-2.6,-8],[-18.5,6,-13,7.4]];   // planks over the water, x0 z0 x1 z1
@@ -487,25 +512,25 @@ function* scenery(C,W,id,P,root){
   };
   patch(0,.6,15,13,0);
   for(const h of P.houses){const z=h.d/2+1.55;patch(h.x+Math.sin(h.rot)*z,h.z+Math.cos(h.rot)*z,4.6,3.4,h.rot,h.y);}
-  if(river)bucket.earth.push(strip(bend(BEND.r-.5),1.7,.019));   // the trodden bank
   P.roads.forEach(([x0,z0,x1,z1],i)=>bucket.earth.push(strip(line(x0,z0,x1,z1),i?.85:1.1,.022)));
   show(bucket.earth,K.road,false,true);
-  // --- the river: the pond's own water and wavelets, laid along the bend
-  if(river && W.water){
-    // Leave space under the timber deck. A transparent water layer drawn
-    // across the span would obscure the planks at grazing angles.
-    const mid=bend(BEND.r+BEND.half), bank=mid[0][1];
-    const crossing=(width,y)=>{
-      const a=strip([[140,bank],[75.4,bank]],width,y);
-      const b=strip([[68.6,bank],...mid.filter(([x])=>x<68.6)],width,y);
-      const merged=C.mergeGeometries([a,b],false);a.dispose();b.dispose();
-      return merged;
-    };
-    const water=crossing(BEND.half,.03),waves=crossing(BEND.half-.15,.034);
-    { const uv=water.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*4,.5); }       // across the pond's picture: shallow, deep, shallow
-    { const uv=waves.attributes.uv,p=waves.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,p.getX(i)/6.2,p.getZ(i)/6.2); }
-    const a=new T.Mesh(water,W.water.material), b=new T.Mesh(waves,W.waves.material);
-    a.renderOrder=1;b.renderOrder=2;a.receiveShadow=true;root.add(a,b);
+  // --- the river: one band along its course, wider than the water. The shader (`stream` in surfaces.js) draws the
+  // water, the line where it laps and the wet bank that breaks up into the grass, so no edge is a straight line.
+  if(river){
+    const pos=[],nor=[],way=[],idx=[],WIDE=9.4;let along=0,last=null;
+    for(const [x,z,nx,nz] of course()){
+      if(last)along+=Math.hypot(x-last[0],z-last[1]);
+      const n=pos.length/3;
+      for(const s of [-WIDE,-BEND.half,0,BEND.half,WIDE]){pos.push(x+nx*s,.03,z+nz*s);nor.push(0,1,0);way.push(s,along,nx,nz);}
+      // nothing under the timber deck: a layer across the span would lie over the planks at grazing angles
+      if(last && Math.abs((x+last[0])/2-BRIDGE)>3.4)for(let k=0;k<4;k++){const a=n-5+k,b=n+k;idx.push(a,b,a+1,a+1,b,b+1);}
+      last=[x,z];
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(nor,3));
+    g.setAttribute('way',new T.Float32BufferAttribute(way,4));g.setIndex(idx);
+    const m=new T.Mesh(g,K.shade(C.Mat({color:0xffffff,roughness:1,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),{water:'river'}));
+    m.name='river';m.renderOrder=1;m.receiveShadow=true;root.add(m);
   }
   yield;
   // --- houses: the home village's builder, merged by material
@@ -635,21 +660,20 @@ function* scenery(C,W,id,P,root){
     for(const [x,z,sc] of [[4.5,-14.6,.7],[5.6,-15.4,.4],[-19.2,-9.5,.8],[-18.2,2.5,.5],[-12,-16.2,.6]])stone(x,.02,z,sc,sc*.45,sc*.8,GREY[(x*3+20|0)%5]);
     put(new T.SphereGeometry(1,9,5).scale(3.4,.11,1.5),0xb9a98a,9.5,0,-16.6,.25);
     box(0x6e5a44,9.2,.13,-16.5,2.1,.09,.1,.5,0,.03);
-    const edge=bend(BEND.r+.35);
     yield;
-    edge.forEach(([x,z],i)=>{
-      if(x>46 || z>60 || i%2 || Math.hypot(x+3.3,z+9.4)<1.7 || Math.hypot(x+14.6,z-6.7)<1.7)return;
-      const cx=x+rnd(-.5,.5), cz=z+rnd(-.5,.5), n=Q?7:5;
-      for(let b=0;b<n;b++){const h=rnd(.6,1.35);put(new T.ConeGeometry(.024,h,3),[0x4f7d35,0x5f8a3a,0x3e6b2c][b%3],cx+rnd(-.28,.28),h/2,cz+rnd(-.28,.28),0,rnd(-.2,.2),rnd(-.2,.2));}
-      if(i%4===0){const qx=cx+rnd(-.1,.1),qz=cz+rnd(-.1,.1);put(new T.CylinderGeometry(.008,.008,1.15,3),0x6f7a3a,qx,.57,qz);put(new T.CylinderGeometry(.03,.03,.17,6),0x5a3a22,qx,1.17,qz);}
-    });
-    yield;
-    bend(BEND.r-.2).forEach(([x,z],i)=>{if(x<40 && z<50 && i%3===1)stone(x+rnd(-.5,.5),.05,z+rnd(-.5,.5),rnd(.16,.4),rnd(.1,.22),rnd(.16,.34),GREY[i%5]);});
-    yield;
-    bend(BEND.r+2.2).forEach(([x,z],i)=>{
-      if(x>30 || z>40 || i%3)return;
-      const s=rnd(.26,.42);put(new T.CylinderGeometry(s,s,.012,10,1,false,.35,5.58),i%2?0x6aa84a:0x58953c,x+rnd(-1,1),.05,z+rnd(-1,1),rnd(0,6.28));
-    });
+    // stones in the wet of both banks, a few lily pads in the slack water by the village
+    const mid=course(), off=(i,s)=>{const [x,z,nx,nz]=mid[i];return [x+nx*s,z+nz*s];};
+    for(let i=2;i<mid.length;i++){
+      if(Math.abs(mid[i][0]-BRIDGE)<7)continue;
+      if(R()<[.3,.45,.5][Q] && Math.hypot(mid[i][0],mid[i][1])<[56,80,150][Q]){   // as far as a stone that small can be made out
+        const side=R()<.5?-1:1, n=1+(R()*3|0);
+        for(let k=0;k<n;k++){const [x,z]=off(i,side*(BEND.half+rnd(.1,1.2))), r=rnd(.1,.34);if(JETTIES.every(j=>x<j[0]-.5||x>j[2]+.5||z<j[1]-.5||z>j[3]+.5))stone(x+rnd(-.9,.9),r*.22,z+rnd(-.3,.3),r,r*rnd(.45,.7),r*rnd(.7,1),GREY[i%5]);}
+      }
+      if(mid[i][0]<16 && mid[i][1]<30 && i%4===1){
+        const [x,z]=off(i,BEND.half-rnd(1.1,2.6)), s=rnd(.24,.4);
+        put(new T.CylinderGeometry(s,s,.012,10,1,false,.35,5.58),i%2?0x6a8a44:0x587c3a,x,.05,z,rnd(0,6.28));
+      }
+    }
   }else{
     // cloth drying and for sale on bamboo racks, the stone faces of the steps, boulders
     for(const z of [-7,-3,1]){
@@ -748,6 +772,47 @@ function* scenery(C,W,id,P,root){
       col.setRGB(dry<sere?1.25:rnd(.8,1.1),dry<sere?1.05:rnd(.85,1.15),dry<sere?.7:rnd(.8,1.1));im.setColorAt(n++,col);
     }
     im.count=n;im.frustumCulled=false;im.receiveShadow=true;root.add(im); }
+  // --- what grows along the river: sedge at the water, kans grass with white plumes behind it. Two instanced draws. You
+  // brush through them like the grass. Kept off the planks, the bridge and the places where the boats lie.
+  if(river){
+    const mid=course(.8), per=[1.5,2.9,4.6][Q], m4=new T.Matrix4(), q=new T.Quaternion(), s=new T.Vector3(), at=new T.Vector3(), up=new T.Vector3(0,1,0), col=new T.Color(), beds=[[],[]];
+    const bare=[[.7,-10.9,3.4],[-16.1,10.5,3.2],[BRIDGE-7.4,-11.2,3.4],[-3.3,-8.6,2.1],[-13.6,6.7,2.1]];
+    for(const [x,z,nx,nz] of mid){
+      if(Math.abs(x-BRIDGE)<5.4)continue;
+      for(const side of [-1,1]){
+        const near=side>0 && x<18 && z<16 && x>-16;   // behind the village's houses: only low sedge, so that the water is seen
+        const thick=.5+.5*Math.sin(x*.21+side*2.1+z*.17)*Math.sin(x*.083-z*.11+side);   // beds and gaps
+        for(let n=per*(.25+1.6*thick);n>0;n--){
+          if(R()>n)continue;
+          const tall=!near && R()<.34+.3*thick?1:0, o=side*(BEND.half+(tall?rnd(1.15,3.3):rnd(.1,1.7))), u=x+nx*o+rnd(-.4,.4), v=z+nz*o+rnd(-.4,.4);
+          if(bare.some(([a,b,r])=>Math.hypot(u-a,v-b)<r) || riverD(u,v)<BEND.half-.1)continue;
+          beds[tall].push([u,v]);
+        }
+      }
+      if(beds[0].length%40===39)yield;
+    }
+    // Only what stands near you is in the lists that are drawn; the ones at the rim are small, so nothing jumps up.
+    const FAR=[44,78,110][Q], made=beds.map((list,tall)=>{
+      const im=new T.InstancedMesh(reeds(T,tall,Q),C.cut.grass.material,Math.max(1,list.length));
+      im.setColorAt(0,col.set(0xffffff));
+      im.name=tall?'kans':'sedge';im.userData.leaves=1;im.receiveShadow=true;im.frustumCulled=false;im.count=0;root.add(im);
+      return {im,list:list.map(([x,z])=>{const k=rnd(.75,1.25),dry=R();return {x,z,yaw:rnd(0,6.28),k,h:k*rnd(.85,1.2),c:[dry<.3?1.2:rnd(.85,1.1),dry<.3?1.05:rnd(.9,1.15),dry<.3?.75:rnd(.8,1.05)]};})};
+    });
+    let lx=1e9,lz=1e9;
+    root.userData.follow=(x,z)=>{
+      z-=centre(id);if(Math.hypot(x-lx,z-lz)<5)return;
+      lx=x;lz=z;
+      for(const {im,list} of made){
+        let n=0;
+        for(const r of list){
+          const d=Math.hypot(r.x-x,r.z-z);if(d>FAR)continue;
+          const k=Math.min(1,.25+(FAR-d)/14);
+          im.setMatrixAt(n,m4.compose(at.set(r.x,0,r.z),q.setFromAxisAngle(up,r.yaw),s.set(r.k*k,r.h*k,r.k*k)));im.setColorAt(n++,col.setRGB(...r.c));
+        }
+        im.count=n;im.visible=n>0;im.instanceMatrix.needsUpdate=im.instanceColor.needsUpdate=true;
+      }
+    };
+  }
   yield;
   // --- the paintings on the house walls (the home village's own, once they have arrived)
   Promise.resolve(C.murals?.()).then(art=>{
@@ -769,6 +834,36 @@ function* scenery(C,W,id,P,root){
     const m=new T.Mesh(C.mergeGeometries(geos,false),art.mesh.material);
     geos.forEach(g=>g.dispose());m.receiveShadow=true;m.renderOrder=1;root.add(m);
   }).catch(()=>{});
+}
+
+// One clump for the river's banks: sedge (long arching blades), or kans grass with its white plumes. The colours run
+// from the root to the tip; the material, its wind and the way it bends under your feet are the village grass's.
+function reeds(T,tall,Q){
+  const R=rng(tall?77:31), rnd=(a,b)=>a+(b-a)*R(), P=[],K=[],I=[];
+  const ribbon=(x,z,yaw,h,lean,w,c0,c1,seg,y0=0,shape=t=>1-t*.9)=>{
+    const c=Math.cos(yaw),s=Math.sin(yaw),o=P.length/3;
+    for(let k=0;k<=seg;k++){
+      const t=k/seg,d=lean*t*t,y=y0+h*(t-.18*t*t*Math.min(1,Math.abs(lean)*2)),ww=w*shape(t);
+      for(const e of [-1,1]){P.push(x+c*d-s*ww*e,y,z+s*d+c*ww*e);for(let i=0;i<3;i++)K.push(c0[i]+(c1[i]-c0[i])*t);}
+      if(k){const a=o+k*2;I.push(a-2,a-1,a,a-1,a+1,a);}
+    }
+  };
+  const blades=tall?[4,8,12][Q]:[5,10,15][Q], seg=[1,2,3][Q]; // a budget phone: one leaning blade is two triangles
+  for(let i=0;i<blades;i++){
+    const h=tall?rnd(.7,1.15):rnd(.38,.8), g=rnd(.8,1.15);
+    ribbon(rnd(-.2,.2),rnd(-.2,.2),rnd(0,6.28),h,rnd(.12,.42)*h*1.2,Q?.014:.021,[.045*g,.085*g,.025*g],tall?[.40*g,.43*g,.17*g]:[.25*g,.38*g,.10*g],seg);
+  }
+  if(tall)for(let i=0;i<[2,3,4][Q];i++){   // a stalk and its plume: fine pale hairs that hang a little to one side
+    const x=rnd(-.14,.14),z=rnd(-.14,.14),yaw=rnd(0,6.28),h=rnd(1.05,1.55),lean=rnd(.06,.2),n=[4,8,12][Q];
+    ribbon(x,z,yaw,h,lean,.007,[.10,.12,.04],[.45,.42,.24],Q?2:1);
+    for(let k=0;k<n;k++){
+      const t=k/(n-1), y=h*.8+.34*t, o=lean*(y/h)**2, pale=rnd(.82,1);
+      ribbon(x+Math.cos(yaw)*o,z+Math.sin(yaw)*o,yaw+rnd(-1.5,1.5),.2-.05*t,rnd(.05,.15)*(1.1-t*.5),.026-.008*t,[.62*pale,.57*pale,.44*pale],[.95*pale,.92*pale,.84*pale],Q>1?2:1,y,t=>Q>1?.35+2.6*t*(1-t)-t*.3:1-t*.7);
+    }
+  }
+  const g=new T.BufferGeometry(), N=new Float32Array(P.length);for(let i=1;i<N.length;i+=3)N[i]=1;   // lit like the ground under it
+  g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(K,3));g.setIndex(I);
+  return g;
 }
 
 // Prefer one chunk per frame. A busy renderer can take seconds between frames,
@@ -866,6 +961,7 @@ export function villages(C,S,W,save,tr,home,snapCam,pick){
       if(near){
         const site=visit(id);
         if(area!==id)site.root.visible=true;
+        site.root.userData.follow?.(p.x,p.z);
       }else if(scenes.has(id))scenes.get(id).root.visible=false;
       // Only a real crossing changes area. A tyre or camera probe never does. A village has no gate you must use: you
       // are in it once you stand on its ground, and out of it a step later, on whichever side it is open.

@@ -400,7 +400,33 @@ function foliage(sh,fx,u) {
   }`);
 }
 
+// A leopard's rosettes, worked out at every dot from where it lies on the animal at rest: a jittered point in each cube of
+// a grid is the middle of one, a broken ring of black blots round a darker patch. So nothing stretches or swirls at the
+// snout, and there are no seams. `fleck`: cells to the metre, how strong, how solid (head and legs have plain spots).
+function pelt(sh) {
+  sh.vertexShader='attribute vec3 rest, fleck; varying vec3 vRest, vFleck;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRest=rest; vFleck=fleck;');
+  sh.fragmentShader='varying vec3 vRest, vFleck;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  {
+    vec3 q=vRest*vFleck.x+vec3(7.3,3.1,11.7), id=floor(q), f=q-id, to=sign(f-.5), off=vec3(0.), h=vec3(0.);
+    float best=9., blur=clamp(length(fwidth(q))*.4,.02,.22);
+    for(int i=0;i<8;i++){
+      vec3 c=id+to*vec3(float(i/4),float((i/2)-(i/4)*2),float(i-(i/2)*2));
+      vec3 r=fract(sin(vec3(dot(c,vec3(12.99,78.23,37.72)),dot(c,vec3(39.35,11.14,83.16)),dot(c,vec3(73.16,52.24,9.15))))*4375.85);
+      vec3 o=q-c-.5-(r-.5)*.62; float d=dot(o,o);
+      if(d<best){best=d;off=o;h=r;}
+    }
+    float r=sqrt(best), lump=sin(dot(off,(h-.5)*21.)+h.x*6.3)*.5+.5;
+    float ring=(1.-smoothstep(.085,.115+blur,abs(r-.34+.04*sin(dot(off,h*13.)))))*smoothstep(.16,.3+blur,lump);
+    float spot=1.-smoothstep(.29+.1*h.y,.33+.1*h.y+blur,r*(1.+.25*lump));
+    float ink=mix(ring,spot,step(.5,vFleck.z+(h.z-.5)*.7));
+    float patchy=(1.-smoothstep(.2,.3+blur,r))*(1.-vFleck.z);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.5,.36),patchy*vFleck.y);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.011,.007,.005),ink*vFleck.y*.95);
+  }`);
+}
+
 export function paintSurface(sh, fx, u, sky) {
+  if (fx.pelt) pelt(sh);
   if (fx.plant || fx.crown) foliage(sh,fx,u);
   if (!(fx.land || fx.plant || fx.crown || fx.hills || fx.water || fx.room || fx.rim || fx.outside)) return;
   sh.uniforms.skyCycle = sky.skyCycle;
@@ -449,6 +475,10 @@ export function paintSurface(sh, fx, u, sky) {
     Object.assign(sh.uniforms,{sun,pano,panoK,trees,treesK,flow:u.flow,breeze:u.wind});
     declarations += 'uniform vec3 sun; uniform sampler2D pano, trees; uniform float flow, panoK, treesK; uniform vec4 breeze;\n';
     body = water;
+    if (fx.water==='river') {
+      body = stream; declarations += 'varying vec4 vWay;\n';
+      sh.vertexShader = 'attribute vec4 way; varying vec4 vWay;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vWay=way;');
+    }
   }
   sh.fragmentShader = declarations + sh.fragmentShader.replace('#include <opaque_fragment>', '{'+body+'}\n#include <opaque_fragment>');
 }
@@ -494,6 +524,63 @@ const water = `
   vec3 gleam = mix(vec3(1.,.88,.55),vec3(.44,.69,1.),skyCycle.x);
   lake += gleam*(glint+.16*foam)*(1.-.87*skyCycle.z)*(1.-.52*skyCycle.x);
   outgoingLight = mix(outgoingLight,lake,.8)+.15*skyCycle.w;
+`;
+
+// The river (routes.js). `vWay`: metres from the middle (its sign is the side), metres along, and the way across. The
+// waterline wanders by half a metre either way and laps; beyond it lies wet mud, then silt, then single grains of it in
+// the grass. The ripples run downstream. Brown-green: you see the bed near the edge, the sky further out.
+const stream = `
+  float side = vWay.x<0. ? -1. : 1.;
+  vec2 p = vPlace.xz, away = vWay.zw*side, q = vec2(vWay.y,vWay.x);
+  vec3 g1 = texture2D(grain,p*.016+.21).rgb-.5, g2 = texture2D(grain,p*.067+.37).rgb-.5, g3 = texture2D(grain,p*.39).rgb-.5;
+  float lap = .05*sin(flow*1.1+vWay.y*.8+g2.r*11.);
+  float m = abs(vWay.x)-5.8-clamp(g1.r*2.1+g2.g*1.4,-.55,.6)-lap;
+
+  // the bank: it rises away from the water, so one side of the river catches the low sun and the other lies in shade
+  float top = 1.35+1.9*g1.b+1.3*g2.r;
+  float wet = 1.-smoothstep(.05,.95,m+g2.b*.9);
+  vec3 bank = mix(mix(vec3(.27,.19,.11),vec3(.17,.115,.066),clamp(.5+g2.b*2.2,0.,1.)),vec3(.062,.043,.026),wet)*(1.+g3.r*.75);
+  float rise = .3*smoothstep(0.,.4,m)*(1.-smoothstep(top-.5,top+.2,m))+g3.g*.3;
+  vec3 slopeN = normalize(vec3(-away.x*rise,1.,-away.y*rise));
+  float relief = clamp(dot(slopeN,sun)/max(.12,sun.y),.55,1.6);
+  bank *= outgoingLight*mix(relief,1.,max(skyCycle.x,skyCycle.z));
+  float cover = 1.-smoothstep(top-.35,top+.4,m+g3.b*1.5+g2.g*.8);
+
+  // the water
+  vec3 a = texture2D(grain,q*vec2(.050,.17)+flow*vec2(-.026,.004)).rgb-.5;
+  vec3 b = texture2D(grain,q*vec2(.115,.29)+a.rg*.10+flow*vec2(-.043,-.009)).rgb-.5;
+  vec2 tilt = (a.rg+b.gr*.8)*(.15+.19*skyCycle.z);
+  tilt += breeze.xy*.03*breeze.z*sin(dot(p,breeze.xy)*7.-flow*3.1+a.r*3.);
+  if (breeze.w>.01) {
+    vec2 cell=p*2.4, id=floor(cell);
+    float seed=fract(sin(dot(id,vec2(17.3,63.1)))*1483.7), age=fract(flow*1.7+seed);
+    vec2 d=fract(cell)-.5-.34*(vec2(seed,fract(seed*31.))-.5);
+    float wave=(length(d)-age*.33)*32.;
+    tilt+=d*(1.-smoothstep(0.,3.,abs(wave)))*sin(wave)*breeze.w*(1.-age)*3.;
+  }
+  vec3 N = normalize(vec3(tilt.x,1.,tilt.y)), V = normalize(cameraPosition-vPlace), R = reflect(-V,N);
+  float facing = 1.-clamp(dot(N,V),0.,1.), az = atan(R.x,R.z), sunDot = max(0.,dot(R,sun));
+  vec3 sky = mix(vec3(.26,.55,.85),textureLod(pano,vec2((az-atan(sun.x,sun.z))/3.14159,clamp(R.y/.7,.002,.998)),1.).rgb,panoK*.86);
+  sky = mix(sky,vec3(.47,.54,.57),smoothstep(.42,.72,R.y));   // straight up every bearing is the same sky
+  sky += vec3(1.,.72,.27)*pow(sunDot,16.)*.6*(1.-.9*skyCycle.x);
+  sky = mix(sky,vec3(.25,.36,.49),skyCycle.z);
+  sky = mix(sky,sky*vec3(1.34,.51,.36),skyCycle.y);
+  sky = mix(sky,vec3(.038,.087,.22),skyCycle.x);
+  vec4 wood = textureLod(trees,vec2(az*.955,clamp((R.y+.04)/.46,0.,1.)),1.);
+  sky = mix(sky,wood.rgb*.5+.03,wood.a*treesK*.7);   // (a fixed level: where the bearing turns over, the picture's own choice drew pale loops)
+  float depth = 1.-exp(min(0.,m)*(.95+.5*g1.g));
+  vec3 bed = vec3(.19,.138,.070)*(1.+g3.r*.8+b.g*.9), deep = vec3(.040,.066,.040)*(1.+1.1*a.g+.7*b.g);
+  vec3 pool = mix(bed,deep,depth)*(1.-.8*skyCycle.x-.32*skyCycle.z);
+  vec3 flood = mix(pool,sky*vec3(.78,.79,.70),.05+.70*facing*facing);
+  float run = smoothstep(.16,.32,texture2D(grain,q*vec2(.017,.37)+a.rb*.05+flow*vec2(-.05,0.)).g-.5+b.r*.3);   // long threads of current
+  float foam = smoothstep(-.17,-.02,m+b.r*.22)*(1.-smoothstep(0.,.03,m))*(.4+1.6*max(0.,g3.g+.2));
+  vec3 gleam = mix(vec3(1.,.9,.68),vec3(.44,.69,1.),skyCycle.x);
+  flood += gleam*(pow(sunDot,250.)*2.2*(1.-.78*skyCycle.x)+.05*run+.15*foam)*(1.-.87*skyCycle.z)*(1.-.52*skyCycle.x);
+  flood *= mix(.7+.3*smoothstep(.2,.9,dot(outgoingLight,vec3(.3333))),1.,max(skyCycle.x,skyCycle.z));
+
+  float shoreline = smoothstep(-.035,.035,m);
+  outgoingLight = mix(flood+.12*skyCycle.w,bank,shoreline);
+  diffuseColor.a = mix(1.,cover,shoreline);
 `;
 
 // Light entering the cutaway room. Keep the apertures in interior.js aligned
