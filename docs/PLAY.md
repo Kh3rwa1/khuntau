@@ -201,6 +201,14 @@ Listen for a neighbour asking to watch the bull, try a tune at the pump or pick 
 
 At three hearts, choose **Walk with me** on a free friend’s card or when they invite you. One friend at a time can accompany you on foot around the home village. Use **End walk** on the same card to part ways. Rain, the call to the drums, riding or leaving the village sends them back to their routine. Your friendships stay saved.
 
+### Invite a neighbour for supper
+
+In solo play, finish your first home task. Have a chat with a named neighbour or receive their return pass in the square. Open **Neighbours → Around the village** and choose **Invite for supper** on their card. A football partner may ask you first. Word can also spread when a previous guest visits someone.
+
+Follow the marker home. Go to the plate near Gogo and choose **Share supper**. Share pitha for free or use one crop from your basket to cook the guest’s favourite. Your invitation survives a reload. You can cancel it in the same book. Host one supper each day.
+
+Your first guest opens a **Supper stall** at **Produce market → Orders today**. It buys one of your last guest’s favourite crops each day. A shared pitha earns one point. Cooking their favourite earns two. Look for another lunch tin under the awning at 1, 3 and 6 points. Each tin adds two coins to the crop’s base price for this order.
+
 ## Watching the village grow
 
 Open **Pause → Things to do → Neighbours → Our village**. Tap an unfinished task for directions or **Visit** to see what changed. Each task improves a place once. Work in any order and take as many days as you like.
@@ -240,6 +248,7 @@ While walking outdoors solo in Home, River or Hill village, tap **BALL** or pres
 
 - Walk into the ball to dribble. Face your target and follow the dotted line. Tap **KICK** or press **B** for a low pass. Hold and release for a lob over a garden fence.
 - Try a pass to a villager in the home square. Move while the ball travels and they’ll aim ahead of you. Try a bank shot off a wall, or see what happens near the chickens.
+- Free neighbours can return your passes. Watch for a fast pass from a ring regular or a low ball from a water carrier. A busy worker keeps going. Try bouncing the ball off a post, a parked bike or the cart. A hard shot can topple a courtyard pot. Walk over to stand it up again.
 - Tap **GOAL** or press **G** in an open space. The flags mark a goal across your feet. Walk a few metres away and tap **RESET** or press **B** to bring the ball to you. Score from either side below flag height. You can move the goal at any time.
 - Hold **GOAL** or **G** and release to pack up. Riding, entering a house, leaving the village or joining friends also ends the kickabout. Scores last for this kickabout only. For a match with friends, play football in the Village Cup.
 

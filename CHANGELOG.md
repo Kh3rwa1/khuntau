@@ -6,6 +6,10 @@ This history follows the gameplay phases. Android package numbers and web cache 
 
 ## Unreleased
 
+- Named neighbours can remember a return pass, ask to come for supper and tell a friend. Share a meal at home to start a daily produce order and grow a stall at the market.
+- Football rebounds from bamboo posts, bikes and the cart. A strong shot knocks courtyard pots over. Neighbours return the ball differently and keep working when their hands are full.
+- Optional phone playtests can record feedback on controls, neighbours and village details. A local summary keeps frame spikes and incomplete sessions visible.
+
 - Neighbours nod to passing walkers, take turns speaking and sometimes fetch water together. Carriers keep their hands on baskets and pots during greetings.
 - Gogo watches the cousins play. The Majhi notices passers-by and dancers acknowledge one another between songs.
 - River and Hill shopkeepers check their wares, greet customers and respond to completed trades. Hosts turn from their displays to visitors and acknowledge finished crafts.

@@ -31,8 +31,28 @@ const open = await page.evaluate(() => { const { step, put, tap, wrap, S, W, p, 
   out.left = turn(-1); out.right = turn(1);
   // pulling back stops it, then backs it up; held sideways at a stand, the oxen step round
   at(28, -215, Math.PI); input.y = -1; step(60); input.y = 1; let n = 0; while (c.v.speed > 0 && n < 60) { step(); n++; } out.brake = n * .05; step(60); out.backward = c.v.speed; input.y = 0; step(40); const y1 = c.yaw; input.x = 1; step(40); out.round = wrap(c.yaw - y1); input.x = 0;
-  // hurry: faster for a while, then tired
-  at(28, -215, Math.PI); input.y = -1; step(60); const was = c.v.speed; S.jumpAsk = true; step(50); out.hurry = [was, c.v.speed]; S.jumpAsk = true; step(70); out.tired = [c.v.speed, c.v.hurry]; input.y = 0; step(40);
+  // The terrain seed can put a mound at (29.04, -246.61), right in
+  // the oxen's path. Check the full acceleration and cooldown strip
+  // before driving, including cart width and the route collision pad.
+  const { trees, rocks, stacks, mounds } = W.routes.open;
+  const props = [...trees, ...rocks, ...stacks, ...mounds];
+  const clear = (x, from, to, skip) => !props.some(o => o !== skip &&
+    o.z + o.r >= to && o.z - o.r <= from && Math.abs(o.x - x) < 1.5 + o.r);
+  const lane = Array.from({ length: 38 }, (_, i) => 28 + i).find(x => clear(x, -212, -282));
+  if (lane === undefined) throw Error('Missing a clear grass strip for the cart');
+  out.lane = lane;
+  at(lane, -215, Math.PI); input.y = -1; step(60); const was = c.v.speed; S.jumpAsk = true; step(50); out.hurry = [was, c.v.speed]; S.jumpAsk = true; step(70); out.tired = [c.v.speed, c.v.hurry]; input.y = 0; step(40);
+  // Repeat against a real obstacle. Aim the leading ox straight at it.
+  const obstacle = props.find(o => Math.abs(o.x) > 29 && Math.abs(o.x) < 68 &&
+    o.z < -184 && o.z > -308 && clear(o.x - .66, o.z + 27, o.z - 2, o));
+  if (!obstacle) throw Error('Missing a clear approach to a cart obstacle');
+  at(obstacle.x - .66, obstacle.z + 24, Math.PI);
+  input.y = -1; step(60); S.jumpAsk = true; step();
+  const started = c.v.hurry > 0;
+  let peak = 0;
+  for (let i = 0; i < 50 && c.v.hurry > 0; i++) { peak = Math.max(peak, c.v.speed); step(); }
+  out.impact = { started, peak, stopped: c.v.hurry === 0, speed: c.v.speed };
+  input.y = 0; step(40);
   return out; });
 console.log(JSON.stringify(open));
 check(open.jump[0] === 'HURRY' && !open.jump[1], 'while you drive, JUMP is HURRY');
@@ -46,6 +66,9 @@ check(open.brake < 1.6 && open.backward < -.9, `pulled in, it stands after ${ope
 check(Math.abs(open.round) > .8 && Math.abs(open.round) < 2, 'at a stand the oxen step round');
 check(open.hurry[1] > open.hurry[0] + 2 && open.tired[0] < open.hurry[1] - 1.5 && open.tired[1] <= 0, 'HURRY makes them run, and then they need their breath back');
 
+check(open.impact.started && open.impact.peak > 6 && open.impact.stopped && open.impact.speed < open.impact.peak - 2,
+  'a head-on impact interrupts HURRY and slows the team');
+
 // what is seen: hands on the reins, the driver on the board, hooves that keep step with the ground, wheels that roll
 const seen = await page.evaluate(() => { const { step, W, S, p, input, T, story } = T_, c = W.outdoors.cart, a = __k.player, v = new T.Vector3(), out = {}; p.pos.set(28, 0, -215); c.at.copy(p.pos); c.yaw = p.yaw = Math.PI; c.stop(); input.y = -1; step(70); story.debug.snapCam(); step();
   c.art.root.updateWorldMatrix(true, true); a.wrap.updateMatrixWorld(true); const loc = n => c.art.body.worldToLocal(a.root.getObjectByName(n).getWorldPosition(new T.Vector3())).toArray();
@@ -58,17 +81,43 @@ check(Math.abs(seen.hip[1] - .4) < .2 && seen.foot[1] < .2 && seen.foot[1] > -.5
 check(seen.wheel < .02, 'the wheels roll as far as the cart goes');
 check(Math.abs(seen.colour[0][0] - seen.colour[1][0]) > .1, 'a brown ox and a pale one');
 
+// A load on the ground used to fit between the wheel and oxen checks,
+// leaving a pole through it. Test both sides of the converging poles.
+const clearPoles = await page.evaluate(() => {
+  const { step, p, W, input } = T_, c = W.outdoors.cart;
+  input.x = input.y = 0;
+  p.pos.set(-40.527165, 0, -118.998997); c.at.copy(p.pos);
+  c.yaw = p.yaw = 4.645183;
+  c.stop(); c.v.free = false;
+  step(3);
+  return [-.3,.3].every(left => {
+    const fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
+    const x=p.pos.x+1.25*fx+left*fz, z=p.pos.z+1.25*fz-left*fx;
+    return Math.hypot(x+42,z+119)>=.65;
+  });
+});
+check(clearPoles, 'the cart poles clear the load by the lakeside hut');
+
 // corners: put against everything solid round the farm and along the road, it gets out again with the stick alone
 const jam = await page.evaluate(() => { const { step, wrap, W, S, p, input } = T_, c = W.outdoors.cart, bad = []; let seed = 11, n = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const spots = []; for (let i = 0; i < 160; i++) spots.push(i % 2 ? [-34 - rnd() * 30, -94 - rnd() * 34] : [-60 + rnd() * 110, -150 - rnd() * 120]);
-  for (const [x, z] of spots) { p.pos.set(x, 0, z); c.at.copy(p.pos); const yaw = c.yaw = p.yaw = rnd() * 6.283; c.stop(); c.v.lead = 0; c.v.free = false; input.x = input.y = 0; step(1); if (Math.hypot(p.pos.x - x, p.pos.z - z) > .01 || Math.abs(wrap(c.yaw - yaw)) > .005) continue; // it would begin inside something
+  // Keep the hedge regression independent of how many random starts landed in scenery.
+  const hedge = [-35.20110509973071, -124.56986599721473, 1.2727860809465805, .395404255667424];
+  let escapedHedge = false;
+  for (const [x, z, heading, steer] of [...spots, hedge]) {
+    p.pos.set(x, 0, z); c.at.copy(p.pos);
+    const yaw = c.yaw = p.yaw = heading ?? rnd() * 6.283;
+    c.stop(); c.v.lead = 0; c.v.free = false; input.x = input.y = 0; step(1);
+    if (Math.hypot(p.pos.x - x, p.pos.z - z) > .01 || Math.abs(wrap(c.yaw - yaw)) > .005) continue; // it would begin inside something
     // into something, hard, with the stick held
-    input.y = -1; input.x = rnd() * 2 - 1; step(70); const ax = p.pos.x, az = p.pos.z; if (Math.hypot(ax - x, az - z) < .6) continue; /* set down already wedged, where no driver could have got it */ n++; let out = false; // then back out of it and away the other way
+    input.y = -1; input.x = steer ?? rnd() * 2 - 1; step(70); const ax = p.pos.x, az = p.pos.z; if (Math.hypot(ax - x, az - z) < .6) continue; /* set down already wedged, where no driver could have got it */ n++; let out = false; // then back out of it and away the other way
     let far = 0; const go = (x, y, k) => { input.x = x; input.y = y; while (k--) { step(); far = Math.max(far, Math.hypot(p.pos.x - ax, p.pos.z - az)); } };
     for (const s of [1, -1, 1]) { go(0, 1, 50); go(s, 0, 50); go(0, -1, 60); if (far > 2.5) { out = true; break; } }
+    if (heading !== undefined) escapedHedge = out;
     if (!out) bad.push([x, z, ax, az, c.yaw, far].map(v => +v.toFixed(1))); }
-  input.x = input.y = 0; return { n, bad }; });
+  input.x = input.y = 0; return { n, bad, escapedHedge }; });
 console.log(JSON.stringify(jam));
+check(jam.escapedHedge, 'reversing and turning beside the lake hedge does not trap the team in a loop');
 check(jam.n > 40 && !jam.bad.length, `driven into ${jam.n} places, it always gets out again`);
 
 // the journey: out of the gate, along the road, over the bridge, to both villages

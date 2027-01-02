@@ -68,7 +68,7 @@ const key = i => 'walker'+i;
 const activity = r => r.visit ? 'visit' : r.load || r.spot?.kind;
 const name = i => valid(i)?cast[i-2][0]:'Neighbour';
 
-export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, recollections }) {
+export function villagePeople(C,{ suppers, dancers, write, tr, hint, pop, rank, meter, recollections }) {
   // Only the most recent of each kind is kept in the existing save.
   // Older saves held just an activity string under the same key.
   function read(i) {
@@ -134,6 +134,11 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
     const b=read(r.i);
     if (!b.hearts || r.news || daily({d:b.asked,n:1},now).n ||
         daily({d:b.outing,n:1},now).n) return;
+    const supper=suppers?.request(r.i,r.pal);
+    if(supper){
+      r.offer={kind:'supper',line:supper,left:18};
+      return supper;
+    }
     const kind=cast[r.i-2][1];
     r.offer={kind,left:18};
     return invitations[kind];
@@ -150,6 +155,11 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
     if (!offer || r.offer!==offer || !known(answers,answer) || !available(r)) return false;
     const b=read(r.i);
     if (answer==='walk' && b.hearts<3) return false;
+    if (offer.kind==='supper' && answer==='join') {
+      if(!suppers?.invite(r.i))return false;
+      r.offer=null;
+      return true;
+    }
     const day=daily({d:b.asked,n:1},now);
     if (day.n || !save(r.i,{...b,answer,asked:day.d})) return false;
     r.offer=null;
@@ -162,6 +172,8 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
     if(r.meet?.waiting)return 'Over here! I saved you a place.';
     if(r.news)return stories[r.news][1];
     if(r.follow)return 'I’m right here.';
+    const meal=suppers?.memory(r.i);
+    if(meal)return meal;
     if(b.kept>=2)return 'Same place as always? I know the way by heart.';
     if(b.hearts>=5)return 'Johar! I was hoping you’d come by.';
     if(b.hearts>=3)return 'Johar, my friend!';
@@ -176,7 +188,7 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
       !(b.outing>=b.asked) ? answers[b.answer] : null;
     const remark=detail && remarks[detail[0]];
     const line=meeting ? plans[meeting.kind][1] : news && !offer ? stories[news][1] :
-      first ? cast[i-2][2] : offer ? invitations[offer.kind] : remark || remembered ||
+      first ? cast[i-2][2] : offer ? offer.line || invitations[offer.kind] : remark || remembered ||
       (b.kept>=2 ? 'Same place as always? I know the way by heart.' : null) ||
       (b.met && what===b.met ? plans[b.met][2] :
       b.saw && (!b.last || what===stories[b.saw][2] || b.last===what) ? stories[b.saw][0] :
@@ -205,6 +217,7 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
       canWalk:b.hearts>=3,personal:line===remark || line===remembered};
   }
   function cards(main,add,way,showHearts,refresh) {
+    suppers?.journal(main,add,way,refresh);
     const list=walkers();
     if(!list.length)add(main,'p',tr('Opening the village…'));
     for(const r of list){
@@ -226,6 +239,7 @@ export function villagePeople(C,{ dancers, write, tr, hint, pop, rank, meter, re
         add(foot,'button',tr('End walk')).onclick=()=>{r.follow=null; refresh();};
         continue;
       }
+      if(!r.meet)suppers?.card(i,row,foot,add,way);
       if(free)way(add(foot,'button',tr('Find')), 'walker',r);
       if(free && b.hearts>=3 && available(r)) way(add(foot,'button',tr('Walk with me')),'walk',r);
       if(r.meet){

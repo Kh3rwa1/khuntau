@@ -8,8 +8,8 @@ export const POLE = 2.75, TURN = .62, WHEEL = .62;   // axle to yoke; how far th
 
 // One step of the team and the cart. Returns how far the cart turns and how far the axle goes.
 export function pullCart(v, dt, go, side, top) {
-  const back = go < -.25, want = go > .06 ? go * top * (1 - .38 * Math.abs(v.lead) / TURN) : back && v.speed < .35 ? go * 1.25 : 0;
-  const rate = want > v.speed ? (v.speed < 1.8 ? 2.9 : 2.1) : back ? (v.speed > 0 ? 7.5 : 2) : go > .06 ? 3 : 2.5;
+  const back = go < -.25, want = go > .06 ? go * top * (1 - .38 * Math.abs(v.lead) / TURN) : back && v.speed < .35 ? go * 1.6 : 0;
+  const rate = want > v.speed ? (v.speed < 1.8 ? 2.9 : 2.1) : back ? (v.speed > 0 ? 7.5 : 2.6) : go > .06 ? 3 : 2.5;
   v.speed += clamp(want - v.speed, -rate * dt, rate * dt);
   v.lead = ease(v.lead, -side * TURN, Math.abs(side) < .1 ? 5.5 : 4.2, dt);
   let turn = v.speed * Math.sin(v.lead) / POLE;
@@ -24,7 +24,7 @@ export function bullockCart(C, { home, yaw = Math.PI, collide, surface, tr }) {
   const v = { speed: 0, lead: 0, round: 0, turned: 0, travel: 0, roll: 0, rollV: 0, pitch: 0, pitchV: 0, lift: 0, hurry: 0, tired: 0, bump: 0, rattle: 0, bell: 2, way: [], stuck: 0, out: 0 };
   let art = null, load = 0;
   // what the cart and its team take up on the ground: [to the left, ahead]
-  const FOOT = [[-.86, -.5], [.86, -.5], [-.86, .5], [.86, .5], [0, -1.2], [-.98, 1.5], [.98, 1.5], [-1.04, 2.7], [1.04, 2.7], [-.66, 3.5], [.66, 3.5], [0, 3.2]];
+  const FOOT = [[-.86, -.5], [.86, -.5], [-.86, .5], [.86, .5], [0, -1.2], [-.3, 1.25], [.3, 1.25], [0, 2.05], [-.98, 1.5], [.98, 1.5], [-1.04, 2.7], [1.04, 2.7], [-.66, 3.5], [.66, 3.5], [0, 3.2]];
 
   function build() {
     const { loft, rod, ball, join, both } = sculptor(T, C.mergeGeometries), root = new T.Group(); root.name = 'bullock cart'; C.scene.add(root);
@@ -85,15 +85,35 @@ export function bullockCart(C, { home, yaw = Math.PI, collide, surface, tr }) {
     for (let i = 0; i < n; i++) { const [turn, step] = pullCart(v, h, v.hurry > 0 && go > -.2 ? 1 : go, side, top); v.yaw += turn; turned += turn; p.pos.x += Math.sin(v.yaw) * step; p.pos.z += Math.cos(v.yaw) * step; }
     p.yaw = v.yaw; p.vel.set(Math.sin(v.yaw) * v.speed, 0, Math.cos(v.yaw) * v.speed); v.turned = turned / dt; return turned;
   }
-  // Jammed in a corner the oxen step back the way they came: those places were free a moment ago.
+  // A driver reversing along the hedge can cross the same stretch several
+  // times. Remove loops only at matching axle AND team positions. Otherwise
+  // the oxen can retrace a turn straight back into the very same corner.
+  let jamX, jamZ;
+  function rememberGround() {
+    const x=p.pos.x, z=p.pos.z, fx=Math.sin(v.yaw), fz=Math.cos(v.yaw);
+    for (let i=v.way.length-1; i>=0; i--) {
+      const [u,w,y]=v.way[i];
+      if ((x-u)**2+(z-w)**2>.32**2) continue;
+      if (Math.hypot(x-u+POLE*(fx-Math.sin(y)), z-w+POLE*(fz-Math.cos(y)))>.36) continue;
+      v.way.length=i+1;
+      return;
+    }
+    v.way.push([x,z,v.yaw]);
+    if(v.way.length>48)v.way.shift();
+  }
+  // Follow the actual path, up to a cart length from the jam. Rotation
+  // consumes time too, so use distance to decide when there is room again.
   function backOut(dt) {
     let go = 1.7 * dt, turned = 0; v.out -= dt; v.speed = -1.2; v.lead = ease(v.lead, 0, 5, dt);
     while (go > 0 && v.way.length) { const [x, z, y] = v.way[v.way.length - 1], d = Math.hypot(x - p.pos.x, z - p.pos.z), a = Math.atan2(Math.sin(y - v.yaw), Math.cos(y - v.yaw)), need = d + Math.abs(a) * 1.4, k = need > go ? go / need : 1; p.pos.x += (x - p.pos.x) * k; p.pos.z += (z - p.pos.z) * k; v.yaw += a * k; turned += a * k; go -= need; if (k === 1) v.way.pop(); }
-    if (!v.way.length || v.out <= 0) { v.out = v.stuck = v.speed = 0; } p.yaw = v.yaw; p.vel.set(0, 0, 0); v.turned = turned / dt; return turned;
+    if (!v.way.length || v.out <= 0 || Math.hypot(p.pos.x-jamX,p.pos.z-jamZ)>=3.6) { v.out = v.stuck = v.speed = 0; } p.yaw = v.yaw; p.vel.set(0, 0, 0); v.turned = turned / dt; return turned;
   }
   // The wheels, the poles and both oxen keep out of what is solid. What touches the team turns the cart away; the rest pushes it.
   function resolve(dt) {
-    if (v.out > 0) { v.travel -= 1.2 * dt; return 0; }
+    if (v.out > 0) {
+      v.travel += (p.pos.x-at.x)*Math.sin(v.yaw)+(p.pos.z-at.z)*Math.cos(v.yaw);
+      return 0;
+    }
     let hit = 0, left0 = 0; const before = v.yaw, y0 = v.yaw - v.turned * dt;
     for (let pass = 0; pass < 4; pass++) { left0 = 0;
       for (const [left, ahead] of FOOT) {
@@ -112,8 +132,11 @@ export function bullockCart(C, { home, yaw = Math.PI, collide, surface, tr }) {
     v.travel += clamp(moved, -10 * dt, 10 * dt);
     const shift = Math.hypot(p.pos.x - at.x, p.pos.z - at.z) + Math.abs(v.yaw - y0), asks = Math.abs(input.x) > .3 || Math.abs(input.y) > .3, last = v.way[v.way.length - 1];
     v.stuck = asks && shift < .35 * dt ? v.stuck + dt : Math.max(0, v.stuck - dt * 2);
-    if (v.free && left0 < .012 && (!last || Math.hypot(p.pos.x - last[0], p.pos.z - last[1]) + Math.abs(v.yaw - last[2]) > .4)) { v.way.push([p.pos.x, p.pos.z, v.yaw]); if (v.way.length > 14) v.way.shift(); }
-    if (v.stuck > 1.1 && v.way.length > 1) { v.out = 2; sfx.creak?.(.4); }
+    if (v.free && left0 < .012 && (!last || shift > 0)) rememberGround();
+    if (v.stuck > 1.1 && v.way.length > 1) {
+      jamX=p.pos.x; jamZ=p.pos.z;
+      v.out=4; v.hurry=0; sfx.creak?.(.4);
+    }
     if (hit > .3) { const was = Math.abs(v.speed); v.speed *= 1 - hit * .9; v.hurry = 0;
       if (was > 2.6 && v.bump <= 0) { v.bump = .9; v.pitchV -= was * .35; sfx.thud?.(Math.min(.6, was * .09)); C.buzz?.(24); for (const ox of art?.oxen || []) if (ox.actions.Idle_HitReact1) ox.play('Idle_HitReact1', { once: true, fade: .08 }); } }
     return v.yaw - before;
