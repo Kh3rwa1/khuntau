@@ -81,17 +81,43 @@ check(Math.abs(seen.hip[1] - .4) < .2 && seen.foot[1] < .2 && seen.foot[1] > -.5
 check(seen.wheel < .02, 'the wheels roll as far as the cart goes');
 check(Math.abs(seen.colour[0][0] - seen.colour[1][0]) > .1, 'a brown ox and a pale one');
 
+// A load on the ground used to fit between the wheel and oxen checks,
+// leaving a pole through it. Test both sides of the converging poles.
+const clearPoles = await page.evaluate(() => {
+  const { step, p, W, input } = T_, c = W.outdoors.cart;
+  input.x = input.y = 0;
+  p.pos.set(-40.527165, 0, -118.998997); c.at.copy(p.pos);
+  c.yaw = p.yaw = 4.645183;
+  c.stop(); c.v.free = false;
+  step(3);
+  return [-.3,.3].every(left => {
+    const fx=Math.sin(c.yaw), fz=Math.cos(c.yaw);
+    const x=p.pos.x+1.25*fx+left*fz, z=p.pos.z+1.25*fz-left*fx;
+    return Math.hypot(x+42,z+119)>=.65;
+  });
+});
+check(clearPoles, 'the cart poles clear the load by the lakeside hut');
+
 // corners: put against everything solid round the farm and along the road, it gets out again with the stick alone
 const jam = await page.evaluate(() => { const { step, wrap, W, S, p, input } = T_, c = W.outdoors.cart, bad = []; let seed = 11, n = 0; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const spots = []; for (let i = 0; i < 160; i++) spots.push(i % 2 ? [-34 - rnd() * 30, -94 - rnd() * 34] : [-60 + rnd() * 110, -150 - rnd() * 120]);
-  for (const [x, z] of spots) { p.pos.set(x, 0, z); c.at.copy(p.pos); const yaw = c.yaw = p.yaw = rnd() * 6.283; c.stop(); c.v.lead = 0; c.v.free = false; input.x = input.y = 0; step(1); if (Math.hypot(p.pos.x - x, p.pos.z - z) > .01 || Math.abs(wrap(c.yaw - yaw)) > .005) continue; // it would begin inside something
+  // Keep the hedge regression independent of how many random starts landed in scenery.
+  const hedge = [-35.20110509973071, -124.56986599721473, 1.2727860809465805, .395404255667424];
+  let escapedHedge = false;
+  for (const [x, z, heading, steer] of [...spots, hedge]) {
+    p.pos.set(x, 0, z); c.at.copy(p.pos);
+    const yaw = c.yaw = p.yaw = heading ?? rnd() * 6.283;
+    c.stop(); c.v.lead = 0; c.v.free = false; input.x = input.y = 0; step(1);
+    if (Math.hypot(p.pos.x - x, p.pos.z - z) > .01 || Math.abs(wrap(c.yaw - yaw)) > .005) continue; // it would begin inside something
     // into something, hard, with the stick held
-    input.y = -1; input.x = rnd() * 2 - 1; step(70); const ax = p.pos.x, az = p.pos.z; if (Math.hypot(ax - x, az - z) < .6) continue; /* set down already wedged, where no driver could have got it */ n++; let out = false; // then back out of it and away the other way
+    input.y = -1; input.x = steer ?? rnd() * 2 - 1; step(70); const ax = p.pos.x, az = p.pos.z; if (Math.hypot(ax - x, az - z) < .6) continue; /* set down already wedged, where no driver could have got it */ n++; let out = false; // then back out of it and away the other way
     let far = 0; const go = (x, y, k) => { input.x = x; input.y = y; while (k--) { step(); far = Math.max(far, Math.hypot(p.pos.x - ax, p.pos.z - az)); } };
     for (const s of [1, -1, 1]) { go(0, 1, 50); go(s, 0, 50); go(0, -1, 60); if (far > 2.5) { out = true; break; } }
+    if (heading !== undefined) escapedHedge = out;
     if (!out) bad.push([x, z, ax, az, c.yaw, far].map(v => +v.toFixed(1))); }
-  input.x = input.y = 0; return { n, bad }; });
+  input.x = input.y = 0; return { n, bad, escapedHedge }; });
 console.log(JSON.stringify(jam));
+check(jam.escapedHedge, 'reversing and turning beside the lake hedge does not trap the team in a loop');
 check(jam.n > 40 && !jam.bad.length, `driven into ${jam.n} places, it always gets out again`);
 
 // the journey: out of the gate, along the road, over the bridge, to both villages
