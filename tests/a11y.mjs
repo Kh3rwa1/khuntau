@@ -54,7 +54,11 @@ async function contrast(page, s) { await page.addStyleTag({ content: '*,*::befor
       rs.sort((a, b) => a - b); return rs.length ? +rs[Math.floor(rs.length * 0.05)].toFixed(2) : null; }); }, b64, s.text); }
 
 const results = [], colour = []; // the action button: orange, calm green (CUT) or grey; colour must never be the only sign
-async function screen(P, name, scope, opt = {}) { await P.frames(4); const s = await P.ev(survey, scope || ''); const cr = await contrast(P.page, s); s.text.forEach((t, i) => t.cr = cr[i]);
+// Words that follow somebody's head (the crowd's shouts) can move between the survey and the photograph, and then the bare ground is
+// measured (2 Jan: 1.06 to 1 for brown on cream). A line that reads badly and has moved meanwhile is measured again; one that stays where it is counts at once.
+const stayed = (a, b) => b && a.rects.length === b.rects.length && a.rects.every((r, i) => r.every((v, j) => Math.abs(v - b.rects[i][j]) <= 1));
+async function screen(P, name, scope, opt = {}) { await P.frames(4); let s; for (let go = 0; go < 8; go++) { s = await P.ev(survey, scope || ''); const cr = await contrast(P.page, s), after = await P.ev(survey, scope || ''); s.text.forEach((t, i) => t.cr = cr[i]);
+    if (!s.text.some(t => t.cr != null && t.cr < (t.large ? 3 : 4.5) && !stayed(t, after.text.find(q => q.id === t.id && q.t === t.t)))) break; await P.frames(3); }
   await P.page.screenshot({ path: `tests/out/a11y-${name.replace(/\W+/g, '-')}.jpg`, type: 'jpeg', quality: 75 }); results.push({ name, lang: P.lang, s, opt }); if (V) console.log(`-- ${name} (${P.lang}): ${s.text.length} lines, ${s.targets.length} targets`); return s; }
 async function open(lang, { save = SAVE, url = '/?debug&q=low', store = {}, w = 360, h = 640, reduce = false } = {}) {
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), logs = []; page.on('pageerror', e => logs.push(e.message));
@@ -94,6 +98,10 @@ for (const lang of ['en', 'hi']) { if (ONLY && !ONLY.includes(lang)) continue;
     for (const i of [0, 1]) { await P.ev(i => { const d = __k.story.debug; __k.game.p.pos.copy(d.W.farm.sites[i]); d.snapCam(); }, i); await P.frames(25); await P.tap('#actBtn'); await P.frames(20); await screen(P, i ? 'market' : 'farm', ''); await P.ev(() => { __k.story.debug.W.farm.close(); __k.story.debug.W.stock.close(); }); await P.frames(4); }
     await P.ctx.close(); }
   { const P = await open(lang, { url: '/?debug&coach&q=low' }); await P.ev(() => document.getElementById('quickBtn').click()); await P.until(() => __k.game.mode === 'play'); await P.frames(60); await screen(P, 'ring, first lesson', '');
+    // the crowd's words wherever they stand: their own bubble over the darkest and the brightest thing there is
+    if (lang === 'en') { const c = await P.ev(() => { const e = document.createElement('div'); e.id = 'crowdSay'; e.innerHTML = '<b>x</b>x'; document.body.append(e); const n = s => s.match(/[\d.]+/g).map(Number), bg = n(getComputedStyle(e).backgroundColor), cols = [n(getComputedStyle(e).color), n(getComputedStyle(e.firstChild).color)]; e.remove();
+        const lin = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }, lum = c => .2126 * lin(c[0]) + .7152 * lin(c[1]) + .0722 * lin(c[2]), a = bg[3] ?? 1; return Math.min(...[0, 255].flatMap(under => { const b = lum(bg.slice(0, 3).map(v => v * a + under * (1 - a))); return cols.map(c => { const l = lum(c); return (Math.max(l, b) + .05) / (Math.min(l, b) + .05); }); })); });
+      check(c >= 4.5, `the crowd's words read on their own bubble, over anything (${c.toFixed(1)} to 1 at worst)`); }
     await P.ev(() => { __k.award(3); }); await P.frames(8); await P.page.addStyleTag({ content: '#pop.show { animation: none !important; opacity: 1 !important; transform: translateX(-50%) !important; } #stageBanner.show { animation: none !important; opacity: 1 !important; }' }); /* the +3 and the stage banner held at their brightest: mid-fade (a slow runner) it measures the fade, not the colours */ await screen(P, 'ring, stage banner', ''); await P.frames(120); await P.ev(() => __k.gameOver()); await P.until(() => __k.game.mode === 'over'); await P.frames(120); await screen(P, 'game over', '#overScreen'); await P.ctx.close(); }
 }
 { // reduce motion: nothing on these screens keeps moving by CSS
