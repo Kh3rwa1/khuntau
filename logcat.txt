@@ -1,0 +1,37 @@
+--------- beginning of main
+01-02 09:30:13.707  3893  3893 I SohraiJS: ota: game files d0e3f1e59f (packed)
+01-02 09:30:21.087  3893  4116 I SohraiJS: ota: no update this time (java.net.UnknownHostException: Unable to resolve host "khuntau.dulalkisku0.workers.dev": No address associated with hostname)
+01-02 09:30:21.897  3893  3893 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/board?pid=0d631x660o026z16
+01-02 09:30:25.406  3893  4159 I SohraiJS: bridge: ready
+01-02 09:30:25.407  3893  3893 I SohraiJS: ready after 12535 ms
+01-02 09:30:27.968  3893  3893 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/favicon.ico
+01-02 09:30:28.981  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.982  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.982  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.982  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.989  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.992  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.992  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.992  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.993  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.993  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.994  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.994  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.994  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.994  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.994  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.994  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.994  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.994  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.994  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.995  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.995  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.997  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.998  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.998  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.999  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:28.999  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:29.005  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:29.005  3893  3893 I SohraiJS: WARNING THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:30:29.867  3893  3893 I SohraiJS: WARNING THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported. (https://khuntau.dulalkisku0.workers.dev/vendor/three/build/three.module.min.js:6)
+01-02 09:31:55.413  3893  3893 W SohraiJS: load error -2 net::ERR_INTERNET_DISCONNECTED for https://khuntau.dulalkisku0.workers.dev/api/run?pid=0d631x660o026z16
