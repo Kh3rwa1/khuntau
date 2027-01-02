@@ -271,6 +271,30 @@ export function villageMotion(C,S,W) {
   }
   let talking, smile=0, mouth=0, expression=0;
   const grip=v();
+  // Ease into a beckon when a friend has a place for you. Fade before
+  // their mixer takes over again, and always leave occupied hands alone.
+  const welcomes=new WeakMap();
+  function welcome(c,r,dt,dlg) {
+    const old=welcomes.get(c);
+    if(!c.rt || !r || r.load || r.handHeight || r.pumping || r.rx>0 || r.waterRun ||
+       S.inside || W.routes?.away || r.wetMode){
+      if(old)welcomes.delete(c);
+      return 0;
+    }
+    const looking=(r.meet?.waiting || r.offer) && r.gr>0 && !dlg;
+    if(!looking && !old)return 0;
+    const state=old || {weight:0,t:0};
+    state.t+=dt;
+    state.weight=damp(state.weight,looking?1:0,10,dt);
+    if(!looking && state.weight<.002){welcomes.delete(c);return 0;}
+    if(!old)welcomes.set(c,state);
+    const beat=state.t%2.4, n=state.weight, wave=pulse(beat,.42,1.55);
+    const hand=r.i%2?'L':'R', sign=r.i%2?1:-1;
+    reach(c,hand,sign*.41,1.04+wave*.34,.44-.20*wave*Math.sin(beat*10),n);
+    bend(c,'Neck',.16*n*pulse(beat,.76,1.22),-.09*sign*n);
+    bend(c,'Torso',.075*wave*n,sign*.16*wave*n);
+    return n;
+  }
   function working(c,r) {
     if (r.pumping && C.pump && c.wrap.position.distanceToSquared(game.p.pos)<169) {
       C.pump.handle.localToWorld(grip.set(-.96,0,0));
@@ -318,10 +342,11 @@ export function villageMotion(C,S,W) {
       const r=c.rtRec;
       if (!c.root.visible || !c.wrap.visible) continue;
       if (c.rt && r && !S.inside && !W.routes?.away) working(c,r);
+      const greeting=welcome(c,r,dt,dlg);
       if (c===speaker) continue;
       const chat=c.rt && r?.speaking && !dlg;
       const warm=c.rt && (r?.listening || r?.nod>.05 || r?.gr>0);
-      c.express?.(chat || !c.rt && danceActive(c) ? .8:warm ? .5:0,
+      c.express?.(chat || !c.rt && danceActive(c) ? .8:greeting ? .5+.46*greeting:warm ? .5:0,
         chat && (clock+r.i)%.91<.78 ? .39+.36*Math.sin(clock*22+r.i):0);
       if (c.rt && r && !dlg && (r.nod>.001 || Math.abs(r.gaze)>.001))
         bend(c,'Neck',r.nod,r.gaze);
