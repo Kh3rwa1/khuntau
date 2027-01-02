@@ -65,3 +65,19 @@ for (const side of [-1,1]) {
   }
 }
 console.log('ok   both sides settle, rider joints respond and stay within limits at 15–120 FPS');
+
+import {landingPath} from '../public/rides.js';
+{
+  const p={pos:{x:0,z:0},yaw:0};
+  // The far side of a fence would be clear if only the end were tested.
+  const safe=landingPath(p,1,(x,z)=>x<.3 || x>.7);
+  assert(safe.x<0 && Math.abs(safe.z)<.001);
+  assert.equal(landingPath(p,-1,()=>false),undefined);
+  for(let i=0;i<32;i++)for(const side of [-1,1]){
+    p.yaw=i*Math.PI/16;
+    const to=landingPath(p,side,()=>true);
+    same(to.x,1.12*Math.cos(p.yaw)*side);
+    same(to.z,-1.12*Math.sin(p.yaw)*side);
+  }
+  console.log('ok   dismount crosses no fence, with fallback for either side and no free landing');
+}
