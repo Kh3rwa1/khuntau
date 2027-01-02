@@ -17,7 +17,7 @@ Sohrai: Santal Festival Game
 Sohrai, the Santal harvest festival game: dodge the bull and grab the pitha!
 ```
 
-**Full description** (2299/4000)
+**Full description** (2648/4000)
 
 ```
 Sohrai is the harvest festival of the Santal (Santhal) people of Jharkhand, West Bengal, Odisha, Bihar and Assam. Sohrai: Santal Festival Game lets you live it in a painted Santal village: oil your bull's horns, beat the tamak at the akhra, and on Khuntau day snatch the pitha from the post while a tied bull charges at you.
@@ -45,6 +45,11 @@ A SANTAL VILLAGE THAT IS ALIVE
 • Archery at a banana-trunk target, fishing with a bamboo rod, a sickle to reap the golden paddy
 • Chickens, goats, ducks, sleeping dogs, a pork stall and cooking smoke over the roofs
 • Ten things to find and an album of painted festival cards to keep and share
+
+THE RIVER AND THE HILLS
+• Ride a bicycle, a motorcycle or a bullock cart across one open valley with three villages
+• Row a boat at the River village, cast a net, fish from the jetty, and keep clear of the crocodiles
+• Hungry leopards, bears and wolves hunt at the foot of the hills: roll aside, hit back with your staff, or wake up in the village
 
 PLAY WITH FRIENDS AND YOUR VILLAGE
 • Open a room, walk the village together and start a round at the khunt
@@ -76,7 +81,7 @@ Sohrai: संताल पर्व का खेल
 संताल गाँव में सोहराय के पाँच दिन जिएँ। बैल से बचें, पीठा छीनें।
 ```
 
-**Full description** (1242/4000)
+**Full description** (1489/4000)
 
 ```
 सोहराय संताल समाज का फसल पर्व है। इस खेल में आप उसे जीते हैं: मिट्टी के घर में जागिए, दीवार रंगिए, अपने पशु के सींगों में तेल लगाइए, अखड़ा में तमाक बजाइए, और खुंटाउ के दिन खूँटे से बँधे बैल के सामने उतरकर पीठा छीन लीजिए।
@@ -90,13 +95,18 @@ Sohrai: संताल पर्व का खेल
 हर दिन अगले असली दिन खुलता है। कुछ भी बंद नहीं है, पर गलत दिन गलत काम किया तो माँझी डाँटेंगे।
 
 घेरा
-• छिपकर बैल को उकसाइए, लुढ़ककर बचिए, वह चकराए तो पीठा छीनिए
+• सूखी खाल लहराकर बैल को उकसाइए, लुढ़ककर बचिए, वह चकराए तो पीठा छीनिए
 • पाँच चरण: बैल झाँसा देना, दो बार दौड़ना और आपकी ओर मुड़ना सीखता है
 • तीन दीये आपकी जान हैं। हँड़िया एक लौटा देती है
 
 जीता-जागता गाँव
 • ढोल बजाने वाले, नाचने वाली औरतें, मुर्गियाँ, बकरियाँ, बत्तख और सोते कुत्ते
 • तीरंदाज़ी, बाँस की बंसी से मछली, तमाक और तुमदाक का ताल खेल
+
+नदी और पहाड़
+• एक खुली घाटी में तीन गाँव: साइकिल, मोटरसाइकिल या बैलगाड़ी से घूमिए
+• नदी वाले गाँव में नाव चलाइए, जाल डालिए, मछली पकड़िए, और मगरमच्छ से बचिए
+• पहाड़ों के नीचे भूखे तेंदुए, भालू और भेड़िये हैं: लुढ़ककर बचिए, लाठी से भगाइए
 
 दोस्तों के साथ
 • कमरा खोलिए, साथ में गाँव घूमिए और खूँटे पर खेल शुरू कीजिए
@@ -116,22 +126,26 @@ No Santali listing until a Santali speaker writes it.
 
 ## What's new (release notes, 500 characters a language)
 
-For 1.5.2. Paste into the release's notes; the Hindi is Claude's, Dulor reads it first.
+For 1.5.3 (it also names what came in 1.5.2, in case that one was never released). Paste into the release's notes; the Hindi is Claude's, Dulor reads it first.
 
 ```
 <en-US>
-• Ride anywhere: the whole valley is open now, hills to hills
+• River village: row a boat, cast your net, fish from the jetty. Watch for crocodiles!
+• The hills are wild now: leopard, bear and wolves. Roll, then hit back
+• The bullock cart drives like a real cart
+• The whole valley is open, hills to hills
 • The villagers speak Santali
-• Today's bull: one bull a day, the same for everyone. Three tries
-• Careful: from stage 2 on he can break his rope
-• A new bull, rounder houses and people, a sharper picture on phones
+• Today's bull: the same for everyone, three tries
+• From stage 2 the bull can break his rope
 </en-US>
 <hi-IN>
-• जहाँ चाहो घूमो: पूरी घाटी अब खुली है, पहाड़ से पहाड़ तक
+• नदी वाला गाँव: नाव चलाओ, जाल डालो, मछली पकड़ो। मगरमच्छ से बचो!
+• पहाड़ों पर तेंदुआ, भालू और भेड़िये: लुढ़को, फिर वार करो
+• बैलगाड़ी अब असली गाड़ी जैसी चलती है
+• पूरी घाटी खुली है, पहाड़ से पहाड़ तक
 • गाँव वाले संताली बोलते हैं
-• आज का बैल: रोज़ एक बैल, सबके लिए वही। तीन मौके
-• संभलकर: दूसरे चरण से वह रस्सी तोड़ सकता है
-• नया बैल, सुंदर घर और लोग, फ़ोन पर साफ़ तस्वीर
+• आज का बैल: सबके लिए वही, तीन मौके
+• दूसरे चरण से बैल रस्सी तोड़ सकता है
 </hi-IN>
 ```
 
